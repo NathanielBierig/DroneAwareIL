@@ -43,9 +43,13 @@
 - [ ] Implement `region.js` with the signatures above (inclusive edges, `Number.isFinite` guard).
 - [ ] Run the test; expect PASS. Commit "Add region bbox constant".
 
+### Task 0: Make `npm test` runnable on Windows (prerequisite, done)
+
+Upstream's runner passes about 1,245 test paths on one command line and fails with ENAMETOOLONG on Windows. `chunkTestFiles` in `scripts/run-unit-tests.mjs` batches them (test: `scripts/run-unit-tests.chunk.test.mjs`). Committed with Task 1.
+
 ### Task 2: Visible-layer allowlist, military hard guard
 
-**Files:** Create `src/config/visibleLayers.js`, `src/config/visibleLayers.test.mjs`; modify `src/app/layerPresentation.js` (the `getLayers` line, near line 42).
+**Files:** Create `src/config/visibleLayers.js`, `src/config/visibleLayers.test.mjs`; modify `src/data/lifecycle.js` `getAll()` (near line 2340): the row already has `showInTogglePanel`; set it to `entry.module.showInTogglePanel !== false && isLayerVisible(id)` so the panel, agent and embed hide the layer with no per-consumer filtering. Keep `src/app/layerPresentation.js` unchanged unless a consumer still lists hidden layers.
 
 **Interfaces:**
 - Produces: `VISIBLE_LAYER_IDS` (frozen Set), `HARD_BLOCKED_LAYER_IDS` (frozen Set of the three military ids), `isLayerVisible(id: string): boolean`, `filterVisibleLayers(rows: Array<{id: string}>): Array<{id: string}>`.
@@ -54,12 +58,12 @@
 - [ ] Write the test: allowlist is exactly `flights`, `gnss-integrity`, `wind`, `weather-radar`, plus ids added later by phases 2 and 8; every blocked id is absent from the allowlist; `filterVisibleLayers` keeps order and drops unknown ids; an id in both sets throws at module load (test by asserting the exported sets are disjoint).
 - [ ] Run `node --test src/config/visibleLayers.test.mjs`; expect FAIL.
 - [ ] Implement the module; wire `LayerPresentation` so `getLayers: () => filterVisibleLayers(this.manager.getAll())`.
-- [ ] Find the other `getAll()` consumers (`src/agent/worldPacket.js`, `src/app/embed.js`, `src/data/entityContext.js`) and filter the same way, so the agent and embed never see a hidden layer. Add one assertion per consumer in an existing test file or a new `visibleLayers.integration.test.mjs`.
+- [ ] Check the other `getAll()` consumers (`src/agent/worldPacket.js`, `src/app/embed.js`) honour `showInTogglePanel`; if one does not, filter it with `isLayerVisible` and add an assertion.
 - [ ] Run `npm test` and `npm run check:boundaries`; expect PASS. Commit "Hide non-GNSS layers behind an allowlist".
 
 ### Task 3: Hidden layers cannot be enabled by state
 
-**Files:** Modify `src/data/manager.js` or `src/data/layerStateCoordinator.js` (find where `setEnabled` and share-link restore enable layers); create `src/config/hardBlock.test.mjs`.
+**Files:** Modify `src/data/lifecycle.js` `_setEnabledWithIntent` (near line 1158, the single enable seam: `UI`, voice and restore all pass through it; add `if (shouldEnable && HARD_BLOCKED_LAYER_IDS.has(layerId))` returning `{intentEpoch: null, promise: Promise.resolve(false)}` after the `entry` lookup); create `src/config/hardBlock.test.mjs`.
 
 **Interfaces:** Consumes `HARD_BLOCKED_LAYER_IDS`, `isLayerVisible`.
 

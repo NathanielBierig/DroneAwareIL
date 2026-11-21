@@ -184,7 +184,8 @@ test('pointer input, camera holds and the stock clicks go through the one dispat
     fs
       .readdirSync(path.join(ROOT, dir), { withFileTypes: true })
       .flatMap((entry) => {
-        const rel = path.join(dir, entry.name);
+        // Forward slashes on every platform: the allowlists below use them.
+        const rel = path.posix.join(dir.split(path.sep).join('/'), entry.name);
         if (entry.isDirectory()) return walk(rel);
         return entry.name.endsWith('.js') ? [rel] : [];
       });

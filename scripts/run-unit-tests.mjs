@@ -78,6 +78,29 @@ export const UNIT_TEST_NODE_FLAGS = Object.freeze([
   '--import=./build/registerVue.js',
 ]);
 
+/**
+ * Split test files into batches whose joined length stays under maxChars.
+ * Windows rejects a command line over about 32,000 characters (ENAMETOOLONG),
+ * and the full suite lists well over a thousand files.
+ */
+export function chunkTestFiles(files, maxChars = 24_000) {
+  const chunks = [];
+  let current = [];
+  let length = 0;
+  for (const file of files) {
+    const added = file.length + (current.length ? 1 : 0);
+    if (current.length && length + added > maxChars) {
+      chunks.push(current);
+      current = [];
+      length = 0;
+    }
+    current.push(file);
+    length += file.length + (current.length > 1 ? 1 : 0);
+  }
+  if (current.length) chunks.push(current);
+  return chunks;
+}
+
 function runTests(args) {
   const result = spawnSync(process.execPath, [...UNIT_TEST_NODE_FLAGS, ...args], {
     cwd: process.cwd(),
@@ -90,7 +113,13 @@ function runTests(args) {
 
 export function runUnitTests() {
   const plan = buildUnitTestPlan(discoverUnitTestFiles());
-  const parallelStatus = runTests(['--test', ...plan.parallel]);
+  // Run every batch even after a failure, so one failing suite cannot hide
+  // the batches after it; the first failing status is the result.
+  let parallelStatus = 0;
+  for (const chunk of chunkTestFiles(plan.parallel)) {
+    const status = runTests(['--test', ...chunk]);
+    if (status !== 0 && parallelStatus === 0) parallelStatus = status;
+  }
   if (parallelStatus !== 0) return parallelStatus;
 
   // The GC-bracketed budgets are calibrated on every supported Node major.
