@@ -8,3 +8,5 @@ Format: date, decision, reason. The owner may overrule any of these.
 - 2026-11-22: Exclude MLAT-positioned points from the classifier. Reason: NIC 0 by default; they added 30 control cells at 2% or more in the go/no-go.
 - 2026-11-22: Research scripts live in `tools/gnss-research/`, raw data in `C:\dev\data`. Reason: reproducible without committing large data.
 - 2026-11-22: Auto-push hook is local-only (`.claude/settings.local.json`, git-ignored). Reason: `.claude/` is ignored upstream.
+- 2026-11-22: Execution method is native (me, this session), plan written just-in-time per phase pair. Reason: owner said "build through the phases" and is asleep; later phases depend on earlier results.
+- 2026-11-22: Hide layers with a visible-layer allowlist at the presentation seam plus a hard block on military ids at `setEnabled`, not by removing catalog entries. Reason: `CONTROL_LAYER_IDS` in `src/app/catalog.js` requires several layers to exist or boot fails.

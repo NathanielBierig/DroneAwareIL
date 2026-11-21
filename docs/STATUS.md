@@ -9,7 +9,7 @@ Last updated: 2026-11-22
 - Auto-push hook confirmed working.
 
 ## Next
-- Phase 1: write plan (superpowers:writing-plans), then hide upstream layers, bbox constant, military layers off.
+- Phase 1: execute `docs/superpowers/plans/2026-11-22-gnss-drone-map-phases-1-2.md` Task 1 onward (region constant, allowlist, hard block, camera, smoke, then phase 2).
 
 ## Open questions
 - Archive licence: CC0 notice in tar vs ODbL in CLAUDE.md.
