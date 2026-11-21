@@ -29,3 +29,33 @@ export function regionCenter(bbox = REGION_BBOX) {
     lon: (bbox.west + bbox.east) / 2,
   };
 }
+
+const METERS_PER_DEGREE = 111_320;
+
+/**
+ * Camera height (metres) that frames the whole region, looking straight down.
+ * The larger of the north-south and east-west extents governs. An estimate:
+ * it assumes a flat Earth over a region this small, and a symmetric view.
+ *
+ * @param {object} [bbox] The region.
+ * @param {number} [fovDegrees] The view angle that must hold the larger side.
+ * @param {number} [margin] Multiplier for breathing room around the region.
+ */
+export function regionFramingHeightM(
+  bbox = REGION_BBOX,
+  fovDegrees = 60,
+  margin = 1.3,
+) {
+  if (!(fovDegrees > 0 && fovDegrees < 180))
+    throw new RangeError('fovDegrees must be between 0 and 180');
+  const { lat } = regionCenter(bbox);
+  const northSouth = (bbox.north - bbox.south) * METERS_PER_DEGREE;
+  const eastWest =
+    (bbox.east - bbox.west) *
+    METERS_PER_DEGREE *
+    Math.cos((lat * Math.PI) / 180);
+  const halfExtent = Math.max(northSouth, eastWest) / 2;
+  return (
+    (halfExtent / Math.tan((fovDegrees * Math.PI) / 360)) * margin
+  );
+}

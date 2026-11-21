@@ -4182,6 +4182,7 @@
       "./standalone/catalog"
     ],
     "modules": [
+      "src/config/region.js",
       "src/config/visibleLayers.js",
       "src/data/units.js",
       "src/data/vesselSprites.js",

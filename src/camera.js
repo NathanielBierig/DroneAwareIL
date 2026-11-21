@@ -1,14 +1,16 @@
 import { toRadians } from './geo/index.js';
 import { cameraOf } from './render/rendererOf.js';
+import { regionCenter, regionFramingHeightM } from './config/region.js';
 
 /**
- * The view the renderer starts from: the whole planet, looking straight
- * down, centred where Cesium's default view rectangle is.
+ * The view the renderer starts from: the whole coverage region (see
+ * config/region.js), looking straight down. This fork starts at its region,
+ * not the planet.
  */
 export const START_VIEW = Object.freeze({
-  lon: -82.5,
-  lat: 35,
-  height: 23000000,
+  lon: regionCenter().lon,
+  lat: regionCenter().lat,
+  height: Math.round(regionFramingHeightM()),
 });
 
 /**
