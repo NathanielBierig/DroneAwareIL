@@ -83,8 +83,14 @@ export class LayerLifecycle {
       allowQaRegistration = false,
       getSourceAvailability,
       visibilityTarget = null,
+      // When set, only these layer ids show in the toggle panel.
+      visibleLayerIds = null,
+      // Layer ids that can never be enabled, by any caller or origin.
+      blockedLayerIds = null,
     } = {},
   ) {
+    this._visibleLayerIds = visibleLayerIds;
+    this._blockedLayerIds = blockedLayerIds;
     this._catalogSourceAvailability = getSourceAvailability;
     this._visibilityTarget = visibilityTarget;
     this.viewer = viewer;
@@ -1168,6 +1174,12 @@ export class LayerLifecycle {
   ) {
     const entry = this.layers.get(layerId);
     if (!entry) return { intentEpoch: null, promise: Promise.resolve() };
+    // Hard rule (CLAUDE.md): a blocked layer can never be enabled, whatever
+    // the origin (panel, voice, share link, saved state).
+    if (shouldEnable && this._blockedLayerIds?.has(layerId)) {
+      console.warn(`[Data] ${layerId} is hard-blocked and cannot be enabled`);
+      return { intentEpoch: null, promise: Promise.resolve(false) };
+    }
     const desiredState = Boolean(shouldEnable);
     if (!desiredState) cancelCameraArrival(this.viewer);
     if (entry.destroying) {
@@ -2345,7 +2357,9 @@ export class LayerLifecycle {
         name: entry.module.name,
         icon: entry.module.icon,
         source: entry.module.source,
-        showInTogglePanel: entry.module.showInTogglePanel !== false,
+        showInTogglePanel:
+          entry.module.showInTogglePanel !== false &&
+          (!this._visibleLayerIds || this._visibleLayerIds.has(id)),
         // Registry id of the provider key this layer needs, if any (mirrors
         // showInTogglePanel). The layer reports stats.keyRequired while that
         // key is absent; the panel builds the guidance text from the pair.
