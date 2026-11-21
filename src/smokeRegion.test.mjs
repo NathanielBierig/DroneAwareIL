@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { probePasses } from '../scripts/smoke-region.mjs';
+
+test('the page must answer 200', () => {
+  assert.equal(probePasses('page', 200), true);
+  assert.equal(probePasses('page', 500), false);
+});
+
+test('the GNSS route may be rate limited or cooling down but not broken', () => {
+  for (const ok of [200, 429, 503]) assert.equal(probePasses('gnss', ok), true);
+  for (const bad of [404, 500]) assert.equal(probePasses('gnss', bad), false);
+});
+
+test('an unknown probe never passes', () => {
+  assert.equal(probePasses('other', 200), false);
+});
