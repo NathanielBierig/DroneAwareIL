@@ -1,0 +1,10 @@
+# Decisions (my calls, newest last)
+
+Format: date, decision, reason. The owner may overrule any of these.
+
+- 2026-11-22: Archive source for history is adsb.lol globe_history (free, covers 2023-03-10 onward). Reason: only free archive reaching the documented Oct 2023 events.
+- 2026-11-22: Day A is a lower-confidence adsb.lol event, not Denver 2022. Reason: Denver predates the archive; OpenSky access adds hours for one validation point.
+- 2026-11-22: Same-day control region (Alps / southern Germany / Austria, 46 to 50 N, 7 to 15 E) instead of a calm day. Reason: cancels date and space-weather effects.
+- 2026-11-22: Exclude MLAT-positioned points from the classifier. Reason: NIC 0 by default; they added 30 control cells at 2% or more in the go/no-go.
+- 2026-11-22: Research scripts live in `tools/gnss-research/`, raw data in `C:\dev\data`. Reason: reproducible without committing large data.
+- 2026-11-22: Auto-push hook is local-only (`.claude/settings.local.json`, git-ignored). Reason: `.claude/` is ignored upstream.
