@@ -55,7 +55,5 @@ export function regionFramingHeightM(
     METERS_PER_DEGREE *
     Math.cos((lat * Math.PI) / 180);
   const halfExtent = Math.max(northSouth, eastWest) / 2;
-  return (
-    (halfExtent / Math.tan((fovDegrees * Math.PI) / 360)) * margin
-  );
+  return (halfExtent / Math.tan((fovDegrees * Math.PI) / 360)) * margin;
 }

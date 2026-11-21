@@ -22,7 +22,10 @@ test('the camera starts over the coverage region, looking straight down', () => 
   const views = [];
   applyStartView(viewerRecording(views));
   assert.equal(views.length, 1);
-  assert.ok(inRegion(START_VIEW.lat, START_VIEW.lon), 'centred inside the region');
+  assert.ok(
+    inRegion(START_VIEW.lat, START_VIEW.lon),
+    'centred inside the region',
+  );
   assert.ok(
     START_VIEW.height > 500000 && START_VIEW.height < 2000000,
     'a regional view, not the planet',
