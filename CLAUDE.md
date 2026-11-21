@@ -1,0 +1,52 @@
+# OSINT Drone Map (Israel region)
+
+## What this is
+Private portfolio project, a defense-tech resume piece. A drone-focused OSINT map of Israel, Gaza, and a margin around the borders (south Lebanon, southern Syria, eastern Mediterranean). Cloned from bilawalsidhu/gods-eye-view (MIT). Keep LICENSE and attribution. Dataset terms live in DATA_SOURCES.md.
+Core idea: GNSS interference analysis. Depth on ONE analytic layer beats many layers. Strip upstream layers that do not serve drone airspace awareness (CCTV, bikeshare, radio, etc.).
+
+## Commands
+- `npm ci` then `npm run doctor` (setup check)
+- `npm run dev` (http://localhost:4173, no API keys needed to start)
+- `npm test`, `npm run build`
+- Node 24.22.1+ or 26.12.1+ (Node 25 is end-of-life). `npm run test:track` needs host Chromium.
+
+## Where things live (upstream layout)
+- `src/main.js` bootstrap and layer registration
+- `src/data/` one module per layer (add ours here)
+- `src/layers/`, `src/ui/`
+- `docs/CURRENT-STATE.md` is the runtime reference. Read it before touching layers.
+- Ours: `docs/superpowers/specs/` design docs, `docs/sources.md` source registry, `docs/STATUS.md` session handoff
+
+## Scope
+- Coverage: ONE bounding-box config constant, start near 29 to 35.5 N, 32 to 37.5 E.
+- Tier 1: crewed aircraft (ADS-B, low-altitude filter), GNSS interference layer (NIC/NACp hex aggregation, then jamming vs spoofing, then source localization, plus a receiver-coverage layer), no-fly zones, weather (AviationWeather.gov METAR/TAF/PIREP/SIGMET, Open-Meteo wind at 10/80/120/180 m and gusts).
+- Tier 2: Go/No-Go mission briefing (hero feature), reference-lines layer.
+- Tier 3: space-weather baseline, historical replay (adsb.lol ODbL), natural-language agent via MCP.
+
+## Hard rules (never violate)
+- NO military unit positions, force movements, arrows, or real-time operation or strike locations. No scraping channels that report them.
+- Reference lines: published ceasefire lines only. One named, dated, licensed source each, stored as versioned GeoJSON with `source` and `as_of` fields, shown with a staleness label. Never trace news graphics.
+- Empty data is not "clear". Always show the coverage layer. Show "no data" for no-fly zones outside Israel.
+- Label model forecasts as forecasts. Show: "Awareness only, not for flight decisions."
+- Repo stays private. Never commit `.env`, keys, or large datasets (big data lives in C:\dev\data, outside the repo).
+
+## Data source rules
+- Before using any source, verify availability, terms, and rate limits. Record in `docs/sources.md`: name, URL, terms, limit, date checked, verified yes/no. Flag anything unverified.
+- Known limits to RE-VERIFY: OpenSky uses OAuth2 (basic auth retired March 2026); airplanes.live free tier about 1 request/s; Open-Meteo is free for non-commercial use with attribution and about 10,000 calls/day; AviationWeather.gov needs no key; ACLED needs registration and prohibits scraping.
+- Cache server-side. Never call upstream providers per browser user.
+- No-fly zone data (CAAI/ICD): check export access and terms first.
+
+## Interference layer
+- ADS-B reports accuracy, not cause. Never claim "jamming" as fact, say "interference indicators".
+- Validate against known events. Report precision and recall. State limits in a one-page write-up.
+
+## Workflow
+- Superpowers order: brainstorming, short design doc approved by me, writing-plans, test-driven-development, verification-before-completion. Build nothing before I approve the design doc.
+- Show command output as evidence before claiming anything works. Mark estimates as estimates.
+- Ask me before changing anything through connectors or external services.
+- Small commits, clear messages.
+- Session start: read docs/STATUS.md. Session end: update it (done, next, open questions) and commit.
+- If the ponytail skill is installed: use it for plumbing and UI. Switch it off ("normal mode") for the core analytic algorithms, where under-building is the risk.
+
+## Communication
+Big picture first, then technical detail. Short messages, one question at a time. Plain language. Be direct: stress-test ideas and tell me when something is weak. No em dashes.
