@@ -43,6 +43,7 @@ export function createCivilFlightLayer({
     placement: services.placement ?? null,
     records: flightState.records,
     militaryRegistry: services.militaryRegistry,
+    acceptObservation: services.acceptObservation ?? null,
     groundFloor: services.groundFloor,
     rendering: parts.rendering,
     tracking: parts.tracking,

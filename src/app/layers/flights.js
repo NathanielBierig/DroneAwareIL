@@ -11,6 +11,7 @@ import * as readout from '../../data/trackedReadout.js';
 import * as context from '../../data/contextStore.js';
 import * as render from '../../renderGovernor.js';
 import * as recession from '../../data/aircraftRecession.js';
+import { acceptRegionAircraft } from '../../layers/flights/regionFilter.js';
 
 /** Construct one layer using the application scene owners and a supplied source.
  * `placement`: a host-supplied placement for its live aircraft, or null. */
@@ -33,6 +34,11 @@ export function createApplicationFlights({
       aircraftPresentation,
       camera,
       militaryRegistry,
+      // Region fork: only low-altitude civil aircraft inside the coverage region.
+      acceptObservation: (observation) =>
+        acceptRegionAircraft(observation, {
+          isMilitary: militaryRegistry.isMilitaryIcao,
+        }),
       labels,
       groundFloor,
       meshFloor,

@@ -43,6 +43,10 @@ export function createFlightSnapshotRenderer({
   placement = null,
   records,
   militaryRegistry,
+  // Optional host policy: (observation) => boolean. A rejected observation is
+  // dropped like a suppressed duplicate. The region fork uses it to keep only
+  // low-altitude civil aircraft inside its coverage region.
+  acceptObservation = null,
   groundFloor,
   rendering,
   tracking,
@@ -97,6 +101,11 @@ export function createFlightSnapshotRenderer({
       const isMil = isMilitaryIcao(icao24);
       if (isMil && tracking._militaryLayerSuppresses(icao24)) {
         // Military-suppression: drop the duplicate with any 3D model too.
+        if (flightState._icons.has(icao24)) icons._forgetContact(icao24);
+        continue;
+      }
+
+      if (acceptObservation && !acceptObservation(observation)) {
         if (flightState._icons.has(icao24)) icons._forgetContact(icao24);
         continue;
       }
