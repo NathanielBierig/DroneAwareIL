@@ -4,15 +4,24 @@ import test from 'node:test';
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
-test('the application flights layer applies the region filter with the military registry', () => {
-  const app = read('../../app/layers/flights.js');
+test('the application catalog applies the region filter with the military registry', () => {
+  const app = read('../../app/constructCatalog.js');
   assert.match(app, /acceptObservation:\s*\(observation\)\s*=>/);
   assert.match(app, /acceptRegionAircraft\(observation,/);
   assert.match(app, /isMilitary:\s*militaryRegistry\.isMilitaryIcao/);
 });
 
+test('the flights factory takes the policy and defaults to no filter', () => {
+  const factory = read('../../app/layers/flights.js');
+  assert.match(factory, /acceptObservation\s*=\s*null/);
+  assert.doesNotMatch(factory, /acceptRegionAircraft/);
+});
+
 test('the layer hands the filter to the snapshot renderer', () => {
-  assert.match(read('./index.js'), /acceptObservation:\s*services\.acceptObservation\s*\?\?\s*null/);
+  assert.match(
+    read('./index.js'),
+    /acceptObservation:\s*services\.acceptObservation\s*\?\?\s*null/,
+  );
 });
 
 test('the renderer drops a rejected observation before recording it', () => {

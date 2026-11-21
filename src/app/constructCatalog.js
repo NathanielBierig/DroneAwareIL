@@ -10,6 +10,7 @@ import { layerPlacement } from '../data/placementProvider.js';
 import { LAYER_STATE_REGISTRY } from '../data/layerState.js';
 import { createMilitaryRegistry } from '../layers/aircraft/classification.js';
 import { createApplicationFlights } from './layers/flights.js';
+import { acceptRegionAircraft } from '../layers/flights/regionFilter.js';
 import { createApplicationMilitary } from './layers/militaryFlights.js';
 import { createApplicationVessels } from './layers/aisLiveVessels.js';
 import { createApplicationCctv } from './layers/cctv.js';
@@ -104,6 +105,11 @@ export function createApplicationCatalog({
       source: sources.flights,
       placement: layerPlacement(placement, 'aircraft'),
       militaryRegistry,
+      // Region fork: only low-altitude civil aircraft inside the coverage region.
+      acceptObservation: (observation) =>
+        acceptRegionAircraft(observation, {
+          isMilitary: militaryRegistry.isMilitaryIcao,
+        }),
       resolveAsset,
     });
     const military = createApplicationMilitary({
