@@ -3,7 +3,7 @@
 // Usage: node tools/gnss-research/fetch-day.mjs <storePath> <workDir> <YYYY-MM-DD>...
 // Uses the `gh` and `tar` commands. Raw data stays outside the repo (workDir).
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { dayStartEpoch, ingestDay } from './ingest-day.mjs';
@@ -26,30 +26,52 @@ export function releaseFor(day) {
 
 const log = (event) => console.log(JSON.stringify({ at: new Date().toISOString(), ...event }));
 
-/** Fetch, extract, ingest and clean up one day. */
+/** Size in bytes of the release asset, from the GitHub API. */
+function expectedSize({ repo, tag, asset }) {
+  const out = execFileSync(
+    'gh',
+    ['api', `repos/${repo}/releases/tags/${tag}`, '--jq', `.assets[] | select(.name == "${asset}") | .size`],
+    { encoding: 'utf8' },
+  );
+  return Number(out.trim());
+}
+
+/**
+ * Fetch, extract and ingest one day, then delete the big files. A complete tar
+ * already on disk is reused, and the tar is kept if extraction or ingest
+ * fails, so a failure never costs a second download.
+ *
+ * `tar` runs inside the day folder with relative paths: GNU tar reads a
+ * "C:" in a path as a remote host name.
+ */
 export function fetchDay({ day, workDir, store, force = false }) {
   if (!force && store.count(day) > 0) {
     log({ day, step: 'skip', reason: 'already in store' });
     return { skipped: true };
   }
-  const { repo, tag, asset } = releaseFor(day);
+  const release = releaseFor(day);
+  const { repo, tag, asset } = release;
   const dayDir = path.join(workDir, day);
   const tarPath = path.join(dayDir, asset);
-  const outDir = path.join(dayDir, 'x');
-  mkdirSync(outDir, { recursive: true });
-  try {
+  mkdirSync(dayDir, { recursive: true });
+  const size = expectedSize(release);
+  if (existsSync(tarPath) && statSync(tarPath).size === size) {
+    log({ day, step: 'download', reused: true });
+  } else {
     log({ day, step: 'download', tag });
     execFileSync('gh', ['release', 'download', tag, '--repo', repo, '--pattern', '*.tar', '--dir', dayDir, '--clobber'], { stdio: 'inherit' });
-    if (!existsSync(tarPath)) throw new Error(`Download did not produce ${asset}`);
-    log({ day, step: 'extract' });
-    execFileSync('tar', ['-xf', tarPath, '-C', outDir], { stdio: 'inherit' });
-    log({ day, step: 'ingest' });
-    const result = ingestDay({ day, tracesDir: path.join(outDir, 'traces'), store });
-    log({ day, step: 'done', ...result });
-    return result;
-  } finally {
-    rmSync(dayDir, { recursive: true, force: true });
+    if (!existsSync(tarPath) || statSync(tarPath).size !== size)
+      throw new Error(`Download of ${asset} is incomplete`);
   }
+  rmSync(path.join(dayDir, 'x'), { recursive: true, force: true });
+  mkdirSync(path.join(dayDir, 'x'), { recursive: true });
+  log({ day, step: 'extract' });
+  execFileSync('tar', ['-xf', asset, '-C', 'x'], { cwd: dayDir, stdio: 'inherit' });
+  log({ day, step: 'ingest' });
+  const result = ingestDay({ day, tracesDir: path.join(dayDir, 'x', 'traces'), store });
+  log({ day, step: 'done', ...result });
+  rmSync(dayDir, { recursive: true, force: true });
+  return result;
 }
 
 function main() {
