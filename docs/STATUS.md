@@ -1,6 +1,6 @@
 # Status (session handoff)
 
-Last updated: 2026-11-22 03:05 local
+Last updated: 2026-11-22 session end
 
 ## Done
 - CLAUDE.md, ROADMAP, sources, DECISIONS, design doc (pre-approved), go/no-go report (GO).
@@ -17,12 +17,15 @@ Last updated: 2026-11-22 03:05 local
 - Phase 5 (partial): Kp space-weather check and a disturbed-day sensitivity run. HDOP deferred (no verified free historical almanac).
 - Phase 6: documented negative result, zero MLAT points over Israel (`docs/superpowers/specs/2026-11-22-mlat-cross-check-feasibility.md`).
 - Phase 7 analysis done: position-jump detector, attractor persistence, jamming-like vs spoofing-like cross-tab. First finding (16 Oct 2023): 28 impossible jumps over Israel (23 aircraft) vs 5 in 1.27 M pairs in the control; 21 endpoint events from 17 aircraft cluster at 32.0 N 34.9 E (near Ben Gurion). A place, not a cause.
-- Background job: `C:devdataetch-batch2.log` is fetching 12 adsb.lol days (25 Oct, Jammertest 18 to 22 Sep, baseline 13 to 15 Sep, post 25 to 27 Sep) into `C:devdatagnss-store.sqlite`; about 17 minutes per day, resumable.
+- Phase 8 (METAR only, the roadmap fallback) and phase 9 (Go/No-Go engine, adapters, renderer, briefing page) are committed.
+- Aircraft filter now fails closed until the military list has loaded and is under 15 minutes old (commit 0e9dbcc90). 31 targeted tests and the build pass. The full suite was not finished before close, so the gate (no failures beyond the 16 known) is UNVERIFIED.
+- Fetch batch: the earlier job had died. Restarted with: node tools/gnss-research/fetch-day.mjs C:/dev/data/gnss-store.sqlite C:/dev/data/fetch 2023-09-20 2023-09-18 2023-09-21 2023-09-22 2023-09-13 2023-09-14 2023-09-15 2023-09-25 2023-09-26 2023-09-27 (log C:/dev/data/fetch-batch3.log). It probably stops when this session closes. In the store at last check: 09-19, 10-16, 10-25; 09-20 and 09-18 in progress. Re-run the same command; finished days are skipped.
 
 ## Next
 - When the fetch batch finishes: run the validation runner, commit `docs/VALIDATION.md` with the real numbers, and check the Jammertest contrast and Israel September baseline honestly (a null result is fine).
-- Phase 8: thin weather (METAR/TAF from AviationWeather.gov, Open-Meteo wind), server-cached; verify terms and limits in `docs/sources.md` first.
-- Phase 9: Go/No-Go briefing (pure rules engine first, then a panel or page), always with "Awareness only, not for flight decisions."
+- Run `npm test` and compare with docs/KNOWN-TEST-FAILURES.md (gate unverified).
+- Phase 8 beyond METAR (TAF, Open-Meteo wind) if time allows; verify terms in docs/sources.md first.
+- Phase 10: polish, README, demo, final write-up.
 - Deferred: default-on layers at startup (needs a browser check); show military-registry freshness in the UI; MLAT check in a dense-MLAT region (stretch).
 
 ## Open questions
