@@ -30,7 +30,9 @@ Last updated: 2026-11-22, about 09:10 JST
 - Phase 10 left: fresh-clone check (npm ci, doctor, dev, build on a clean checkout), a demo (screenshots or short clip of the briefing and the coverage view), the one-page limits write-up as a standalone file.
 - Decide: should a forecast be able to reach NO-GO? Currently capped at CAUTION.
 - Note: with the 15 kt gust threshold, forecast gusts make most preset places CAUTION (live run 2026-11-22: 6 of 7 CAUTION, Be'er Sheva NO DATA with no forecast or station within 60 km). Consider whether the thresholds or the 6 h horizon are too jumpy for a demo.
-- Check the briefing page by eye in a browser at desktop and phone widths with the new FORECAST tag.
+- Browser check done (Chrome, desktop width, 2026-11-22): the briefing page renders with the CAUTION verdict and FORECAST tags. The main map boots from the share link `#v=2&lat=32.25&lon=34.75&alt=814630&pitch=-90&l=f.3&lo=f.e.1_k.o.n` (flights and GNSS on), frames the region, and shows faint hexagon tiles over sea and coast. Boot takes 20 to 30 s with "Initializing photorealistic world". NOT yet confirmed: that those hexes are the GNSS layer (Data Layers panel not opened), phone width (window would not resize).
+- Strip candidates seen on the map UI: dock still lists CCTV and Street level, a "GEV Stories" promo shows on load, and "Power up, 12 keys waiting" with Cesium ion branding. The allowlist hides layers, but these upstream UI pieces remain. Decide what to hide (the hard rule is about military data, so this is polish).
+- Link the briefing "Open the map" button to the share link above so a viewer lands on the region with GNSS on (not done: the page is a standalone English page and importing the layer-state module would bloat it; a static href would work).
 - Deferred: default-on layers at startup (needs a browser check); show military-registry freshness in the UI; MLAT check in a dense-MLAT region (stretch).
 
 ## Open questions
