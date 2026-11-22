@@ -1,0 +1,331 @@
+/* Go/No-Go briefing page. Tokens first; dark by default, light on request. */
+:root {
+  --bg: #0b1017;
+  --panel: #131b26;
+  --panel-2: #192332;
+  --line: #263446;
+  --text: #e6edf5;
+  --muted: #9fb0c3;
+  --accent: #6cb6ff;
+  --go: #3fb950;
+  --caution: #e3b341;
+  --no-go: #f85149;
+  --no-data: #8b98a9;
+  --on-solid: #0b1017;
+  --radius: 12px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --bg: #f4f7fb;
+    --panel: #ffffff;
+    --panel-2: #eef3f9;
+    --line: #d3dde9;
+    --text: #14202e;
+    --muted: #53657a;
+    --accent: #0b62c4;
+    --go: #1a7f37;
+    --caution: #9a6700;
+    --no-go: #cf222e;
+    --no-data: #59687b;
+    --on-solid: #ffffff;
+    color-scheme: light;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 var(--font);
+}
+.page-head,
+main,
+.page-foot {
+  width: min(880px, 100% - 32px);
+  margin-inline: auto;
+}
+.page-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 28px 12px;
+}
+.eyebrow {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+h1 {
+  margin: 2px 0 0;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  line-height: 1.15;
+}
+.back {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: end;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.controls label {
+  display: grid;
+  gap: 4px;
+  min-width: 140px;
+  flex: 1 1 140px;
+}
+.controls label[hidden] {
+  display: none;
+}
+.controls span {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+select,
+input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+button {
+  min-height: 44px;
+  padding: 8px 20px;
+  color: var(--on-solid);
+  background: var(--accent);
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+:is(select, input, button, a, summary):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 12px 4px;
+  color: var(--muted);
+}
+
+.brief {
+  display: grid;
+  gap: 20px;
+}
+.notice {
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--caution);
+  border-radius: 8px;
+  font-weight: 600;
+}
+.verdict {
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.verdict-word {
+  margin: 0 0 8px;
+}
+.pill {
+  display: inline-block;
+  padding: 6px 22px;
+  color: var(--on-solid);
+  border-radius: 999px;
+  font-size: clamp(1.8rem, 6vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+[data-verdict='GO'] .pill {
+  background: var(--go);
+}
+[data-verdict='CAUTION'] .pill {
+  background: var(--caution);
+}
+[data-verdict='NO-GO'] .pill {
+  background: var(--no-go);
+}
+[data-verdict='NO DATA'] .pill {
+  background: var(--no-data);
+}
+.where {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.coords,
+.meta {
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 400;
+}
+.meta {
+  margin: 4px 0 0;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+.reasons,
+.notices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.reason {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+}
+.reason p {
+  margin: 0;
+}
+.evidence {
+  margin-top: 2px;
+  color: var(--muted);
+  font: 0.84rem/1.4 var(--mono);
+}
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  color: var(--on-solid);
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.sev-ok {
+  border-left-color: var(--go);
+}
+.sev-ok .badge {
+  background: var(--go);
+}
+.sev-caution {
+  border-left-color: var(--caution);
+}
+.sev-caution .badge {
+  background: var(--caution);
+}
+.sev-no-go {
+  border-left-color: var(--no-go);
+}
+.sev-no-go .badge {
+  background: var(--no-go);
+}
+.sev-no-data {
+  border-left-color: var(--no-data);
+}
+.sev-no-data .badge {
+  background: var(--no-data);
+}
+.notices li {
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+
+.how {
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.how summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.rules {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.rules th,
+.rules td {
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--line);
+}
+.rules thead th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.page-foot {
+  padding-block: 28px 40px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.page-foot p:last-child {
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .reason {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .badge {
+    justify-self: start;
+  }
+  .rules thead {
+    display: none;
+  }
+  .rules tr {
+    display: block;
+    border-top: 1px solid var(--line);
+    padding-block: 6px;
+  }
+  .rules th,
+  .rules td {
+    display: block;
+    border: 0;
+    padding: 2px 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pill {
+    transition: background-color 0.2s;
+  }
+}

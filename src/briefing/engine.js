@@ -49,7 +49,9 @@ function gnssReasons(gnss) {
         id: 'gnss-no-data',
         component: 'gnss',
         severity: 'no-data',
-        text: 'No aircraft reported navigation accuracy around this location. No data is not the same as clear.',
+        text: gnss
+          ? 'No aircraft reported navigation accuracy around this location. No data is not the same as clear.'
+          : 'The GNSS feed is unavailable, so interference cannot be assessed. No data is not the same as clear.',
         evidence: gnss
           ? `0 aircraft seen, ${feedAge(gnss.ageMs)}`
           : 'GNSS feed unavailable',

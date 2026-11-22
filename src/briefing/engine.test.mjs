@@ -208,3 +208,17 @@ test('a bad altitude is rejected', () => {
   assert.throws(() => run({ altitudeM: -5 }), RangeError);
   assert.throws(() => run({ altitudeM: NaN }), RangeError);
 });
+
+test('an unavailable GNSS feed says the feed is unavailable, not that no aircraft flew', () => {
+  const b = run({ gnss: null });
+  const reason = b.reasons.find((r) => r.id === 'gnss-no-data');
+  assert.match(reason.text, /feed is unavailable/i);
+  assert.match(reason.text, /not the same as clear/i);
+  assert.doesNotMatch(reason.text, /No aircraft reported/);
+});
+
+test('a reachable feed with no aircraft still says no aircraft reported', () => {
+  const b = run({ gnss: gnss({ coverage: 'no-data', aircraft: 0, level: null }) });
+  const reason = b.reasons.find((r) => r.id === 'gnss-no-data');
+  assert.match(reason.text, /No aircraft reported/);
+});

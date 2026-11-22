@@ -261,6 +261,13 @@ export function createBrowserViteConfig({
       ),
     },
     build: {
+      // Two pages: the map, and the standalone Go/No-Go briefing.
+      rollupOptions: {
+        input: {
+          main: `${REPO_ROOT}/index.html`,
+          briefing: `${REPO_ROOT}/briefing.html`,
+        },
+      },
       chunkSizeWarningLimit: 1500,
       // The places pack's tiles stay files, read only when a lookup touches
       // them; inlined, the small ones would all load with the first lookup.

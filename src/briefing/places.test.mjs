@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { inRegion } from '../config/region.js';
+import { PLACES, parseCoordinates } from './places.js';
+
+test('every preset place is inside the coverage region', () => {
+  assert.ok(PLACES.length >= 5);
+  for (const p of PLACES) assert.equal(inRegion(p.lat, p.lon), true, p.name);
+});
+
+test('preset ids are unique and names are plain civil places', () => {
+  assert.equal(new Set(PLACES.map((p) => p.id)).size, PLACES.length);
+  for (const p of PLACES) assert.match(p.name, /^[A-Za-z' -]+$/);
+});
+
+test('valid coordinates parse', () => {
+  assert.deepEqual(parseCoordinates('32.0853', '34.7818'), { lat: 32.0853, lon: 34.7818 });
+});
+
+test('surrounding spaces are ignored', () => {
+  assert.deepEqual(parseCoordinates(' 32.1 ', ' 34.8 '), { lat: 32.1, lon: 34.8 });
+});
+
+test('empty or non-numeric input is an error with a plain message', () => {
+  for (const [a, b] of [['', '34'], ['32', ''], ['abc', '34'], ['32', 'x'], ['32,5', '34']]) {
+    const r = parseCoordinates(a, b);
+    assert.ok(r.error, `${a} ${b}`);
+    assert.equal(r.lat, undefined);
+  }
+});
+
+test('coordinates outside the region are refused, naming the region', () => {
+  const r = parseCoordinates('48', '11');
+  assert.match(r.error, /outside the coverage region/i);
+  assert.match(r.error, /29 to 35\.5 N/);
+});
+
+test('out-of-range numbers are refused', () => {
+  assert.ok(parseCoordinates('95', '35').error);
+  assert.ok(parseCoordinates('32', '200').error);
+});
+
+test('the region edge is accepted', () => {
+  assert.deepEqual(parseCoordinates('29', '32'), { lat: 29, lon: 32 });
+});

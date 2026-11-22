@@ -1,0 +1,90 @@
+// The briefing page: pick a place, fetch two cached feeds, assess, render.
+// Everything that decides anything lives in engine.js; this file only wires it.
+import { assessBriefing } from './engine.js';
+import { gnssAround, nearestMetar } from './inputs.js';
+import { PLACES, parseCoordinates } from './places.js';
+import { escapeHtml, renderBriefing } from './render.js';
+
+const $ = (id) => document.getElementById(id);
+const CUSTOM = 'custom';
+
+async function getJson(url) {
+  const response = await fetch(url, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+/** Fetch both feeds for a place. A failed feed is null: the engine says so. */
+export async function briefPlace({ lat, lon, altitudeM, place }) {
+  const [gnssResult, weatherResult] = await Promise.allSettled([
+    getJson(`/api/gnss-integrity?lat=${lat}&lon=${lon}`),
+    getJson('/api/aviation-weather/metar'),
+  ]);
+  const gnss =
+    gnssResult.status === 'fulfilled'
+      ? gnssAround(gnssResult.value.rows, lat, lon, {
+          ageMs: gnssResult.value.ageMs,
+        })
+      : null;
+  const weather =
+    weatherResult.status === 'fulfilled'
+      ? nearestMetar(weatherResult.value.rows, lat, lon)
+      : null;
+  const brief = assessBriefing({ now: Date.now(), altitudeM, gnss, weather });
+  return renderBriefing(brief, { place, lat, lon });
+}
+
+function setupForm() {
+  const select = $('place');
+  select.innerHTML =
+    PLACES.map(
+      (p) =>
+        `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`,
+    ).join('') + `<option value="${CUSTOM}">Other coordinates</option>`;
+  const custom = [...document.querySelectorAll('.custom')];
+  const toggleCustom = () => {
+    const on = select.value === CUSTOM;
+    for (const el of custom) el.hidden = !on;
+  };
+  select.addEventListener('change', toggleCustom);
+  toggleCustom();
+
+  $('controls').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const status = $('status');
+    const result = $('result');
+    let target;
+    if (select.value === CUSTOM) {
+      target = parseCoordinates($('lat').value, $('lon').value);
+      if (target.error) {
+        status.textContent = target.error;
+        return;
+      }
+      target.place = 'Selected coordinates';
+    } else {
+      const p = PLACES.find((x) => x.id === select.value);
+      target = { lat: p.lat, lon: p.lon, place: p.name };
+    }
+    const button = $('go');
+    button.disabled = true;
+    status.textContent = 'Fetching live data...';
+    try {
+      result.innerHTML = await briefPlace({
+        ...target,
+        altitudeM: Number($('altitude').value),
+      });
+      status.textContent = '';
+    } catch (error) {
+      status.textContent = `The briefing could not be made: ${error.message}`;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  // Brief the first place straight away so the page is never empty.
+  $('controls').requestSubmit();
+}
+
+if (typeof document !== 'undefined' && document.getElementById('controls'))
+  setupForm();

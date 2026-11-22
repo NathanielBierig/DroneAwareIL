@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Go/No-Go Briefing</title>
+    <meta
+      name="description"
+      content="Drone airspace awareness for Israel and the surrounding region: GNSS interference indicators and weather in one briefing."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/briefing/briefing.css" />
+  </head>
+  <body>
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Drone airspace awareness</p>
+        <h1>Go/No-Go briefing</h1>
+      </div>
+      <a class="back" href="/">Open the map</a>
+    </header>
+
+    <main>
+      <form id="controls" class="controls" novalidate>
+        <label>
+          <span>Place</span>
+          <select id="place"></select>
+        </label>
+        <label class="custom" hidden>
+          <span>Latitude</span>
+          <input id="lat" inputmode="decimal" autocomplete="off" />
+        </label>
+        <label class="custom" hidden>
+          <span>Longitude</span>
+          <input id="lon" inputmode="decimal" autocomplete="off" />
+        </label>
+        <label>
+          <span>Planned altitude</span>
+          <select id="altitude">
+            <option value="30">30 m</option>
+            <option value="60">60 m</option>
+            <option value="120" selected>120 m</option>
+            <option value="180">180 m</option>
+          </select>
+        </label>
+        <button type="submit" id="go">Brief this place</button>
+      </form>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <div id="result"></div>
+    </main>
+
+    <footer class="page-foot">
+      <p>
+        GNSS interference indicators come from the accuracy that aircraft
+        report over ADS-B (adsb.lol, ODbL). Weather is METAR observations from
+        AviationWeather.gov. Neither shows the cause of a problem, and neither
+        is a forecast.
+      </p>
+      <p>Awareness only, not for flight decisions.</p>
+    </footer>
+
+    <script type="module" src="/src/briefing/page.js"></script>
+  </body>
+</html>
