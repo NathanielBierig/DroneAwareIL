@@ -195,7 +195,8 @@ test('only GET and only the metar route are served', async () => {
   clock = Date.parse('2026-11-22T01:00:00Z');
   const call = install({ fetchImpl: async () => respond(200, []) });
   assert.equal((await call('/metar', { method: 'POST' })).status, 405);
-  assert.equal((await call('/taf')).status, 404);
+  assert.equal((await call('/pirep')).status, 404);
+  assert.equal((await call('/taf', { method: 'POST' })).status, 405);
 });
 
 test('one noisy client is rate limited without calling upstream more', async () => {
@@ -214,4 +215,99 @@ test('one noisy client is rate limited without calling upstream more', async () 
   }
   assert.ok(limited > 0, 'some requests are limited');
   assert.equal(calls, 1, 'all of them were served from one upstream call');
+});
+
+const TAF_ISSUED = '2026-11-22T00:30:00.000Z';
+const tafRow = (icaoId, over = {}) => ({
+  icaoId,
+  issueTime: TAF_ISSUED,
+  validTimeFrom: Math.floor(Date.parse('2026-11-22T00:00:00Z') / 1000),
+  validTimeTo: Math.floor(Date.parse('2026-11-23T00:00:00Z') / 1000),
+  rawTAF: `TAF ${icaoId}`,
+  lat: 32.011,
+  lon: 34.887,
+  name: `${icaoId} Airport`,
+  fcsts: [
+    {
+      timeFrom: Math.floor(Date.parse('2026-11-22T00:00:00Z') / 1000),
+      timeTo: Math.floor(Date.parse('2026-11-23T00:00:00Z') / 1000),
+      wdir: 270, wspd: 8, wgst: null, visib: '6+', wxString: null, clouds: [],
+    },
+  ],
+  ...over,
+});
+
+test('TAF route returns forecasts labelled as forecasts, and lists the silent stations', async () => {
+  clock = Date.parse('2026-11-22T01:00:00Z');
+  const call = install({
+    fetchImpl: async () => respond(200, [tafRow('LLBG'), tafRow('LCLK')]),
+  });
+  const res = await call('/taf');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.product, 'taf');
+  assert.equal(res.body.rows.length, 2);
+  assert.ok(res.body.rows.every((r) => r.isForecast === true));
+  assert.equal(res.body.missing.length, CIVIL_STATION_IDS.length - 2);
+  assert.ok(res.body.missing.includes('LLET'));
+  assert.match(res.body.notice, /forecast/i);
+  assert.match(res.body.notice, /not for flight decisions/i);
+});
+
+test('TAF asks upstream for the fixed civil list on the taf endpoint only', async () => {
+  clock = Date.parse('2026-11-22T01:00:00Z');
+  const seen = [];
+  const call = install({
+    fetchImpl: async (url, init) => {
+      seen.push({ url: String(url), init });
+      return respond(200, []);
+    },
+  });
+  await call('/taf?ids=LCRA');
+  const url = new URL(seen[0].url);
+  assert.equal(url.pathname, '/api/data/taf');
+  assert.equal(url.searchParams.get('ids'), CIVIL_STATION_IDS.join(','));
+  assert.equal(url.searchParams.get('format'), 'json');
+  assert.ok(!seen[0].url.includes('LCRA'), 'a caller cannot choose stations');
+  assert.match(seen[0].init.headers['User-Agent'], /osint-drone-map/);
+});
+
+test('METAR and TAF are cached separately, each once inside the window', async () => {
+  clock = Date.parse('2026-11-22T01:00:00Z');
+  const paths = [];
+  const call = install({
+    fetchImpl: async (url) => {
+      paths.push(new URL(String(url)).pathname);
+      return respond(200, []);
+    },
+  });
+  await call('/metar');
+  await call('/taf');
+  await call('/metar');
+  await call('/taf');
+  assert.deepEqual(paths, ['/api/data/metar', '/api/data/taf']);
+});
+
+test('an expired TAF is never served as a current forecast', async () => {
+  clock = Date.parse('2026-11-23T02:00:00Z');
+  const call = install({
+    fetchImpl: async () => respond(200, [tafRow('LLBG')]),
+  });
+  const res = await call('/taf');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.rows.length, 0);
+  assert.ok(res.body.missing.includes('LLBG'), 'an expired TAF is no data');
+});
+
+test('an upstream 429 on METAR also cools down TAF, so we never hammer upstream', async () => {
+  clock = Date.parse('2026-11-22T01:00:00Z');
+  let calls = 0;
+  const call = install({
+    fetchImpl: async () => {
+      calls += 1;
+      return respond(429, {}, { 'retry-after': '120' });
+    },
+  });
+  assert.equal((await call('/metar')).status, 429);
+  assert.equal((await call('/taf')).status, 429);
+  assert.equal(calls, 1);
 });

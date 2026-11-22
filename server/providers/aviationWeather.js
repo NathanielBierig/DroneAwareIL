@@ -1,6 +1,7 @@
 import {
   CIVIL_STATION_IDS,
   normalizeMetars,
+  normalizeTafs,
 } from '../../src/sources/aviationWeather.js';
 import { coalesceProxyRequest, readResponseJsonCapped } from './common/http.js';
 import { makeRateLimiter, clientKey } from './common/rate-limit.js';
@@ -11,8 +12,8 @@ import { makeRateLimiter, clientKey } from './common/rate-limit.js';
 // proxy. METARs update about hourly, so one upstream call serves everyone for
 // ten minutes. Only a fixed list of civil stations is ever requested: a
 // caller cannot choose stations, and military airfields are never asked for.
-const UPSTREAM = 'https://aviationweather.gov/api/data/metar';
-const USER_AGENT = 'osint-drone-map-metar-proxy/1.0';
+const UPSTREAM_BASE = 'https://aviationweather.gov/api/data';
+const USER_AGENT = 'osint-drone-map-weather-proxy/1.0';
 const CACHE_MS = 10 * 60_000;
 /** Older than this, weather is not served as if current, even when upstream is down. */
 const STALE_MAX_MS = 3 * 3_600_000;
@@ -23,8 +24,30 @@ const DEFAULT_COOLDOWN_MS = 60_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const TIMEOUT_MS = 10_000;
 const HOURS = 3;
-const NOTICE =
-  'A station with no report is not clear weather: treat it as no data. Reports are observations, not forecasts.';
+
+/**
+ * The products this proxy serves. Each has its own cache; the rate limit and
+ * the upstream cooldown are shared, because upstream limits all clients as one.
+ * A TAF is a FORECAST: it is labelled one, and an expired TAF is no data.
+ */
+const PRODUCTS = {
+  metar: {
+    path: 'metar',
+    params: { hours: String(HOURS) },
+    normalize: normalizeMetars,
+    keep: () => true,
+    notice:
+      'A station with no report is not clear weather: treat it as no data. Reports are observations, not forecasts.',
+  },
+  taf: {
+    path: 'taf',
+    params: {},
+    normalize: normalizeTafs,
+    keep: (row, nowMs) => row.validTo > nowMs,
+    notice:
+      'Forecast, not an observation: a TAF is a prediction by a forecaster and can be wrong. A station with no current TAF is no data, not clear weather. Awareness only, not for flight decisions.',
+  },
+};
 
 /** Cooldown (ms) an upstream 429 earns, honouring a sane Retry-After. */
 export function metarCooldownMs(raw) {
@@ -41,7 +64,7 @@ export function aviationWeatherProxy({
   monotonicNow = () => performance.now(),
   warn = (...args) => console.warn(...args),
 } = {}) {
-  let entry = null; // { value, savedAt }
+  const entries = new Map(); // product -> { value, savedAt }
   const inFlight = new Map();
   const allow = makeRateLimiter({
     windowMs: 60_000,
@@ -53,17 +76,20 @@ export function aviationWeatherProxy({
   let cooldownStatus = 502;
   let cooldownRetryS = 60;
 
-  const ageOf = () => {
+  const ageOf = (product) => {
+    const entry = entries.get(product);
     if (!entry) return Infinity;
     const elapsed = monotonicNow() - entry.savedAt;
     return elapsed < 0 ? Infinity : elapsed;
   };
 
-  async function load() {
-    const url = new URL(UPSTREAM);
+  async function load(product) {
+    const spec = PRODUCTS[product];
+    const url = new URL(`${UPSTREAM_BASE}/${spec.path}`);
     url.searchParams.set('ids', CIVIL_STATION_IDS.join(','));
     url.searchParams.set('format', 'json');
-    url.searchParams.set('hours', String(HOURS));
+    for (const [key, value] of Object.entries(spec.params))
+      url.searchParams.set(key, value);
     const response = await fetchImpl(url.toString(), {
       signal: AbortSignal.timeout(TIMEOUT_MS),
       redirect: 'error',
@@ -86,32 +112,36 @@ export function aviationWeatherProxy({
       response.status === 204
         ? []
         : await readResponseJsonCapped(response, MAX_RESPONSE_BYTES);
-    const rows = normalizeMetars(payload);
+    const rows = spec.normalize(payload).filter((r) => spec.keep(r, now()));
     const reported = new Set(rows.map((r) => r.icao));
     return {
+      product,
       fetchedAt: now(),
       source: 'aviationweather.gov',
       stations: CIVIL_STATION_IDS,
       rows,
       missing: CIVIL_STATION_IDS.filter((id) => !reported.has(id)),
-      notice: NOTICE,
+      notice: spec.notice,
     };
   }
 
-  async function acquire() {
-    if (ageOf() < CACHE_MS) return { value: entry.value, ageMs: ageOf() };
+  async function acquire(product) {
+    const current = () => entries.get(product);
+    if (ageOf(product) < CACHE_MS)
+      return { value: current().value, ageMs: ageOf(product) };
     try {
       if (monotonicNow() < cooldownUntil)
         throw Object.assign(new Error('cooling_down'), {
           status: cooldownStatus,
         });
-      const { promise } = coalesceProxyRequest(inFlight, 'metar', async () => {
-        const value = await load();
-        entry = { value, savedAt: monotonicNow() };
-        return entry;
+      const { promise } = coalesceProxyRequest(inFlight, product, async () => {
+        const value = await load(product);
+        const saved = { value, savedAt: monotonicNow() };
+        entries.set(product, saved);
+        return saved;
       });
       await promise;
-      return { value: entry.value, ageMs: ageOf() };
+      return { value: current().value, ageMs: ageOf(product) };
     } catch (error) {
       if (error.status !== 429 && error.message !== 'cooling_down') {
         cooldownUntil = Math.max(
@@ -123,8 +153,8 @@ export function aviationWeatherProxy({
         warn('[aviation-weather] upstream error:', error.message);
       }
       // Serve the last copy only while it is still recent enough to mean something.
-      if (ageOf() <= STALE_MAX_MS)
-        return { value: entry.value, ageMs: ageOf(), stale: true };
+      if (ageOf(product) <= STALE_MAX_MS)
+        return { value: current().value, ageMs: ageOf(product), stale: true };
       throw error;
     }
   }
@@ -145,11 +175,13 @@ export function aviationWeatherProxy({
     };
     if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
     const path = (req.url || '/').split('?')[0];
-    if (path !== '/metar') return json(404, { error: 'unknown_route' });
+    const product = path.slice(1);
+    if (!Object.hasOwn(PRODUCTS, product))
+      return json(404, { error: 'unknown_route' });
     if (!allow(clientKey(req)))
       return json(429, { error: 'rate_limited' }, { retryAfterS: 60 });
     try {
-      const { value, ageMs, stale } = await acquire();
+      const { value, ageMs, stale } = await acquire(product);
       json(
         200,
         { ...value, ageMs, ...(stale ? { stale: true } : {}) },
