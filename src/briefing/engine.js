@@ -294,7 +294,7 @@ function outlookReasons(outlook, now, altitudeM) {
         add(
           'forecast-wind-caution',
           'caution',
-          `Forecast: stronger wind is expected within ${F.horizonHours} hours.`,
+          `Forecast: stronger wind or gusts are expected within ${F.horizonHours} hours.`,
           evidence,
         );
       else
