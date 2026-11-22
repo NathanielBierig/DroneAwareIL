@@ -25,6 +25,7 @@ Core idea: GNSS interference analysis. Depth on ONE analytic layer beats many la
 
 ## Hard rules (never violate)
 - NO military unit positions, force movements, arrows, or real-time operation or strike locations. No scraping channels that report them.
+  - Owner exception (decided 2026-11-22, applies while the repo is private; revisit before it is ever made public): an official, published airspace restriction area may be drawn even where it covers a military-linked site (for example the Kirya), shown only as a "restricted area" with its source and date. Never unit names, unit positions, force movements, or operations. Unofficial or community sources stay orange (unconfirmed).
 - Reference lines: published ceasefire lines only. One named, dated, licensed source each, stored as versioned GeoJSON with `source` and `as_of` fields, shown with a staleness label. Never trace news graphics.
 - Empty data is not "clear". Always show the coverage layer. Show "no data" for no-fly zones outside Israel.
 - Label model forecasts as forecasts. Show: "Awareness only, not for flight decisions."
