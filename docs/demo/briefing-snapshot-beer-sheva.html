@@ -347,21 +347,289 @@ h2 {
   font-weight: 700;
   letter-spacing: 0.06em;
 }
+
+/* ------------------------------------------------------------------ */
+/* HUD layer: hairline cyan frames, corner brackets, tick-scale gauges. */
+/* Style reference only (a drone HUD screen); no assets are copied.     */
+/* ------------------------------------------------------------------ */
+:root {
+  --hud: #56d8ea;
+  --hud-dim: #2b6f7d;
+  --grid: rgba(86, 216, 234, 0.05);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --hud: #0b7285;
+    --hud-dim: #7fb7c1;
+    --grid: rgba(11, 114, 133, 0.07);
+  }
+}
+
+body {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.page-head {
+  border-bottom: 1px solid var(--hud-dim);
+}
+
+/* Frame: four corner brackets drawn with gradients, no extra markup. */
+.controls,
+.verdict,
+.aircraft,
+details.how {
+  --b: var(--hud);
+  position: relative;
+  border-color: var(--hud-dim);
+  border-radius: 2px;
+  background-color: var(--panel);
+  background-image:
+    linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)),
+    linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)),
+    linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)),
+    linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b));
+  background-size:
+    16px 2px, 2px 16px, 16px 2px, 2px 16px,
+    16px 2px, 2px 16px, 16px 2px, 2px 16px;
+  background-position:
+    left top, left top, right top, right top,
+    left bottom, left bottom, right bottom, right bottom;
+  background-repeat: no-repeat;
+}
+.reason {
+  border-radius: 2px;
+}
+
+/* Reticle beside the verdict word: colour follows the verdict. */
+[data-verdict='GO'] {
+  --v: var(--go);
+}
+[data-verdict='CAUTION'] {
+  --v: var(--caution);
+}
+[data-verdict='NO-GO'] {
+  --v: var(--no-go);
+}
+[data-verdict='NO DATA'] {
+  --v: var(--no-data);
+}
+.verdict-word {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.verdict-word::before {
+  content: '';
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--v, var(--hud));
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--v, var(--hud)), var(--v, var(--hud))) center / 2px 60% no-repeat,
+    linear-gradient(var(--v, var(--hud)), var(--v, var(--hud))) center / 60% 2px no-repeat;
+}
+
+/* Aircraft chips */
+.aircraft-picker {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.aircraft-picker legend {
+  padding: 0;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.controls .chip {
+  display: block;
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.controls .chip span {
+  display: inline-block;
+  min-height: 44px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 22px;
+  border: 1px solid var(--hud-dim);
+  border-radius: 2px;
+}
+.chip input:checked + span {
+  background: color-mix(in srgb, var(--hud) 18%, transparent);
+  border-color: var(--hud);
+  box-shadow: inset 0 -3px 0 var(--hud);
+}
+.chip input:focus-visible + span {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Aircraft section and gauges */
+.aircraft {
+  margin: 16px 0;
+  padding: 16px 18px 12px;
+}
+.aircraft h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+.gnss-rule,
+.legend {
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+.legend {
+  font-size: 0.82rem;
+}
+.gauge {
+  margin-top: 14px;
+}
+.gauge-title {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.scale {
+  position: relative;
+  height: 22px;
+  margin: 12px 8px 26px;
+  background: var(--panel-2);
+  border-block: 1px solid var(--hud-dim);
+}
+.zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.zone.caution {
+  background: color-mix(in srgb, var(--caution) 35%, transparent);
+  border-left: 2px solid var(--caution);
+}
+.zone.nogo {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--no-go) 60%, transparent) 0 4px,
+    transparent 4px 8px
+  );
+  border-left: 2px solid var(--no-go);
+}
+.tick {
+  position: absolute;
+  top: 100%;
+  width: 1px;
+  height: 6px;
+  background: var(--hud-dim);
+}
+.tick i {
+  position: absolute;
+  top: 9px;
+  left: 0;
+  transform: translateX(-50%);
+  color: var(--muted);
+  font: normal 0.7rem/1 var(--mono);
+}
+.mark {
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+  transform: translateX(-50%);
+}
+.mark.now {
+  width: 3px;
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--bg);
+}
+.mark.forecast {
+  width: 0;
+  border-left: 2px dashed var(--hud);
+}
+.gauge-read {
+  margin: 0;
+  font-size: 0.9rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mark {
+    transition: left 0.35s ease;
+  }
+}
+
+/* Class matrix inside "How this is decided" */
+.classes {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.classes caption {
+  padding-bottom: 6px;
+  color: var(--muted);
+  text-align: left;
+}
+.classes th,
+.classes td {
+  padding: 6px 10px;
+  text-align: left;
+  white-space: nowrap;
+  border-top: 1px solid var(--line);
+}
+.classes tr[aria-current='true'] {
+  background: color-mix(in srgb, var(--hud) 14%, transparent);
+}
+.classes tr[aria-current='true'] th::after {
+  content: ' (selected)';
+  color: var(--muted);
+  font-weight: 400;
+}
 </style>
 </head>
 <body>
 <main>
-<p class="notice" role="note"><strong>Static snapshot taken 2026-11-22 10:05 UTC, not live.</strong> Weather and aircraft data have changed since. Do not use it for anything but a demonstration.</p>
+<p class="notice" role="note"><strong>Static snapshot taken 2026-11-22 10:41 UTC, not live.</strong> Weather and aircraft data have changed since. Do not use it for anything but a demonstration.</p>
 <article class="brief" data-verdict="NO DATA">
 <p class="notice" role="note">Awareness only, not for flight decisions.</p>
 <section class="verdict" aria-label="Verdict">
 <p class="verdict-word"><span class="pill">NO DATA</span></p>
 <p class="where">Be&#39;er Sheva <span class="coords">31.25 N, 34.79 E</span></p>
-<p class="meta">Planned altitude 100 m. Made 2026-11-22 10:05 UTC.</p>
+<p class="meta">Planned altitude 100 m. Aircraft: Small quad. Made 2026-11-22 10:41 UTC.</p>
 </section>
+<section class="aircraft" aria-labelledby="aircraft-h"><h2 id="aircraft-h">Limits for Small quad</h2><p class="gnss-rule">Position hold and return-to-home depend on GNSS, so high interference is NO-GO.</p><p class="legend">Solid marker: observed now. Dashed marker: forecast.</p><div class="gauge" role="group" aria-label="Wind against the limits for this class">
+<p class="gauge-title">Wind limits: caution 14 kt, no-go 20 kt</p>
+<div class="scale" aria-hidden="true"><span class="zone caution" style="left:46.7%;width:20.0%"></span><span class="zone nogo" style="left:66.7%;width:33.3%"></span><span class="tick" style="left:0.0%"><i>0</i></span><span class="tick" style="left:33.3%"><i>10</i></span><span class="tick" style="left:66.7%"><i>20</i></span><span class="tick" style="left:100.0%"><i>30</i></span></div>
+<p class="gauge-read">Now: no data.</p>
+</div><div class="gauge" role="group" aria-label="Gust against the limits for this class">
+<p class="gauge-title">Gust limits: caution 17 kt, no-go 23 kt</p>
+<div class="scale" aria-hidden="true"><span class="zone caution" style="left:56.7%;width:20.0%"></span><span class="zone nogo" style="left:76.7%;width:23.3%"></span><span class="tick" style="left:0.0%"><i>0</i></span><span class="tick" style="left:33.3%"><i>10</i></span><span class="tick" style="left:66.7%"><i>20</i></span><span class="tick" style="left:100.0%"><i>30</i></span></div>
+<p class="gauge-read">Now: no data.</p>
+</div></section>
 <section aria-labelledby="why"><h2 id="why">Why</h2><ul class="reasons"><li class="reason sev-no-data"><span class="badge">NO DATA</span><div><p>No aircraft reported navigation accuracy around this location. No data is not the same as clear.</p><p class="evidence">0 aircraft seen, feed 0 min old</p></div></li><li class="reason sev-no-data"><span class="badge">NO DATA</span><div><p>No weather report from a station within 60 km. No report is not clear weather.</p><p class="evidence">nearest station LLBG is 85 km away</p></div></li></ul></section>
-<section aria-labelledby="limits"><h2 id="limits">What this does not tell you</h2><ul class="notices"><li>Observations are not forecasts. Reasons marked Forecast are predictions and can be wrong; they can raise a verdict to CAUTION but never to NO-GO.</li><li>No wind forecast is used for this location (none within 60 km, or no usable values).</li><li>No TAF is used for this location (none current within 60 km).</li><li>GNSS findings are interference indicators taken from aircraft-reported accuracy. They do not show the cause.</li><li>Thresholds are this project’s own illustrative limits for a small drone, not regulatory limits.</li></ul></section>
-<details class="how"><summary>How this is decided</summary><p>The verdict is the worst of the checks below. No data is never read as good.</p><table class="rules"><thead><tr><th>Check</th><th>CAUTION</th><th>Stronger</th></tr></thead><tbody><tr><th scope="row">GNSS indicators</th><td>medium from 2%, high above 10% of aircraft with low accuracy (one aircraft discounted); fewer than 5 aircraft is too thin to call clear</td><td>high: NO-GO, medium or thin: CAUTION, none seen: no data</td></tr><tr><th scope="row">Wind</th><td>sustained 12 kt or gusts 15 kt</td><td>sustained 20 kt or gusts 22 kt: NO-GO</td></tr><tr><th scope="row">Visibility</th><td>under 5 statute miles</td><td>under 3 statute miles: NO-GO</td></tr><tr><th scope="row">Cloud ceiling</th><td>within 1000 ft of the planned altitude</td><td>within 500 ft: NO-GO</td></tr><tr><th scope="row">Forecast (next 6 hours)</th><td>model wind or TAF conditions that would reach the wind, visibility or ceiling limits above</td><td>a forecast can raise CAUTION but is never NO-GO; labelled FORECAST</td></tr><tr><th scope="row">Weather station</th><td>within 60 km, report under 2 hours old</td><td>otherwise no data (CAUTION), or CAUTION if old</td></tr></tbody></table></details>
+<section aria-labelledby="limits"><h2 id="limits">What this does not tell you</h2><ul class="notices"><li>Observations are not forecasts. Reasons marked Forecast are predictions and can be wrong; they can raise a verdict to CAUTION but never to NO-GO.</li><li>No wind forecast is used for this location (none within 60 km, or no usable values).</li><li>No TAF is used for this location (none current within 60 km).</li><li>GNSS findings are interference indicators taken from aircraft-reported accuracy. They do not show the cause.</li><li>Limits for Small quad are this project&#39;s illustrative numbers, derived from published manufacturer ratings. They are not manufacturer or regulatory advice, and they do not know your individual aircraft.</li></ul></section>
+<details class="how"><summary>How this is decided</summary><p>The verdict is the worst of the checks below. No data is never read as good.</p><table class="rules"><thead><tr><th>Check</th><th>CAUTION</th><th>Stronger</th></tr></thead><tbody><tr><th scope="row">GNSS indicators</th><td>medium from 2%, high above 10% of aircraft with low accuracy (one aircraft discounted); fewer than 5 aircraft is too thin to call clear</td><td>high: NO-GO, medium or thin: CAUTION, none seen: no data</td></tr><tr><th scope="row">Wind</th><td>sustained 12 kt or gusts 15 kt</td><td>sustained 20 kt or gusts 22 kt: NO-GO</td></tr><tr><th scope="row">Visibility</th><td>under 5 statute miles</td><td>under 3 statute miles: NO-GO</td></tr><tr><th scope="row">Cloud ceiling</th><td>within 1000 ft of the planned altitude</td><td>within 500 ft: NO-GO</td></tr><tr><th scope="row">Forecast (next 6 hours)</th><td>model wind or TAF conditions that would reach the wind, visibility or ceiling limits above</td><td>a forecast can raise CAUTION but is never NO-GO; labelled FORECAST</td></tr><tr><th scope="row">Weather station</th><td>within 60 km, report under 2 hours old</td><td>otherwise no data (CAUTION), or CAUTION if old</td></tr></tbody></table><table class="classes"><caption>Limits by aircraft class (caution / no-go)</caption><thead><tr><th>Class</th><th>Wind</th><th>Gusts</th><th>High GNSS interference</th></tr></thead><tbody><tr><th scope="row">FPV</th><td>12 / 18 kt</td><td>15 / 20 kt</td><td>CAUTION</td></tr><tr aria-current="true"><th scope="row">Small quad</th><td>14 / 20 kt</td><td>17 / 23 kt</td><td>NO-GO</td></tr><tr><th scope="row">Large multirotor</th><td>14 / 22 kt</td><td>17 / 23 kt</td><td>NO-GO</td></tr><tr><th scope="row">Small fixed-wing</th><td>15 / 22 kt</td><td>18 / 24 kt</td><td>NO-GO</td></tr><tr><th scope="row">Large UAV</th><td>14 / 21 kt</td><td>17 / 24 kt</td><td>NO-GO</td></tr></tbody></table></details>
 </article>
 </main>
 </body>

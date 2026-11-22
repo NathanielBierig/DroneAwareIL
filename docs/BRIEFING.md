@@ -31,3 +31,16 @@ The verdict is the worst of the checks. Code: `src/briefing/engine.js` (pure, te
 - The **Forecast** reasons (next 6 hours) are predictions, tagged FORECAST, and can be wrong. They come from the Open-Meteo model wind (height nearest the planned altitude among 10, 80, 120 and 180 m, plus 10 m gusts; CC BY 4.0) and from the TAF (instrument category and ceiling). A forecast can raise a verdict to CAUTION but never to NO-GO. If a forecast is missing, too far away (over 60 km) or expired, the briefing says so and does not guess.
 - **Coverage of the preset places** (model wind points, measured 2026-11-22): Tel Aviv 13 km, Haifa 5 km, Jerusalem 41 km, Tiberias 21 km, Nahariya 22 km and Eilat 1 km are inside the 60 km limit. **Be'er Sheva is 85 km from the nearest point, so it gets no wind forecast and no nearby weather station: the briefing says no data there and does not guess.**
 - Checked on live data and with simulated NO-GO and NO DATA feeds (screenshots reviewed on desktop and phone widths). Validation of the indicators themselves is in `docs/VALIDATION.md`.
+
+## Aircraft classes
+Pick the aircraft on the page: **FPV**, **Small quad** (Mavic size), **Large multirotor**, **Small fixed-wing** or **Large UAV**. The class sets the wind and gust limits and how much high GNSS interference matters. The verdict card then shows a wind gauge and a gust gauge: a tick scale from 0 to 30 kt, an amber caution zone, a hatched red no-go zone, a solid marker for the observation and a dashed marker for the forecast. Every number is also printed as text, and a missing value is "no data", never zero.
+
+| Class | Wind caution / no-go (kt) | Gust caution / no-go (kt) | High GNSS interference |
+|---|---|---|---|
+| FPV | 12 / 18 | 15 / 20 | CAUTION |
+| Small quad | 14 / 20 | 17 / 23 | NO-GO |
+| Large multirotor | 14 / 22 | 17 / 23 | NO-GO |
+| Small fixed-wing | 15 / 22 | 18 / 24 | NO-GO |
+| Large UAV | 14 / 21 | 17 / 24 | NO-GO |
+
+These are **this project's illustrative numbers**, derived from published manufacturer wind ratings (see `docs/AIRCRAFT-LIMITS-RESEARCH.md`), not manufacturer or regulatory limits. A class is a rule set, not a model: it does not know your aircraft, payload or pilot. A 5-inch freestyle FPV quad has no manufacturer rating at all, so "FPV" means a consumer FPV model. VTOL fixed-wing aircraft have lower launch and landing limits than these cruise limits. Visibility, ceiling and weather-station rules are the same for every class. Temperature and rain are not checked yet (published ranges are in the research notes).

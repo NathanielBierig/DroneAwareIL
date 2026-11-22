@@ -1,15 +1,15 @@
 // Render one real briefing into a standalone, clearly dated HTML file, so the
 // feature can be shown without a running server. It is a snapshot, not live.
-// Usage: node scripts/briefing-snapshot.mjs <baseUrl> <placeId> <outFile>
+// Usage: node scripts/briefing-snapshot.mjs <baseUrl> <placeId> <outFile> [aircraftId]
 // Needs a running dev server (npm run dev) for the feeds.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const [baseUrl, placeId, outFile] = process.argv.slice(2);
+const [baseUrl, placeId, outFile, aircraftId] = process.argv.slice(2);
 if (!baseUrl || !placeId || !outFile) {
-  console.error('Usage: node scripts/briefing-snapshot.mjs <baseUrl> <placeId> <outFile>');
+  console.error('Usage: node scripts/briefing-snapshot.mjs <baseUrl> <placeId> <outFile> [aircraftId]');
   process.exit(2);
 }
 
@@ -27,7 +27,7 @@ if (!place) {
   console.error(`Unknown place "${placeId}". Choose one of: ${PLACES.map((p) => p.id).join(', ')}`);
   process.exit(2);
 }
-const html = await briefPlace({ lat: place.lat, lon: place.lon, altitudeM: 100, place: place.name });
+const html = await briefPlace({ lat: place.lat, lon: place.lon, altitudeM: 100, place: place.name, aircraft: aircraftId });
 const css = readFileSync(path.join(root, 'src/briefing/briefing.css'), 'utf8');
 const taken = new Date().toISOString().slice(0, 16).replace('T', ' ');
 

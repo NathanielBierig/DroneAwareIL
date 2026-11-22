@@ -27,7 +27,11 @@ npm test                  # 16 known Windows failures are listed in docs/KNOWN-T
 node tools/gnss-research/validation/run.mjs <store.sqlite> docs/VALIDATION.md
 ```
 
-**Example output.** Two dated static snapshots of the briefing, taken from live feeds on 2026-11-22: [Tel Aviv (CAUTION, with FORECAST-tagged reasons)](docs/demo/briefing-snapshot-tel-aviv.html) and [Be'er Sheva (NO DATA: no station or forecast within 60 km)](docs/demo/briefing-snapshot-beer-sheva.html). They are not live. Make a new one with `node scripts/briefing-snapshot.mjs http://localhost:4173 <place-id> <out.html>` while `npm run dev` is running.
+**Aircraft classes.** The briefing has an Aircraft selector (FPV, small quad, large multirotor, small fixed-wing, large UAV). Each class has its own wind and gust limits and its own GNSS rule, shown as tick-scale gauges with the observed and forecast wind against the limits. The numbers are illustrative and derived from published manufacturer ratings ([docs/BRIEFING.md](docs/BRIEFING.md), [research notes](docs/AIRCRAFT-LIMITS-RESEARCH.md)).
+
+**Example output.** Dated static snapshots of the briefing, taken from live feeds on 2026-11-22: [Tel Aviv, small quad](docs/demo/briefing-snapshot-tel-aviv.html), [Tel Aviv, FPV](docs/demo/briefing-snapshot-tel-aviv-fpv.html) and [Be'er Sheva (NO DATA: no station or forecast within 60 km)](docs/demo/briefing-snapshot-beer-sheva.html). They are not live. Make a new one with `node scripts/briefing-snapshot.mjs http://localhost:4173 <place-id> <out.html> [aircraft-id]` while `npm run dev` is running.
+
+**Run it in the cloud (private).** [Open in GitHub Codespaces](https://codespaces.new/NathanielBierig/osint-drone-map): the repo is private, so only its owner can open it. It starts the dev server for you, runs only while the codespace is awake and stops when idle (30 minutes by default). Then open the forwarded port 4173, and add `/briefing.html` for the briefing.
 
 **Hard rules.** No military unit positions, force movements or real-time operations. No scraping of channels that report them. Empty data is never shown as clear: the coverage view marks observed, sparse and no-data cells. Model forecasts are labelled as forecasts. Everything says: *Awareness only, not for flight decisions.*
 
