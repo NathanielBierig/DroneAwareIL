@@ -2,6 +2,7 @@
 // caller-supplied string is escaped. The verdict and each severity appear as
 // text, so nothing relies on colour alone.
 import { AWARENESS_NOTICE, BRIEFING_RULES } from './engine.js';
+import { AIRCRAFT_PROFILES } from './profiles.js';
 
 const ESCAPES = {
   '&': '&amp;',
@@ -70,6 +71,60 @@ function rulesTable() {
     .join('')}</tbody></table>`;
 }
 
+// The gauge runs from 0 to this many knots. A reading above it is clamped to
+// the end of the scale and its real value is printed as text.
+const GAUGE_MAX_KT = 30;
+const pct = (kt) => Math.min(100, Math.max(0, (kt / GAUGE_MAX_KT) * 100));
+const at = (kt) => `${pct(kt).toFixed(1)}%`;
+const offScale = (kt) => (kt > GAUGE_MAX_KT ? ' (off the scale)' : '');
+
+/**
+ * One wind or gust gauge: zones from the class limits, a marker for the
+ * observation and one for the forecast. Markers are decoration: every number is
+ * also printed in the text underneath, and nothing is drawn for a missing value.
+ */
+function gaugeBlock(title, g, missingNow) {
+  const now =
+    g.nowKt === null
+      ? `Now: ${missingNow}.`
+      : `Now ${Math.round(g.nowKt)} kt${offScale(g.nowKt)}.`;
+  const forecast =
+    g.forecastMaxKt === null
+      ? ''
+      : ` Forecast, next ${BRIEFING_RULES.forecast.horizonHours} h: up to ${Math.round(g.forecastMaxKt)} kt${offScale(g.forecastMaxKt)}.`;
+  const ticks = [0, 10, 20, 30]
+    .map((kt) => `<span class="tick" style="left:${at(kt)}"><i>${kt}</i></span>`)
+    .join('');
+  const nowMark =
+    g.nowKt === null
+      ? ''
+      : `<span class="mark now" style="left:${at(g.nowKt)}"></span>`;
+  const forecastMark =
+    g.forecastMaxKt === null
+      ? ''
+      : `<span class="mark forecast" style="left:${at(g.forecastMaxKt)}"></span>`;
+  return `<div class="gauge" role="group" aria-label="${escapeHtml(title)} against the limits for this class">
+<p class="gauge-title">${escapeHtml(title)} limits: caution ${g.cautionKt} kt, no-go ${g.noGoKt} kt</p>
+<div class="scale" aria-hidden="true"><span class="zone caution" style="left:${at(g.cautionKt)};width:${(((g.noGoKt - g.cautionKt) / GAUGE_MAX_KT) * 100).toFixed(1)}%"></span><span class="zone nogo" style="left:${at(g.noGoKt)};width:${(100 - pct(g.noGoKt)).toFixed(1)}%"></span>${ticks}${nowMark}${forecastMark}</div>
+<p class="gauge-read">${escapeHtml(now + forecast)}</p>
+</div>`;
+}
+
+function aircraftSection(brief) {
+  const a = brief.aircraft;
+  if (!a) return '';
+  const gustMissing = brief.gauge.wind.nowKt === null ? 'no data' : 'none reported';
+  return `<section class="aircraft" aria-labelledby="aircraft-h"><h2 id="aircraft-h">Limits for ${escapeHtml(a.name)}</h2><p class="gnss-rule">${escapeHtml(a.gnssNote)}</p>${gaugeBlock('Wind', brief.gauge.wind, 'no data')}${gaugeBlock('Gusts', brief.gauge.gust, gustMissing)}</section>`;
+}
+
+function classMatrix(selectedId) {
+  const rows = AIRCRAFT_PROFILES.map(
+    (c) =>
+      `<tr${c.id === selectedId ? ' aria-current="true"' : ''}><th scope="row">${escapeHtml(c.name)}</th><td>${c.windCautionKt} / ${c.windNoGoKt} kt</td><td>${c.gustCautionKt} / ${c.gustNoGoKt} kt</td><td>${c.gnssHigh === 'no-go' ? 'NO-GO' : 'CAUTION'}</td></tr>`,
+  ).join('');
+  return `<table class="classes"><caption>Limits by aircraft class (caution / no-go)</caption><thead><tr><th>Class</th><th>Wind</th><th>Gusts</th><th>High GNSS interference</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
 /**
  * @param {ReturnType<import('./engine.js').assessBriefing>} brief
  * @param {{place?: string, lat: number, lon: number}} where
@@ -90,10 +145,11 @@ export function renderBriefing(brief, { place, lat, lon }) {
 <section class="verdict" aria-label="Verdict">
 <p class="verdict-word"><span class="pill">${escapeHtml(brief.verdict)}</span></p>
 <p class="where">${escapeHtml(place ?? 'Selected location')} <span class="coords">${escapeHtml(coord(lat, lon))}</span></p>
-<p class="meta">Planned altitude ${escapeHtml(Math.round(brief.altitudeM))} m. Made ${escapeHtml(utc(brief.asOf))}.</p>
+<p class="meta">Planned altitude ${escapeHtml(Math.round(brief.altitudeM))} m. ${brief.aircraft ? `Aircraft: ${escapeHtml(brief.aircraft.name)}. ` : ''}Made ${escapeHtml(utc(brief.asOf))}.</p>
 </section>
+${aircraftSection(brief)}
 <section aria-labelledby="why"><h2 id="why">Why</h2><ul class="reasons">${reasons}</ul></section>
 <section aria-labelledby="limits"><h2 id="limits">What this does not tell you</h2><ul class="notices">${notices}</ul></section>
-<details class="how"><summary>How this is decided</summary><p>The verdict is the worst of the checks below. No data is never read as good.</p>${rulesTable()}</details>
+<details class="how"><summary>How this is decided</summary><p>The verdict is the worst of the checks below. No data is never read as good.</p>${rulesTable()}${brief.aircraft ? classMatrix(brief.aircraft.id) : ''}</details>
 </article>`;
 }
