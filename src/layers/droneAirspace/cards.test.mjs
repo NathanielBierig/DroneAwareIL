@@ -72,3 +72,10 @@ test('missing attributes degrade to available facts instead of placeholders', ()
   ]);
   assert.equal(card.accent, droneAirspaceAccent('R'));
 });
+
+test('official zones are red and unconfirmed zones are orange', () => {
+  assert.equal(droneAirspaceAccent('C'), '#ff3b30');
+  assert.equal(droneAirspaceAccent('P'), '#ff3b30');
+  assert.equal(droneAirspaceAccent('U'), '#ff7a00');
+  assert.equal(droneAirspaceAccent('R'), '#ff7a00');
+});

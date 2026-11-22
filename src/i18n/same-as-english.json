@@ -56,7 +56,8 @@
     "{n} hPa",
     "{kind} {name}",
     "{speed} {direction}",
-    "3D"
+    "3D",
+    "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions."
   ],
   "de": [
     "1090 MHz",
@@ -299,7 +300,8 @@
     "ON AIR",
     "Stream",
     "{seconds} s",
-    "Mode"
+    "Mode",
+    "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions."
   ],
   "es": [
     "1 min/s",
@@ -495,7 +497,8 @@
     "3D",
     "KT",
     "Manual",
-    "{seconds} s"
+    "{seconds} s",
+    "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions."
   ],
   "fr": [
     "1 min/s",
@@ -753,7 +756,8 @@
     "{n} mm",
     "3D",
     "KT",
-    "{seconds} s"
+    "{seconds} s",
+    "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions."
   ],
   "it": [
     "1 min/s",
@@ -987,7 +991,8 @@
     "{n} mm",
     "3D",
     "KT",
-    "{seconds} s"
+    "{seconds} s",
+    "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions."
   ],
   "ja": [
     "1090 MHz",
@@ -1071,7 +1076,8 @@
     "{n} hPa",
     "{n} mm",
     "3D",
-    "KT"
+    "KT",
+    "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions."
   ],
   "pt": [
     "1 min/s",
@@ -1267,7 +1273,8 @@
     "3D",
     "KT",
     "Manual",
-    "{seconds} s"
+    "{seconds} s",
+    "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions."
   ],
   "ru": [
     "1900–1945",
@@ -1312,7 +1319,8 @@
     "M {n}",
     "{n}%",
     "{kind} {name}",
-    "3D"
+    "3D",
+    "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions."
   ],
   "sv": [
     "STATION",
@@ -1505,7 +1513,8 @@
     "{n} mm",
     "3D",
     "KT",
-    "{seconds} s"
+    "{seconds} s",
+    "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions."
   ],
   "uk": [
     "1900–1945",
@@ -1544,7 +1553,8 @@
     "M {n}",
     "{n}%",
     "{kind} {name}",
-    "3D"
+    "3D",
+    "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions."
   ],
   "zh-CN": [
     "1090 MHz",
@@ -1629,7 +1639,8 @@
     "{n} MW",
     "{n}%",
     "{n} hPa",
-    "3D"
+    "3D",
+    "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions."
   ],
   "zh-Hant": [
     "1090 MHz",
@@ -1714,7 +1725,8 @@
     "{n} MW",
     "{n}%",
     "{n} hPa",
-    "3D"
+    "3D",
+    "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions."
   ],
   "he": [
     "{speed} kn",
@@ -1831,6 +1843,7 @@
     "{n} hPa",
     "{kind} {name}",
     "3D",
-    "KT"
+    "KT",
+    "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions."
   ]
 }

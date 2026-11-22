@@ -254,20 +254,22 @@ test('late refresh cannot publish after disable or destroy', async () => {
   }
 });
 
-test('the row legend names prohibited and restricted with the disclaimer', async () => {
+test('the row legend names the two tiers, counts them, and says no drawing is not clear', async () => {
   const h = harness({
     getSnapshot: async () => [
-      row,
-      { ...row, stableId: '400', typeCode: 'R', type: 'Restricted' },
+      { ...row, stableId: 'official:1', typeCode: 'C', type: 'Official restriction' },
+      { ...row, stableId: 'ourairports:LLBG', typeCode: 'U', type: 'Unconfirmed zone' },
+      { ...row, stableId: 'ourairports:LLHA', typeCode: 'U', type: 'Unconfirmed zone' },
     ],
   });
   await h.layer.update(h.viewer);
   const legend = h.layer.getRowControls().legend;
-  assert.equal(legend[0].label, 'Prohibited (P)');
-  assert.equal(legend[1].label, 'Restricted (R)');
+  assert.equal(legend[0].label, 'Official restriction');
+  assert.equal(legend[1].label, 'Unconfirmed zone');
   assert.equal(legend[0].count, 1);
-  assert.equal(legend[1].count, 1);
-  assert.match(legend[0].blurb, /not a substitute/);
+  assert.equal(legend[1].count, 2);
+  assert.match(legend[0].blurb, /not the same as clear/);
+  assert.match(legend[0].blurb, /Informational only/);
 });
 
 test('a stale snapshot reads STALE, dated by its own fetch, and a fresh one clears it', async () => {

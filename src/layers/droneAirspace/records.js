@@ -9,6 +9,10 @@ import { msg } from '../../i18n/marker.js';
 const TYPE_LABELS = Object.freeze({
   P: msg('Prohibited'),
   R: msg('Restricted'),
+  // This fork's tiers: C is an official published restriction (red), U is an
+  // unconfirmed or indicative zone (orange).
+  C: msg('Official restriction'),
+  U: msg('Unconfirmed zone'),
 });
 
 const finiteOrNull = (value) => (Number.isFinite(value) ? value : null);

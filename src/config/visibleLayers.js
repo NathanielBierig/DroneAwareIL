@@ -9,7 +9,7 @@
  * Layers shown in the panel. Phases 2 and 8 add ids here (coverage, METAR).
  */
 export const VISIBLE_LAYER_IDS = Object.freeze(
-  new Set(['flights', 'gnss-integrity', 'wind', 'weather-radar']),
+  new Set(['flights', 'gnss-integrity', 'drone-airspace', 'wind', 'weather-radar']),
 );
 
 /**

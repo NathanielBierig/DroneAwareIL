@@ -33,7 +33,7 @@ import { aviationWeatherProxy } from './aviationWeather.js';
 import { openMeteoWindProxy } from './openMeteoWind.js';
 import { ghostMapsProxy } from './ghostMaps.js';
 import { shipwrecksProxy } from './shipwrecks.js';
-import { droneAirspaceProxy } from './droneAirspace.js';
+import { regionZonesProxy } from './regionZones.js';
 import { newsProxy } from './news.js';
 import { inaturalistProxy } from './inaturalist/observations.js';
 import { acartiaProxy } from './acartia.js';
@@ -95,7 +95,7 @@ function localProviderPlugins({
     libraryProxy(),
     ghostMapsProxy(),
     shipwrecksProxy(),
-    droneAirspaceProxy(),
+    regionZonesProxy(),
     newsProxy(),
     inaturalistProxy(),
     acartiaProxy(),

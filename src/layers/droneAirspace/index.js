@@ -349,8 +349,8 @@ export function createDroneAirspaceLayer({
 
     getRowControls() {
       const bands = [
-        { label: t('Prohibited (P)'), color: droneAirspaceAccent('P') },
-        { label: t('Restricted (R)'), color: droneAirspaceAccent('R') },
+        { label: t('Official restriction'), color: droneAirspaceAccent('C') },
+        { label: t('Unconfirmed zone'), color: droneAirspaceAccent('U') },
       ];
       return {
         chips: [],
@@ -362,7 +362,7 @@ export function createDroneAirspaceLayer({
           ...(index === 0
             ? {
                 blurb: t(
-                  'FAA prohibited and restricted special-use airspace only, not the UAS Facility Map or UAS flight restrictions. Informational only — not a substitute for official UAS flight-planning tools (B4UFLY / LAANC).',
+                  'Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.',
                 ),
               }
             : {}),

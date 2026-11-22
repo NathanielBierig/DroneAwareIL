@@ -6,7 +6,7 @@ export const DRONE_AIRSPACE_OVERLAY_SOURCE_ID = 'drone-airspace';
 
 /** Fill/line CSS color for a zone by TYPE_CODE. */
 export function droneAirspaceAccent(typeCode) {
-  return typeCode === 'P' ? '#ff3b30' : '#ff7a00';
+  return typeCode === 'P' || typeCode === 'C' ? '#ff3b30' : '#ff7a00';
 }
 
 /** Shoelace area (degree², sign dropped) — relative sizes only. */

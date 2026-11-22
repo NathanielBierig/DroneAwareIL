@@ -23,7 +23,7 @@ test('no hard-blocked layer is ever visible', () => {
 test('the visible set is the GNSS and weather focus, and is frozen', () => {
   assert.deepEqual(
     [...VISIBLE_LAYER_IDS].sort(),
-    ['flights', 'gnss-integrity', 'weather-radar', 'wind'],
+    ['drone-airspace', 'flights', 'gnss-integrity', 'weather-radar', 'wind'],
   );
   assert.ok(Object.isFrozen(VISIBLE_LAYER_IDS) || VISIBLE_LAYER_IDS instanceof Set);
 });

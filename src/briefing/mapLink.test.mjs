@@ -28,3 +28,8 @@ test('the link turns on the GNSS layer and the flights layer, nothing military',
   assert.ok(state.enabledLayerIds.includes('flights'));
   assert.ok(!state.enabledLayerIds.some((id) => id.startsWith('military')));
 });
+
+test('the link also turns on the zones layer', () => {
+  const state = decodeLayerStateParams(params);
+  assert.ok(state.enabledLayerIds.includes('drone-airspace'));
+});
