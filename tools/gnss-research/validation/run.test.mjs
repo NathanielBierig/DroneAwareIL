@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { openStore } from '../lib/store.mjs';
+import { runValidation } from './run.mjs';
+
+const T0 = 1697414400; // 2023-10-16T00:00:00Z
+
+const rows = (lat, lon, total, bad) =>
+  Array.from({ length: total }, (_, i) => ({
+    icao: `${lat}-${lon}-${i}`,
+    t: T0 + 100,
+    lat,
+    lon,
+    altFt: 3000,
+    type: 'adsb_icao',
+    version: 2,
+    nic: i < bad ? 0 : 8,
+    nacp: i < bad ? 0 : 9,
+  }));
+
+test('runValidation reads the store and the committed events and returns markdown', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gnss-run-'));
+  try {
+    const storePath = join(dir, 's.sqlite');
+    const store = openStore(storePath);
+    store.addDay('2023-10-16', [...rows(31, 34, 10, 5), ...rows(48, 8, 10, 0)]);
+    store.close();
+    const md = runValidation({ storePath, generated: '2026-11-22' });
+    assert.match(md, /# Validation of the GNSS interference indicators/);
+    assert.match(md, /1 of 1/);
+    assert.match(md, /0 of 1/);
+    assert.match(md, /Jammertest 2023/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('an empty store still renders, with no data rather than zeros', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gnss-run-'));
+  try {
+    const storePath = join(dir, 'empty.sqlite');
+    openStore(storePath).close();
+    const md = runValidation({ storePath, generated: '2026-11-22' });
+    assert.match(md, /no data/i);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
