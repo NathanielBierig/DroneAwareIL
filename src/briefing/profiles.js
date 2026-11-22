@@ -1,0 +1,80 @@
+// Aircraft classes for the Go/No-Go briefing. Civil aircraft only.
+//
+// The limits are this project's own illustrative numbers. They are derived
+// from published manufacturer wind ratings (docs/sources.md, read 2026-11-22)
+// at roughly 60% of the rating for CAUTION and 85 to 100% for NO-GO. They are
+// not manufacturer or regulatory limits, and the page says so. A class is a
+// rule set, not a model: it knows nothing about the individual aircraft.
+//
+// `gnssHigh` is how bad high GNSS interference is for the class: an aircraft
+// that can fly manually without GNSS (consumer FPV) is only a CAUTION; ones
+// that rely on GNSS for position hold, return-to-home or an autopilot are NO-GO.
+
+const profile = (fields) => Object.freeze(fields);
+
+export const AIRCRAFT_PROFILES = Object.freeze([
+  profile({
+    id: 'fpv',
+    name: 'FPV',
+    windCautionKt: 12,
+    windNoGoKt: 18,
+    gustCautionKt: 15,
+    gustNoGoKt: 20,
+    gnssHigh: 'caution',
+    gnssNote:
+      'Can fly manually without GNSS, so high interference is a caution, not a stop.',
+  }),
+  profile({
+    id: 'small-quad',
+    name: 'Small quad',
+    windCautionKt: 14,
+    windNoGoKt: 20,
+    gustCautionKt: 17,
+    gustNoGoKt: 23,
+    gnssHigh: 'no-go',
+    gnssNote:
+      'Position hold and return-to-home depend on GNSS, so high interference is NO-GO.',
+  }),
+  profile({
+    id: 'large-multirotor',
+    name: 'Large multirotor',
+    windCautionKt: 14,
+    windNoGoKt: 22,
+    gustCautionKt: 17,
+    gustNoGoKt: 23,
+    gnssHigh: 'no-go',
+    gnssNote:
+      'Navigation depends on GNSS, so high interference is NO-GO.',
+  }),
+  profile({
+    id: 'small-fixed-wing',
+    name: 'Small fixed-wing',
+    windCautionKt: 15,
+    windNoGoKt: 22,
+    gustCautionKt: 18,
+    gustNoGoKt: 24,
+    gnssHigh: 'no-go',
+    gnssNote:
+      'The autopilot depends on GNSS, so high interference is NO-GO.',
+  }),
+  profile({
+    id: 'large-uav',
+    name: 'Large UAV',
+    windCautionKt: 14,
+    windNoGoKt: 21,
+    gustCautionKt: 17,
+    gustNoGoKt: 24,
+    gnssHigh: 'no-go',
+    gnssNote:
+      'The autopilot depends on GNSS, so high interference is NO-GO. Launch and landing limits are lower than these cruise limits.',
+  }),
+]);
+
+export const DEFAULT_AIRCRAFT_ID = 'small-quad';
+
+const BY_ID = new Map(AIRCRAFT_PROFILES.map((p) => [p.id, p]));
+
+/** The profile for an id, or null for an unknown or missing id. */
+export function profileById(id) {
+  return typeof id === 'string' ? (BY_ID.get(id) ?? null) : null;
+}
