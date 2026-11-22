@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -46,7 +46,11 @@ export function discoverUnitTestFiles(root = process.cwd()) {
       }
     }
   };
-  for (const testRoot of UNIT_TEST_ROOTS) visit(path.join(root, testRoot));
+  for (const testRoot of UNIT_TEST_ROOTS) {
+    const directory = path.join(root, testRoot);
+    // A root may be absent (a fixture repo, or a tree this checkout lacks).
+    if (existsSync(directory)) visit(directory);
+  }
   return files.sort();
 }
 

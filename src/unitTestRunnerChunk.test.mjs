@@ -23,3 +23,19 @@ test('chunkTestFiles gives an oversized single file its own chunk', () => {
 test('chunkTestFiles of nothing is nothing', () => {
   assert.deepEqual(chunkTestFiles([], 100), []);
 });
+
+test('discoverUnitTestFiles skips a test root that does not exist', async () => {
+  const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { discoverUnitTestFiles } = await import('../scripts/run-unit-tests.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'gev-roots-'));
+  try {
+    mkdirSync(join(root, 'src'));
+    writeFileSync(join(root, 'src', 'a.test.mjs'), '');
+    // No server/ or tools/ directory at all.
+    assert.deepEqual(discoverUnitTestFiles(root), ['src/a.test.mjs']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
