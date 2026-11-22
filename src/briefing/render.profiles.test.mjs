@@ -113,3 +113,7 @@ test('severity is still text on every reason', () => {
   const out = html({ weather: metar({ windKt: 21 }) });
   assert.match(out, /class="badge">NO-GO</);
 });
+
+test('the gauge has a text legend for its two marker styles', () => {
+  assert.match(html(), /Solid marker: observed now\. Dashed marker: forecast\./);
+});

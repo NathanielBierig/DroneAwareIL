@@ -114,7 +114,7 @@ function aircraftSection(brief) {
   const a = brief.aircraft;
   if (!a) return '';
   const gustMissing = brief.gauge.wind.nowKt === null ? 'no data' : 'none reported';
-  return `<section class="aircraft" aria-labelledby="aircraft-h"><h2 id="aircraft-h">Limits for ${escapeHtml(a.name)}</h2><p class="gnss-rule">${escapeHtml(a.gnssNote)}</p>${gaugeBlock('Wind', brief.gauge.wind, 'no data')}${gaugeBlock('Gusts', brief.gauge.gust, gustMissing)}</section>`;
+  return `<section class="aircraft" aria-labelledby="aircraft-h"><h2 id="aircraft-h">Limits for ${escapeHtml(a.name)}</h2><p class="gnss-rule">${escapeHtml(a.gnssNote)}</p><p class="legend">Solid marker: observed now. Dashed marker: forecast.</p>${gaugeBlock('Wind', brief.gauge.wind, 'no data')}${gaugeBlock('Gusts', brief.gauge.gust, gustMissing)}</section>`;
 }
 
 function classMatrix(selectedId) {
