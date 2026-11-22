@@ -12,8 +12,18 @@ import { newcombeDifference, wilsonInterval } from './stats.mjs';
 
 const DEFAULTS = Object.freeze({ minAircraft: 10, thresholdPercent: 10 });
 
-/** Tested and flagged cell-days for a region over a list of days. */
-function tally(store, region, days, { minAircraft, thresholdPercent }) {
+/**
+ * Tested and flagged cell-days for a region over a list of days. Days in
+ * `excludeDays` are left out on purpose and are not reported as missing.
+ */
+function tally(
+  store,
+  region,
+  allDays,
+  { minAircraft, thresholdPercent, excludeDays },
+) {
+  const skip = new Set(excludeDays);
+  const days = allDays.filter((d) => !skip.has(d));
   const present = new Set(store.days());
   const missingDays = days.filter((d) => !present.has(d));
   let tested = 0;
@@ -39,8 +49,8 @@ const merge = (parts) => {
  * @param {{store: ReturnType<import('../lib/store.mjs').openStore>,
  *   table: {events: object[]}, minAircraft?: number, thresholdPercent?: number}} input
  */
-export function evaluate({ store, table, ...overrides }) {
-  const params = { ...DEFAULTS, ...overrides };
+export function evaluate({ store, table, excludeDays = [], ...overrides }) {
+  const params = { ...DEFAULTS, ...overrides, excludeDays };
 
   const positives = table.events
     .filter((e) => e.kind === 'positive')
@@ -77,6 +87,7 @@ export function evaluate({ store, table, ...overrides }) {
   const flaggedAll = recall.flagged + control.flagged;
   return {
     params,
+    excludeDays,
     positives,
     recall,
     control,

@@ -101,3 +101,51 @@ test('it lists the limits and ends with the awareness notice', () => {
 test('it contains no em dashes', () => {
   assert.doesNotMatch(render(), /—/);
 });
+
+const spaceWeather = () => ({
+  days: ['2023-09-18', '2023-09-19', '2023-09-20', '2023-09-21'],
+  maxByDay: new Map([
+    ['2023-09-18', 5],
+    ['2023-09-19', 6.333],
+    ['2023-09-20', 3.667],
+  ]),
+  disturbed: ['2023-09-18', '2023-09-19'],
+  sensitivity: { ...result(), excludeDays: ['2023-09-18', '2023-09-19'] },
+});
+
+const renderSW = () =>
+  renderReport(result(), table, {
+    generated: '2026-11-22',
+    spaceWeather: spaceWeather(),
+  });
+
+test('without space weather the section is absent', () => {
+  assert.doesNotMatch(render(), /## Space weather/);
+});
+
+test('the space-weather section lists each day with its maximum Kp and flag', () => {
+  const md = renderSW();
+  assert.match(md, /## Space weather/);
+  assert.match(md, /\| 2023-09-19 \| 6\.3 \| yes \|/);
+  assert.match(md, /\| 2023-09-20 \| 3\.7 \| no \|/);
+});
+
+test('a day with no Kp row reads no data, not a quiet day', () => {
+  assert.match(renderSW(), /\| 2023-09-21 \| no data \| no data \|/);
+});
+
+test('it credits GFZ and the CC BY 4.0 licence', () => {
+  const md = renderSW();
+  assert.match(md, /GFZ German Research Centre for Geosciences/);
+  assert.match(md, /CC BY 4\.0/);
+});
+
+test('it reports a sensitivity run without the disturbed days', () => {
+  const md = renderSW();
+  assert.match(md, /Sensitivity: disturbed days excluded/);
+  assert.match(md, /2023-09-18, 2023-09-19/);
+});
+
+test('it states that a disturbed day weakens the evidence', () => {
+  assert.match(renderSW(), /weaker evidence/i);
+});

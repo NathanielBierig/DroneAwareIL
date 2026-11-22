@@ -15,12 +15,55 @@ const diff = (d) =>
     ? `${signed(d.diff)} (95% CI ${signed(d.low)} to ${signed(d.high)})`
     : 'no data';
 
+const kpText = (x) => (Number.isFinite(x) ? x.toFixed(1) : 'no data');
+
+/** One bullet per headline number, for the sensitivity run. */
+function summaryLines(result) {
+  const lines = [
+    `- Pooled recall: ${count(result.recall)} cell-days, ${interval(result.recall.rate)}.`,
+    `- Control false positives: ${count(result.control)} cell-days, ${interval(result.control.rate)}.`,
+  ];
+  for (const c of result.controlled) {
+    lines.push(
+      `- ${c.label}: test ${count(c.test)} (${pct(c.test.rate.p)}), baseline ${count(c.baseline)} (${pct(c.baseline.rate.p)}), post ${count(c.post)} (${pct(c.post.rate.p)}). Test minus baseline: ${diff(c.testVsBaseline)}.`,
+    );
+  }
+  return lines;
+}
+
+function spaceWeatherLines({ days, maxByDay, disturbed, sensitivity }) {
+  const lines = ['## Space weather', ''];
+  lines.push(
+    'Geomagnetic activity can degrade GNSS, so a flagged cell-day on a disturbed day is weaker evidence of interference. A day is disturbed when its highest 3-hour Kp is at least 5. Kp: GFZ German Research Centre for Geosciences (Matzka et al., 2021), CC BY 4.0.',
+    '',
+    '| Day | Max Kp | Disturbed |',
+    '|---|---|---|',
+  );
+  for (const day of days) {
+    const kp = maxByDay.get(day);
+    lines.push(
+      `| ${day} | ${kpText(kp)} | ${Number.isFinite(kp) ? (disturbed.includes(day) ? 'yes' : 'no') : 'no data'} |`,
+    );
+  }
+  lines.push('');
+  lines.push('### Sensitivity: disturbed days excluded', '');
+  lines.push(
+    `Excluded days: ${sensitivity.excludeDays.length ? sensitivity.excludeDays.join(', ') : 'none'}.`,
+    '',
+    ...summaryLines(sensitivity),
+    '',
+  );
+  return lines;
+}
+
 /**
  * @param {ReturnType<import('./evaluate.mjs').evaluate>} result
  * @param {{note?: string}} table The events table (for its standing note).
- * @param {{generated: string}} meta
+ * @param {{generated: string, spaceWeather?: {days: string[],
+ *   maxByDay: Map<string, number>, disturbed: string[],
+ *   sensitivity: ReturnType<import('./evaluate.mjs').evaluate>}}} meta
  */
-export function renderReport(result, table, { generated }) {
+export function renderReport(result, table, { generated, spaceWeather }) {
   const { params, positives, recall, control, controlled, precisionInSample } =
     result;
   const lines = [];
@@ -68,13 +111,14 @@ export function renderReport(result, table, { generated }) {
     if (c.missingDays.length)
       lines.push(`Days missing from the store: ${c.missingDays.join(', ')}.`, '');
   }
+  if (spaceWeather) lines.push(...spaceWeatherLines(spaceWeather));
   lines.push('## Limits', '');
   lines.push(
     '- Cell-days of one cell on neighbouring days are not independent, so the intervals are optimistic.',
     '- Labels are day-level and FIR-level. A flagged cell-day outside the exact affected area, or a documented day with brief interference, is counted as it falls.',
     '- Old transponders and avionics faults also report low accuracy. The control region measures that background in Europe, not over Israel.',
     '- Israel was saturated on the documented days, so spatial contrast within the region is small; the evidence is the contrast with the control and, for the controlled test, with the baseline.',
-    '- Space weather and satellite geometry are not yet controlled for (phase 5).',
+    '- Satellite geometry (HDOP) is not controlled for: no free historical almanac source was verified. Space weather is checked by exclusion, not modelled.',
     '- Only one archive tar per day is used; sample sizes may be understated.',
     '',
   );

@@ -128,3 +128,30 @@ test('a smaller minimum tests more cells', () => {
   const r = evaluate({ store: fixtureStore(), table, minAircraft: 4 });
   assert.equal(r.positives[0].tested, 5);
 });
+
+test('excludeDays removes those days from every tally without calling them missing', () => {
+  const r = evaluate({
+    store: fixtureStore(),
+    table,
+    excludeDays: ['2023-09-19'],
+  });
+  const j = r.controlled.find((x) => x.id === 'jt');
+  assert.equal(j.test.tested, 0);
+  assert.equal(j.test.flagged, 0);
+  assert.ok(!j.missingDays.includes('2023-09-19'));
+  assert.deepEqual(r.excludeDays, ['2023-09-19']);
+});
+
+test('excluding the event day empties its positive tally', () => {
+  const r = evaluate({
+    store: fixtureStore(),
+    table,
+    excludeDays: ['2023-10-16'],
+  });
+  assert.equal(r.positives[0].tested, 0);
+  assert.equal(r.control.tested, 0);
+});
+
+test('by default nothing is excluded', () => {
+  assert.deepEqual(evaluate({ store: fixtureStore(), table }).excludeDays, []);
+});

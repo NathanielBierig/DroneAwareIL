@@ -49,3 +49,44 @@ test('an empty store still renders, with no data rather than zeros', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('with a Kp file the report has a space-weather section and a sensitivity run', async () => {
+  const { writeFileSync } = await import('node:fs');
+  const dir = mkdtempSync(join(tmpdir(), 'gnss-run-'));
+  try {
+    const storePath = join(dir, 's.sqlite');
+    const store = openStore(storePath);
+    store.addDay('2023-10-16', [...rows(31, 34, 10, 5), ...rows(48, 8, 10, 0)]);
+    store.close();
+    const kpPath = join(dir, 'kp.json');
+    writeFileSync(
+      kpPath,
+      JSON.stringify({
+        Kp: [6, 2],
+        datetime: ['2023-10-16T00:00:00Z', '2023-10-17T00:00:00Z'],
+      }),
+    );
+    const md = runValidation({ storePath, kpPath, generated: '2026-11-22' });
+    assert.match(md, /## Space weather/);
+    assert.match(md, /\| 2023-10-16 \| 6\.0 \| yes \|/);
+    assert.match(md, /Excluded days: 2023-10-16/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('without a Kp file the report still renders, without the section', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gnss-run-'));
+  try {
+    const storePath = join(dir, 's.sqlite');
+    openStore(storePath).close();
+    const md = runValidation({
+      storePath,
+      kpPath: join(dir, 'missing.json'),
+      generated: '2026-11-22',
+    });
+    assert.doesNotMatch(md, /## Space weather/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
