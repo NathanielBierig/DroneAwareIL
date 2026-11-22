@@ -47,6 +47,9 @@ import { localGeoJsonServices } from './localGeojsonServices.js';
 import { createBhoteKoshiEventLayer } from '../data/bhoteKoshiEvent.js';
 import { createBhoteKoshiLocatorLayer } from '../data/bhoteKoshiLocator.js';
 
+/** The military classification is trusted for this long after its last refresh. */
+const MILITARY_CLASSIFICATION_MAX_AGE_MS = 15 * 60_000;
+
 /**
  * Hardware-local layers are registered like any other but never enter share
  * links or stored layer state: another browser cannot have this receiver.
@@ -107,9 +110,14 @@ export function createApplicationCatalog({
       placement: layerPlacement(placement, 'aircraft'),
       militaryRegistry,
       // Region fork: only low-altitude civil aircraft inside the coverage region.
+      // Fails closed: no aircraft are drawn until the military classification
+      // has loaded and is recent (hard rule: no military positions).
       acceptObservation: (observation) =>
         acceptRegionAircraft(observation, {
           isMilitary: militaryRegistry.isMilitaryIcao,
+          isMilitaryReady: () =>
+            militaryRegistry.isLoaded() &&
+            militaryRegistry.ageMs() <= MILITARY_CLASSIFICATION_MAX_AGE_MS,
         }),
       resolveAsset,
     });

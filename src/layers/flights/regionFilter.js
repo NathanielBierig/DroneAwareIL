@@ -11,17 +11,25 @@ export const LOW_ALTITUDE_CEILING_M = 3048;
  * always rejected (hard rule: no military positions). An unknown altitude is
  * rejected, never treated as ground level.
  *
+ * Fails closed: until `isMilitaryReady()` says the military classification has
+ * loaded and is recent, every aircraft is rejected. An empty classifier means
+ * "not known yet", not "no military aircraft".
+ *
  * @param {{id: string, latitude?: number, longitude?: number,
  *   baroAltitudeM?: number|null, ellipsoidAltitudeM?: number|null,
  *   onGround?: boolean}} observation A flights record observation.
- * @param {{isMilitary: (icao24: string) => boolean, maxAltitudeM?: number}} options
+ * @param {{isMilitary: (icao24: string) => boolean,
+ *   isMilitaryReady: () => boolean, maxAltitudeM?: number}} options
  */
 export function acceptRegionAircraft(
   observation,
-  { isMilitary, maxAltitudeM = LOW_ALTITUDE_CEILING_M } = {},
+  { isMilitary, isMilitaryReady, maxAltitudeM = LOW_ALTITUDE_CEILING_M } = {},
 ) {
   if (typeof isMilitary !== 'function')
     throw new TypeError('A military classifier is required');
+  if (typeof isMilitaryReady !== 'function')
+    throw new TypeError('A military classifier readiness check is required');
+  if (!isMilitaryReady()) return false;
   if (isMilitary(observation.id)) return false;
   if (!inRegion(observation.latitude, observation.longitude)) return false;
   if (observation.onGround === true) return true;

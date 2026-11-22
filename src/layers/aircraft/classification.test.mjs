@@ -139,3 +139,80 @@ test('classification prefers an explicit identity capability over positioned obs
   assert.equal(registry.isMilitaryIcao('abc123'), true);
   registry.dispose();
 });
+
+// Hard rule: no military aircraft on the map. The region fork blocks the
+// military layer, so the registry must classify aircraft without it.
+test('the registry loads by itself while the military layer is never enabled', async () => {
+  const source = {
+    getSnapshot: async () => ({ records: [] }),
+    getIdentities: async () => ['AE0001', 'ae0002'],
+  };
+  const registry = createMilitaryRegistry({ source });
+  assert.equal(registry.isMilitaryLayerActive(), false);
+  assert.equal(
+    registry.isMilitaryIcao('ae0001'),
+    false,
+    'empty before the first poll',
+  );
+  await registry.refreshMilitaryRegistryIfStale();
+  assert.equal(registry.isMilitaryIcao('ae0001'), true);
+  assert.equal(registry.isMilitaryIcao('AE0002'), true);
+});
+
+test('isLoaded is false until a poll has succeeded, and ageMs is infinite', () => {
+  const registry = createMilitaryRegistry({
+    source: {
+      getSnapshot: async () => ({ records: [] }),
+      getIdentities: async () => [],
+    },
+  });
+  assert.equal(registry.isLoaded(), false);
+  assert.equal(registry.ageMs(), Infinity);
+});
+
+test('a successful poll makes the registry loaded, even with no military aircraft', async () => {
+  let t = 1_000_000;
+  const registry = createMilitaryRegistry({
+    source: {
+      getSnapshot: async () => ({ records: [] }),
+      getIdentities: async () => [],
+    },
+    now: () => t,
+  });
+  await registry.refreshMilitaryRegistryIfStale();
+  assert.equal(registry.isLoaded(), true);
+  t += 90_000;
+  assert.equal(registry.ageMs(), 90_000);
+});
+
+test('a failing source never marks the registry loaded', async () => {
+  const registry = createMilitaryRegistry({
+    source: {
+      getSnapshot: async () => ({ records: [] }),
+      getIdentities: async () => {
+        throw new Error('down');
+      },
+    },
+  });
+  await registry.refreshMilitaryRegistryIfStale();
+  assert.equal(registry.isLoaded(), false);
+});
+
+test('with no source configured the registry is never loaded', async () => {
+  const registry = createMilitaryRegistry({});
+  await registry.refreshMilitaryRegistryIfStale();
+  assert.equal(registry.isLoaded(), false);
+  assert.equal(registry.ageMs(), Infinity);
+});
+
+test('dispose returns the registry to not loaded', async () => {
+  const registry = createMilitaryRegistry({
+    source: {
+      getSnapshot: async () => ({ records: [] }),
+      getIdentities: async () => ['abc123'],
+    },
+  });
+  await registry.refreshMilitaryRegistryIfStale();
+  registry.dispose();
+  assert.equal(registry.isLoaded(), false);
+});

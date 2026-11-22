@@ -113,6 +113,20 @@ export function createMilitaryRegistry({ source, now = Date.now } = {}) {
     return _milIcaos.has(String(icao24 || '').toLowerCase());
   }
 
+  /**
+   * Whether a poll has ever succeeded. Until then an empty set means
+   * "not known yet", not "no military aircraft": callers that must hide
+   * military aircraft fail closed on false.
+   */
+  function isLoaded() {
+    return _lastRefreshMs > 0;
+  }
+
+  /** Milliseconds since the last successful refresh; Infinity if there was none. */
+  function ageMs() {
+    return _lastRefreshMs > 0 ? Math.max(0, now() - _lastRefreshMs) : Infinity;
+  }
+
   /** Refresh known identities while the dedicated layer is disabled.
    * A failed or cancelled request retains the current set and never swaps sources. */
   async function refreshMilitaryRegistryIfStale() {
@@ -162,6 +176,8 @@ export function createMilitaryRegistry({ source, now = Date.now } = {}) {
     onMilitaryLayerActiveChange,
     registerMilitaryIcaos,
     isMilitaryIcao,
+    isLoaded,
+    ageMs,
     refreshMilitaryRegistryIfStale,
   };
 }

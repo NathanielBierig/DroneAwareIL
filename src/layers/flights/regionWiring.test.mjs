@@ -9,6 +9,9 @@ test('the application catalog applies the region filter with the military regist
   assert.match(app, /acceptObservation:\s*\(observation\)\s*=>/);
   assert.match(app, /acceptRegionAircraft\(observation,/);
   assert.match(app, /isMilitary:\s*militaryRegistry\.isMilitaryIcao/);
+  assert.match(app, /isMilitaryReady:/);
+  assert.match(app, /militaryRegistry\.isLoaded\(\)/);
+  assert.match(app, /militaryRegistry\.ageMs\(\)/);
 });
 
 test('the flights factory takes the policy and defaults to no filter', () => {
