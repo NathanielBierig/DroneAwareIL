@@ -1,6 +1,6 @@
 # Status (session handoff)
 
-Last updated: 2026-11-22 session end
+Last updated: 2026-11-22, about 09:10 JST
 
 ## Done
 - CLAUDE.md, ROADMAP, sources, DECISIONS, design doc (pre-approved), go/no-go report (GO).
@@ -17,16 +17,18 @@ Last updated: 2026-11-22 session end
 - Phase 5 (partial): Kp space-weather check and a disturbed-day sensitivity run. HDOP deferred (no verified free historical almanac).
 - Phase 6: documented negative result, zero MLAT points over Israel (`docs/superpowers/specs/2026-11-22-mlat-cross-check-feasibility.md`).
 - Phase 7 analysis done: position-jump detector, attractor persistence, jamming-like vs spoofing-like cross-tab. First finding (16 Oct 2023): 28 impossible jumps over Israel (23 aircraft) vs 5 in 1.27 M pairs in the control; 21 endpoint events from 17 aircraft cluster at 32.0 N 34.9 E (near Ben Gurion). A place, not a cause.
-- Phase 8 (METAR only, the roadmap fallback) and phase 9 (Go/No-Go engine, adapters, renderer, briefing page) are committed.
+- Phase 8 complete: METAR, TAF (forecast-labelled, expired TAF is no data) and Open-Meteo wind at 10/80/120/180 m with 10 m gusts, all server-cached behind fixed-point proxies. Terms read and recorded in docs/sources.md. Smoke script: all six probes return 200.
+- Validation report now also shows Israel on non-event days: 53.3% of cell-days flagged (487 of 914), so the indicator is high there all the time; event-day excess is +20.9 points (95% CI +12.0 to +28.5). Control jump rate display fixed (0.00015%). Duplicate bullet removed.
+- Briefing (phase 9) now reads the TAF and wind as a FORECAST-tagged outlook for the next 6 hours, capped at CAUTION (a forecast alone never gives NO-GO; design choice, easy to change). A missing wind value is no data, never calm (bug fixed). 87 briefing tests pass; live Tel Aviv run returned CAUTION from forecast gusts of 17 kt.
+- README explains the fork: method, results, limits, run commands.
 - Aircraft filter now fails closed until the military list has loaded and is under 15 minutes old (commit 0e9dbcc90). 31 targeted tests and the build pass. Full suite after the change: 16231 tests, 16199 pass, 16 fail, 16 skipped. The 16 failures are exactly the known ones by file (heights 1, internals 1, contract 4, unboundCamera 10). Gate met.
 - Fetch batch complete: all 12 days ingested (about 4 min per day, not 17). Store holds 13 days: 09-13,14,15,18,19,20,21,22,25,26,27, 10-16, 10-25.
 - Phase 4 numbers committed in docs/VALIDATION.md: pooled recall 92/124 = 74.2% (CI 65.8 to 81.1); 16 Oct 93.1%, 25 Oct 57.6%; control false positives 1/2368; precision 98.9% (sample dependent, stated as such). Jammertest contrast is a NULL result: test 1/35 vs baseline 0/26, difference +2.9 points (CI -10.2 to +14.5). The Ben Gurion jump cluster from 16 Oct did not recur on 25 Oct, so it is one day, not a persistent place.
 
 ## Next
-- Report the Israel September baseline (accuracy flag rate on 13 to 15 and 18 to 27 Sep): not yet in VALIDATION.md.
-- Fix the control jump rate display (shows 0.000%, real rate about 0.00015%) and the duplicated bullet in the "What this does and does not show" section.
-- Phase 8 beyond METAR (TAF, Open-Meteo wind) if time allows; verify terms in docs/sources.md first.
-- Phase 10: polish, README, demo, final write-up.
+- Phase 10 left: fresh-clone check (npm ci, doctor, dev, build on a clean checkout), a demo (screenshots or short clip of the briefing and the coverage view), the one-page limits write-up as a standalone file.
+- Decide: should a forecast be able to reach NO-GO? Currently capped at CAUTION.
+- Check the briefing page by eye in a browser at desktop and phone widths with the new FORECAST tag.
 - Deferred: default-on layers at startup (needs a browser check); show military-registry freshness in the UI; MLAT check in a dense-MLAT region (stretch).
 
 ## Open questions
