@@ -43,7 +43,16 @@
             <option value="180">180 m</option>
           </select>
         </label>
-        <fieldset id="aircraft" class="aircraft-picker"></fieldset>
+        <fieldset id="aircraft" class="aircraft-picker">
+          <legend>Aircraft</legend>
+          <div class="chip-row" role="radiogroup" aria-label="Aircraft class">
+            <label class="chip"><input type="radio" name="aircraft" value="fpv" /><span>FPV</span></label>
+            <label class="chip"><input type="radio" name="aircraft" value="small-quad" checked /><span>Small quad</span></label>
+            <label class="chip"><input type="radio" name="aircraft" value="large-multirotor" /><span>Large multirotor</span></label>
+            <label class="chip"><input type="radio" name="aircraft" value="small-fixed-wing" /><span>Small fixed-wing</span></label>
+            <label class="chip"><input type="radio" name="aircraft" value="large-uav" /><span>Large UAV</span></label>
+          </div>
+        </fieldset>
         <button type="submit" id="go">Brief this place</button>
       </form>
 

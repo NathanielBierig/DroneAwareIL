@@ -1,32 +1,42 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { aircraftChipsHtml, normalizeAircraftId } from './chips.js';
+import { normalizeAircraftId } from './chips.js';
 import { AIRCRAFT_PROFILES, DEFAULT_AIRCRAFT_ID } from './profiles.js';
 
-test('the chips are a labelled radio group with one radio per class', () => {
-  const html = aircraftChipsHtml(DEFAULT_AIRCRAFT_ID);
-  assert.match(html, /role="radiogroup"/);
-  assert.match(html, /aria-label="Aircraft class"/);
-  assert.equal((html.match(/type="radio"/g) ?? []).length, AIRCRAFT_PROFILES.length);
-  for (const p of AIRCRAFT_PROFILES) {
-    assert.ok(html.includes(`value="${p.id}"`), p.id);
-    assert.ok(html.includes(`<span>${p.name}</span>`), p.name);
-  }
+// The chips are static markup in briefing.html: the project's UI-kit scan
+// forbids hand-built controls in script, so this test keeps the page and the
+// profile data from drifting apart.
+const page = readFileSync(new URL('../../briefing.html', import.meta.url), 'utf8');
+const picker = /<fieldset id="aircraft"[\s\S]*?<\/fieldset>/.exec(page)?.[0] ?? '';
+const radios = [
+  ...picker.matchAll(/<input type="radio" name="aircraft" value="([^"]+)"( checked)? \/><span>([^<]+)<\/span>/g),
+].map((m) => ({ id: m[1], checked: Boolean(m[2]), name: m[3] }));
+
+test('the page has an Aircraft radio group', () => {
+  assert.ok(picker, 'the fieldset exists');
+  assert.match(picker, /<legend>Aircraft<\/legend>/);
+  assert.match(picker, /role="radiogroup"/);
+  assert.match(picker, /aria-label="Aircraft class"/);
+});
+
+test('the radios are exactly the profiles, in order, with the profile names', () => {
+  assert.deepEqual(
+    radios.map((r) => [r.id, r.name]),
+    AIRCRAFT_PROFILES.map((p) => [p.id, p.name]),
+  );
+});
+
+test('exactly the default class is checked', () => {
+  assert.deepEqual(radios.filter((r) => r.checked).map((r) => r.id), [DEFAULT_AIRCRAFT_ID]);
 });
 
 test('all radios share one name so the arrow keys move between them', () => {
-  const names = new Set([...aircraftChipsHtml('fpv').matchAll(/name="([^"]+)"/g)].map((m) => m[1]));
+  const names = new Set([...picker.matchAll(/name="([^"]+)"/g)].map((m) => m[1]));
   assert.deepEqual([...names], ['aircraft']);
 });
 
-test('exactly the selected class is checked', () => {
-  const html = aircraftChipsHtml('large-uav');
-  assert.equal((html.match(/ checked/g) ?? []).length, 1);
-  assert.match(html, /value="large-uav" checked/);
-});
-
 test('an unknown selection falls back to the default class', () => {
-  assert.match(aircraftChipsHtml('mystery'), new RegExp(`value="${DEFAULT_AIRCRAFT_ID}" checked`));
   assert.equal(normalizeAircraftId('mystery'), DEFAULT_AIRCRAFT_ID);
   assert.equal(normalizeAircraftId(null), DEFAULT_AIRCRAFT_ID);
   assert.equal(normalizeAircraftId(undefined), DEFAULT_AIRCRAFT_ID);

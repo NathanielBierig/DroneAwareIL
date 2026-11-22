@@ -3,8 +3,7 @@
 import { assessBriefing } from './engine.js';
 import { gnssAround, nearestMetar, outlookAround } from './inputs.js';
 import { PLACES, parseCoordinates } from './places.js';
-import { aircraftChipsHtml, normalizeAircraftId } from './chips.js';
-import { DEFAULT_AIRCRAFT_ID } from './profiles.js';
+import { normalizeAircraftId } from './chips.js';
 import { escapeHtml, renderBriefing } from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -59,7 +58,6 @@ function setupForm() {
   // i18n-ignore: the briefing is a standalone English-only page (no i18n runtime).
   const other = `<option value="${CUSTOM}">Other coordinates</option>`;
   select.innerHTML = presets + other;
-  $('aircraft').innerHTML = aircraftChipsHtml(DEFAULT_AIRCRAFT_ID);
   const custom = [...document.querySelectorAll('.custom')];
   const toggleCustom = () => {
     const on = select.value === CUSTOM;
