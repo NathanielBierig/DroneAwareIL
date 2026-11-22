@@ -1,0 +1,58 @@
+<title>OSINT Drone Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+{{CSS}}
+</style>
+
+<header class="page-head wide">
+  <div>
+    <p class="eyebrow">Drone airspace awareness</p>
+    <h1>OSINT Drone Map</h1>
+  </div>
+  <p class="head-links">
+    <a href="https://www.icd.org.il/noflyzones">ICD no-fly map</a>
+    <a href="https://fly-safe.dji.com/nfz/nfz-query">DJI FlySafe</a>
+    <a href="https://www.gov.il/he/pages/aip">Israeli AIP</a>
+  </p>
+</header>
+
+<p id="banner" class="notice snapshot-note wide" role="note">Loading the snapshot.</p>
+
+<div class="studio wide">
+  <section class="map-card" aria-label="Map of Israel and its borders">
+    <svg id="map" role="img" aria-label="Map of Israel, Cyprus and neighbouring coasts with airport zones and aircraft. Click it to brief a spot, or use the place buttons."></svg>
+    <p class="map-help">Click anywhere on the map to brief that spot, or pick a place.</p>
+    <div id="presets" class="preset-row"></div>
+    <ul id="legend" class="legend"></ul>
+  </section>
+
+  <section class="panel" aria-label="Briefing">
+    <form id="controls" class="controls">
+      <label>
+        <span>Planned altitude</span>
+        <select id="altitude">
+          <option value="30">30 m</option>
+          <option value="60">60 m</option>
+          <option value="120" selected>120 m</option>
+          <option value="180">180 m</option>
+        </select>
+      </label>
+      <fieldset id="aircraft" class="aircraft-picker">
+        <legend>Aircraft</legend>
+        <div class="chip-row" role="radiogroup" aria-label="Aircraft class">
+{{CHIPS}}
+        </div>
+      </fieldset>
+    </form>
+    <div id="result"></div>
+  </section>
+</div>
+
+<footer class="page-foot wide">
+  <p>Awareness only, not for flight decisions. Zones and limits here are indicative.</p>
+  <p>Aircraft: adsb.lol (ODbL). Weather: AviationWeather.gov. Wind: Weather data by Open-Meteo.com (CC BY 4.0). Airports: OurAirports (public domain). Outline: Made with Natural Earth.</p>
+</footer>
+
+<script>
+{{JS}}
+</script>

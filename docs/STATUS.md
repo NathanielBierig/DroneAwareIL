@@ -9,7 +9,8 @@ Last updated: end of the 2026-11-22 session. Note: the machine clock is labelled
 
 ## See it
 - App: `npm ci`, `npm run dev`, open http://localhost:4173 (the map takes 20 to 30 s to boot). Briefing: `/briefing.html`. Its "Open the map" button opens the region view with zones, flights and GNSS on.
-- No hosted site. Private cloud option: https://codespaces.new/NathanielBierig/osint-drone-map (owner only). The owner could NOT open the map there; cause unknown (see Known issues).
+- **Standalone preview page (Claude artifact, private to the owner):** https://claude.ai/artifact/FT3RDzZE64M92u398fwDqv . One page, no server: a clickable region map (coastline, 16 airport zones, aircraft dots) plus the real briefing engine running on a FROZEN snapshot (2026-11-22 11:57 UTC). Click any spot or pick a place, switch aircraft class and altitude. Verified in Chrome: the Tel Aviv verdict flips GO to CAUTION when the class changes to FPV. Not tested live: clicking arbitrary map spots, phone width, light theme. Source in `tools/artifact/`; output in `docs/demo/artifact/`. Refresh: start `npm run dev`, then `node tools/artifact/make-snapshot.mjs http://localhost:4173 docs/demo/artifact/snapshot.json <natural-earth-dir>` (needs `ne_50m_land.geojson` and `ne_50m_lakes.geojson`, public domain, from github.com/nvkelso/natural-earth-vector), then `node tools/artifact/build-artifact.mjs`, then republish `docs/demo/artifact/index.html` with `snapshot.json` alongside.
+- No hosted live site. Private cloud option: https://codespaces.new/NathanielBierig/osint-drone-map (owner only). The owner could NOT open the map there; cause unknown (see Known issues).
 - Static dated examples that open without a server: `docs/demo/*.html`. Evidence write-up: `docs/VALIDATION.md`. Method and limits: `README.md`, `docs/BRIEFING.md`.
 
 ## Next session: goal and plan
