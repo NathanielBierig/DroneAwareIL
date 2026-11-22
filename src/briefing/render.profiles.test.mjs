@@ -42,7 +42,7 @@ test('a class briefing prints the class, its limits and its GNSS rule as text', 
   const out = html();
   assert.match(out, /Limits for Small quad/);
   assert.match(out, /Wind[^<]*caution 14 kt, no-go 20 kt/);
-  assert.match(out, /Gusts[^<]*caution 17 kt, no-go 23 kt/);
+  assert.match(out, /Gust limits: caution 17 kt, no-go 23 kt/);
   assert.match(out, /high interference is NO-GO/);
   assert.match(out, /Aircraft: Small quad/);
 });
@@ -116,4 +116,13 @@ test('severity is still text on every reason', () => {
 
 test('the gauge has a text legend for its two marker styles', () => {
   assert.match(html(), /Solid marker: observed now\. Dashed marker: forecast\./);
+});
+
+test('a value just under a limit is not rounded up to it', () => {
+  const out = html({ outlook: outlookMax(11, 16.6) });
+  assert.match(out, /Forecast, next 6 h: up to 16.6 kt/);
+});
+
+test('whole numbers stay whole', () => {
+  assert.match(html({ weather: metar({ windKt: 9 }) }), /Now 9 kt./);
 });
