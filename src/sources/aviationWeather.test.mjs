@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  CIVIL_STATION_IDS,
+  flightCategory,
+  normalizeMetars,
+} from './aviationWeather.js';
+
+// A real response row from aviationweather.gov (LLBG, 2026-11-22).
+const LLBG = {
+  icaoId: 'LLBG',
+  receiptTime: '2026-11-22T00:56:19.807Z',
+  obsTime: 1795308600,
+  reportTime: '2026-11-22T01:00:00.000Z',
+  temp: 18,
+  dewp: 13,
+  wdir: 'VRB',
+  wspd: 2,
+  visib: '6+',
+  altim: 1017,
+  metarType: 'METAR',
+  rawOb: 'METAR LLBG 220050Z VRB02KT 9999 FEW050 18/13 Q1017 BECMG SCT050',
+  lat: 32.011,
+  lon: 34.887,
+  elev: 35,
+  name: 'Tel Aviv/Ben Gurion Arpt, C, IL',
+  cover: 'FEW',
+  clouds: [{ cover: 'FEW', base: 5000 }],
+  fltCat: 'VFR',
+};
+
+test('the station allowlist is civil airports only and includes Ben Gurion', () => {
+  assert.ok(CIVIL_STATION_IDS.includes('LLBG'));
+  assert.equal(new Set(CIVIL_STATION_IDS).size, CIVIL_STATION_IDS.length);
+  for (const id of CIVIL_STATION_IDS) assert.match(id, /^[A-Z]{4}$/);
+  // Akrotiri (LCRA) is a military base: never on the list.
+  assert.equal(CIVIL_STATION_IDS.includes('LCRA'), false);
+});
+
+test('a real METAR row is normalized', () => {
+  const [row] = normalizeMetars([LLBG]);
+  assert.equal(row.icao, 'LLBG');
+  assert.equal(row.name, 'Tel Aviv/Ben Gurion Arpt, C, IL');
+  assert.equal(row.lat, 32.011);
+  assert.equal(row.observedAt, 1795308600 * 1000);
+  assert.equal(row.windKt, 2);
+  assert.equal(row.windVariable, true);
+  assert.equal(row.windDirDeg, null);
+  assert.equal(row.gustKt, null);
+  assert.equal(row.tempC, 18);
+  assert.equal(row.altimeterHpa, 1017);
+  assert.equal(row.flightCategory, 'VFR');
+  assert.equal(row.raw.startsWith('METAR LLBG'), true);
+});
+
+test('visibility 6+ statute miles is at least 9.7 km, marked as a lower bound', () => {
+  const [row] = normalizeMetars([LLBG]);
+  assert.ok(Math.abs(row.visibilityM - 9656) < 2);
+  assert.equal(row.visibilityAtLeast, true);
+});
+
+test('a numeric visibility is exact statute miles', () => {
+  const [row] = normalizeMetars([{ ...LLBG, visib: 2 }]);
+  assert.ok(Math.abs(row.visibilityM - 3219) < 2);
+  assert.equal(row.visibilityAtLeast, false);
+});
+
+test('a few clouds is no ceiling; broken or overcast sets the ceiling', () => {
+  assert.equal(normalizeMetars([LLBG])[0].ceilingFt, null);
+  const bkn = normalizeMetars([
+    { ...LLBG, clouds: [{ cover: 'FEW', base: 1000 }, { cover: 'BKN', base: 2500 }, { cover: 'OVC', base: 4000 }] },
+  ]);
+  assert.equal(bkn[0].ceilingFt, 2500);
+});
+
+test('a numeric wind direction and gusts are kept', () => {
+  const [row] = normalizeMetars([{ ...LLBG, wdir: 270, wspd: 12, wgst: 22 }]);
+  assert.equal(row.windDirDeg, 270);
+  assert.equal(row.windVariable, false);
+  assert.equal(row.gustKt, 22);
+});
+
+test('rows without a usable id, position or time are dropped, not guessed', () => {
+  const rows = normalizeMetars([
+    { ...LLBG, icaoId: undefined },
+    { ...LLBG, lat: undefined },
+    { ...LLBG, obsTime: undefined },
+    LLBG,
+  ]);
+  assert.equal(rows.length, 1);
+});
+
+test('only the newest report per station is kept', () => {
+  const older = { ...LLBG, obsTime: LLBG.obsTime - 1800, wspd: 9 };
+  const rows = normalizeMetars([older, LLBG]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].windKt, 2);
+});
+
+test('a non-array payload is an error, not an empty success', () => {
+  assert.throws(() => normalizeMetars({ error: 'x' }), /array/i);
+  assert.throws(() => normalizeMetars(null), /array/i);
+});
+
+test('an empty list is valid: no station reported, which is not clear weather', () => {
+  assert.deepEqual(normalizeMetars([]), []);
+});
+
+test('flight category from visibility and ceiling follows the FAA thresholds', () => {
+  const SM = 1609.344;
+  assert.equal(flightCategory({ visibilityM: 6 * SM, ceilingFt: null }), 'VFR');
+  assert.equal(flightCategory({ visibilityM: 4 * SM, ceilingFt: 5000 }), 'MVFR');
+  assert.equal(flightCategory({ visibilityM: 8 * SM, ceilingFt: 2000 }), 'MVFR');
+  assert.equal(flightCategory({ visibilityM: 2 * SM, ceilingFt: 5000 }), 'IFR');
+  assert.equal(flightCategory({ visibilityM: 8 * SM, ceilingFt: 800 }), 'IFR');
+  assert.equal(flightCategory({ visibilityM: 0.5 * SM, ceilingFt: 5000 }), 'LIFR');
+  assert.equal(flightCategory({ visibilityM: 8 * SM, ceilingFt: 300 }), 'LIFR');
+});
+
+test('flight category is unknown when visibility is unknown', () => {
+  assert.equal(flightCategory({ visibilityM: null, ceilingFt: 5000 }), null);
+});
+
+test('the feed category is used when present, computed otherwise', () => {
+  assert.equal(normalizeMetars([{ ...LLBG, fltCat: 'IFR' }])[0].flightCategory, 'IFR');
+  assert.equal(normalizeMetars([{ ...LLBG, fltCat: undefined }])[0].flightCategory, 'VFR');
+});

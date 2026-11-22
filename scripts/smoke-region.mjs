@@ -17,6 +17,8 @@ export const GNSS_OK_STATUSES = Object.freeze([200, 429, 503]);
 export function probePasses(name, status) {
   if (name === 'page') return status === 200;
   if (name === 'gnss') return GNSS_OK_STATUSES.includes(status);
+  // Mounted and answering. 502 or 429 mean upstream trouble, not a missing route.
+  if (name === 'aviation') return [200, 429, 502].includes(status);
   return false;
 }
 
@@ -58,6 +60,7 @@ async function main() {
   const probes = [
     ['page', `${base}/`],
     ['gnss', `${base}/api/gnss-integrity?lat=33&lon=35`],
+    ['aviation', `${base}/api/aviation-weather/metar`],
   ];
   let failed = 0;
   for (const [name, url] of probes) {

@@ -15,3 +15,8 @@ test('the GNSS route may be rate limited or cooling down but not broken', () => 
 test('an unknown probe never passes', () => {
   assert.equal(probePasses('other', 200), false);
 });
+
+test('the METAR route passes when mounted, even if upstream is struggling, not when missing', () => {
+  for (const ok of [200, 429, 502]) assert.equal(probePasses('aviation', ok), true);
+  for (const bad of [404, 500]) assert.equal(probePasses('aviation', bad), false);
+});
