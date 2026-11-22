@@ -21,6 +21,13 @@ test('the METAR route passes when mounted, even if upstream is struggling, not w
   for (const bad of [404, 500]) assert.equal(probePasses('aviation', bad), false);
 });
 
+test('the TAF and wind routes pass when mounted, not when missing', () => {
+  for (const name of ['taf', 'wind']) {
+    for (const ok of [200, 429, 502]) assert.equal(probePasses(name, ok), true);
+    for (const bad of [404, 500]) assert.equal(probePasses(name, bad), false);
+  }
+});
+
 test('the briefing page must answer 200', () => {
   assert.equal(probePasses('briefing', 200), true);
   assert.equal(probePasses('briefing', 404), false);

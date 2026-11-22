@@ -30,6 +30,7 @@ import { weatherProxy } from './weather.js';
 import { firePerimetersProxy } from './firePerimeters.js';
 import { gnssIntegrityProxy } from './gnssIntegrity.js';
 import { aviationWeatherProxy } from './aviationWeather.js';
+import { openMeteoWindProxy } from './openMeteoWind.js';
 import { ghostMapsProxy } from './ghostMaps.js';
 import { shipwrecksProxy } from './shipwrecks.js';
 import { droneAirspaceProxy } from './droneAirspace.js';
@@ -90,6 +91,7 @@ function localProviderPlugins({
     firePerimetersProxy(),
     gnssIntegrityProxy(),
     aviationWeatherProxy(),
+    openMeteoWindProxy(),
     libraryProxy(),
     ghostMapsProxy(),
     shipwrecksProxy(),

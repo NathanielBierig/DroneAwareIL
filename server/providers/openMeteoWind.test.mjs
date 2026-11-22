@@ -1,0 +1,181 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { openMeteoWindProxy } from './openMeteoWind.js';
+import { WIND_POINTS } from '../../src/sources/openMeteoWind.js';
+
+let clock = Date.parse('2026-11-22T01:00:00Z');
+
+const payload = () =>
+  WIND_POINTS.map((p) => ({
+    latitude: p.lat,
+    longitude: p.lon,
+    elevation: 10,
+    hourly: {
+      time: [1795330800, 1795334400],
+      wind_speed_10m: [3, 4],
+      wind_speed_80m: [5, 6],
+      wind_speed_120m: [6, 7],
+      wind_speed_180m: [7, 8],
+      wind_direction_10m: [180, 181],
+      wind_direction_80m: [190, 191],
+      wind_direction_120m: [200, 201],
+      wind_direction_180m: [210, 211],
+      wind_gusts_10m: [8, 9],
+    },
+  }));
+
+function respond(status, body, headers = {}) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: new Headers(headers),
+    body: { cancel: async () => {} },
+    json: async () => body,
+    text: async () => JSON.stringify(body),
+  };
+}
+
+function install({ fetchImpl } = {}) {
+  let handler;
+  const plugin = openMeteoWindProxy({
+    fetchImpl,
+    now: () => clock,
+    monotonicNow: () => clock,
+    warn() {},
+  });
+  assert.equal(plugin.name, 'open-meteo-wind');
+  plugin.configureServer({
+    middlewares: {
+      use(mount, callback) {
+        assert.equal(mount, '/api/open-meteo');
+        handler = callback;
+      },
+    },
+  });
+  return async (url = '/wind', { method = 'GET', peer = 'local' } = {}) => {
+    const res = {
+      headers: {},
+      writeHead(status, headers) {
+        this.status = status;
+        this.headers = headers;
+      },
+      end(value) {
+        this.body = JSON.parse(value);
+      },
+    };
+    await handler({ url, method, headers: {}, socket: { remoteAddress: peer } }, res);
+    return res;
+  };
+}
+
+test('returns wind for the fixed points, labelled a forecast with attribution', async () => {
+  clock = Date.parse('2026-11-22T01:00:00Z');
+  const call = install({ fetchImpl: async () => respond(200, payload()) });
+  const res = await call();
+  assert.equal(res.status, 200);
+  assert.equal(res.body.product, 'wind');
+  assert.equal(res.body.rows.length, WIND_POINTS.length);
+  assert.ok(res.body.rows.every((r) => r.isForecast === true));
+  assert.match(res.body.notice, /forecast/i);
+  assert.match(res.body.notice, /not for flight decisions/i);
+  assert.match(res.body.attribution, /Open-Meteo\.com/);
+  assert.match(res.body.attribution, /CC BY 4\.0/);
+});
+
+test('asks Open-Meteo for the fixed points only, with a custom user agent', async () => {
+  clock = Date.parse('2026-11-22T01:00:00Z');
+  const seen = [];
+  const call = install({
+    fetchImpl: async (url, init) => {
+      seen.push({ url: String(url), init });
+      return respond(200, payload());
+    },
+  });
+  await call('/wind?latitude=1&longitude=2');
+  assert.equal(seen.length, 1);
+  const url = new URL(seen[0].url);
+  assert.equal(url.origin, 'https://api.open-meteo.com');
+  assert.equal(url.pathname, '/v1/forecast');
+  assert.equal(url.searchParams.get('latitude').split(',').length, WIND_POINTS.length);
+  assert.ok(!url.searchParams.get('latitude').startsWith('1,'), 'a caller cannot choose coordinates');
+  assert.equal(url.searchParams.get('wind_speed_unit'), 'kn');
+  assert.match(seen[0].init.headers['User-Agent'], /osint-drone-map/);
+});
+
+test('one upstream call serves everyone inside the cache window, then it refetches', async () => {
+  clock = Date.parse('2026-11-22T01:00:00Z');
+  let calls = 0;
+  const call = install({
+    fetchImpl: async () => {
+      calls += 1;
+      return respond(200, payload());
+    },
+  });
+  await call();
+  clock += 10 * 60_000;
+  await call();
+  assert.equal(calls, 1);
+  clock += 21 * 60_000;
+  await call();
+  assert.equal(calls, 2);
+});
+
+test('upstream failure serves the stale copy marked stale, but not past three hours', async () => {
+  clock = Date.parse('2026-11-22T01:00:00Z');
+  let fail = false;
+  const call = install({
+    fetchImpl: async () => (fail ? respond(500, {}) : respond(200, payload())),
+  });
+  await call();
+  fail = true;
+  clock += 60 * 60_000;
+  const stale = await call();
+  assert.equal(stale.status, 200);
+  assert.equal(stale.body.stale, true);
+  assert.equal(stale.headers['X-Data-Stale'], 'true');
+  clock += 3 * 3_600_000;
+  assert.equal((await call()).status, 502);
+});
+
+test('an upstream 429 cools down and is not retried straight away', async () => {
+  clock = Date.parse('2026-11-22T01:00:00Z');
+  let calls = 0;
+  const call = install({
+    fetchImpl: async () => {
+      calls += 1;
+      return respond(429, {}, { 'retry-after': '120' });
+    },
+  });
+  assert.equal((await call()).status, 429);
+  assert.equal((await call()).status, 429);
+  assert.equal(calls, 1);
+});
+
+test('a body that does not match the points is a 502, never misassigned wind', async () => {
+  clock = Date.parse('2026-11-22T01:00:00Z');
+  const call = install({ fetchImpl: async () => respond(200, payload().slice(1)) });
+  assert.equal((await call()).status, 502);
+});
+
+test('only GET and only the wind route are served', async () => {
+  clock = Date.parse('2026-11-22T01:00:00Z');
+  const call = install({ fetchImpl: async () => respond(200, payload()) });
+  assert.equal((await call('/wind', { method: 'POST' })).status, 405);
+  assert.equal((await call('/metar')).status, 404);
+});
+
+test('one noisy client is rate limited without calling upstream more', async () => {
+  clock = Date.parse('2026-11-22T01:00:00Z');
+  let calls = 0;
+  const call = install({
+    fetchImpl: async () => {
+      calls += 1;
+      return respond(200, payload());
+    },
+  });
+  let limited = 0;
+  for (let i = 0; i < 80; i += 1)
+    if ((await call('/wind', { peer: '10.0.0.9' })).status === 429) limited += 1;
+  assert.ok(limited > 0);
+  assert.equal(calls, 1);
+});
