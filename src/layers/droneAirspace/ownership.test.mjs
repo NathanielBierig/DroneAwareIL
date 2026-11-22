@@ -295,7 +295,7 @@ test('a failed refresh after a stale snapshot reads as the failure, not stale', 
   const h = harness({
     getSnapshot: async () => [row],
     getSnapshotDetail: async () => {
-      if (fail) throw new Error('FAA SUA HTTP 502');
+      if (fail) throw new Error('Drone zones HTTP 502');
       return { rows: [row], stale: true, fetchedAt: Date.now() - 60_000 };
     },
   });
@@ -304,7 +304,7 @@ test('a failed refresh after a stale snapshot reads as the failure, not stale', 
   fail = true;
   await h.layer.update(h.viewer);
   assert.equal(h.layer.getStats().stale, false);
-  assert.equal(h.layer.getStats().error, 'FAA SUA HTTP 502');
+  assert.equal(h.layer.getStats().error, 'Drone zones HTTP 502');
   assert.equal(layerFeedState(h.layer.getStats()), 'degraded');
 });
 

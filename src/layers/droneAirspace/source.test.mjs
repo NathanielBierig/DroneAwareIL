@@ -89,7 +89,7 @@ test('an upstream failure surfaces its HTTP status', async () => {
   const source = createDroneAirspaceSource({
     fetchImpl: async () => ({ ok: false, status: 503 }),
   });
-  await assert.rejects(source.getSnapshot(), /FAA SUA HTTP 503/);
+  await assert.rejects(source.getSnapshot(), /Drone zones HTTP 503/);
 });
 
 test('a malformed successful response is never accepted as an empty snapshot', async () => {

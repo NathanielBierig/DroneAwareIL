@@ -171,7 +171,7 @@ export function createDroneAirspaceLayer({
     id: 'drone-airspace',
     name: 'Prohibited & Restricted Airspace',
     icon: '🚫',
-    source: 'FAA SUA',
+    source: 'OurAirports (indicative)',
     updateInterval: 3600000,
 
     init(viewer) {

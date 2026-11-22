@@ -12,7 +12,7 @@ export function createDroneAirspaceSource({
   async function getSnapshotDetail({ signal } = {}) {
     signal?.throwIfAborted();
     const response = await fetchImpl('/api/drone-airspace', { signal });
-    if (!response.ok) throw new Error(`FAA SUA HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`Drone zones HTTP ${response.status}`);
     const payload = await readResponseJsonCapped(
       response,
       80 * 1024 * 1024,
