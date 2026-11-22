@@ -4182,6 +4182,7 @@
       "./standalone/catalog"
     ],
     "modules": [
+      "src/layers/gnss/coverage.js",
       "src/config/region.js",
       "src/layers/flights/regionFilter.js",
       "src/config/visibleLayers.js",
@@ -5629,6 +5630,7 @@
   "application-layer-construction": {
     "exports": ["./application/layers"],
     "modules": [
+      "src/layers/gnss/coverage.js",
       "src/config/region.js",
       "src/layers/flights/regionFilter.js",
       "src/data/units.js",
@@ -7836,6 +7838,8 @@
   "gnss": {
     "exports": ["./layers/gnss"],
     "modules": [
+      "src/layers/gnss/coverage.js",
+      "src/config/region.js",
       "src/layers/gnss/index.js",
       "src/render/color.js",
       "src/geo/rectangle.js",

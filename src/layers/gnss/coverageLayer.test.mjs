@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { REGION_BBOX } from '../../config/region.js';
+import { hexColor } from '../../render/color.js';
+import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
+import { createGnssIntegrityLayer, gnssCellKey } from './index.js';
+import {
+  COVERAGE_ALPHA,
+  COVERAGE_COLORS,
+  regionCells,
+} from './coverage.js';
+
+const anchor = { latitude: 32, longitude: 35 };
+
+/** n aircraft in one place; `bad` of them with low navigation accuracy. */
+function aircraftAt(lat, lon, n, bad = 0) {
+  return Array.from({ length: n }, (_, i) => ({
+    hex: `${lat}-${lon}-${i}`,
+    lat,
+    lon,
+    nic: i < bad ? 0 : 8,
+    nacp: i < bad ? 0 : 9,
+    gpsLost: false,
+    degraded: i < bad,
+  }));
+}
+
+async function drawn({ rows, coverageBbox }) {
+  const viewer = {};
+  const { draw, unbind } = bindFakeDraw(viewer);
+  const layer = createGnssIntegrityLayer({
+    source: { getSnapshot: async () => ({ rows, ageMs: 0, stale: false }) },
+    viewAnchor: () => anchor,
+    ...(coverageBbox ? { coverageBbox } : {}),
+  });
+  layer.init(viewer);
+  layer.enable();
+  await layer.update(viewer);
+  const set = [...draw.sets.values()][0];
+  const items = new Map(set.items);
+  layer.disable();
+  unbind();
+  return { items, layer };
+}
+
+test('without a coverage bbox only observed cells are drawn, as upstream does', async () => {
+  const { items } = await drawn({ rows: aircraftAt(32, 35, 6) });
+  assert.equal(items.size, 1);
+});
+
+test('with a coverage bbox every region cell is drawn', async () => {
+  const { items } = await drawn({
+    rows: aircraftAt(32, 35, 6),
+    coverageBbox: REGION_BBOX,
+  });
+  assert.equal(items.size, regionCells().length);
+});
+
+test('a cell with no aircraft is drawn as faint grey no-data', async () => {
+  const { items, layer } = await drawn({
+    rows: aircraftAt(32, 35, 6),
+    coverageBbox: REGION_BBOX,
+  });
+  const observed = gnssCellKey(32, 35);
+  const empty = regionCells().find((id) => id !== observed);
+  const item = items.get(`${layer.id}:${empty}`);
+  assert.deepEqual(
+    item.fill,
+    hexColor(COVERAGE_COLORS['no-data'], COVERAGE_ALPHA['no-data']),
+  );
+});
+
+test('a cell with too few clean aircraft is grey, never green', async () => {
+  const { items, layer } = await drawn({
+    rows: aircraftAt(32, 35, 2),
+    coverageBbox: REGION_BBOX,
+  });
+  const item = items.get(`${layer.id}:${gnssCellKey(32, 35)}`);
+  assert.deepEqual(
+    item.fill,
+    hexColor(COVERAGE_COLORS.sparse, COVERAGE_ALPHA.sparse),
+  );
+});
+
+test('a cell with a full sample keeps its level colour', async () => {
+  const { items, layer } = await drawn({
+    rows: aircraftAt(32, 35, 6),
+    coverageBbox: REGION_BBOX,
+  });
+  const item = items.get(`${layer.id}:${gnssCellKey(32, 35)}`);
+  assert.notDeepEqual(
+    item.fill, hexColor(COVERAGE_COLORS.sparse, COVERAGE_ALPHA.sparse));
+  assert.notDeepEqual(
+    item.fill,
+    hexColor(COVERAGE_COLORS['no-data'], COVERAGE_ALPHA['no-data']),
+  );
+});
+
+test('a small sample that is clearly degraded keeps its anomaly colour', async () => {
+  const { items, layer } = await drawn({
+    rows: aircraftAt(32, 35, 3, 3),
+    coverageBbox: REGION_BBOX,
+  });
+  const item = items.get(`${layer.id}:${gnssCellKey(32, 35)}`);
+  assert.notDeepEqual(
+    item.fill, hexColor(COVERAGE_COLORS.sparse, COVERAGE_ALPHA.sparse));
+});
+
+test('the legend adds sparse and no-data entries, with counts', async () => {
+  const { layer } = await drawn({
+    rows: [...aircraftAt(32, 35, 6), ...aircraftAt(31, 34.2, 2)],
+    coverageBbox: REGION_BBOX,
+  });
+  const legend = layer.getRowControls().legend;
+  const sparse = legend.find((entry) => entry.color === COVERAGE_COLORS.sparse);
+  const noData = legend.find((entry) => entry.color === COVERAGE_COLORS['no-data']);
+  assert.ok(sparse && noData, 'both coverage entries are present');
+  assert.equal(sparse.count, 1);
+  assert.equal(noData.count, regionCells().length - 2);
+  assert.match(noData.label, /not the same as clear/i);
+});
+
+test('without a coverage bbox the legend is the upstream three bands', async () => {
+  const { layer } = await drawn({ rows: aircraftAt(32, 35, 6) });
+  assert.equal(layer.getRowControls().legend.length, 3);
+});
+
+test('the application catalog draws the GNSS layer with the region as its coverage', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(
+    new URL('../../app/constructCatalog.js', import.meta.url),
+    'utf8',
+  );
+  assert.match(src, /coverageBbox:\s*REGION_BBOX/);
+});

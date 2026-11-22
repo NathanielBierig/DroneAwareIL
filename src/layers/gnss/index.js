@@ -16,6 +16,12 @@ import {
 } from './records.js';
 export * from './records.js';
 export { createAdsbGnssSource } from './source.js';
+import {
+  COVERAGE_ALPHA,
+  COVERAGE_COLORS,
+  coverageCellShape,
+  coverageCells,
+} from './coverage.js';
 
 /**
  * The draw set the cells are drawn in starts with this; each layer has its
@@ -85,6 +91,10 @@ export function createGnssIntegrityLayer({
   worldNow = now,
   monotonicNow = () => performance.now(),
   windowMs: requestedWindowMs,
+  // A degree bbox. When set, every cell in it is drawn: cells with too few
+  // aircraft to call clear are grey, and cells with none are a faint wash,
+  // so empty data is never shown as clear. Null keeps the upstream display.
+  coverageBbox = null,
 } = {}) {
   if (typeof source?.getSnapshot !== 'function')
     throw new TypeError('GNSS integrity layer requires a snapshot source');
@@ -182,13 +192,49 @@ export function createGnssIntegrityLayer({
     render();
   }
 
+  /** Region cells with their coverage state, or null without a coverage bbox. */
+  function coverageView() {
+    return coverageBbox ? coverageCells(_cells, { bbox: coverageBbox }) : null;
+  }
+
+  /** Cells drawn grey for thin evidence: sparse and reading low. */
+  const isSparseLow = (entry, cell) =>
+    entry.state === 'sparse' && cell?.level === 'low';
+
   function render() {
-    // Only the id and band change what is drawn; counts alone do not.
+    const view = coverageView();
+    const byId = new Map(_cells.map((cell) => [cell.id, cell]));
+    // Only the id, band and coverage state change what is drawn; counts alone do not.
     const signature = JSON.stringify(
-      _cells.map(({ id, level }) => [id, level]),
+      view
+        ? view.map(({ id, state }) => [id, state, byId.get(id)?.level])
+        : _cells.map(({ id, level }) => [id, level]),
     );
     if (signature === _signature) return;
     _signature = signature;
+    if (view) {
+      _fills.set(
+        view.map((entry) => {
+          const cell = byId.get(entry.id);
+          const ring = gnssCellRing(cell ?? coverageCellShape(entry.id));
+          const positions = [];
+          for (let i = 0; i < ring.length; i += 2)
+            positions.push({ lon: ring[i], lat: ring[i + 1] });
+          const fill = !cell
+            ? hexColor(COVERAGE_COLORS['no-data'], COVERAGE_ALPHA['no-data'])
+            : isSparseLow(entry, cell)
+              ? hexColor(COVERAGE_COLORS.sparse, COVERAGE_ALPHA.sparse)
+              : hexColor(GNSS_LEVEL_COLORS[cell.level], FILL_ALPHA[cell.level]);
+          return {
+            id: `${layer.id}:${entry.id}`,
+            geometry: { kind: 'polygon', rings: [positions] },
+            fill,
+            height: 'clampGround',
+          };
+        }),
+      );
+      return;
+    }
     _fills.set(
       _cells.map((cell) => {
         const ring = gnssCellRing(cell);
@@ -368,6 +414,25 @@ export function createGnssIntegrityLayer({
     },
 
     getRowControls() {
+      const view = coverageView();
+      const byId = new Map(_cells.map((cell) => [cell.id, cell]));
+      const greyCellIds = new Set(
+        (view ?? [])
+          .filter((entry) => isSparseLow(entry, byId.get(entry.id)))
+          .map((entry) => entry.id),
+      );
+      const coverageLegend = view && [
+        {
+          label: t('Fewer than 5 aircraft: too thin to call clear'),
+          color: COVERAGE_COLORS.sparse,
+          count: greyCellIds.size,
+        },
+        {
+          label: t('No aircraft seen: not the same as clear'),
+          color: COVERAGE_COLORS['no-data'],
+          count: view.filter((entry) => entry.state === 'no-data').length,
+        },
+      ];
       return {
         chips: [],
         info:
@@ -387,18 +452,23 @@ export function createGnssIntegrityLayer({
         infoTitle: t(
           'Updates automatically after pan or zoom and once a minute. The public feed covers a 250-nautical-mile circle around the view centre; zooming out does not make it a worldwide snapshot. Blank areas had no aircraft reporting navigation accuracy in the window.',
         ),
-        legend: ['high', 'medium', 'low'].map((level, index) => ({
-          label: t(LEVEL_LABELS[level]),
-          color: GNSS_LEVEL_COLORS[level],
-          count: _cells.filter((cell) => cell.level === level).length,
-          ...(index === 0
-            ? {
-                blurb: t(
-                  'Low-accuracy score = 100 × max(0, bad − 1) / total: one aircraft is discounted, so this is not the raw share. Navigation-integrity anomalies are not a detection of jamming or spoofing.',
-                ),
-              }
-            : {}),
-        })),
+        legend: [
+          ...['high', 'medium', 'low'].map((level, index) => ({
+            label: t(LEVEL_LABELS[level]),
+            color: GNSS_LEVEL_COLORS[level],
+            count: _cells.filter(
+              (cell) => cell.level === level && !greyCellIds.has(cell.id),
+            ).length,
+            ...(index === 0
+              ? {
+                  blurb: t(
+                    'Low-accuracy score = 100 × max(0, bad − 1) / total: one aircraft is discounted, so this is not the raw share. Navigation-integrity anomalies are not a detection of jamming or spoofing.',
+                  ),
+                }
+              : {}),
+          })),
+          ...(coverageLegend ?? []),
+        ],
       };
     },
 
