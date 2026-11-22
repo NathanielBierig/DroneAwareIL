@@ -27,7 +27,8 @@ The owner wants this to look and work like the God's Eye View map: a globe over 
 
 ## Sources (see docs/sources.md and the research notes)
 - Orange now: OurAirports airport positions as indicative radius circles (public domain), and OpenAIP airspace where it covers the region (CC BY-NC 4.0, community data; Israel coverage unconfirmed).
-- Red: no clean machine-readable official Israeli source was found (the AIP is PDF only; the official drone app has no export or licence). Options: ask the aviation authority in writing, or hand-copy published AIP coordinates with page and date. Until then the red slot shows "no official data yet".
+- Red: no usable official source yet. Israel's AIP (gov.il/he/pages/aip, updated 2026-11-10) is a PDF whose terms (read 2026-11-22) allow personal non-commercial viewing only and forbid copying, storing or redistributing without written consent from the publisher (Mapa). So hand-copying coordinates is NOT allowed without consent. The ICD page says official layers are downloadable from the aviation authority and the Nature and Parks Authority sites; the links were not found and the terms are unread. Next step: a written request for permission and for the GIS layers. Until then the red slot shows "no official data yet".
+- ICD no-fly map (icd.org.il/noflyzones): three Google My Maps, copyright ICD, "do not copy", watermarked layers, last update 2025-12-19. Link out only, never copy its layers.
 - DJI geo-zone data: OPEN, terms being researched. Not used until its terms are read.
 
 ## Approaches
@@ -37,7 +38,7 @@ The owner wants this to look and work like the God's Eye View map: a globe over 
 
 ## OPEN decisions for the owner
 1. **Zones that cover military-linked sites (for example the Kirya in Tel Aviv).** The hard rule says no military unit positions. A published no-drone restriction is civil airspace information, but plotting it marks a military site. Options: (A) civil zones only (airports and published airspace), military-linked areas left out; (B) amend the rule narrowly to allow official published restriction areas even where they cover military sites, shown only as "restricted area" with no unit names, no positions of units, no movements. I recommend B only with those guardrails, but this is the owner's rule to change, and nothing will be built for it until they decide.
-2. **Red source:** ask in writing, or hand-copy from the AIP?
+2. **Red source:** hand-copying from the AIP is ruled out by its terms. Send a written permission and data request to the aviation authority and the AIP publisher (draft available).
 3. **DJI data:** use it, or not, once its terms are known.
 
 ## Left to the builder
