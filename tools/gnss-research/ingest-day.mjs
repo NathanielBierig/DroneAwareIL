@@ -4,6 +4,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { detectJumps } from './lib/jumps.mjs';
 import { observationsOf, parseTrace } from './lib/trace.mjs';
 import { openStore } from './lib/store.mjs';
 import { regionOf } from './regions.mjs';
@@ -34,7 +35,7 @@ function* traceFiles(tracesDir) {
  * observations inside the research regions. Unreadable files are skipped and
  * counted; rows outside the named UTC day are dropped and counted.
  *
- * @returns {{files: number, skipped: number, observations: number, outsideDay: number}}
+ * @returns {{files: number, skipped: number, observations: number, outsideDay: number, jumps: number}}
  */
 export function ingestDay({ day, tracesDir, store }) {
   const start = dayStartEpoch(day);
@@ -44,12 +45,24 @@ export function ingestDay({ day, tracesDir, store }) {
   let files = 0;
   let skipped = 0;
   let outsideDay = 0;
+  const jumps = [];
+  const pairsByRegion = {};
   for (const file of traceFiles(tracesDir)) {
     files += 1;
     const trace = parseTrace(readFileSync(file));
     if (!trace) {
       skipped += 1;
       continue;
+    }
+    // Position jumps use every point, not only those with NIC/NACp blocks.
+    const found = detectJumps(trace, regionOf);
+    for (const j of found.jumps) {
+      if (j.t >= start && j.t < start + 86400) jumps.push(j);
+    }
+    for (const [region, { pairs }] of found.pairs) {
+      const entry = (pairsByRegion[region] ??= { pairs: 0, aircraft: 0 });
+      entry.pairs += pairs;
+      entry.aircraft += 1;
     }
     for (const row of observationsOf(trace)) {
       if (row.t < start || row.t >= start + 86400) {
@@ -60,7 +73,8 @@ export function ingestDay({ day, tracesDir, store }) {
     }
   }
   const observations = store.addDay(day, rows);
-  return { files, skipped, observations, outsideDay };
+  store.addJumps(day, { jumps, pairsByRegion });
+  return { files, skipped, observations, outsideDay, jumps: jumps.length };
 }
 
 async function main() {

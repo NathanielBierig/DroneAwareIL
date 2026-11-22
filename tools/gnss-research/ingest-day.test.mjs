@@ -61,7 +61,13 @@ test('ingests gzip and plain traces, counts a corrupt file as skipped', () => {
   try {
     const store = openStore(':memory:');
     const result = ingestDay({ day: DAY, tracesDir: traces, store });
-    assert.deepEqual(result, { files: 3, skipped: 1, observations: 3, outsideDay: 0 });
+    assert.deepEqual(result, {
+      files: 3,
+      skipped: 1,
+      observations: 3,
+      outsideDay: 0,
+      jumps: 0,
+    });
     assert.equal(store.count(DAY), 3);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -126,6 +132,55 @@ test('points with no detail block add nothing', () => {
     const result = ingestDay({ day: DAY, tracesDir: traces, store });
     assert.equal(result.observations, 0);
     assert.equal(store.count(DAY), 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a trace with an impossible position jump is recorded as a jump', () => {
+  const { dir, traces } = fixture({
+    '0a/trace_full_aaa.json': trace('aaa', [point(10), point(70, { lat: 33.2 })]),
+  });
+  try {
+    const store = openStore(':memory:');
+    const result = ingestDay({ day: DAY, tracesDir: traces, store });
+    assert.equal(result.jumps, 1);
+    const rate = store.jumpRate(DAY, 'israel');
+    assert.equal(rate.jumps, 1);
+    assert.equal(rate.pairs, 1);
+    assert.equal(rate.aircraft, 1);
+    assert.equal(rate.jumpAircraft, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('ingesting twice does not double count jumps', () => {
+  const { dir, traces } = fixture({
+    '0a/trace_full_aaa.json': trace('aaa', [point(10), point(70, { lat: 33.2 })]),
+  });
+  try {
+    const store = openStore(':memory:');
+    ingestDay({ day: DAY, tracesDir: traces, store });
+    ingestDay({ day: DAY, tracesDir: traces, store });
+    assert.equal(store.jumpRate(DAY, 'israel').jumps, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('pairs are counted for every aircraft, jump or not', () => {
+  const { dir, traces } = fixture({
+    '0a/trace_full_aaa.json': trace('aaa', [point(10), point(70), point(130)]),
+    '0b/trace_full_bbb.json': trace('bbb', [point(10), point(70, { lat: 33.2 })]),
+  });
+  try {
+    const store = openStore(':memory:');
+    ingestDay({ day: DAY, tracesDir: traces, store });
+    const rate = store.jumpRate(DAY, 'israel');
+    assert.equal(rate.pairs, 3);
+    assert.equal(rate.aircraft, 2);
+    assert.equal(rate.jumpAircraft, 1);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

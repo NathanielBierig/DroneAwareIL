@@ -173,3 +173,104 @@ test('days lists the days that have rows, oldest first', () => {
   store.addDay('2023-09-20', [obs({ lat: 10, lon: 10 })]); // dropped: no rows stored
   assert.deepEqual(store.days(), ['2023-09-19', '2023-10-16']);
 });
+
+const jump = (over = {}) => ({
+  icao: 'j1',
+  region: 'israel',
+  t: BASE + 100,
+  dt: 50,
+  km: 100,
+  speed: 2000,
+  fromLat: 33,
+  fromLon: 34.2,
+  toLat: 32.01,
+  toLon: 34.88,
+  gs: 400,
+  ...over,
+});
+
+test('jump rate counts pairs, aircraft, jumps and jumping aircraft', () => {
+  const store = openStore(':memory:');
+  store.addJumps(DAY, {
+    jumps: [jump({ icao: 'a' }), jump({ icao: 'a' }), jump({ icao: 'b' })],
+    pairsByRegion: { israel: { pairs: 1000, aircraft: 50 } },
+  });
+  assert.deepEqual(store.jumpRate(DAY, 'israel'), {
+    pairs: 1000,
+    aircraft: 50,
+    jumps: 3,
+    jumpAircraft: 2,
+  });
+});
+
+test('jump rate of a region with no pairs is zeros, not an error', () => {
+  const store = openStore(':memory:');
+  assert.deepEqual(store.jumpRate(DAY, 'control'), {
+    pairs: 0,
+    aircraft: 0,
+    jumps: 0,
+    jumpAircraft: 0,
+  });
+});
+
+test('addJumps replaces the day, so repeating it does not double count', () => {
+  const store = openStore(':memory:');
+  const input = {
+    jumps: [jump()],
+    pairsByRegion: { israel: { pairs: 10, aircraft: 2 } },
+  };
+  store.addJumps(DAY, input);
+  store.addJumps(DAY, input);
+  assert.equal(store.jumpRate(DAY, 'israel').jumps, 1);
+  assert.equal(store.jumpRate(DAY, 'israel').pairs, 10);
+});
+
+test('attractors group jump endpoints on a grid and count distinct aircraft', () => {
+  const store = openStore(':memory:');
+  store.addJumps(DAY, {
+    jumps: [
+      jump({ icao: 'a', toLat: 32.01, toLon: 34.88 }),
+      jump({ icao: 'b', toLat: 32.02, toLon: 34.87 }),
+      jump({ icao: 'b', toLat: 32.01, toLon: 34.9 }),
+      jump({ icao: 'c', fromLat: 32.0, fromLon: 34.86, toLat: 31, toLon: 36 }),
+    ],
+    pairsByRegion: { israel: { pairs: 100, aircraft: 10 } },
+  });
+  const [top] = store.attractors(DAY, 'israel', { minEvents: 3, minAircraft: 2 });
+  assert.equal(top.lat, 32);
+  assert.equal(top.lon, 34.9);
+  assert.equal(top.events, 4);
+  assert.equal(top.aircraft, 3);
+});
+
+test('attractors below the event or aircraft minimum are left out', () => {
+  const store = openStore(':memory:');
+  store.addJumps(DAY, {
+    jumps: [jump({ icao: 'a' }), jump({ icao: 'a' }), jump({ icao: 'a' })],
+    pairsByRegion: { israel: { pairs: 100, aircraft: 10 } },
+  });
+  // Three events, but all from one aircraft.
+  assert.equal(store.attractors(DAY, 'israel', { minEvents: 3, minAircraft: 2 }).length, 0);
+});
+
+test('an event with both ends in one grid cell counts once for that cell', () => {
+  const store = openStore(':memory:');
+  store.addJumps(DAY, {
+    jumps: [
+      jump({ icao: 'a', fromLat: 32.01, fromLon: 34.88, toLat: 32.02, toLon: 34.87 }),
+      jump({ icao: 'b', fromLat: 32.01, fromLon: 34.88, toLat: 32.02, toLon: 34.87 }),
+    ],
+    pairsByRegion: { israel: { pairs: 100, aircraft: 10 } },
+  });
+  const [top] = store.attractors(DAY, 'israel', { minEvents: 1, minAircraft: 1 });
+  assert.equal(top.events, 2);
+});
+
+test('jumps are kept per day and region', () => {
+  const store = openStore(':memory:');
+  store.addJumps(DAY, { jumps: [jump()], pairsByRegion: { israel: { pairs: 10, aircraft: 2 } } });
+  store.addJumps('2023-10-25', { jumps: [], pairsByRegion: { israel: { pairs: 10, aircraft: 2 } } });
+  assert.equal(store.jumpRate(DAY, 'israel').jumps, 1);
+  assert.equal(store.jumpRate('2023-10-25', 'israel').jumps, 0);
+  assert.equal(store.jumpRate(DAY, 'control').jumps, 0);
+});

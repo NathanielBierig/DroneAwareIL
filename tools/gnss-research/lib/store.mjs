@@ -27,6 +27,28 @@ const SCHEMA = `
     cell TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS obs_day_region_cell ON obs (day, region, cell);
+  CREATE TABLE IF NOT EXISTS jumps (
+    day TEXT NOT NULL,
+    region TEXT NOT NULL,
+    icao TEXT NOT NULL,
+    t REAL NOT NULL,
+    dt REAL NOT NULL,
+    km REAL NOT NULL,
+    speed REAL NOT NULL,
+    fromLat REAL NOT NULL,
+    fromLon REAL NOT NULL,
+    toLat REAL NOT NULL,
+    toLon REAL NOT NULL,
+    gs REAL
+  );
+  CREATE INDEX IF NOT EXISTS jumps_day_region ON jumps (day, region);
+  CREATE TABLE IF NOT EXISTS pairstats (
+    day TEXT NOT NULL,
+    region TEXT NOT NULL,
+    pairs INTEGER NOT NULL,
+    aircraft INTEGER NOT NULL,
+    PRIMARY KEY (day, region)
+  );
 `;
 
 // The classifier population: ADS-B (not MLAT or TIS-B) at DO-260 version 1 or 2.
@@ -84,6 +106,86 @@ export function openStore(path) {
         throw error;
       }
       return stored;
+    },
+
+    /**
+     * Replace one day's position-jump events and pair counts (the denominator
+     * of the jump rate). Runs in one transaction; repeating it changes nothing.
+     */
+    addJumps(day, { jumps, pairsByRegion }) {
+      db.exec('BEGIN');
+      try {
+        db.prepare('DELETE FROM jumps WHERE day = ?').run(day);
+        db.prepare('DELETE FROM pairstats WHERE day = ?').run(day);
+        const addJump = db.prepare(
+          `INSERT INTO jumps (day, region, icao, t, dt, km, speed, fromLat, fromLon, toLat, toLon, gs)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        );
+        for (const j of jumps)
+          addJump.run(day, j.region, j.icao, j.t, j.dt, j.km, j.speed, j.fromLat, j.fromLon, j.toLat, j.toLon, j.gs ?? null);
+        const addPairs = db.prepare(
+          'INSERT INTO pairstats (day, region, pairs, aircraft) VALUES (?, ?, ?, ?)',
+        );
+        for (const [region, { pairs, aircraft }] of Object.entries(pairsByRegion))
+          addPairs.run(day, region, pairs, aircraft);
+        db.exec('COMMIT');
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    },
+
+    /** Pairs, aircraft, jumps and jumping aircraft for a day and region. */
+    jumpRate(day, region) {
+      const stats = db
+        .prepare('SELECT pairs, aircraft FROM pairstats WHERE day = ? AND region = ?')
+        .get(day, region) ?? { pairs: 0, aircraft: 0 };
+      const j = db
+        .prepare(
+          'SELECT COUNT(*) AS jumps, COUNT(DISTINCT icao) AS jumpAircraft FROM jumps WHERE day = ? AND region = ?',
+        )
+        .get(day, region);
+      return {
+        pairs: stats.pairs,
+        aircraft: stats.aircraft,
+        jumps: j.jumps,
+        jumpAircraft: j.jumpAircraft,
+      };
+    },
+
+    /**
+     * Places where jump endpoints pile up. Each jump adds one event to the
+     * grid cell of its start and one to the cell of its end (once if both
+     * are in the same cell). A fixed-point source that relocates aircraft to
+     * one place makes a strong attractor; it says where, not why.
+     *
+     * @returns {{lat: number, lon: number, events: number, aircraft: number}[]}
+     */
+    attractors(day, region, { gridDeg = 0.1, minEvents = 3, minAircraft = 2 } = {}) {
+      const rows = db
+        .prepare(
+          'SELECT icao, fromLat, fromLon, toLat, toLon FROM jumps WHERE day = ? AND region = ?',
+        )
+        .all(day, region);
+      const snap = (v) => Number((Math.round(v / gridDeg) * gridDeg).toFixed(4));
+      const cells = new Map();
+      const bump = (lat, lon, icao) => {
+        const key = `${snap(lat)},${snap(lon)}`;
+        const c = cells.get(key) ?? { lat: snap(lat), lon: snap(lon), events: 0, ac: new Set() };
+        c.events += 1;
+        c.ac.add(icao);
+        cells.set(key, c);
+      };
+      for (const r of rows) {
+        const a = `${snap(r.fromLat)},${snap(r.fromLon)}`;
+        const b = `${snap(r.toLat)},${snap(r.toLon)}`;
+        bump(r.fromLat, r.fromLon, r.icao);
+        if (a !== b) bump(r.toLat, r.toLon, r.icao);
+      }
+      return [...cells.values()]
+        .map((c) => ({ lat: c.lat, lon: c.lon, events: c.events, aircraft: c.ac.size }))
+        .filter((c) => c.events >= minEvents && c.aircraft >= minAircraft)
+        .sort((x, y) => y.events - x.events || y.aircraft - x.aircraft);
     },
 
     /** Days that have rows, oldest first. */
