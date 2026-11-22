@@ -27,5 +27,6 @@ The verdict is the worst of the checks. Code: `src/briefing/engine.js` (pure, te
 ## What it does not tell you
 - GNSS findings are **interference indicators**. They do not show a cause (jamming, spoofing, a faulty transponder).
 - Aircraft fly higher than a drone; the indicators describe the sky above, not the ground.
-- Weather is **observations, not forecasts**. METAR stations are few: in one sample hour only Ben Gurion reported inside Israel.
+- The weather checks use **observations (METAR)**. METAR stations are few: in one sample hour only Ben Gurion reported inside Israel. A METAR with no wind value is shown as no data, never as calm air.
+- The **Forecast** reasons (next 6 hours) are predictions, tagged FORECAST, and can be wrong. They come from the Open-Meteo model wind (height nearest the planned altitude among 10, 80, 120 and 180 m, plus 10 m gusts; CC BY 4.0) and from the TAF (instrument category and ceiling). A forecast can raise a verdict to CAUTION but never to NO-GO. If a forecast is missing, too far away (over 60 km) or expired, the briefing says so and does not guess.
 - Checked on live data and with simulated NO-GO and NO DATA feeds (screenshots reviewed on desktop and phone widths). Validation of the indicators themselves is in `docs/VALIDATION.md`.

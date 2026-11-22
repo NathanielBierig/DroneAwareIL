@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { gnssAround, nearestMetar } from './inputs.js';
+import { gnssAround, nearestMetar, outlookAround } from './inputs.js';
 
 const ac = (hex, lat, lon, degraded = false) => ({
   hex,
@@ -102,4 +102,30 @@ test('nearestMetar keeps the fields the engine needs', () => {
   assert.equal(r.windKt, 9);
   assert.equal(r.gustKt, 15);
   assert.equal(r.flightCategory, 'VFR');
+});
+
+test('the outlook picks the nearest wind point and the nearest TAF, each with a distance', () => {
+  const wind = [
+    { icao: 'LLHA', lat: 32.809, lon: 35.043, hours: [] },
+    { icao: 'LLBG', lat: 32.011, lon: 34.887, hours: [] },
+  ];
+  const taf = [{ icao: 'LLBG', lat: 32.011, lon: 34.887, validTo: 1, periods: [] }];
+  const o = outlookAround(wind, taf, 32.0853, 34.7818);
+  assert.equal(o.wind.icao, 'LLBG');
+  assert.ok(o.wind.distanceKm > 5 && o.wind.distanceKm < 20);
+  assert.equal(o.taf.icao, 'LLBG');
+});
+
+test('feeds that answered but are empty give an outlook with nothing in it', () => {
+  assert.deepEqual(outlookAround([], [], 32, 34), { wind: null, taf: null });
+});
+
+test('feeds that both failed give no outlook at all, so the briefing says so', () => {
+  assert.equal(outlookAround(null, null, 32, 34), null);
+});
+
+test('one feed failing still gives an outlook from the other', () => {
+  const o = outlookAround(null, [{ icao: 'LLBG', lat: 32.011, lon: 34.887, validTo: 1, periods: [] }], 32, 34.8);
+  assert.equal(o.wind, null);
+  assert.equal(o.taf.icao, 'LLBG');
 });

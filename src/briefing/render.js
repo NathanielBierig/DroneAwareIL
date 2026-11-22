@@ -52,6 +52,11 @@ function rulesTable() {
       `within ${ceiling.noGoMarginFt} ft: NO-GO`,
     ],
     [
+      `Forecast (next ${BRIEFING_RULES.forecast.horizonHours} hours)`,
+      'model wind or TAF conditions that would reach the wind, visibility or ceiling limits above',
+      'a forecast can raise CAUTION but is never NO-GO; labelled FORECAST',
+    ],
+    [
       'Weather station',
       `within ${weather.maxStationKm} km, report under 2 hours old`,
       'otherwise no data (CAUTION), or CAUTION if old',
@@ -73,7 +78,7 @@ export function renderBriefing(brief, { place, lat, lon }) {
   const reasons = brief.reasons
     .map(
       (r) =>
-        `<li class="reason sev-${escapeHtml(r.severity)}"><span class="badge">${escapeHtml(SEVERITY_LABEL[r.severity])}</span><div><p>${escapeHtml(r.text)}</p><p class="evidence">${escapeHtml(r.evidence)}</p></div></li>`,
+        `<li class="reason sev-${escapeHtml(r.severity)}"><span class="badge">${escapeHtml(SEVERITY_LABEL[r.severity])}</span><div>${r.component === 'forecast' ? '<span class="tag">FORECAST</span>' : ''}<p>${escapeHtml(r.text)}</p><p class="evidence">${escapeHtml(r.evidence)}</p></div></li>`,
     )
     .join('');
   const notices = brief.notices

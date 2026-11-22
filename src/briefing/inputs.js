@@ -76,3 +76,20 @@ export function nearestMetar(rows, lat, lon) {
   }
   return best;
 }
+
+/**
+ * Forecast inputs for a location: the nearest model wind point and the nearest
+ * TAF, each with its distance. A feed that failed is `null`; if both failed
+ * there is no outlook and the briefing says so. Feeds that answered with
+ * nothing nearby give `{wind: null, taf: null}`: no forecast, never calm.
+ *
+ * @param {object[]|null|undefined} windRows `rows` of /api/open-meteo/wind.
+ * @param {object[]|null|undefined} tafRows `rows` of /api/aviation-weather/taf.
+ */
+export function outlookAround(windRows, tafRows, lat, lon) {
+  if (!Array.isArray(windRows) && !Array.isArray(tafRows)) return null;
+  return {
+    wind: nearestMetar(windRows, lat, lon),
+    taf: nearestMetar(tafRows, lat, lon),
+  };
+}

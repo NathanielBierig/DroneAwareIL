@@ -119,3 +119,25 @@ test('a missing feed age reads unknown, not zero minutes', () => {
   const out = html({ gnss: { ...goInput().gnss, ageMs: NaN } });
   assert.match(out, /feed age unknown|age unknown/i);
 });
+
+test('a forecast reason carries a visible FORECAST tag, not only wording', () => {
+  const out = html({
+    outlook: {
+      wind: {
+        icao: 'LLBG',
+        distanceKm: 12,
+        hours: [{ time: NOW, heights: [{ heightM: 120, speedKt: 16, dirDeg: 200 }], gust10Kt: null }],
+      },
+      taf: null,
+    },
+  });
+  assert.match(out, /class="tag">FORECAST</);
+  assert.match(out, /sev-caution/);
+});
+
+test('observations carry no FORECAST tag, and the rules table lists the forecast rule', () => {
+  const out = html();
+  assert.doesNotMatch(out, /class="tag">FORECAST</);
+  assert.match(out, /Forecast/);
+  assert.match(out, /never NO-GO/i);
+});

@@ -239,3 +239,130 @@ test('a reported calm (0 kt) is a real value and stays OK', () => {
   assert.ok(ids(b).includes('wind-ok'));
   assert.equal(b.verdict, 'GO');
 });
+
+// ---- Forecast outlook: labelled, capped at CAUTION, next six hours only ----
+const HOUR = 3_600_000;
+const windFc = (speeds, { gusts = [], over = {} } = {}) => ({
+  icao: 'LLBG',
+  distanceKm: 12,
+  hours: speeds.map((s, i) => ({
+    time: NOW + i * HOUR,
+    heights: [10, 80, 120, 180].map((heightM) => ({
+      heightM,
+      speedKt: s !== null && typeof s === 'object' ? s[heightM] ?? null : s,
+      dirDeg: 200,
+    })),
+    gust10Kt: gusts[i] ?? null,
+  })),
+  ...over,
+});
+const tafFc = (periods, over = {}) => ({
+  icao: 'LLBG',
+  distanceKm: 12,
+  issuedAt: NOW - HOUR,
+  validTo: NOW + 20 * HOUR,
+  periods,
+  ...over,
+});
+const period = (fromH, toH, over = {}) => ({
+  from: NOW + fromH * HOUR,
+  to: NOW + toH * HOUR,
+  change: null,
+  probability: null,
+  visibilityM: 10 * SM,
+  ceilingFt: null,
+  flightCategory: 'VFR',
+  ...over,
+});
+const withOutlook = (outlook, over = {}) => run({ outlook, ...over });
+const forecastIds = (b) => ids(b).filter((id) => id.startsWith('forecast-'));
+
+test('forecast wind in the next six hours can raise GO to CAUTION, and says it is a forecast', () => {
+  const b = withOutlook({ wind: windFc([5, 5, 14, 5, 5, 5]) });
+  assert.equal(b.verdict, 'CAUTION');
+  const r = b.reasons.find((x) => x.id === 'forecast-wind-caution');
+  assert.ok(r);
+  assert.equal(r.component, 'forecast');
+  assert.match(r.text, /^Forecast:/);
+  assert.match(r.evidence, /model forecast/i);
+});
+
+test('a forecast alone never produces NO-GO, however strong', () => {
+  const b = withOutlook({ wind: windFc([40, 40, 40]), taf: tafFc([period(0, 6, { flightCategory: 'LIFR', ceilingFt: 100 })]) });
+  assert.equal(b.verdict, 'CAUTION');
+  assert.ok(b.reasons.filter((r) => r.component === 'forecast').every((r) => r.severity !== 'no-go'));
+});
+
+test('an observed NO-GO is not softened by a calm forecast', () => {
+  const b = withOutlook({ wind: windFc([3, 3, 3]) }, { weather: metar({ windKt: 25 }) });
+  assert.equal(b.verdict, 'NO-GO');
+});
+
+test('wind beyond the six hour horizon is ignored', () => {
+  const speeds = [4, 4, 4, 4, 4, 4, 4, 30];
+  assert.equal(withOutlook({ wind: windFc(speeds) }).verdict, 'GO');
+});
+
+test('the wind height nearest the planned altitude is the one judged', () => {
+  const high = { 10: 4, 80: 4, 120: 16, 180: 16 };
+  assert.equal(withOutlook({ wind: windFc([high, high]) }, { altitudeM: 120 }).verdict, 'CAUTION');
+  assert.equal(withOutlook({ wind: windFc([high, high]) }, { altitudeM: 10 }).verdict, 'GO');
+});
+
+test('a calm forecast adds an OK forecast reason and keeps GO', () => {
+  const b = withOutlook({ wind: windFc([4, 5, 4]) });
+  assert.equal(b.verdict, 'GO');
+  assert.ok(ids(b).includes('forecast-wind-ok'));
+});
+
+test('forecast gusts at 10 m count', () => {
+  assert.equal(withOutlook({ wind: windFc([4, 4], { gusts: [4, 17] }) }).verdict, 'CAUTION');
+});
+
+test('a forecast with no usable numbers is no forecast, never calm', () => {
+  const b = withOutlook({ wind: windFc([null, null, null]) });
+  assert.deepEqual(forecastIds(b).filter((id) => id.startsWith('forecast-wind')), []);
+  assert.match(b.notices.join(' '), /no wind forecast/i);
+});
+
+test('a forecast point too far away is not used', () => {
+  const b = withOutlook({ wind: windFc([30, 30], { over: { distanceKm: 300 } }) });
+  assert.equal(b.verdict, 'GO');
+  assert.match(b.notices.join(' '), /no wind forecast/i);
+});
+
+test('TAF instrument conditions in the window raise CAUTION, labelled a forecast', () => {
+  const b = withOutlook({ taf: tafFc([period(0, 3), period(3, 6, { flightCategory: 'IFR', visibilityM: 2 * SM })]) });
+  assert.equal(b.verdict, 'CAUTION');
+  const r = b.reasons.find((x) => x.id === 'forecast-category-caution');
+  assert.ok(r);
+  assert.match(r.text, /^Forecast:/);
+  assert.match(r.evidence, /TAF LLBG/);
+});
+
+test('a low forecast ceiling near the planned altitude raises CAUTION', () => {
+  const b = withOutlook({ taf: tafFc([period(0, 6, { ceilingFt: 900, flightCategory: 'IFR' })]) }, { altitudeM: 120 });
+  assert.ok(ids(b).includes('forecast-ceiling-caution'));
+});
+
+test('TAF periods outside the window, and an expired TAF, are ignored', () => {
+  const later = tafFc([period(0, 6), period(7, 12, { flightCategory: 'LIFR' })]);
+  assert.equal(withOutlook({ taf: later }).verdict, 'GO');
+  const expired = tafFc([period(0, 6, { flightCategory: 'LIFR' })], { validTo: NOW - 1 });
+  const b = withOutlook({ taf: expired });
+  assert.equal(b.verdict, 'GO');
+  assert.match(b.notices.join(' '), /no taf/i);
+});
+
+test('with a forecast the notices explain forecasts are predictions that cannot give NO-GO', () => {
+  const text = withOutlook({ wind: windFc([4, 4]) }).notices.join(' ');
+  assert.match(text, /not forecasts/i);
+  assert.match(text, /predictions/i);
+  assert.match(text, /never.*NO-GO/i);
+});
+
+test('without an outlook the briefing is unchanged', () => {
+  const b = run();
+  assert.deepEqual(forecastIds(b), []);
+  assert.match(b.notices.join(' '), /No forecast is included/i);
+});

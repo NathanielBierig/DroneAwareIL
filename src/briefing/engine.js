@@ -29,6 +29,9 @@ export const BRIEFING_RULES = Object.freeze({
     maxStationKm: 60,
     maxAgeMs: 2 * 3_600_000,
   }),
+  // Forecasts look this far ahead. They are predictions, so they can raise a
+  // verdict to CAUTION but never to NO-GO on their own.
+  forecast: Object.freeze({ horizonHours: 6 }),
 });
 
 const SM = 1609.344;
@@ -229,6 +232,145 @@ function weatherReasons(weather, now, altitudeM) {
   return out;
 }
 
+
+const CATEGORY_RANK = { VFR: 0, MVFR: 1, IFR: 2, LIFR: 3 };
+const HOUR_MS = 3_600_000;
+
+/** The wind height nearest the planned altitude; a tie takes the higher one. */
+function nearestHeight(heights, altitudeM) {
+  let best = null;
+  for (const h of heights) {
+    const gap = Math.abs(h.heightM - altitudeM);
+    if (!best || gap < best.gap || (gap === best.gap && h.heightM > best.h.heightM))
+      best = { h, gap };
+  }
+  return best?.h ?? null;
+}
+
+/**
+ * Forecast reasons for the next few hours. Everything here is a prediction and
+ * is labelled so; severity never goes past CAUTION. A forecast that is too far
+ * away, expired or empty is left out and reported in `missing`, never read as
+ * calm or clear.
+ */
+function outlookReasons(outlook, now, altitudeM) {
+  const F = BRIEFING_RULES.forecast;
+  const W = BRIEFING_RULES.weather;
+  const R = BRIEFING_RULES;
+  const end = now + F.horizonHours * HOUR_MS;
+  const reasons = [];
+  const missing = [];
+  const add = (id, severity, text, evidence) =>
+    reasons.push({ id, component: 'forecast', severity, text, evidence });
+
+  // Wind from the model.
+  const wind = outlook?.wind;
+  let windUsed = false;
+  if (wind && wind.distanceKm <= W.maxStationKm && Array.isArray(wind.hours)) {
+    const inWindow = wind.hours.filter(
+      (h) => h.time + HOUR_MS > now && h.time < end,
+    );
+    let maxSpeed = null;
+    let maxGust = null;
+    let band = null;
+    for (const hour of inWindow) {
+      const h = nearestHeight(hour.heights ?? [], altitudeM);
+      if (h && Number.isFinite(h.speedKt)) {
+        band = h.heightM;
+        maxSpeed = Math.max(maxSpeed ?? -Infinity, h.speedKt);
+      }
+      if (Number.isFinite(hour.gust10Kt))
+        maxGust = Math.max(maxGust ?? -Infinity, hour.gust10Kt);
+    }
+    if (maxSpeed !== null || maxGust !== null) {
+      windUsed = true;
+      const speedText = maxSpeed !== null ? `up to ${kt(maxSpeed)} at ${band} m` : 'speed not forecast';
+      const gustText = maxGust !== null ? `, gusts up to ${kt(maxGust)} at 10 m` : '';
+      const evidence = `${speedText}${gustText} in the next ${F.horizonHours} h, model forecast for ${wind.icao}, ${Math.round(wind.distanceKm)} km away`;
+      if (
+        (maxSpeed ?? 0) >= R.wind.cautionKt ||
+        (maxGust ?? 0) >= R.wind.cautionGustKt
+      )
+        add(
+          'forecast-wind-caution',
+          'caution',
+          `Forecast: stronger wind is expected within ${F.horizonHours} hours.`,
+          evidence,
+        );
+      else
+        add(
+          'forecast-wind-ok',
+          'ok',
+          `Forecast: wind stays within the limits used here for the next ${F.horizonHours} hours.`,
+          evidence,
+        );
+    }
+  }
+  if (!windUsed)
+    missing.push(
+      `No wind forecast is used for this location (none within ${W.maxStationKm} km, or no usable values).`,
+    );
+
+  // Conditions from the TAF.
+  const taf = outlook?.taf;
+  let tafUsed = false;
+  if (
+    taf &&
+    taf.distanceKm <= W.maxStationKm &&
+    Number.isFinite(taf.validTo) &&
+    taf.validTo > now &&
+    Array.isArray(taf.periods)
+  ) {
+    const periods = taf.periods.filter((x) => x.to > now && x.from < end);
+    if (periods.length) {
+      tafUsed = true;
+      const issued = `TAF ${taf.icao}, ${Math.round(taf.distanceKm)} km away`;
+      const worst = periods
+        .filter((x) => x.flightCategory in CATEGORY_RANK)
+        .reduce(
+          (m, x) =>
+            !m || CATEGORY_RANK[x.flightCategory] > CATEGORY_RANK[m]
+              ? x.flightCategory
+              : m,
+          null,
+        );
+      if (worst === 'IFR' || worst === 'LIFR')
+        add(
+          'forecast-category-caution',
+          'caution',
+          `Forecast: ${worst} conditions are expected within ${F.horizonHours} hours.`,
+          `${worst} in the next ${F.horizonHours} h, ${issued}`,
+        );
+      const altFt = altitudeM * FT_PER_M;
+      const ceilings = periods
+        .map((x) => x.ceilingFt)
+        .filter((c) => Number.isFinite(c));
+      if (ceilings.length) {
+        const low = Math.min(...ceilings);
+        if (low - altFt < R.ceiling.cautionMarginFt)
+          add(
+            'forecast-ceiling-caution',
+            'caution',
+            'Forecast: the cloud ceiling is expected to come close to the planned altitude.',
+            `lowest forecast ceiling ${Math.round(low)} ft, plan ${Math.round(altFt)} ft, ${issued}`,
+          );
+      }
+      if (!reasons.some((r) => r.id.startsWith('forecast-c')))
+        add(
+          'forecast-conditions-ok',
+          'ok',
+          `Forecast: no instrument conditions or low ceiling expected within ${F.horizonHours} hours.`,
+          issued,
+        );
+    }
+  }
+  if (!tafUsed)
+    missing.push(
+      `No TAF is used for this location (none current within ${W.maxStationKm} km).`,
+    );
+  return { reasons, missing };
+}
+
 /**
  * Assess one location.
  *
@@ -243,12 +385,16 @@ function weatherReasons(weather, now, altitudeM) {
  * @returns {{verdict: 'GO'|'CAUTION'|'NO-GO'|'NO DATA', asOf: number,
  *   altitudeM: number, reasons: object[], notices: string[]}}
  */
-export function assessBriefing({ now, altitudeM, gnss, weather }) {
+export function assessBriefing({ now, altitudeM, gnss, weather, outlook = null }) {
   if (!Number.isFinite(altitudeM) || altitudeM < 0)
     throw new RangeError('altitudeM must be a non-negative number');
+  const forecast = outlook
+    ? outlookReasons(outlook, now, altitudeM)
+    : { reasons: [], missing: [] };
   const reasons = [
     ...gnssReasons(gnss),
     ...weatherReasons(weather, now, altitudeM),
+    ...forecast.reasons,
   ].sort((a, b) => RANK[b.severity] - RANK[a.severity]);
 
   const gnssMissing = reasons.some((r) => r.id === 'gnss-no-data');
@@ -267,7 +413,12 @@ export function assessBriefing({ now, altitudeM, gnss, weather }) {
     reasons,
     notices: [
       AWARENESS_NOTICE,
-      'These are observations, not forecasts. No forecast is included.',
+      ...(outlook
+        ? [
+            'Observations are not forecasts. Reasons marked Forecast are predictions and can be wrong; they can raise a verdict to CAUTION but never to NO-GO.',
+            ...forecast.missing,
+          ]
+        : ['These are observations, not forecasts. No forecast is included.']),
       'GNSS findings are interference indicators taken from aircraft-reported accuracy. They do not show the cause.',
       'Thresholds are this project’s own illustrative limits for a small drone, not regulatory limits.',
     ],

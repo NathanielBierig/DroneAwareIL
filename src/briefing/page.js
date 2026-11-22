@@ -1,7 +1,7 @@
 // The briefing page: pick a place, fetch two cached feeds, assess, render.
 // Everything that decides anything lives in engine.js; this file only wires it.
 import { assessBriefing } from './engine.js';
-import { gnssAround, nearestMetar } from './inputs.js';
+import { gnssAround, nearestMetar, outlookAround } from './inputs.js';
 import { PLACES, parseCoordinates } from './places.js';
 import { escapeHtml, renderBriefing } from './render.js';
 
@@ -16,12 +16,15 @@ async function getJson(url) {
   return response.json();
 }
 
-/** Fetch both feeds for a place. A failed feed is null: the engine says so. */
+/** Fetch the feeds for a place. A failed feed is null: the engine says so. */
 export async function briefPlace({ lat, lon, altitudeM, place }) {
-  const [gnssResult, weatherResult] = await Promise.allSettled([
-    getJson(`/api/gnss-integrity?lat=${lat}&lon=${lon}`),
-    getJson('/api/aviation-weather/metar'),
-  ]);
+  const [gnssResult, weatherResult, tafResult, windResult] =
+    await Promise.allSettled([
+      getJson(`/api/gnss-integrity?lat=${lat}&lon=${lon}`),
+      getJson('/api/aviation-weather/metar'),
+      getJson('/api/aviation-weather/taf'),
+      getJson('/api/open-meteo/wind'),
+    ]);
   const gnss =
     gnssResult.status === 'fulfilled'
       ? gnssAround(gnssResult.value.rows, lat, lon, {
@@ -32,7 +35,16 @@ export async function briefPlace({ lat, lon, altitudeM, place }) {
     weatherResult.status === 'fulfilled'
       ? nearestMetar(weatherResult.value.rows, lat, lon)
       : null;
-  const brief = assessBriefing({ now: Date.now(), altitudeM, gnss, weather });
+  const rowsOf = (result) =>
+    result.status === 'fulfilled' ? result.value.rows : null;
+  const outlook = outlookAround(rowsOf(windResult), rowsOf(tafResult), lat, lon);
+  const brief = assessBriefing({
+    now: Date.now(),
+    altitudeM,
+    gnss,
+    weather,
+    outlook,
+  });
   return renderBriefing(brief, { place, lat, lon });
 }
 
