@@ -38,11 +38,12 @@ export async function briefPlace({ lat, lon, altitudeM, place }) {
 
 function setupForm() {
   const select = $('place');
-  select.innerHTML =
-    PLACES.map(
-      (p) =>
-        `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`,
-    ).join('') + `<option value="${CUSTOM}">Other coordinates</option>`;
+  const presets = PLACES.map(
+    (p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`,
+  ).join('');
+  // i18n-ignore: the briefing is a standalone English-only page (no i18n runtime).
+  const other = `<option value="${CUSTOM}">Other coordinates</option>`;
+  select.innerHTML = presets + other;
   const custom = [...document.querySelectorAll('.custom')];
   const toggleCustom = () => {
     const on = select.value === CUSTOM;
@@ -69,6 +70,7 @@ function setupForm() {
     }
     const button = $('go');
     button.disabled = true;
+    // i18n-ignore: standalone English-only page.
     status.textContent = 'Fetching live data...';
     try {
       result.innerHTML = await briefPlace({
@@ -77,6 +79,7 @@ function setupForm() {
       });
       status.textContent = '';
     } catch (error) {
+      // i18n-ignore: standalone English-only page.
       status.textContent = `The briefing could not be made: ${error.message}`;
     } finally {
       button.disabled = false;
