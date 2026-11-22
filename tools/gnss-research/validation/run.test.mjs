@@ -90,3 +90,26 @@ test('without a Kp file the report still renders, without the section', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('the report includes the position-jump section', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gnss-run-'));
+  try {
+    const storePath = join(dir, 's.sqlite');
+    const store = openStore(storePath);
+    store.addDay('2023-10-16', rows(31, 34, 10, 5));
+    store.addJumps('2023-10-16', {
+      jumps: [],
+      pairsByRegion: { israel: { pairs: 500, aircraft: 20 } },
+    });
+    store.close();
+    const md = runValidation({
+      storePath,
+      kpPath: join(dir, 'none.json'),
+      generated: '2026-11-22',
+    });
+    assert.match(md, /## Position jumps/);
+    assert.match(md, /500/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

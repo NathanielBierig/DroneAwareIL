@@ -274,3 +274,56 @@ test('jumps are kept per day and region', () => {
   assert.equal(store.jumpRate('2023-10-25', 'israel').jumps, 0);
   assert.equal(store.jumpRate(DAY, 'control').jumps, 0);
 });
+
+test('jumpEndpoints returns both ends of each jump for a day and region', () => {
+  const store = openStore(':memory:');
+  store.addJumps(DAY, {
+    jumps: [jump({ icao: 'a' }), jump({ icao: 'b', region: 'control' })],
+    pairsByRegion: { israel: { pairs: 10, aircraft: 2 } },
+  });
+  const rows = store.jumpEndpoints(DAY, 'israel');
+  assert.equal(rows.length, 1);
+  assert.deepEqual(
+    [rows[0].fromLat, rows[0].fromLon, rows[0].toLat, rows[0].toLon],
+    [33, 34.2, 32.01, 34.88],
+  );
+});
+
+test('a file store uses WAL so a reader and a writer can coexist', async () => {
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'gnss-wal-'));
+  try {
+    const path = join(dir, 'w.sqlite');
+    const writer = openStore(path);
+    writer.addDay(DAY, [obs()]);
+    // A second connection reads while the first is open.
+    const reader = openStore(path);
+    assert.equal(reader.count(DAY), 1);
+    assert.equal(reader.journalMode(), 'wal');
+    reader.close();
+    writer.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a read-only store reads existing data and refuses to write', async () => {
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'gnss-ro-'));
+  try {
+    const path = join(dir, 'r.sqlite');
+    const writer = openStore(path);
+    writer.addDay(DAY, [obs()]);
+    writer.close();
+    const ro = openStore(path, { readOnly: true });
+    assert.equal(ro.count(DAY), 1);
+    assert.throws(() => ro.addDay(DAY, [obs()]));
+    ro.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

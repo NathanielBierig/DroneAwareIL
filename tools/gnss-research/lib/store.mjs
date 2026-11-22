@@ -59,10 +59,18 @@ const CLASSIFIED = `type = 'adsb_icao' AND (version IS NULL OR version IN (1, 2)
  * Open (creating if needed) a store. Use ':memory:' for tests.
  *
  * @param {string} path
+ * @param {{readOnly?: boolean}} [options] A read-only store never changes the
+ *   file, its schema or its journal mode, so it is safe beside a running ingest.
  */
-export function openStore(path) {
-  const db = new DatabaseSync(path);
-  db.exec(SCHEMA);
+export function openStore(path, { readOnly = false } = {}) {
+  const db = new DatabaseSync(path, { readOnly });
+  // Wait for a competing writer instead of failing, and let readers and a
+  // writer coexist (the ingest runs while reports read the same file).
+  db.exec('PRAGMA busy_timeout = 30000');
+  if (!readOnly) {
+    if (path !== ':memory:') db.exec('PRAGMA journal_mode = WAL');
+    db.exec(SCHEMA);
+  }
   const insert = db.prepare(
     `INSERT INTO obs (day, region, icao, t, hour, lat, lon, altFt, type, version, nic, nacp, degraded, cell)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -188,6 +196,15 @@ export function openStore(path) {
         .sort((x, y) => y.events - x.events || y.aircraft - x.aircraft);
     },
 
+    /** Both ends of every jump for a day and region. */
+    jumpEndpoints(day, region) {
+      return db
+        .prepare(
+          'SELECT icao, fromLat, fromLon, toLat, toLon FROM jumps WHERE day = ? AND region = ?',
+        )
+        .all(day, region);
+    },
+
     /** Days that have rows, oldest first. */
     days() {
       return db
@@ -246,6 +263,11 @@ export function openStore(path) {
             ORDER BY hour, cell`,
         )
         .all(day, region);
+    },
+
+    /** The SQLite journal mode, for tests. */
+    journalMode() {
+      return db.prepare('PRAGMA journal_mode').get().journal_mode;
     },
 
     close() {

@@ -1,4 +1,5 @@
 // Render the one-page validation write-up from evaluate() results.
+import { jumpLines } from './reportJumps.mjs';
 
 const pct = (x) => (Number.isFinite(x) ? `${(100 * x).toFixed(1)}%` : 'no data');
 const interval = (r) =>
@@ -63,7 +64,11 @@ function spaceWeatherLines({ days, maxByDay, disturbed, sensitivity }) {
  *   maxByDay: Map<string, number>, disturbed: string[],
  *   sensitivity: ReturnType<import('./evaluate.mjs').evaluate>}}} meta
  */
-export function renderReport(result, table, { generated, spaceWeather }) {
+export function renderReport(
+  result,
+  table,
+  { generated, spaceWeather, jumps },
+) {
   const { params, positives, recall, control, controlled, precisionInSample } =
     result;
   const lines = [];
@@ -111,6 +116,7 @@ export function renderReport(result, table, { generated, spaceWeather }) {
     if (c.missingDays.length)
       lines.push(`Days missing from the store: ${c.missingDays.join(', ')}.`, '');
   }
+  if (jumps) lines.push(...jumpLines(jumps));
   if (spaceWeather) lines.push(...spaceWeatherLines(spaceWeather));
   lines.push('## Limits', '');
   lines.push(

@@ -27,7 +27,7 @@ function main() {
     console.error('Usage: node report-day.mjs <YYYY-MM-DD> <storePath>');
     return 2;
   }
-  const store = openStore(storePath);
+  const store = openStore(storePath, { readOnly: true });
   for (const region of ['israel', 'control']) {
     const s = summarizeCells(store.cellDay(day, region));
     console.log(

@@ -46,7 +46,7 @@ test(
   'the store reproduces the 2023-10-16 go/no-go numbers',
   { skip: existsSync(STORE_PATH) ? false : `no store at ${STORE_PATH}; run ingest-day.mjs` },
   () => {
-    const store = openStore(STORE_PATH);
+    const store = openStore(STORE_PATH, { readOnly: true });
     try {
       const israel = summarizeCells(store.cellDay('2023-10-16', 'israel'));
       const control = summarizeCells(store.cellDay('2023-10-16', 'control'));

@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openStore } from '../lib/store.mjs';
 import { loadEvents } from './events.mjs';
 import { evaluate } from './evaluate.mjs';
+import { analyzeJumps } from './jumpAnalysis.mjs';
 import { renderReport } from './report.mjs';
 import { dailyMaxKp, disturbedDays, parseKpJson } from './spaceweather.mjs';
 
@@ -39,7 +40,7 @@ export function runValidation({
   generated,
 }) {
   const table = loadEvents(eventsPath);
-  const store = openStore(storePath);
+  const store = openStore(storePath, { readOnly: true });
   try {
     const result = evaluate({ store, table });
     let spaceWeather;
@@ -56,7 +57,8 @@ export function runValidation({
         sensitivity: evaluate({ store, table, excludeDays: disturbed }),
       };
     }
-    return renderReport(result, table, { generated, spaceWeather });
+    const jumps = analyzeJumps({ store, table });
+    return renderReport(result, table, { generated, spaceWeather, jumps });
   } finally {
     store.close();
   }
