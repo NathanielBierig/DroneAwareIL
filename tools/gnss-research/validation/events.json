@@ -1,0 +1,55 @@
+{
+  "note": "Ground truth for validating the method at event and FIR level. It does not validate individual hexes: no hex-level ground truth exists. GPSJam, Wingbits and other NACp maps use the same ADS-B data, so agreement with them is not evidence.",
+  "controlDays": "all",
+  "events": [
+    {
+      "id": "tlv-2023-10-16",
+      "label": "Tel Aviv FIR spoofing reports, 16 Oct 2023",
+      "kind": "positive",
+      "region": "israel",
+      "days": ["2023-10-16"],
+      "source": {
+        "name": "OPSGROUP GPS spoofing update, 8 Nov 2023 (Bombardier Global Express spoofed on departure from Tel Aviv, false position over Beirut)",
+        "url": "https://ops.group/blog/gps-spoofing-update-08nov2023/",
+        "corroboration": "https://ainonline.com/aviation-news/air-transport/2023-11-08/gps-spoofing-incidents-increase-middle-east",
+        "accessed": "2026-11-22"
+      },
+      "confidence": "FIR-level, one dated crew report; interference in this FIR was ongoing, so the whole day is treated as affected",
+      "unverified": ["full crew reports may be members-only"]
+    },
+    {
+      "id": "tlv-2023-10-25",
+      "label": "Tel Aviv FIR navigation loss, 25 Oct 2023",
+      "kind": "positive",
+      "region": "israel",
+      "days": ["2023-10-25"],
+      "source": {
+        "name": "OPSGROUP GPS spoofing update, 8 Nov 2023 (Gulfstream G650 lost full navigation on departure from Tel Aviv, 25 Oct)",
+        "url": "https://ops.group/blog/gps-spoofing-update-08nov2023/",
+        "accessed": "2026-11-22"
+      },
+      "confidence": "FIR-level, one dated crew report",
+      "unverified": ["full crew reports may be members-only"]
+    },
+    {
+      "id": "jammertest-2023",
+      "label": "Jammertest 2023, Andøya, Norway",
+      "kind": "controlled-test",
+      "region": "andoya",
+      "testDays": ["2023-09-18", "2023-09-19", "2023-09-20", "2023-09-21", "2023-09-22"],
+      "baselineDays": ["2023-09-13", "2023-09-14", "2023-09-15"],
+      "postDays": ["2023-09-25", "2023-09-26", "2023-09-27"],
+      "source": {
+        "name": "ESA, Jammertest 2023 (18 to 22 September 2023, Andøya; jamming, meaconing, spoofing scenarios)",
+        "url": "https://www.esa.int/ESA_Multimedia/Images/2023/10/Jammertest_2023",
+        "accessed": "2026-11-22"
+      },
+      "confidence": "dates and place are documented; the on-air schedule per hour and any aviation NOTAM are not confirmed, so the whole week is treated as possibly affected",
+      "unverified": [
+        "NOTAM or airspace coordination for the test",
+        "whether any civil aircraft flew within range of the jamming",
+        "northern Norway had Russia-linked interference in 2023, so the baseline may not be clean"
+      ]
+    }
+  ]
+}
