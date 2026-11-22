@@ -55,7 +55,7 @@ export function regionZonesProxy({
   }
 
   return {
-    name: 'region-zones',
+    name: 'drone-airspace',
     configureServer({ middlewares }) {
       middlewares.use('/api/drone-airspace', handler);
     },
