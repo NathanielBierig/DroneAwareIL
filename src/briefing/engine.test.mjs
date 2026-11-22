@@ -222,3 +222,20 @@ test('a reachable feed with no aircraft still says no aircraft reported', () => 
   const reason = b.reasons.find((r) => r.id === 'gnss-no-data');
   assert.match(reason.text, /No aircraft reported/);
 });
+
+test('a report with no wind value is no data, never calm air', () => {
+  const b = run({ weather: metar({ windKt: null, gustKt: null }) });
+  assert.ok(ids(b).includes('wind-no-data'));
+  assert.ok(!ids(b).includes('wind-ok'));
+  assert.equal(b.verdict, 'CAUTION', 'unknown wind must not read as GO');
+});
+
+test('a gust with no sustained wind value is still judged on the gust', () => {
+  assert.equal(run({ weather: metar({ windKt: null, gustKt: 25 }) }).verdict, 'NO-GO');
+});
+
+test('a reported calm (0 kt) is a real value and stays OK', () => {
+  const b = run({ weather: metar({ windKt: 0, gustKt: null }) });
+  assert.ok(ids(b).includes('wind-ok'));
+  assert.equal(b.verdict, 'GO');
+});

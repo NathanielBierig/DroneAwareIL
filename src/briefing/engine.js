@@ -133,10 +133,20 @@ function weatherReasons(weather, now, altitudeM) {
   const reasonAt = (id, severity, text, evidence) =>
     out.push({ id, component: 'weather', severity, text, evidence });
 
-  const wind = weather.windKt ?? 0;
-  const gust = weather.gustKt ?? 0;
-  const windText = `wind ${kt(wind)}${gust ? `, gusts ${kt(gust)}` : ''} at ${where}`;
-  if (gust >= R.wind.noGoGustKt || wind >= R.wind.noGoKt)
+  // A missing sustained wind is unknown, never calm. A reported 0 kt is real.
+  const windKnown = Number.isFinite(weather.windKt);
+  const gustKnown = Number.isFinite(weather.gustKt);
+  const wind = windKnown ? weather.windKt : 0;
+  const gust = gustKnown ? weather.gustKt : 0;
+  const windText = `wind ${windKnown ? kt(wind) : 'not reported'}${gust ? `, gusts ${kt(gust)}` : ''} at ${where}`;
+  if (!windKnown && !gustKnown)
+    reasonAt(
+      'wind-no-data',
+      'no-data',
+      'The report has no wind value. No wind value is not calm air.',
+      windText,
+    );
+  else if (gust >= R.wind.noGoGustKt || wind >= R.wind.noGoKt)
     reasonAt(
       'wind-no-go',
       'no-go',
