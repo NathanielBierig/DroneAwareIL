@@ -86,6 +86,14 @@ export function openStore(path) {
       return stored;
     },
 
+    /** Days that have rows, oldest first. */
+    days() {
+      return db
+        .prepare('SELECT DISTINCT day FROM obs ORDER BY day')
+        .all()
+        .map((r) => r.day);
+    },
+
     /** Rows stored for a day (all types). */
     count(day) {
       return db.prepare('SELECT COUNT(*) AS n FROM obs WHERE day = ?').get(day).n;

@@ -165,3 +165,11 @@ test('openStore on a real path persists across opens', async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('days lists the days that have rows, oldest first', () => {
+  const store = openStore(':memory:');
+  store.addDay('2023-10-16', [obs()]);
+  store.addDay('2023-09-19', [obs()]);
+  store.addDay('2023-09-20', [obs({ lat: 10, lon: 10 })]); // dropped: no rows stored
+  assert.deepEqual(store.days(), ['2023-09-19', '2023-10-16']);
+});
