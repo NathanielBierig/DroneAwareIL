@@ -118,3 +118,63 @@ export function normalizeMetars(payload) {
     };
   });
 }
+
+/**
+ * Normalize a TAF array. A TAF is a FORECAST: every row says so, and callers
+ * must label it as one. Keeps the newest TAF per station, and drops rows with
+ * no id, position, issue time or validity window rather than guessing. A
+ * period with unknown visibility has no flight category.
+ *
+ * @param {unknown} payload The `format=json` response body of /api/data/taf.
+ */
+export function normalizeTafs(payload) {
+  if (!Array.isArray(payload))
+    throw new TypeError('TAF payload must be an array');
+  const newest = new Map();
+  for (const r of payload) {
+    if (typeof r?.icaoId !== 'string' || !r.icaoId) continue;
+    if (!Number.isFinite(r.lat) || !Number.isFinite(r.lon)) continue;
+    if (!Number.isFinite(r.validTimeFrom) || !Number.isFinite(r.validTimeTo))
+      continue;
+    const issued = Date.parse(r.issueTime);
+    if (!Number.isFinite(issued)) continue;
+    const seen = newest.get(r.icaoId);
+    if (seen && seen.issued >= issued) continue;
+    newest.set(r.icaoId, { r, issued });
+  }
+  return [...newest.values()].map(({ r, issued }) => ({
+    icao: r.icaoId,
+    name: typeof r.name === 'string' ? r.name : r.icaoId,
+    lat: r.lat,
+    lon: r.lon,
+    isForecast: true,
+    issuedAt: issued,
+    validFrom: r.validTimeFrom * 1000,
+    validTo: r.validTimeTo * 1000,
+    periods: (Array.isArray(r.fcsts) ? r.fcsts : [])
+      .filter(
+        (f) => Number.isFinite(f?.timeFrom) && Number.isFinite(f?.timeTo),
+      )
+      .map((f) => {
+        const { visibilityM, visibilityAtLeast } = visibilityOf(f.visib);
+        const ceilingFt = ceilingOf(f.clouds);
+        const variable = f.wdir === 'VRB';
+        return {
+          from: f.timeFrom * 1000,
+          to: f.timeTo * 1000,
+          change: typeof f.fcstChange === 'string' ? f.fcstChange : null,
+          probability: finite(f.probability),
+          windDirDeg: variable ? null : finite(f.wdir),
+          windVariable: variable,
+          windKt: finite(f.wspd),
+          gustKt: finite(f.wgst),
+          visibilityM,
+          visibilityAtLeast,
+          ceilingFt,
+          weather: typeof f.wxString === 'string' ? f.wxString : null,
+          flightCategory: flightCategory({ visibilityM, ceilingFt }),
+        };
+      }),
+    raw: typeof r.rawTAF === 'string' ? r.rawTAF : null,
+  }));
+}

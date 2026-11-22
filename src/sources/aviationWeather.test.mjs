@@ -4,6 +4,7 @@ import {
   CIVIL_STATION_IDS,
   flightCategory,
   normalizeMetars,
+  normalizeTafs,
 } from './aviationWeather.js';
 
 // A real response row from aviationweather.gov (LLBG, 2026-11-22).
@@ -124,4 +125,66 @@ test('flight category is unknown when visibility is unknown', () => {
 test('the feed category is used when present, computed otherwise', () => {
   assert.equal(normalizeMetars([{ ...LLBG, fltCat: 'IFR' }])[0].flightCategory, 'IFR');
   assert.equal(normalizeMetars([{ ...LLBG, fltCat: undefined }])[0].flightCategory, 'VFR');
+});
+
+// A real TAF row shape from aviationweather.gov (Larnaca, 2026-11-22), trimmed.
+const TAF = {
+  icaoId: 'LCLK',
+  issueTime: '2026-11-22T05:30:00.000Z',
+  validTimeFrom: 1795327200,
+  validTimeTo: 1795413600,
+  rawTAF: 'TAF LCLK 220530Z 2206/2306 31008KT 9999 FEW025 BECMG 2208/2210 20013KT',
+  lat: 34.874,
+  lon: 33.617,
+  name: 'Larnaca Intl',
+  fcsts: [
+    { timeFrom: 1795327200, timeTo: 1795334400, timeBec: null, fcstChange: null, probability: null,
+      wdir: 310, wspd: 8, wgst: null, visib: '6+', wxString: null, clouds: [{ cover: 'FEW', base: 2500 }] },
+    { timeFrom: 1795334400, timeTo: 1795348800, timeBec: 1795341600, fcstChange: 'BECMG', probability: null,
+      wdir: 'VRB', wspd: 13, wgst: 25, visib: 3.73, wxString: 'RA', clouds: [{ cover: 'BKN', base: 800 }] },
+    { timeFrom: 1795348800, timeTo: 1795413600, timeBec: null, fcstChange: 'TEMPO', probability: 30,
+      wdir: 90, wspd: 5, wgst: null, visib: null, wxString: null, clouds: [] },
+  ],
+};
+
+test('a TAF row becomes a forecast with its issue and validity times', () => {
+  const [t] = normalizeTafs([TAF]);
+  assert.equal(t.icao, 'LCLK');
+  assert.equal(t.isForecast, true, 'a TAF is always labelled a forecast');
+  assert.equal(t.issuedAt, Date.parse('2026-11-22T05:30:00.000Z'));
+  assert.equal(t.validFrom, 1795327200 * 1000);
+  assert.equal(t.validTo, 1795413600 * 1000);
+  assert.equal(t.periods.length, 3);
+});
+
+test('TAF periods carry wind, visibility, ceiling and category', () => {
+  const [, p2] = normalizeTafs([TAF])[0].periods;
+  assert.equal(p2.change, 'BECMG');
+  assert.equal(p2.windVariable, true);
+  assert.equal(p2.windDirDeg, null);
+  assert.equal(p2.windKt, 13);
+  assert.equal(p2.gustKt, 25);
+  assert.ok(Math.abs(p2.visibilityM - 3.73 * 1609.344) < 1);
+  assert.equal(p2.ceilingFt, 800);
+  assert.equal(p2.flightCategory, 'IFR');
+  assert.equal(p2.weather, 'RA');
+});
+
+test('unknown TAF visibility is unknown, never assumed good', () => {
+  const p3 = normalizeTafs([TAF])[0].periods[2];
+  assert.equal(p3.visibilityM, null);
+  assert.equal(p3.flightCategory, null);
+  assert.equal(p3.probability, 30);
+});
+
+test('the newest TAF per station wins and unusable rows are dropped', () => {
+  const older = { ...TAF, issueTime: '2026-11-22T00:00:00.000Z', rawTAF: 'old' };
+  const rows = normalizeTafs([older, TAF, { icaoId: 'XXXX' }, { ...TAF, icaoId: 'LLBG', lat: undefined }]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].raw, TAF.rawTAF);
+});
+
+test('an empty TAF list is no forecasts, and a non-array is an error', () => {
+  assert.deepEqual(normalizeTafs([]), []);
+  assert.throws(() => normalizeTafs({}), TypeError);
 });
