@@ -222,6 +222,7 @@ h2 {
   margin-top: 2px;
   color: var(--muted);
   font: 0.84rem/1.4 var(--mono);
+  overflow-wrap: anywhere;
 }
 .badge {
   display: inline-block;
