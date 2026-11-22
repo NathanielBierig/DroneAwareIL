@@ -19,10 +19,12 @@ Last updated: 2026-11-22 session end
 - Phase 7 analysis done: position-jump detector, attractor persistence, jamming-like vs spoofing-like cross-tab. First finding (16 Oct 2023): 28 impossible jumps over Israel (23 aircraft) vs 5 in 1.27 M pairs in the control; 21 endpoint events from 17 aircraft cluster at 32.0 N 34.9 E (near Ben Gurion). A place, not a cause.
 - Phase 8 (METAR only, the roadmap fallback) and phase 9 (Go/No-Go engine, adapters, renderer, briefing page) are committed.
 - Aircraft filter now fails closed until the military list has loaded and is under 15 minutes old (commit 0e9dbcc90). 31 targeted tests and the build pass. Full suite after the change: 16231 tests, 16199 pass, 16 fail, 16 skipped. The 16 failures are exactly the known ones by file (heights 1, internals 1, contract 4, unboundCamera 10). Gate met.
-- Fetch batch: the earlier job had died. Restarted with: node tools/gnss-research/fetch-day.mjs C:/dev/data/gnss-store.sqlite C:/dev/data/fetch 2023-09-20 2023-09-18 2023-09-21 2023-09-22 2023-09-13 2023-09-14 2023-09-15 2023-09-25 2023-09-26 2023-09-27 (log C:/dev/data/fetch-batch3.log). Stopped by hand at 09-21 download. In the store (complete): 09-18, 09-19, 09-20, 10-16, 10-25. Still to fetch: 09-21, 09-22, 09-13, 09-14, 09-15, 09-25, 09-26, 09-27 (about 17 min each). Re-run the same command; finished days are skipped.
+- Fetch batch complete: all 12 days ingested (about 4 min per day, not 17). Store holds 13 days: 09-13,14,15,18,19,20,21,22,25,26,27, 10-16, 10-25.
+- Phase 4 numbers committed in docs/VALIDATION.md: pooled recall 92/124 = 74.2% (CI 65.8 to 81.1); 16 Oct 93.1%, 25 Oct 57.6%; control false positives 1/2368; precision 98.9% (sample dependent, stated as such). Jammertest contrast is a NULL result: test 1/35 vs baseline 0/26, difference +2.9 points (CI -10.2 to +14.5). The Ben Gurion jump cluster from 16 Oct did not recur on 25 Oct, so it is one day, not a persistent place.
 
 ## Next
-- When the fetch batch finishes: run the validation runner, commit `docs/VALIDATION.md` with the real numbers, and check the Jammertest contrast and Israel September baseline honestly (a null result is fine).
+- Report the Israel September baseline (accuracy flag rate on 13 to 15 and 18 to 27 Sep): not yet in VALIDATION.md.
+- Fix the control jump rate display (shows 0.000%, real rate about 0.00015%) and the duplicated bullet in the "What this does and does not show" section.
 - Phase 8 beyond METAR (TAF, Open-Meteo wind) if time allows; verify terms in docs/sources.md first.
 - Phase 10: polish, README, demo, final write-up.
 - Deferred: default-on layers at startup (needs a browser check); show military-registry freshness in the UI; MLAT check in a dense-MLAT region (stretch).
