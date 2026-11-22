@@ -1,5 +1,6 @@
 // Render the one-page validation write-up from evaluate() results.
 import { jumpLines } from './reportJumps.mjs';
+import { newcombeDifference } from './stats.mjs';
 
 const pct = (x) => (Number.isFinite(x) ? `${(100 * x).toFixed(1)}%` : 'no data');
 const interval = (r) =>
@@ -101,6 +102,24 @@ export function renderReport(
     `Precision in this sample: ${interval(precisionInSample)} (${precisionInSample.flagged} flagged positives against all flagged). ${precisionInSample.caveat}`,
     '',
   );
+  for (const o of result.otherDays ?? []) {
+    if (o.region !== 'israel') continue;
+    lines.push(`## Israel on days outside the documented events`, '');
+    lines.push(
+      `${count(o)} cell-days flagged across ${o.days.length} days (${o.days.join(', ')}): ${interval(o.rate)}. Not a negative control: interference over this region was reported before October 2023, so no day is assumed clean. It shows how often the indicator fires there on days with no documented event.`,
+      '',
+    );
+    const gap = newcombeDifference(
+      recall.flagged,
+      recall.tested,
+      o.flagged,
+      o.tested,
+    );
+    lines.push(
+      `Documented event days minus other days: ${diff(gap)}. When the other-days rate is high, a flagged cell-day over this region is weak evidence of an event-specific cause: the indicator also fires there on ordinary days. The strongest contrast is this region against the control region.`,
+      '',
+    );
+  }
   for (const c of controlled) {
     lines.push(`## ${c.label}: same place before, during and after`, '');
     lines.push('| Period | Flagged cell-days | Rate |', '|---|---|---|');

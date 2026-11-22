@@ -149,3 +149,29 @@ test('it reports a sensitivity run without the disturbed days', () => {
 test('it states that a disturbed day weakens the evidence', () => {
   assert.match(renderSW(), /weaker evidence/i);
 });
+
+test('Israel on non-event days is reported, labelled as not a negative control', () => {
+  const r = {
+    ...result(),
+    otherDays: [{ region: 'israel', days: ['2023-09-13', '2023-09-14'], ...tallyOf(3, 40) }],
+  };
+  const md = renderReport(r, table, { generated: '2026-11-22' });
+  assert.match(md, /## Israel on days outside the documented events/);
+  assert.match(md, /3 of 40/);
+  assert.match(md, /2 days/);
+  assert.match(md, /not a negative control/i);
+});
+
+test('a report without other-days data still renders', () => {
+  assert.doesNotMatch(render(), /outside the documented events/);
+});
+
+test('the report compares event days with other Israel days, with an interval', () => {
+  const r = {
+    ...result(),
+    recall: { tested: 58, flagged: 54, rate: rate(54, 58) },
+    otherDays: [{ region: 'israel', days: ['2023-09-13'], ...tallyOf(20, 40) }],
+  };
+  const md = renderReport(r, table, { generated: '2026-11-22' });
+  assert.match(md, /Documented event days minus other days: \+43\.1 points \(95% CI/);
+});

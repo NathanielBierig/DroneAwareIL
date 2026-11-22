@@ -155,3 +155,18 @@ test('excluding the event day empties its positive tally', () => {
 test('by default nothing is excluded', () => {
   assert.deepEqual(evaluate({ store: fixtureStore(), table }).excludeDays, []);
 });
+
+test('Israel on days outside the documented events is tallied apart, never as a control', () => {
+  const store = openStore(':memory:');
+  const day = '2023-09-15';
+  const at = Date.parse(`${day}T00:00:00Z`) / 1000 + 100;
+  store.addDay('2023-10-16', cell(31, 34, 10, 4));
+  store.addDay(day, [...cell(31, 34, 10, 4, at), ...cell(32, 35, 10, 0, at)]);
+  const r = evaluate({ store, table });
+  const o = r.otherDays.find((x) => x.region === 'israel');
+  assert.deepEqual(o.days, [day], 'the event day is not counted here');
+  assert.equal(o.tested, 2);
+  assert.equal(o.flagged, 1);
+  assert.equal(r.control.tested, 0, 'it never feeds the control');
+  assert.equal(r.recall.tested, 1, 'it never feeds recall');
+});

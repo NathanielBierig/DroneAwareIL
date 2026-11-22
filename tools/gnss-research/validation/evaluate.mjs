@@ -64,6 +64,16 @@ export function evaluate({ store, table, excludeDays = [], ...overrides }) {
 
   const control = tally(store, 'control', store.days(), params);
 
+  // A region on days outside its documented events. Not a negative control:
+  // interference was reported there before the events, so no day is assumed clean.
+  const otherDays = [...new Set(positives.map((p) => p.region))].map((region) => {
+    const eventDays = new Set(
+      positives.filter((p) => p.region === region).flatMap((p) => p.days),
+    );
+    const days = store.days().filter((d) => !eventDays.has(d));
+    return { region, days, ...tally(store, region, days, params) };
+  });
+
   const controlled = table.events
     .filter((e) => e.kind === 'controlled-test')
     .map((e) => {
@@ -91,6 +101,7 @@ export function evaluate({ store, table, excludeDays = [], ...overrides }) {
     positives,
     recall,
     control,
+    otherDays,
     controlled,
     precisionInSample: {
       ...wilsonInterval(recall.flagged, flaggedAll),

@@ -26,8 +26,12 @@ export function nearestKnownPlace(lat, lon) {
   return best;
 }
 
-const pct = (x) =>
-  Number.isFinite(x) ? `${(100 * x).toFixed(3)}%` : 'no data';
+// Three decimals, but never a misleading 0.000% for a small non-zero rate.
+const pct = (x) => {
+  if (!Number.isFinite(x)) return 'no data';
+  const v = 100 * x;
+  return v > 0 && v < 0.001 ? `${v.toPrecision(2)}%` : `${v.toFixed(3)}%`;
+};
 const rateText = (r) =>
   Number.isFinite(r.p)
     ? `${pct(r.p)} (95% CI ${pct(r.low)} to ${pct(r.high)})`

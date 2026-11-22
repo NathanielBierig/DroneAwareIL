@@ -1,5 +1,5 @@
 {
-  "note": "Ground truth for validating the method at event and FIR level. It does not validate individual hexes: no hex-level ground truth exists. GPSJam, Wingbits and other NACp maps use the same ADS-B data, so agreement with them is not evidence.",
+  "note": "GPSJam, Wingbits and other NACp maps use the same ADS-B data, so agreement with them is not evidence.",
   "controlDays": "all",
   "events": [
     {
