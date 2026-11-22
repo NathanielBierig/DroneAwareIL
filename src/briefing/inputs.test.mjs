@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { gnssAround, nearestMetar } from './inputs.js';
+
+const ac = (hex, lat, lon, degraded = false) => ({
+  hex,
+  lat,
+  lon,
+  nic: degraded ? 0 : 8,
+  nacp: degraded ? 0 : 9,
+  gpsLost: false,
+  degraded,
+});
+
+/** n aircraft near (lat, lon), the first `bad` degraded. */
+const group = (prefix, lat, lon, n, bad = 0) =>
+  Array.from({ length: n }, (_, i) => ac(`${prefix}${i}`, lat, lon, i < bad));
+
+test('no aircraft is no-data with zero counts', () => {
+  const r = gnssAround([], 32, 35, { ageMs: 1000 });
+  assert.equal(r.coverage, 'no-data');
+  assert.equal(r.aircraft, 0);
+  assert.equal(r.level, null);
+});
+
+test('five or more aircraft is observed', () => {
+  const r = gnssAround(group('a', 32, 35, 6), 32, 35, { ageMs: 1000 });
+  assert.equal(r.coverage, 'observed');
+  assert.equal(r.aircraft, 6);
+  assert.equal(r.level, 'low');
+});
+
+test('one to four aircraft is sparse', () => {
+  const r = gnssAround(group('a', 32, 35, 3), 32, 35, { ageMs: 1000 });
+  assert.equal(r.coverage, 'sparse');
+});
+
+test('the score is the gpsjam formula with one degraded aircraft discounted', () => {
+  const r = gnssAround(group('a', 32, 35, 10, 4), 32, 35, { ageMs: 1000 });
+  assert.equal(r.degraded, 4);
+  assert.equal(r.percent, 30);
+  assert.equal(r.level, 'high');
+});
+
+test('one degraded aircraft among many is low, not medium', () => {
+  const r = gnssAround(group('a', 32, 35, 20, 1), 32, 35, { ageMs: 1000 });
+  assert.equal(r.percent, 0);
+  assert.equal(r.level, 'low');
+});
+
+test('aircraft in the neighbouring cell count, far ones do not', () => {
+  // About 0.3 degrees north is the next cell at resolution 4; 6 degrees is far.
+  const near = group('n', 32.25, 35, 4);
+  const far = group('f', 38, 35, 10);
+  const r = gnssAround([...group('a', 32, 35, 2), ...near, ...far], 32, 35, { ageMs: 0 });
+  assert.equal(r.aircraft, 6);
+});
+
+test('an aircraft listed twice counts once', () => {
+  const rows = [ac('dup', 32, 35), ac('dup', 32, 35, true), ...group('a', 32, 35, 4)];
+  const r = gnssAround(rows, 32, 35, { ageMs: 0 });
+  assert.equal(r.aircraft, 5);
+  assert.equal(r.degraded, 1);
+});
+
+test('the feed age is passed through', () => {
+  assert.equal(gnssAround(group('a', 32, 35, 5), 32, 35, { ageMs: 42_000 }).ageMs, 42_000);
+});
+
+test('a missing ageMs is treated as unknown, not zero', () => {
+  assert.ok(Number.isNaN(gnssAround(group('a', 32, 35, 5), 32, 35, {}).ageMs));
+});
+
+const station = (icao, lat, lon, over = {}) => ({
+  icao,
+  lat,
+  lon,
+  observedAt: 1,
+  windKt: 5,
+  gustKt: null,
+  visibilityM: 9000,
+  visibilityAtLeast: false,
+  ceilingFt: null,
+  flightCategory: 'VFR',
+  ...over,
+});
+
+test('nearestMetar picks the closest station and reports its distance', () => {
+  const rows = [station('FAR', 34.87, 33.62), station('LLBG', 32.011, 34.887)];
+  const r = nearestMetar(rows, 32.0, 34.8);
+  assert.equal(r.icao, 'LLBG');
+  assert.ok(r.distanceKm > 5 && r.distanceKm < 12, `km ${r.distanceKm}`);
+});
+
+test('nearestMetar of nothing is null', () => {
+  assert.equal(nearestMetar([], 32, 35), null);
+  assert.equal(nearestMetar(undefined, 32, 35), null);
+});
+
+test('nearestMetar keeps the fields the engine needs', () => {
+  const r = nearestMetar([station('LLBG', 32.011, 34.887, { windKt: 9, gustKt: 15 })], 32, 34.9);
+  assert.equal(r.windKt, 9);
+  assert.equal(r.gustKt, 15);
+  assert.equal(r.flightCategory, 'VFR');
+});

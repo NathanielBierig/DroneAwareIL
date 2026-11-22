@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { assessBriefing } from './engine.js';
+import { escapeHtml, renderBriefing } from './render.js';
+
+const NOW = Date.parse('2026-11-22T12:00:00Z');
+const SM = 1609.344;
+
+const goInput = () => ({
+  now: NOW,
+  altitudeM: 120,
+  gnss: {
+    coverage: 'observed',
+    aircraft: 20,
+    degraded: 1,
+    percent: 0,
+    level: 'low',
+    ageMs: 30_000,
+  },
+  weather: {
+    icao: 'LLBG',
+    distanceKm: 12,
+    observedAt: NOW - 20 * 60_000,
+    windKt: 6,
+    gustKt: null,
+    visibilityM: 10 * SM,
+    visibilityAtLeast: true,
+    ceilingFt: null,
+    flightCategory: 'VFR',
+  },
+});
+
+const html = (over = {}) =>
+  renderBriefing(assessBriefing({ ...goInput(), ...over }), {
+    place: 'Tel Aviv',
+    lat: 32.0853,
+    lon: 34.7818,
+  });
+
+test('escapeHtml escapes the five special characters', () => {
+  assert.equal(escapeHtml(`<a href="x">&'</a>`), '&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;');
+});
+
+test('the verdict is in the markup as text, not colour alone', () => {
+  const out = html();
+  assert.match(out, /data-verdict="GO"/);
+  assert.match(out, />GO</);
+});
+
+test('a NO-GO briefing says NO-GO in text and lists the reason', () => {
+  const out = html({ weather: { ...goInput().weather, windKt: 25 } });
+  assert.match(out, /data-verdict="NO-GO"/);
+  assert.match(out, /Wind or gusts are too strong/);
+});
+
+test('the awareness notice is always on the page, near the top', () => {
+  const out = html();
+  const notice = out.indexOf('Awareness only, not for flight decisions.');
+  assert.ok(notice > -1);
+  assert.ok(notice < out.indexOf('Why'), 'the notice comes before the reasons');
+});
+
+test('it shows the place, coordinates, altitude and when it was made', () => {
+  const out = html();
+  assert.match(out, /Tel Aviv/);
+  assert.match(out, /32\.09 N, 34\.78 E/);
+  assert.match(out, /120 m/);
+  assert.match(out, /2026-11-22 12:00 UTC/);
+});
+
+test('every reason appears with its severity as text and its evidence', () => {
+  const out = html();
+  assert.match(out, /class="reason sev-ok"/);
+  assert.match(out, /aircraft, 1 with low accuracy/);
+  assert.match(out, /LLBG/);
+});
+
+test('the rules are listed so a reader can see how the verdict is decided', () => {
+  const out = html();
+  assert.match(out, /How this is decided/);
+  assert.match(out, /22 kt/);
+  assert.match(out, /60 km/);
+});
+
+test('every notice is shown', () => {
+  const out = html();
+  assert.match(out, /not forecasts/i);
+  assert.match(out, /interference indicators/i);
+});
+
+test('place text from a caller is escaped', () => {
+  const out = renderBriefing(assessBriefing(goInput()), {
+    place: '<img src=x onerror=alert(1)>',
+    lat: 32,
+    lon: 35,
+  });
+  assert.doesNotMatch(out, /<img/);
+  assert.match(out, /&lt;img/);
+});
+
+test('NO DATA is shown as text, with the no-data reasons', () => {
+  const out = html({ gnss: null, weather: null });
+  assert.match(out, /data-verdict="NO DATA"/);
+  assert.match(out, /not the same as clear/i);
+});
+
+test('it never calls an interference indicator jamming as fact', () => {
+  const out = html({
+    gnss: { ...goInput().gnss, level: 'high', percent: 40, degraded: 9 },
+  });
+  assert.doesNotMatch(out, /confirmed jamming|detected jamming|jamming detected/i);
+});
+
+test('it contains no em dashes', () => {
+  assert.doesNotMatch(html(), /—/);
+});
+
+test('a missing feed age reads unknown, not zero minutes', () => {
+  const out = html({ gnss: { ...goInput().gnss, ageMs: NaN } });
+  assert.match(out, /feed age unknown|age unknown/i);
+});

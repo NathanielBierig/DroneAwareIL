@@ -1,0 +1,210 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  AWARENESS_NOTICE,
+  BRIEFING_RULES,
+  assessBriefing,
+} from './engine.js';
+
+const NOW = Date.parse('2026-11-22T12:00:00Z');
+const SM = 1609.344;
+
+const gnss = (over = {}) => ({
+  coverage: 'observed',
+  aircraft: 20,
+  degraded: 1,
+  percent: 0,
+  level: 'low',
+  ageMs: 30_000,
+  ...over,
+});
+
+const metar = (over = {}) => ({
+  icao: 'LLBG',
+  name: 'Tel Aviv/Ben Gurion',
+  distanceKm: 12,
+  observedAt: NOW - 20 * 60_000,
+  windKt: 6,
+  gustKt: null,
+  visibilityM: 10 * SM,
+  visibilityAtLeast: true,
+  ceilingFt: null,
+  flightCategory: 'VFR',
+  ...over,
+});
+
+const run = (over = {}) =>
+  assessBriefing({ now: NOW, altitudeM: 120, gnss: gnss(), weather: metar(), ...over });
+
+const ids = (b) => b.reasons.map((r) => r.id);
+
+test('the awareness notice is the exact required wording', () => {
+  assert.equal(AWARENESS_NOTICE, 'Awareness only, not for flight decisions.');
+});
+
+test('good indicators and good weather is GO, and still carries the notice', () => {
+  const b = run();
+  assert.equal(b.verdict, 'GO');
+  assert.ok(b.notices.includes(AWARENESS_NOTICE));
+});
+
+test('every verdict carries the awareness notice first', () => {
+  for (const b of [
+    run(),
+    run({ gnss: gnss({ level: 'high', percent: 30 }) }),
+    run({ gnss: null, weather: null }),
+  ])
+    assert.equal(b.notices[0], AWARENESS_NOTICE);
+});
+
+test('high GNSS indicators are NO-GO', () => {
+  const b = run({ gnss: gnss({ level: 'high', percent: 40, degraded: 9 }) });
+  assert.equal(b.verdict, 'NO-GO');
+  assert.ok(ids(b).includes('gnss-high'));
+});
+
+test('medium GNSS indicators are CAUTION', () => {
+  const b = run({ gnss: gnss({ level: 'medium', percent: 5 }) });
+  assert.equal(b.verdict, 'CAUTION');
+  assert.ok(ids(b).includes('gnss-medium'));
+});
+
+test('few aircraft is CAUTION, never a clean GO', () => {
+  const b = run({ gnss: gnss({ coverage: 'sparse', aircraft: 2, level: 'low' }) });
+  assert.equal(b.verdict, 'CAUTION');
+  assert.ok(ids(b).includes('gnss-sparse'));
+});
+
+test('a sparse sample that already shows high indicators is still NO-GO', () => {
+  const b = run({ gnss: gnss({ coverage: 'sparse', aircraft: 3, level: 'high', percent: 50 }) });
+  assert.equal(b.verdict, 'NO-GO');
+});
+
+test('no aircraft seen is CAUTION and says it is not clear', () => {
+  const b = run({ gnss: gnss({ coverage: 'no-data', aircraft: 0, level: null }) });
+  assert.equal(b.verdict, 'CAUTION');
+  const reason = b.reasons.find((r) => r.id === 'gnss-no-data');
+  assert.match(reason.text, /not the same as clear/i);
+});
+
+test('no data for both GNSS and weather is NO DATA, not GO', () => {
+  const b = run({ gnss: null, weather: null });
+  assert.equal(b.verdict, 'NO DATA');
+});
+
+test('no GNSS data with good weather is CAUTION', () => {
+  assert.equal(run({ gnss: null }).verdict, 'CAUTION');
+});
+
+test('no weather data with good indicators is CAUTION', () => {
+  const b = run({ weather: null });
+  assert.equal(b.verdict, 'CAUTION');
+  assert.ok(ids(b).includes('weather-no-data'));
+});
+
+test('a gust at or over 22 kt is NO-GO, 15 to 21 kt is CAUTION', () => {
+  assert.equal(run({ weather: metar({ windKt: 10, gustKt: 22 }) }).verdict, 'NO-GO');
+  assert.equal(run({ weather: metar({ windKt: 10, gustKt: 16 }) }).verdict, 'CAUTION');
+  assert.equal(run({ weather: metar({ windKt: 10, gustKt: 14 }) }).verdict, 'GO');
+});
+
+test('sustained wind at or over 20 kt is NO-GO, 12 to 19 kt is CAUTION', () => {
+  assert.equal(run({ weather: metar({ windKt: 20 }) }).verdict, 'NO-GO');
+  assert.equal(run({ weather: metar({ windKt: 12 }) }).verdict, 'CAUTION');
+  assert.equal(run({ weather: metar({ windKt: 11 }) }).verdict, 'GO');
+});
+
+test('visibility under 3 statute miles is NO-GO, under 5 is CAUTION', () => {
+  assert.equal(run({ weather: metar({ visibilityM: 2.9 * SM, visibilityAtLeast: false }) }).verdict, 'NO-GO');
+  assert.equal(run({ weather: metar({ visibilityM: 4 * SM, visibilityAtLeast: false }) }).verdict, 'CAUTION');
+  assert.equal(run({ weather: metar({ visibilityM: 5 * SM, visibilityAtLeast: false }) }).verdict, 'GO');
+});
+
+test('a ceiling near the planned altitude is NO-GO or CAUTION', () => {
+  // 120 m is 394 ft. Margins: within 500 ft is NO-GO, within 1000 ft is CAUTION.
+  assert.equal(run({ weather: metar({ ceilingFt: 800 }) }).verdict, 'NO-GO');
+  assert.equal(run({ weather: metar({ ceilingFt: 1300 }) }).verdict, 'CAUTION');
+  assert.equal(run({ weather: metar({ ceilingFt: 5000 }) }).verdict, 'GO');
+});
+
+test('a lower planned altitude gives the ceiling more room', () => {
+  assert.equal(
+    run({ altitudeM: 30, weather: metar({ ceilingFt: 700 }) }).verdict,
+    'CAUTION',
+  );
+});
+
+test('IFR and LIFR flight categories are NO-GO, MVFR is CAUTION', () => {
+  assert.equal(run({ weather: metar({ flightCategory: 'IFR' }) }).verdict, 'NO-GO');
+  assert.equal(run({ weather: metar({ flightCategory: 'LIFR' }) }).verdict, 'NO-GO');
+  assert.equal(run({ weather: metar({ flightCategory: 'MVFR' }) }).verdict, 'CAUTION');
+});
+
+test('an observation older than two hours is CAUTION and called old', () => {
+  const b = run({ weather: metar({ observedAt: NOW - 3 * 3_600_000 }) });
+  assert.equal(b.verdict, 'CAUTION');
+  assert.ok(ids(b).includes('weather-stale'));
+});
+
+test('a station farther than 60 km is treated as no weather data for this place', () => {
+  const b = run({ weather: metar({ distanceKm: 61 }) });
+  assert.ok(ids(b).includes('weather-no-data'));
+  assert.equal(b.verdict, 'CAUTION');
+});
+
+test('the worst component decides the verdict', () => {
+  const b = run({
+    gnss: gnss({ level: 'high', percent: 40 }),
+    weather: metar({ windKt: 12 }),
+  });
+  assert.equal(b.verdict, 'NO-GO');
+  assert.ok(ids(b).includes('gnss-high'));
+  assert.ok(ids(b).includes('wind-caution'));
+});
+
+test('every reason has a severity, a component, plain text and evidence', () => {
+  const b = run({ gnss: gnss({ level: 'medium', percent: 5 }), weather: metar({ windKt: 13 }) });
+  for (const r of b.reasons) {
+    assert.ok(['ok', 'no-data', 'caution', 'no-go'].includes(r.severity));
+    assert.ok(['gnss', 'weather'].includes(r.component));
+    assert.ok(r.text.length > 10);
+    assert.equal(typeof r.evidence, 'string');
+  }
+});
+
+test('GNSS wording says interference indicators and never states jamming as fact', () => {
+  const b = run({ gnss: gnss({ level: 'high', percent: 40 }) });
+  const text = b.reasons.map((r) => r.text + r.evidence).join(' ');
+  assert.match(text, /interference indicators/i);
+  assert.doesNotMatch(text, /confirmed jamming|detected jamming|is being jammed|jamming detected/i);
+});
+
+test('the notices say these are observations, not forecasts, and thresholds are ours', () => {
+  const text = run().notices.join(' ');
+  assert.match(text, /not forecasts/i);
+  assert.match(text, /thresholds/i);
+});
+
+test('the rules are published for the page to show', () => {
+  assert.equal(BRIEFING_RULES.wind.noGoGustKt, 22);
+  assert.equal(BRIEFING_RULES.wind.cautionKt, 12);
+  assert.equal(BRIEFING_RULES.weather.maxStationKm, 60);
+  assert.equal(BRIEFING_RULES.weather.maxAgeMs, 2 * 3_600_000);
+});
+
+test('the briefing records when it was made and the altitude assumed', () => {
+  const b = run({ altitudeM: 60 });
+  assert.equal(b.asOf, NOW);
+  assert.equal(b.altitudeM, 60);
+});
+
+test('it has no em dashes in any text', () => {
+  const b = run({ gnss: gnss({ level: 'high', percent: 40 }), weather: metar({ windKt: 25 }) });
+  const text = [...b.notices, ...b.reasons.flatMap((r) => [r.text, r.evidence])].join(' ');
+  assert.doesNotMatch(text, /—/);
+});
+
+test('a bad altitude is rejected', () => {
+  assert.throws(() => run({ altitudeM: -5 }), RangeError);
+  assert.throws(() => run({ altitudeM: NaN }), RangeError);
+});
