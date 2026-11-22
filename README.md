@@ -27,6 +27,8 @@ npm test                  # 16 known Windows failures are listed in docs/KNOWN-T
 node tools/gnss-research/validation/run.mjs <store.sqlite> docs/VALIDATION.md
 ```
 
+**Example output.** Two dated static snapshots of the briefing, taken from live feeds on 2026-11-22: [Tel Aviv (CAUTION, with FORECAST-tagged reasons)](docs/demo/briefing-snapshot-tel-aviv.html) and [Be'er Sheva (NO DATA: no station or forecast within 60 km)](docs/demo/briefing-snapshot-beer-sheva.html). They are not live. Make a new one with `node scripts/briefing-snapshot.mjs http://localhost:4173 <place-id> <out.html>` while `npm run dev` is running.
+
 **Hard rules.** No military unit positions, force movements or real-time operations. No scraping of channels that report them. Empty data is never shown as clear: the coverage view marks observed, sparse and no-data cells. Model forecasts are labelled as forecasts. Everything says: *Awareness only, not for flight decisions.*
 
 **Data and attribution.** ADS-B history from adsb.lol (see [docs/sources.md](docs/sources.md) for terms and the licence still to reconcile), Kp index from GFZ Potsdam (CC BY 4.0), METAR and TAF from AviationWeather.gov, wind forecasts from [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0, non-commercial use). Every source is recorded with its terms, limits and check date in `docs/sources.md`.
