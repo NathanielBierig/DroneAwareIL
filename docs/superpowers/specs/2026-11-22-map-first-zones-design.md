@@ -1,0 +1,44 @@
+# Map-first redesign with confidence-tiered zones: design (DRAFT, awaiting owner approval)
+
+Status: draft written 2026-11-22. The owner agreed the direction in chat (map is the main product, briefing is a panel, red and orange zones). Items marked OPEN need an owner decision before building.
+
+## Intent and why
+The owner wants this to look and work like the God's Eye View map: a globe over Israel with some areas marked off, as many maps do. The map is the home screen. The Go/No-Go briefing becomes a point-on panel that opens when you click a spot. Most zones are fixed no-fly areas, not live data.
+
+## Goals
+- Two modes in one app: **Map** (explore) and **Briefing** (click a point, a HUD panel opens over the map with verdict, aircraft chips and gauges).
+- Zone overlays on the existing Cesium map, in confidence tiers decided by the source, never by opinion:
+  - **Red**: an official published restriction. Shows source and as-of date.
+  - **Orange**: unconfirmed or community source. Labelled "unconfirmed".
+  - **Grey**: no data here (so empty is never read as clear).
+- Click any zone for a popup: name, tier, source, licence, as-of date, staleness label.
+- A legend that always shows the three tiers. Interference hexes keep a different colour family so they are never mistaken for zones.
+
+## Non-goals and anti-goals
+- No live zone feeds in this step. No scraping of any site whose terms forbid it. No invented or traced zones.
+- Never show a zone as red without a named, dated, licensed source stored in the data file.
+- No military unit positions, force movements, arrows or operations (hard rule in CLAUDE.md).
+
+## Constraints
+- Reuse the existing app, layers and share-link state. No new mapping library.
+- Zone data lives in the repo as small versioned GeoJSON with `source`, `licence`, `as_of`, `tier` on each feature, shown with a staleness label (same rule as reference lines). Big datasets stay in C:\dev\data.
+- Attribution shown for each source (OpenAIP is CC BY-NC 4.0, non-commercial only, which matches this private project).
+- Awareness notice stays: "Awareness only, not for flight decisions."
+
+## Sources (see docs/sources.md and the research notes)
+- Orange now: OurAirports airport positions as indicative radius circles (public domain), and OpenAIP airspace where it covers the region (CC BY-NC 4.0, community data; Israel coverage unconfirmed).
+- Red: no clean machine-readable official Israeli source was found (the AIP is PDF only; the official drone app has no export or licence). Options: ask the aviation authority in writing, or hand-copy published AIP coordinates with page and date. Until then the red slot shows "no official data yet".
+- DJI geo-zone data: OPEN, terms being researched. Not used until its terms are read.
+
+## Approaches
+1. **Zone layer inside the existing Cesium app, briefing as a click panel (chosen):** one app, matches the God's Eye View look, reuses the share-link state. 
+2. A separate flat 2D map page: duplicates the app and loses the globe. Rejected.
+3. Embedding the map inside the briefing page: wrong way round, the owner said the map is the main thing. Rejected.
+
+## OPEN decisions for the owner
+1. **Zones that cover military-linked sites (for example the Kirya in Tel Aviv).** The hard rule says no military unit positions. A published no-drone restriction is civil airspace information, but plotting it marks a military site. Options: (A) civil zones only (airports and published airspace), military-linked areas left out; (B) amend the rule narrowly to allow official published restriction areas even where they cover military sites, shown only as "restricted area" with no unit names, no positions of units, no movements. I recommend B only with those guardrails, but this is the owner's rule to change, and nothing will be built for it until they decide.
+2. **Red source:** ask in writing, or hand-copy from the AIP?
+3. **DJI data:** use it, or not, once its terms are known.
+
+## Left to the builder
+Zone styling details, popup layout, how the mode switch looks, and where the click panel docks.
