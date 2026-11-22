@@ -1,6 +1,6 @@
 # Map-first redesign with confidence-tiered zones: design (DRAFT, awaiting owner approval)
 
-Status: draft written 2026-11-22. The owner agreed the direction in chat (map is the main product, briefing is a panel, red and orange zones). Items marked OPEN need an owner decision before building.
+Status: draft written 2026-11-22. The owner agreed the direction in chat (map is the main product, briefing is a panel, red and orange zones) and asked on 2026-11-22 for the map to be made to work within 90 minutes. Build step 1 (orange zones, red slot empty) was done under safe defaults: military-named airfields and restricted, danger and prohibited categories left out. Items marked OPEN still need an owner decision. The map-mode and briefing-panel UI merge is NOT built yet.
 
 ## Intent and why
 The owner wants this to look and work like the God's Eye View map: a globe over Israel with some areas marked off, as many maps do. The map is the home screen. The Go/No-Go briefing becomes a point-on panel that opens when you click a spot. Most zones are fixed no-fly areas, not live data.
