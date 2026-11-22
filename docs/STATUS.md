@@ -29,6 +29,7 @@ Last updated: 2026-11-22, about 09:10 JST
 ## Next
 - Phase 10 left: fresh-clone check (npm ci, doctor, dev, build on a clean checkout), a demo (screenshots or short clip of the briefing and the coverage view), the one-page limits write-up as a standalone file.
 - Decide: should a forecast be able to reach NO-GO? Currently capped at CAUTION.
+- Note: with the 15 kt gust threshold, forecast gusts make most preset places CAUTION (live run 2026-11-22: 6 of 7 CAUTION, Be'er Sheva NO DATA with no forecast or station within 60 km). Consider whether the thresholds or the 6 h horizon are too jumpy for a demo.
 - Check the briefing page by eye in a browser at desktop and phone widths with the new FORECAST tag.
 - Deferred: default-on layers at startup (needs a browser check); show military-registry freshness in the UI; MLAT check in a dense-MLAT region (stretch).
 
@@ -36,6 +37,6 @@ Last updated: 2026-11-22, about 09:10 JST
 - Archive licence: CC0 notice in tar vs ODbL in CLAUDE.md.
 - Day A decided: Jammertest 2023 (Incheon dropped, unverifiable). Open: NOTAM or airspace coordination for Jammertest; whether prod-1 tars hold extra aircraft.
 - A native reader should review my translations of the two new legend strings (ar, he, ja, zh-CN especially).
-- Does the flights record keep `dbFlags`? (Task 6 must check before writing the military filter.)
+- Answered: the flights record does not keep `dbFlags` (no use anywhere in `src`). The military filter relies only on the military registry identity list, polled every 60 s and trusted for 15 min (fail closed). Residual risk: an aircraft missing from that list is not hidden, so its completeness matters.
 - Raw data on disk: `C:\dev\data\adsb-2023-10-16` (tar 1.8 GB plus extracted 1.8 GB). Safe to delete the tar.
 - Loop jobs: hourly `0e2d1b9f` and one-shot `05023568` (4:35 am); both stop at 09:00 local.
