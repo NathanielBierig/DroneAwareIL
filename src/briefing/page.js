@@ -3,6 +3,8 @@
 import { assessBriefing } from './engine.js';
 import { gnssAround, nearestMetar, outlookAround } from './inputs.js';
 import { PLACES, parseCoordinates } from './places.js';
+import { aircraftChipsHtml, normalizeAircraftId } from './chips.js';
+import { DEFAULT_AIRCRAFT_ID } from './profiles.js';
 import { escapeHtml, renderBriefing } from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -17,7 +19,7 @@ async function getJson(url) {
 }
 
 /** Fetch the feeds for a place. A failed feed is null: the engine says so. */
-export async function briefPlace({ lat, lon, altitudeM, place }) {
+export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
   const [gnssResult, weatherResult, tafResult, windResult] =
     await Promise.allSettled([
       getJson(`/api/gnss-integrity?lat=${lat}&lon=${lon}`),
@@ -44,6 +46,7 @@ export async function briefPlace({ lat, lon, altitudeM, place }) {
     gnss,
     weather,
     outlook,
+    aircraft,
   });
   return renderBriefing(brief, { place, lat, lon });
 }
@@ -56,6 +59,7 @@ function setupForm() {
   // i18n-ignore: the briefing is a standalone English-only page (no i18n runtime).
   const other = `<option value="${CUSTOM}">Other coordinates</option>`;
   select.innerHTML = presets + other;
+  $('aircraft').innerHTML = aircraftChipsHtml(DEFAULT_AIRCRAFT_ID);
   const custom = [...document.querySelectorAll('.custom')];
   const toggleCustom = () => {
     const on = select.value === CUSTOM;
@@ -88,6 +92,9 @@ function setupForm() {
       result.innerHTML = await briefPlace({
         ...target,
         altitudeM: Number($('altitude').value),
+        aircraft: normalizeAircraftId(
+          new FormData($('controls')).get('aircraft'),
+        ),
       });
       status.textContent = '';
     } catch (error) {
