@@ -1,5 +1,36 @@
 > **OSINT Drone Map** is a private fork of [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view) by Bilawal Sidhu (MIT licence, see [LICENSE](LICENSE)). The fork focuses on drone airspace awareness over Israel and its surroundings, with depth in one layer: GNSS interference indicators from ADS-B, validated against documented events. What it adds: [validation write-up](docs/VALIDATION.md), [Go/No-Go briefing](docs/BRIEFING.md) (`/briefing.html`), a coverage view that never shows empty data as clear, and research tooling in `tools/gnss-research/`. Plan and status: [docs/ROADMAP.md](docs/ROADMAP.md), [docs/STATUS.md](docs/STATUS.md). Awareness only, not for flight decisions.
 
+## This fork: GNSS interference indicators for drone airspace awareness
+
+**The idea.** Aircraft broadcast how good their own navigation fix is (ADS-B NIC and NACp). When many aircraft in one area report a poor fix, that is an *interference indicator*. It does not show a cause: jamming, spoofing, old avionics and receiver faults look alike. This fork turns that signal into an H3 hex view for the Israel region, checks it against documented events, and feeds it into a one-page Go/No-Go briefing with weather.
+
+**What it found** (full numbers and limits: [docs/VALIDATION.md](docs/VALIDATION.md)):
+
+| Check | Result |
+|---|---|
+| Documented Tel Aviv FIR events, 16 and 25 Oct 2023 | 92 of 124 cell-days flagged (74.2%, 95% CI 65.8 to 81.1). 93.1% on 16 Oct, 57.6% on 25 Oct |
+| Negative control (central Europe, same days) | 1 of 2,368 cell-days flagged |
+| Israel on days with no documented event (Sep 2023) | 53.3% flagged. The indicator is high there all the time, so a flagged cell is weak evidence of an event-specific cause |
+| Jammertest 2023 (Norway), test days against baseline | Null result: +2.9 points, 95% CI -10.2 to +14.5. Too few cell-days to say either way |
+| Position jumps (a spoofing-like indicator) | Far more over Israel than over the control. No place recurred as a jump endpoint across documented days |
+
+**What it is not.** It does not validate any single hex (no hex-level ground truth exists). It does not tell jamming from spoofing from a faulty transponder. Satellite geometry (HDOP) is not controlled for. Space weather is handled by excluding disturbed days.
+
+**Run it.**
+
+```
+npm ci
+npm run doctor            # setup check
+npm run dev               # http://localhost:4173, no API keys needed
+                          # briefing page: http://localhost:4173/briefing.html
+npm test                  # 16 known Windows failures are listed in docs/KNOWN-TEST-FAILURES.md
+node tools/gnss-research/validation/run.mjs <store.sqlite> docs/VALIDATION.md
+```
+
+**Hard rules.** No military unit positions, force movements or real-time operations. No scraping of channels that report them. Empty data is never shown as clear: the coverage view marks observed, sparse and no-data cells. Model forecasts are labelled as forecasts. Everything says: *Awareness only, not for flight decisions.*
+
+**Data and attribution.** ADS-B history from adsb.lol (see [docs/sources.md](docs/sources.md) for terms and the licence still to reconcile), Kp index from GFZ Potsdam (CC BY 4.0), METAR and TAF from AviationWeather.gov, wind forecasts from [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0, non-commercial use). Every source is recorded with its terms, limits and check date in `docs/sources.md`.
+
 <div align="center">
 
 # 🌐 God's Eye View
