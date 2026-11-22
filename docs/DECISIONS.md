@@ -25,3 +25,5 @@ Format: date, decision, reason. The owner may overrule any of these.
 - 2026-11-22: Only the `prod-0` tar is used per day; some days also have `prod-1` (about the same size). Unknown whether prod-1 holds extra aircraft or duplicates, so sample sizes may be understated. Check before publishing counts.
 - 2026-11-22: Second positive Israel event is 2023-10-25 (G650 lost navigation leaving Tel Aviv, OPSGROUP).
 - 2026-11-22: Validation reports event-level recall and false-positive rate on negative controls with Wilson confidence intervals, not per-hex precision: no hex-level ground truth exists (owner guidance).
+- 2026-11-22: Phase 6 (MLAT cross-check) ends as a documented negative result: zero MLAT points over Israel in the 2023-10-16 main archive and the 2024-10-01 `mlatonly` archive (`docs/superpowers/specs/2026-11-22-mlat-cross-check-feasibility.md`). Demonstrating it in a dense-MLAT region (Baltic) is a stretch goal.
+- 2026-11-22: HDOP (satellite geometry) is deferred: no free historical GPS almanac source was verified. Space weather is handled by Kp exclusion (GFZ, CC BY 4.0), not modelled. Both limits are stated in the validation write-up.

@@ -16,3 +16,5 @@ Verified = confirmed by us on the date shown. Anything "no" must not ship until 
 | AviationWeather.gov | https://aviationweather.gov | no key per CLAUDE.md | re-verify | not checked | No |
 | CAAI / ICD no-fly data | n/a | export access and terms unknown | n/a | not checked | No |
 | ACLED | https://acleddata.com | registration required, scraping prohibited per CLAUDE.md | n/a | not used | No |
+| GFZ Kp index API | https://kp.gfz.de/app/json/ (redirected from kp.gfz-potsdam.de) | CC BY 4.0; credit "GFZ German Research Centre for Geosciences" (Matzka et al., 2021) | not stated; fetched once for 2023-09-01 to 2023-10-31 and committed as `tools/gnss-research/data/kp-2023-09-10.json` | 2026-11-22 | Yes (licence read on https://kp.gfz.de/en/) |
+| ESA Jammertest 2023 | https://www.esa.int/ESA_Multimedia/Images/2023/10/Jammertest_2023 | ESA web page, cite only | n/a | 2026-11-22 | Partly: dates 18 to 22 Sep 2023 from search results of ESA and Norwegian Space Agency material; NOTAM not confirmed |
