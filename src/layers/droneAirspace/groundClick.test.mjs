@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createDroneAirspaceLayer } from './index.js';
+import { fromDegrees } from '../../geo/ellipsoid.js';
+import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
+
+function setup({ owned = false, onGroundClick } = {}) {
+  const viewer = { scene: { pick: () => null } };
+  bindFakeDraw(viewer);
+  let handler = null;
+  const layer = createDroneAirspaceLayer({
+    source: { getSnapshot: async () => [] },
+    overlayHost: {
+      setEntries() {},
+      setVisible() {},
+      clearSource() {},
+      hitTest: () => null,
+    },
+    inputFor: () => ({
+      onClick(fn) {
+        handler = fn;
+        return () => {
+          handler = null;
+        };
+      },
+    }),
+    picking: {
+      resolvePickId: () => 'x',
+      isOwnedByOtherLayer: () => owned,
+      clickCard: () => null,
+    },
+    onGroundClick,
+  });
+  layer.init(viewer);
+  layer.enable(viewer);
+  return { click: (event) => handler(event), layer };
+}
+
+const event = (over = {}) => ({
+  topHit: null,
+  drawHit: null,
+  ground: () => fromDegrees(34.8, 32.1, 0),
+  ...over,
+});
+
+test('a click on empty ground reports where it landed, in degrees', () => {
+  const seen = [];
+  const { click } = setup({ onGroundClick: (p) => seen.push(p) });
+  click(event());
+  assert.equal(seen.length, 1);
+  assert.ok(Math.abs(seen[0].lat - 32.1) < 0.001);
+  assert.ok(Math.abs(seen[0].lon - 34.8) < 0.001);
+});
+
+test("a click on another layer's object is not a ground click", () => {
+  const seen = [];
+  const { click } = setup({ owned: true, onGroundClick: (p) => seen.push(p) });
+  click(event({ topHit: { id: 'other-layer:1' } }));
+  assert.equal(seen.length, 0);
+});
+
+test('a click over the sky (no ground position) reports nothing', () => {
+  const seen = [];
+  const { click } = setup({ onGroundClick: (p) => seen.push(p) });
+  click(event({ ground: () => null }));
+  assert.equal(seen.length, 0);
+});
+
+test('without the option, clicks behave as before', () => {
+  const { click } = setup();
+  assert.doesNotThrow(() => click(event()));
+});

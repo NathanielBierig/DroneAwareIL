@@ -1,4 +1,4 @@
-import { fromDegrees } from '../../geo/ellipsoid.js';
+import { fromDegrees, toLonLatH } from '../../geo/ellipsoid.js';
 import { drawOf } from '../../render/rendererOf.js';
 import { cssColor } from '../../render/color.js';
 import { inputFor as defaultInputFor } from '../../input/dispatcher.js';
@@ -64,6 +64,7 @@ export function createDroneAirspaceLayer({
   overlayHost = null,
   inputFor = defaultInputFor,
   picking = null,
+  onGroundClick = null,
 } = {}) {
   if (typeof source?.getSnapshot !== 'function')
     throw new TypeError('Drone airspace requires a snapshot source');
@@ -121,6 +122,18 @@ export function createDroneAirspaceLayer({
     return zoneId && _rowById.has(zoneId) ? zoneId : null;
   }
 
+  /**
+   * Tell the app where a click landed, in degrees, so the conditions sidebar
+   * can brief that place. Only clicks that are not another layer's object get
+   * here, and a click over the sky has no ground position.
+   */
+  function reportGround(event) {
+    if (!onGroundClick) return;
+    const ground = event.ground?.();
+    const at = ground ? toLonLatH(ground) : null;
+    if (at) onGroundClick({ lat: at.lat, lon: at.lon });
+  }
+
   function installClickHandler() {
     if (!canSelect() || _clickSubscription || !_viewer) return;
     // Deliberately NOT registered in the pick-ownership registry: sibling
@@ -139,12 +152,14 @@ export function createDroneAirspaceLayer({
       if (zoneId) {
         _selectedId = zoneId;
         publishSelectedCard();
+        reportGround(event);
         return;
       }
       if (picked) {
         const pickId = picking.resolvePickId(picked);
         if (pickId && picking.isOwnedByOtherLayer(layer.id, pickId)) return;
       }
+      reportGround(event);
       if (_selectedId) {
         _selectedId = null;
         publishSelectedCard();
