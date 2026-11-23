@@ -377,6 +377,8 @@ wall-clock budgets run in `npm run test:perf`. All 11 locales are supported.
 
 ## Prohibited & Restricted Airspace — FAA special-use airspace
 
+> **This fork (2026-11-24):** the text below describes the upstream FAA feed. In this fork `/api/drone-airspace` serves the committed file `src/data/zones/regional-zones.geojson` instead (94 zones: 16 OurAirports airport buffers plus 78 OpenAIP Israeli airspaces, all orange and unconfirmed; red stays empty until an official source may be used). The layer is named "Drone Airspace Zones" and is on in the home view. Each zone has a `CATEGORY` (airport, control, restricted, other) that drives four legend toggle chips (`getRowControls`, `src/layers/droneAirspace/categories.js`), a draw order with small zones on top, 10% fills and 2 px outlines. The briefing sidebar lists zones containing or within 2 km of a clicked spot (`src/briefing/zoneInfo.js`); outside Israel it says "no zone data", never clear.
+
 The Infrastructure group includes **Prohibited & Restricted Airspace** (`drone-airspace`,
 share-link token `8`), off by default. `/api/drone-airspace` pages the public
 FAA Special Use Airspace FeatureServer for `TYPE_CODE` P (prohibited) and R
