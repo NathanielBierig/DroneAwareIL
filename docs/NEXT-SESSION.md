@@ -31,5 +31,6 @@ Option B for official restriction areas covering military-linked sites (while pr
 1. Revoke the OpenAIP key at openaip.net (it is in git history and in the uncommitted loader script). Also ask whether to strip the key from `scripts/load-openaip-2.ps1` (never edit that file without asking).
 2. Which project name.
 3. CARTO terms clause 9.e ("including military end uses" under trade-control laws): keep CARTO as the basemap, or switch? Needed before the repo is ever made public.
-4. The DJI screenshot idea (advised against) stays on hold unless the owner raises it.
-5. Approval of the interference-layer design doc once it is written (item 4).
+4. **Gaza and the West Bank:** they read as "no zone data" and are shaded grey (the Natural Earth Israel outline leaves them out) even though OpenAIP draws zones there. This follows the CLAUDE.md wording "outside Israel = no data", but CLAUDE.md also names Gaza as in scope. Keep as is, or change what counts as covered?
+5. The DJI screenshot idea (advised against) stays on hold unless the owner raises it.
+6. Approval of the interference-layer design doc once it is written (item 4).

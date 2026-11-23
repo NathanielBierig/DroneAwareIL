@@ -147,13 +147,22 @@ function zoneItem(zone) {
 export function zoneSectionHtml(info) {
   let body;
   switch (info.status) {
-    case 'no-data':
-      body =
-        '<p>No zone data for this area. Our zone data covers Israel only, so this tells you nothing about restrictions here.</p>' +
-        (info.zones.length
-          ? `<p>Only indicative airport buffers are drawn here; nothing is known about other restrictions.</p><ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`
-          : '');
+    case 'no-data': {
+      const onlyAirports =
+        info.zones.length > 0 && info.zones.every((z) => z.category === 'airport');
+      const lead = info.zones.length
+        ? '<p>No zone data for this area: our zone data is complete only for Israel.</p>'
+        : '<p>No zone data for this area. Our zone data covers Israel only, so this tells you nothing about restrictions here.</p>';
+      const list = info.zones.length
+        ? `<p>${
+            onlyAirports
+              ? 'Only indicative airport buffers are drawn here; nothing is known about other restrictions.'
+              : 'Some community zones are drawn here, but zone data outside Israel is incomplete; nothing is known about other restrictions.'
+          }</p><ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`
+        : '';
+      body = lead + list;
       break;
+    }
     case 'unavailable':
       body =
         '<p>Zone data is unavailable right now. Nothing can be said about zones here.</p>';

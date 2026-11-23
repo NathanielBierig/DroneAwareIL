@@ -134,3 +134,31 @@ test('coverage follows Natural Earth Israel: Gaza and the West Bank read as no d
   assert.equal(inZoneDataCoverage(33.0, 35.8), true, 'Golan');
   assert.equal(inZoneDataCoverage(32.7959, 35.5312), true, 'Tiberias');
 });
+
+test('in the West Bank, OpenAIP restricted zones are listed without claiming only airport buffers are drawn', () => {
+  const restricted = row({
+    stableId: 'openaip:r1',
+    name: 'Restricted area (community data, unconfirmed)',
+    category: 'restricted',
+    polygons: [[[[35.1, 31.8], [35.3, 31.8], [35.3, 32.0], [35.1, 32.0], [35.1, 31.8]]]],
+  });
+  const info = zoneInfoAround([restricted], 31.9, 35.2, { asOf: '2026-11-23' });
+  assert.equal(info.status, 'no-data');
+  assert.equal(info.zones.length, 1);
+  const html = zoneSectionHtml(info);
+  assert.match(html, /Restricted area/);
+  assert.doesNotMatch(html, /airport buffers/i);
+  assert.doesNotMatch(html, /covers Israel only/i);
+  assert.match(html, /nothing is known about other restrictions/i);
+  assert.match(html, /incomplete/i);
+});
+
+test('only airport buffers listed: the airport wording is kept', () => {
+  const buffer = row({
+    category: 'airport',
+    name: 'Taba (HETB) airport buffer',
+    polygons: [[[[31.2, 30.0], [31.3, 30.0], [31.3, 30.1], [31.2, 30.1], [31.2, 30.0]]]],
+  });
+  const html = zoneSectionHtml(zoneInfoAround([buffer], 30.05, 31.25, { asOf: '2026-11-23' }));
+  assert.match(html, /indicative airport buffers/i);
+});
