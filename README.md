@@ -2,6 +2,11 @@
 
 ## This fork: GNSS interference indicators for drone airspace awareness
 
+![The map home: dark flat map of Israel and its borders, live aircraft, GNSS indicator hexes, orange zones and the conditions sidebar](docs/media/fork/map-home-2026-11-24.jpg)
+
+*The front door (2026-11-24): the map with live aircraft, GNSS indicator hexes and drone zones, and the conditions sidebar. Click any spot to brief it.*
+
+
 **The idea.** Aircraft broadcast how good their own navigation fix is (ADS-B NIC and NACp). When many aircraft in one area report a poor fix, that is an *interference indicator*. It does not show a cause: jamming, spoofing, old avionics and receiver faults look alike. This fork turns that signal into an H3 hex view for the Israel region, checks it against documented events, and feeds it into a one-page Go/No-Go briefing with weather.
 
 **What it found** (full numbers and limits: [docs/VALIDATION.md](docs/VALIDATION.md)):
@@ -27,7 +32,17 @@ npm test                  # 16 known Windows failures are listed in docs/KNOWN-T
 node tools/gnss-research/validation/run.mjs <store.sqlite> docs/VALIDATION.md
 ```
 
-**Zones on the map.** The map draws drone-relevant zones in tiers decided by the source: **red** for an official published restriction (with its source and date), **orange** for an unconfirmed or indicative zone, and nothing drawn means no zone data, which is not the same as clear. Today the map has 16 orange buffers (5 km) around scheduled civil airports from OurAirports (public domain), each labelled "not an official restriction". Red is empty because no official source may be copied: Israel's AIP and the ICD no-fly map both forbid copying. Rebuild the file with `node tools/zones/build-region-zones.mjs`. For the authoritative picture check the official [Israeli AIP](https://www.gov.il/he/pages/aip), the [ICD no-fly map](https://www.icd.org.il/noflyzones) and [DJI FlySafe](https://fly-safe.dji.com/nfz/nfz-query). Awareness only, not for flight decisions.
+**Zones on the map.** The map draws drone-relevant zones in tiers decided by the source: **red** for an official published restriction (with its source and date), **orange** for an unconfirmed or indicative zone, and nothing drawn means no zone data, which is not the same as clear. Today it has 94 orange zones: 16 buffers (5 km) around scheduled civil airports from OurAirports (public domain) and 78 Israeli airspaces from OpenAIP (CC BY-NC 4.0, community data). Four legend toggles (airports, control zones, restricted or prohibited areas, other airspace) show or hide each group, light fills and clear outlines keep overlaps readable, and small zones are drawn on top. Names of restricted, danger and prohibited areas are dropped on purpose, so they read "Restricted area (community data, unconfirmed)". Red is empty because no official source may be copied: Israel's AIP and the ICD no-fly map both forbid copying. Zone data covers Israel only: a spot outside it says "no zone data", never clear. Rebuild the file with `node tools/zones/build-region-zones.mjs`. For the authoritative picture check the official [Israeli AIP](https://www.gov.il/he/pages/aip), the [ICD no-fly map](https://www.icd.org.il/noflyzones) and [DJI FlySafe](https://fly-safe.dji.com/nfz/nfz-query). Awareness only, not for flight decisions.
+
+**The map page.** `npm run dev` opens straight onto the map (dark CARTO basemap, live flights, GNSS hexes, zones). The sidebar on the left is the briefing for any spot: click the map and it names the spot, scrolls to the result, and lists the zones that contain or lie within 2 km of it, each with altitude limits, source and date. It collapses with the tab on its edge and becomes a bottom sheet on a phone-width window.
+
+**Method and limits (short).**
+- *Signal:* ADS-B NIC and NACp, aggregated into H3 hexes. A flagged hex is an interference indicator, never proof of jamming or spoofing.
+- *Evidence:* 74.2% recall on documented Tel Aviv FIR event days, 1 of 2,368 control cell-days flagged, and a null result on the Jammertest contrast. Israel is flagged 53.3% of days with no documented event, so the indicator is weak evidence of any one event ([docs/VALIDATION.md](docs/VALIDATION.md)).
+- *Zones:* community data, incomplete, not official. The Israel coverage outline used for "no data outside Israel" is a hand-drawn estimate.
+- *Weather:* METAR and TAF observations, plus Open-Meteo forecast winds, clearly labelled as forecasts.
+- *Basemap:* CARTO Dark Matter, loaded straight from CARTO under its free non-commercial terms (OpenStreetMap and CARTO attribution shown on the map).
+- *Not for flight decisions.* The project is awareness only.
 
 **Aircraft classes.** The briefing has an Aircraft selector (FPV, small quad, large multirotor, small fixed-wing, large UAV). Each class has its own wind and gust limits and its own GNSS rule, shown as tick-scale gauges with the observed and forecast wind against the limits. The numbers are illustrative and derived from published manufacturer ratings ([docs/BRIEFING.md](docs/BRIEFING.md), [research notes](docs/AIRCRAFT-LIMITS-RESEARCH.md)).
 
