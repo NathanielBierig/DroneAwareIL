@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  inZoneDataCoverage,
+  pointInRing,
+  zoneInfoAround,
+  zoneSectionHtml,
+} from './zoneInfo.js';
+
+// A 0.2 degree square around Tel Aviv (lon 34.7 to 34.9, lat 32.0 to 32.2).
+const square = [
+  [34.7, 32.0],
+  [34.9, 32.0],
+  [34.9, 32.2],
+  [34.7, 32.2],
+  [34.7, 32.0],
+];
+const row = (over = {}) => ({
+  stableId: 'z1',
+  name: 'BEN GURION CTR',
+  typeCode: 'U',
+  category: 'control',
+  lowerAltitude: 'SFC',
+  upperAltitude: '2,000 ft MSL',
+  agency: 'Source: OpenAIP (CC BY-NC 4.0), community data, not an official restriction. As of 2026-11-23.',
+  polygons: [[square]],
+  ...over,
+});
+
+test('pointInRing: inside, outside and on a corner area', () => {
+  assert.equal(pointInRing(32.1, 34.8, square), true);
+  assert.equal(pointInRing(32.3, 34.8, square), false);
+  assert.equal(pointInRing(32.1, 35.5, square), false);
+});
+
+test('zone data covers Israel and nothing beyond it', () => {
+  assert.equal(inZoneDataCoverage(32.0853, 34.7818), true, 'Tel Aviv');
+  assert.equal(inZoneDataCoverage(31.7683, 35.2137), true, 'Jerusalem');
+  assert.equal(inZoneDataCoverage(29.5577, 34.9519), true, 'Eilat');
+  assert.equal(inZoneDataCoverage(33.8938, 35.5018), false, 'Beirut');
+  assert.equal(inZoneDataCoverage(33.5138, 36.2765), false, 'Damascus');
+  assert.equal(inZoneDataCoverage(31.9454, 35.9284), false, 'Amman');
+  assert.equal(inZoneDataCoverage(30.0444, 31.2357), false, 'Cairo');
+  assert.equal(inZoneDataCoverage(34.0, 34.0), false, 'open sea, far off');
+});
+
+test('outside Israel the answer is no data, never clear', () => {
+  const info = zoneInfoAround([row()], 33.8938, 35.5018, { asOf: '2026-11-23' });
+  assert.equal(info.status, 'no-data');
+  assert.deepEqual(info.zones, []);
+  assert.match(zoneSectionHtml(info), /no zone data/i);
+  assert.doesNotMatch(zoneSectionHtml(info), /\bclear\b(?! )|all clear/i);
+});
+
+test('a spot inside a zone lists it with altitude limits and source', () => {
+  const info = zoneInfoAround([row()], 32.1, 34.8, { asOf: '2026-11-23' });
+  assert.equal(info.status, 'inside');
+  assert.equal(info.zones.length, 1);
+  assert.equal(info.zones[0].name, 'BEN GURION CTR');
+  const html = zoneSectionHtml(info);
+  assert.match(html, /BEN GURION CTR/);
+  assert.match(html, /SFC to 2,000 ft MSL/);
+  assert.match(html, /OpenAIP/);
+  assert.match(html, /2026-11-23/);
+  assert.match(html, /not an official restriction|unconfirmed/i);
+});
+
+test('a spot just outside a zone is "near", within the distance given', () => {
+  // 0.01 degrees of latitude is about 1.1 km north of the square.
+  const near = zoneInfoAround([row()], 32.21, 34.8, { asOf: '2026-11-23' });
+  assert.equal(near.status, 'near');
+  const far = zoneInfoAround([row()], 32.4, 35.0, { asOf: '2026-11-23' });
+  assert.equal(far.status, 'none');
+});
+
+test('none drawn here is said as incomplete data, never as clear', () => {
+  const info = zoneInfoAround([row()], 31.5, 34.9, { asOf: '2026-11-23' });
+  assert.equal(info.status, 'none');
+  const html = zoneSectionHtml(info);
+  assert.match(html, /no zone drawn/i);
+  assert.match(html, /not the same as clear/i);
+});
+
+test('missing zone data reads as unavailable, not as none', () => {
+  const info = zoneInfoAround(null, 32.1, 34.8, { asOf: null });
+  assert.equal(info.status, 'unavailable');
+  assert.match(zoneSectionHtml(info), /unavailable/i);
+});
+
+test('zone text is HTML-escaped', () => {
+  const info = zoneInfoAround([row({ name: '<b>x</b>' })], 32.1, 34.8, {
+    asOf: '2026-11-23',
+  });
+  assert.doesNotMatch(zoneSectionHtml(info), /<b>x<\/b>/);
+});
+
+test('inside zones list before near ones, small before large', () => {
+  const big = row({ stableId: 'big', name: 'BIG', polygons: [[[[34.0, 31.0], [35.5, 31.0], [35.5, 33.0], [34.0, 33.0], [34.0, 31.0]]]] });
+  const info = zoneInfoAround([big, row()], 32.1, 34.8, { asOf: '2026-11-23' });
+  assert.deepEqual(info.zones.map((z) => z.name), ['BEN GURION CTR', 'BIG']);
+});

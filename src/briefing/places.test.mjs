@@ -43,3 +43,11 @@ test('out-of-range numbers are refused', () => {
 test('the region edge is accepted', () => {
   assert.deepEqual(parseCoordinates('29', '32'), { lat: 29, lon: 32 });
 });
+
+test('describeSpot names the nearest preset place within 15 km, else says coordinates', async () => {
+  const { describeSpot } = await import('./places.js');
+  assert.equal(describeSpot(32.0853, 34.7818), 'At Tel Aviv');
+  assert.match(describeSpot(32.1, 34.85), /^Near Tel Aviv \(\d+ km\)$/);
+  assert.equal(describeSpot(31.5, 35.0), 'Selected coordinates');
+  assert.equal(describeSpot(33.8938, 35.5018), 'Selected coordinates');
+});

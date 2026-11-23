@@ -1,0 +1,176 @@
+// Zone information for a briefed spot: which drone-airspace zones contain it
+// or lie close by, with altitude limits, source and date. Pure functions; the
+// page fetches the zone rows (the same ones the map layer draws).
+//
+// Hard rules kept here: zone data exists for Israel only, so outside it the
+// answer is "no data" (never "clear"); a spot with no zone drawn is described
+// as "no zone drawn in our data", which is not the same as clear; and every
+// zone is shown as unconfirmed community data unless its source says otherwise.
+
+/**
+ * ESTIMATE, hand-drawn and generous: the area the Israel zone data covers
+ * (Israel with the Golan, West Bank and Gaza, out to the coast). Not a border
+ * and not an official boundary. [lon, lat] ring.
+ */
+export const ZONE_DATA_COVERAGE = Object.freeze([
+  [35.1, 33.09],
+  [35.58, 33.3],
+  [35.86, 33.26],
+  [35.86, 32.7],
+  [35.57, 32.55],
+  [35.57, 31.75],
+  [35.5, 31.4],
+  [35.45, 30.95],
+  [35.25, 30.45],
+  [35.02, 29.5],
+  [34.86, 29.42],
+  [34.27, 31.15],
+  [34.2, 31.3],
+  [34.5, 31.6],
+  [34.72, 32.1],
+  [34.92, 32.83],
+  [35.1, 33.09],
+]);
+
+/** Distance in metres within which a zone counts as "near" the spot. */
+export const NEAR_ZONE_M = 2000;
+
+const METRES_PER_DEGREE = 111_320;
+
+/** Ray casting. `ring` is [[lon, lat], ...]; works with a closed or open ring. */
+export function pointInRing(lat, lon, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi)
+      inside = !inside;
+  }
+  return inside;
+}
+
+export function inZoneDataCoverage(lat, lon) {
+  return pointInRing(lat, lon, ZONE_DATA_COVERAGE);
+}
+
+/** Metres from a point to a segment, on a local flat approximation. */
+function distanceToSegmentM(lat, lon, [x1, y1], [x2, y2]) {
+  const kx = METRES_PER_DEGREE * Math.cos((lat * Math.PI) / 180);
+  const ky = METRES_PER_DEGREE;
+  const px = (lon - x1) * kx;
+  const py = (lat - y1) * ky;
+  const dx = (x2 - x1) * kx;
+  const dy = (y2 - y1) * ky;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, (px * dx + py * dy) / len2));
+  return Math.hypot(px - t * dx, py - t * dy);
+}
+
+function distanceToRingM(lat, lon, ring) {
+  let best = Infinity;
+  for (let i = 0; i < ring.length - 1; i++)
+    best = Math.min(best, distanceToSegmentM(lat, lon, ring[i], ring[i + 1]));
+  return best;
+}
+
+/** Rough size, for putting small zones before large ones. */
+function bboxArea(polygons) {
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  for (const rings of polygons)
+    for (const [lon, lat] of rings[0]) {
+      minLon = Math.min(minLon, lon);
+      maxLon = Math.max(maxLon, lon);
+      minLat = Math.min(minLat, lat);
+      maxLat = Math.max(maxLat, lat);
+    }
+  return (maxLon - minLon) * (maxLat - minLat);
+}
+
+function relationOf(row, lat, lon, nearM) {
+  let nearest = Infinity;
+  for (const rings of row.polygons) {
+    const [outer, ...holes] = rings;
+    const inHole = holes.some((h) => pointInRing(lat, lon, h));
+    if (pointInRing(lat, lon, outer) && !inHole) return { inside: true };
+    nearest = Math.min(nearest, distanceToRingM(lat, lon, outer));
+  }
+  return nearest <= nearM ? { inside: false, distanceM: nearest } : null;
+}
+
+/**
+ * @param {Array|null} rows normalized zone rows (records.js), or null when the
+ *   zone data could not be loaded
+ * @returns {{status: 'no-data'|'unavailable'|'inside'|'near'|'none',
+ *   zones: object[], asOf: string|null}}
+ */
+export function zoneInfoAround(rows, lat, lon, { asOf = null, nearM = NEAR_ZONE_M } = {}) {
+  if (!inZoneDataCoverage(lat, lon)) return { status: 'no-data', zones: [], asOf };
+  if (!Array.isArray(rows)) return { status: 'unavailable', zones: [], asOf };
+  const found = [];
+  for (const row of rows) {
+    const relation = relationOf(row, lat, lon, nearM);
+    if (!relation) continue;
+    found.push({
+      name: row.name ?? 'Unnamed zone',
+      category: row.category ?? 'other',
+      typeCode: row.typeCode,
+      lowerAltitude: row.lowerAltitude ?? null,
+      upperAltitude: row.upperAltitude ?? null,
+      source: row.agency ?? null,
+      inside: relation.inside,
+      distanceM: relation.inside ? 0 : Math.round(relation.distanceM),
+      area: bboxArea(row.polygons),
+    });
+  }
+  found.sort((a, b) => Number(b.inside) - Number(a.inside) || a.area - b.area);
+  const zones = found.map(({ area, ...zone }) => zone);
+  const status = zones.some((z) => z.inside) ? 'inside' : zones.length ? 'near' : 'none';
+  return { status, zones, asOf };
+}
+
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ESCAPES[c]);
+
+function altitudeText(zone) {
+  if (zone.lowerAltitude && zone.upperAltitude)
+    return `${zone.lowerAltitude} to ${zone.upperAltitude}`;
+  if (zone.upperAltitude) return `up to ${zone.upperAltitude}`;
+  if (zone.lowerAltitude) return `from ${zone.lowerAltitude}`;
+  return 'altitude limits not given';
+}
+
+function zoneItem(zone) {
+  const where = zone.inside
+    ? 'You are inside this zone.'
+    : `About ${(zone.distanceM / 1000).toFixed(1)} km from this zone.`;
+  const official = zone.typeCode === 'C';
+  return `<li class="zone-item"><p><strong>${esc(zone.name)}</strong> <span class="tag">${official ? 'Official restriction' : 'Unconfirmed'}</span></p><p>${esc(where)} Limits: ${esc(altitudeText(zone))}.</p>${zone.source ? `<p class="evidence">${esc(zone.source)}</p>` : ''}</li>`;
+}
+
+/** The briefing's "Drone zones here" section. */
+export function zoneSectionHtml(info) {
+  let body;
+  switch (info.status) {
+    case 'no-data':
+      body =
+        '<p>No zone data for this area. Our zone data covers Israel only, so this tells you nothing about restrictions here.</p>';
+      break;
+    case 'unavailable':
+      body =
+        '<p>Zone data is unavailable right now. Nothing can be said about zones here.</p>';
+      break;
+    case 'none':
+      body = `<p>No zone drawn here in our data${info.asOf ? ` (as of ${esc(info.asOf)})` : ''}. Our data is community data and incomplete, so this is not the same as clear.</p>`;
+      break;
+    default:
+      body = `<ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`;
+  }
+  const note =
+    info.status === 'inside' || info.status === 'near'
+      ? '<p class="evidence">Community and indicative data, not for flight planning. Check the official sources before any flight.</p>'
+      : '';
+  return `<section class="zones" aria-labelledby="zones-h"><h2 id="zones-h">Drone zones here</h2>${body}${note}</section>`;
+}

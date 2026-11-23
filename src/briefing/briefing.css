@@ -197,7 +197,8 @@ h2 {
   font-size: 1.05rem;
 }
 .reasons,
-.notices {
+.notices,
+.zone-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -217,6 +218,19 @@ h2 {
 }
 .reason p {
   margin: 0;
+}
+.zone-item {
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid #ff7a00;
+  border-radius: 8px;
+}
+.zone-item p {
+  margin: 0;
+}
+.zones > p {
+  margin: 0 0 6px;
 }
 .evidence {
   margin-top: 2px;

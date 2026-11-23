@@ -2,7 +2,8 @@
 // Everything that decides anything lives in engine.js; this file only wires it.
 import { assessBriefing } from './engine.js';
 import { gnssAround, nearestMetar, outlookAround } from './inputs.js';
-import { PLACES, parseCoordinates } from './places.js';
+import { PLACES, describeSpot, parseCoordinates } from './places.js';
+import { zoneInfoAround, zoneSectionHtml } from './zoneInfo.js';
 import { altitudeOptionsHtml, normalizeAircraftId } from './chips.js';
 import { escapeHtml, renderBriefing } from './render.js';
 
@@ -19,12 +20,13 @@ async function getJson(url) {
 
 /** Fetch the feeds for a place. A failed feed is null: the engine says so. */
 export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
-  const [gnssResult, weatherResult, tafResult, windResult] =
+  const [gnssResult, weatherResult, tafResult, windResult, zonesResult] =
     await Promise.allSettled([
       getJson(`/api/gnss-integrity?lat=${lat}&lon=${lon}`),
       getJson('/api/aviation-weather/metar'),
       getJson('/api/aviation-weather/taf'),
       getJson('/api/open-meteo/wind'),
+      getJson('/api/drone-airspace'),
     ]);
   const gnss =
     gnssResult.status === 'fulfilled'
@@ -52,7 +54,12 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
     outlook,
     aircraft,
   });
-  return renderBriefing(brief, { place, lat, lon });
+  const zones =
+    zonesResult.status === 'fulfilled' ? zonesResult.value : null;
+  const zoneHtml = zoneSectionHtml(
+    zoneInfoAround(zones?.rows ?? null, lat, lon, { asOf: zones?.asOf ?? null }),
+  );
+  return renderBriefing(brief, { place, lat, lon, zoneHtml });
 }
 
 function setupForm() {
@@ -92,7 +99,7 @@ function setupForm() {
         status.textContent = target.error;
         return;
       }
-      target.place = 'Selected coordinates';
+      target.place = describeSpot(target.lat, target.lon);
     } else {
       const p = PLACES.find((x) => x.id === select.value);
       target = { lat: p.lat, lon: p.lon, place: p.name };
@@ -110,6 +117,7 @@ function setupForm() {
         ),
       });
       status.textContent = '';
+      globalThis.window?.dispatchEvent(new CustomEvent('briefing:rendered'));
     } catch (error) {
       // i18n-ignore: standalone English-only page.
       status.textContent = `The briefing could not be made: ${error.message}`;

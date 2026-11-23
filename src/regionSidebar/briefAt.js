@@ -18,3 +18,24 @@ export function applyBriefAt(els, spot) {
   els.lon.value = spot.lon.toFixed(4);
   els.form.requestSubmit();
 }
+
+export const BRIEF_RENDERED_EVENT = 'briefing:rendered';
+
+/**
+ * After a click on the map, scroll the sidebar to the new result once it has
+ * been drawn, so the person sees the answer for the spot they clicked. Other
+ * briefings (the Brief button, the first one on load) do not scroll.
+ * @param {EventTarget} win window-like event target
+ * @param {() => {scrollIntoView?: Function}|null} resultEl
+ */
+export function scrollResultAfterMapClick(win, resultEl) {
+  let pending = false;
+  win.addEventListener(BRIEF_AT_EVENT, () => {
+    pending = true;
+  });
+  win.addEventListener(BRIEF_RENDERED_EVENT, () => {
+    if (!pending) return;
+    pending = false;
+    resultEl()?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  });
+}

@@ -39,18 +39,37 @@ function stubFetch(routes) {
   };
   return asked;
 }
+const ring = [
+  [34.7, 32.0],
+  [34.9, 32.0],
+  [34.9, 32.2],
+  [34.7, 32.2],
+  [34.7, 32.0],
+];
+const zoneFeed = {
+  asOf: '2026-11-23',
+  rows: [
+    {
+      stableId: 'z1', name: 'BEN GURION CTR', typeCode: 'U', category: 'control',
+      lowerAltitude: 'SFC', upperAltitude: '2,000 ft MSL',
+      agency: 'Source: OpenAIP (CC BY-NC 4.0), community data. As of 2026-11-23.',
+      polygons: [[ring]],
+    },
+  ],
+};
 const target = { lat: 32.0853, lon: 34.7818, altitudeM: 100, place: 'Tel Aviv' };
 
-test('the page asks for all four feeds, and shows a labelled forecast', async () => {
+test('the page asks for all five feeds, and shows a labelled forecast', async () => {
   const asked = stubFetch({
     '/api/gnss-integrity': { rows: gnssRows, ageMs: 1000 },
     '/api/aviation-weather/metar': { rows: metarRows },
     '/api/aviation-weather/taf': { rows: [] },
     '/api/open-meteo/wind': { rows: windRows(18) },
+    '/api/drone-airspace': zoneFeed,
   });
   const html = await briefPlace(target);
-  assert.equal(asked.length, 4);
-  for (const part of ['gnss-integrity', 'metar', '/taf', 'open-meteo/wind'])
+  assert.equal(asked.length, 5);
+  for (const part of ['gnss-integrity', 'metar', '/taf', 'open-meteo/wind', 'drone-airspace'])
     assert.ok(asked.some((u) => u.includes(part)), part);
   assert.match(html, /class="tag">FORECAST</);
   assert.match(html, /data-verdict="CAUTION"/);
@@ -65,4 +84,36 @@ test('when both forecast feeds fail the briefing still renders and says no forec
   assert.match(html, /No forecast is included/);
   assert.doesNotMatch(html, /class="tag">FORECAST</);
   assert.match(html, /data-verdict="GO"/);
+});
+
+test('the briefing lists the zone the spot is inside, with limits and source', async () => {
+  stubFetch({
+    '/api/gnss-integrity': { rows: gnssRows, ageMs: 1000 },
+    '/api/aviation-weather/metar': { rows: metarRows },
+    '/api/drone-airspace': zoneFeed,
+  });
+  const html = await briefPlace(target);
+  assert.match(html, /Drone zones here/);
+  assert.match(html, /BEN GURION CTR/);
+  assert.match(html, /SFC to 2,000 ft MSL/);
+});
+
+test('a failed zone feed reads as unavailable, never as no zones', async () => {
+  stubFetch({
+    '/api/gnss-integrity': { rows: gnssRows, ageMs: 1000 },
+    '/api/aviation-weather/metar': { rows: metarRows },
+  });
+  const html = await briefPlace(target);
+  assert.match(html, /Zone data is unavailable/);
+  assert.doesNotMatch(html, /No zone drawn/);
+});
+
+test('a spot outside Israel says no zone data', async () => {
+  stubFetch({
+    '/api/gnss-integrity': { rows: gnssRows, ageMs: 1000 },
+    '/api/aviation-weather/metar': { rows: metarRows },
+    '/api/drone-airspace': zoneFeed,
+  });
+  const html = await briefPlace({ ...target, lat: 33.8938, lon: 35.5018, place: 'Selected coordinates' });
+  assert.match(html, /No zone data for this area/);
 });

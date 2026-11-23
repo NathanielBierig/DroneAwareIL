@@ -1,7 +1,11 @@
 // Starts the conditions sidebar on the map page: scopes the briefing styles to
 // the sidebar, then runs the briefing page's own form code against its markup.
 import briefingCss from '../briefing/briefing.css?raw';
-import { BRIEF_AT_EVENT, applyBriefAt } from './briefAt.js';
+import {
+  BRIEF_AT_EVENT,
+  applyBriefAt,
+  scrollResultAfterMapClick,
+} from './briefAt.js';
 import { scopeBriefingCss } from './scopeCss.js';
 import { COLLAPSED_CLASS, startsCollapsed, toggleCollapsed } from './collapse.js';
 
@@ -13,6 +17,7 @@ if (sidebar) {
   document.head.appendChild(style);
   // The form code starts itself when #controls exists.
   import('../briefing/page.js');
+  scrollResultAfterMapClick(window, () => document.getElementById('result'));
   // A click on the map briefs that spot.
   window.addEventListener(BRIEF_AT_EVENT, (event) =>
     applyBriefAt(

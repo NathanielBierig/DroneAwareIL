@@ -44,3 +44,21 @@ test('a spot outside the coverage region still briefs, and the page says no data
   assert.equal(f.lat.value, '48.1000');
   assert.deepEqual(f.log, ['change:change', 'submit']);
 });
+
+test('the result scrolls into view after a map click, but not after other briefings', async () => {
+  const { scrollResultAfterMapClick, BRIEF_AT_EVENT, BRIEF_RENDERED_EVENT } =
+    await import('./briefAt.js');
+  const win = new EventTarget();
+  const calls = [];
+  scrollResultAfterMapClick(win, () => ({
+    scrollIntoView: (options) => calls.push(options),
+  }));
+  win.dispatchEvent(new Event(BRIEF_RENDERED_EVENT));
+  assert.equal(calls.length, 0, 'the first briefing does not scroll');
+  win.dispatchEvent(new Event(BRIEF_AT_EVENT));
+  win.dispatchEvent(new Event(BRIEF_RENDERED_EVENT));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].block, 'start');
+  win.dispatchEvent(new Event(BRIEF_RENDERED_EVENT));
+  assert.equal(calls.length, 1, 'only once per click');
+});
