@@ -1,4 +1,4 @@
-# Map-first redesign with confidence-tiered zones: design (DRAFT, awaiting owner approval)
+# Map-first redesign with confidence-tiered zones: design (APPROVED by the owner 2026-11-23, with the two additions below)
 
 Status: draft written 2026-11-22. The owner agreed the direction in chat (map is the main product, briefing is a panel, red and orange zones) and asked on 2026-11-22 for the map to be made to work within 90 minutes. Build step 1 (orange zones, red slot empty) was done under safe defaults: military-named airfields and restricted, danger and prohibited categories left out. Items marked OPEN still need an owner decision. The map-mode and briefing-panel UI merge is NOT built yet.
 
@@ -43,3 +43,8 @@ The owner wants this to look and work like the God's Eye View map: a globe over 
 
 ## Left to the builder
 Zone styling details, popup layout, how the mode switch looks, and where the click panel docks.
+
+## Owner approval and additions (2026-11-23)
+Approved. The owner will open it in a design tool once the features work. Two additions:
+1. **Click-a-spot panel shows conditions in plain big words.** Clicking a place on the map shows weather, wind and the other key conditions as tiles: a BIG word (LOW, MEDIUM, HIGH for wind, gusts and GNSS interference; GOOD, REDUCED, POOR for visibility; CLEAR, CLOSE, TOO LOW for cloud ceiling) with the number small underneath and the limit smaller still. Words are relative to the chosen aircraft class. Missing data is NO DATA, never LOW or GOOD. BUILT on the briefing page (`src/briefing/levels.js`, `render.js`); the map click panel that reuses it is NOT built yet.
+2. **Altitudes match what actually flies.** Each aircraft class has its own planned-altitude list, spread wide (large UAV up to 3,000 m, large fixed-wing up to 1,000 m, FPV up to 120 m). Wind now covers up to about 3 km above ground through Open-Meteo pressure levels (975, 950, 925, 850, 700 hPa, converted to metres above the site). A wind height too far from the plan is not used (no data instead of the nearest level). Above 180 m the page says the current wind report is a ground reading. BUILT. The altitude lists are my estimates of typical operating heights, not legal limits.
