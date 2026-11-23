@@ -3,6 +3,7 @@
 import briefingCss from '../briefing/briefing.css?raw';
 import { BRIEF_AT_EVENT, applyBriefAt } from './briefAt.js';
 import { scopeBriefingCss } from './scopeCss.js';
+import { COLLAPSED_CLASS, startsCollapsed, toggleCollapsed } from './collapse.js';
 
 const sidebar = document.getElementById('region-sidebar');
 if (sidebar) {
@@ -24,4 +25,18 @@ if (sidebar) {
       event.detail,
     ),
   );
+  // The collapse button. A phone starts with the sidebar tucked away.
+  const toggle = document.getElementById('region-sidebar-toggle');
+  if (startsCollapsed(window.innerWidth))
+    document.body.classList.add(COLLAPSED_CLASS);
+  const sync = () =>
+    toggle?.setAttribute(
+      'aria-expanded',
+      String(!document.body.classList.contains(COLLAPSED_CLASS)),
+    );
+  sync();
+  toggle?.addEventListener('click', () => {
+    toggleCollapsed(document.body);
+    sync();
+  });
 }

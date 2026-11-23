@@ -54,3 +54,88 @@
 #title-bar {
   display: none !important;
 }
+
+/* Collapse button: a small tab on the sidebar's right edge; when the sidebar
+   is hidden it sits at the screen edge. */
+#region-sidebar-toggle {
+  position: fixed;
+  top: 22px;
+  left: 414px;
+  z-index: 41;
+  width: 28px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--hud-dim, #2b6f7d);
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+  background: rgb(11 16 23 / 0.96);
+  color: #e6edf5;
+  cursor: pointer;
+}
+#region-sidebar-toggle::before {
+  content: '◀';
+  font-size: 12px;
+}
+body.region-sidebar-collapsed #region-sidebar {
+  display: none;
+}
+body.region-sidebar-collapsed #region-sidebar-toggle {
+  left: 0;
+}
+body.region-sidebar-collapsed #region-sidebar-toggle::before {
+  content: '▶';
+}
+body.region-sidebar-collapsed #left-panel-stack,
+body.region-sidebar-collapsed .gev-panel-rail--left,
+body.region-sidebar-collapsed .hud-corner.hud-top-left,
+body.region-sidebar-collapsed .hud-corner.hud-bottom-left,
+body.region-sidebar-collapsed .cesium-widget-credits {
+  transform: translateX(0);
+}
+
+/* Narrow desktop windows: the shifted layer rail drops its text labels (icons
+   only) so it no longer sits on top of the Context panel. */
+@media (max-width: 1500px) {
+  body .gev-panel-rail--left .ui-rail--expanded .ui-rail__label,
+  body .gev-panel-rail--left .ui-rail__label {
+    display: none;
+  }
+}
+
+/* Phone width: the sidebar becomes a sheet along the bottom and the app's own
+   chrome keeps its place (the button hides or shows the sheet). */
+@media (max-width: 700px) {
+  #region-sidebar {
+    top: auto;
+    right: 14px;
+    width: auto;
+    max-width: none;
+    max-height: 55vh;
+  }
+  #region-sidebar-toggle {
+    top: auto;
+    bottom: calc(55vh + 22px);
+    left: 14px;
+    width: 44px;
+    height: 28px;
+    border: 1px solid var(--hud-dim, #2b6f7d);
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
+  }
+  body.region-sidebar-collapsed #region-sidebar-toggle {
+    bottom: 14px;
+  }
+  #region-sidebar-toggle::before {
+    content: '▼';
+  }
+  body.region-sidebar-collapsed #region-sidebar-toggle::before {
+    content: '▲';
+  }
+  #left-panel-stack,
+  .gev-panel-rail--left,
+  .hud-corner.hud-top-left,
+  .hud-corner.hud-bottom-left,
+  .cesium-widget-credits {
+    transform: translateX(0);
+  }
+}
