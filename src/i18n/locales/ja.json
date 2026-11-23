@@ -4333,5 +4333,6 @@
   "Control zones": "管制区",
   "Restricted or prohibited areas": "制限区域または飛行禁止区域",
   "Other airspace": "その他の空域",
-  "Show or hide {category}": "{category} を表示または非表示"
+  "Show or hide {category}": "{category} を表示または非表示",
+  "No zone data (outside Israel)": "ゾーンデータなし（イスラエル国外）"
 }

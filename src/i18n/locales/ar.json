@@ -4863,5 +4863,6 @@
   "Control zones": "مناطق التحكم",
   "Restricted or prohibited areas": "مناطق محظورة أو مقيّدة",
   "Other airspace": "مجال جوي آخر",
-  "Show or hide {category}": "إظهار أو إخفاء {category}"
+  "Show or hide {category}": "إظهار أو إخفاء {category}",
+  "No zone data (outside Israel)": "لا توجد بيانات مناطق (خارج إسرائيل)"
 }

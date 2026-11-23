@@ -4333,5 +4333,6 @@
   "Control zones": "管制區",
   "Restricted or prohibited areas": "限制或禁飛區域",
   "Other airspace": "其他空域",
-  "Show or hide {category}": "顯示或隱藏{category}"
+  "Show or hide {category}": "顯示或隱藏{category}",
+  "No zone data (outside Israel)": "無區域數據（以色列以外）"
 }

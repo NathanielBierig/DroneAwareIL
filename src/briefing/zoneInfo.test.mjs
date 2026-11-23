@@ -67,7 +67,7 @@ test('a spot inside a zone lists it with altitude limits and source', () => {
 
 test('a spot just outside a zone is "near", within the distance given', () => {
   // 0.01 degrees of latitude is about 1.1 km north of the square.
-  const near = zoneInfoAround([row()], 32.21, 34.8, { asOf: '2026-11-23' });
+  const near = zoneInfoAround([row()], 32.21, 34.86, { asOf: '2026-11-23' });
   assert.equal(near.status, 'near');
   const far = zoneInfoAround([row()], 32.4, 35.0, { asOf: '2026-11-23' });
   assert.equal(far.status, 'none');
@@ -125,4 +125,12 @@ test('outside Israel with nothing drawn, only the no-data text shows', () => {
   const info = zoneInfoAround([row()], 33.8938, 35.5018, { asOf: '2026-11-23' });
   assert.deepEqual(info.zones, []);
   assert.doesNotMatch(zoneSectionHtml(info), /zone-list/);
+});
+
+test('coverage follows Natural Earth Israel: Gaza and the West Bank read as no data, the Negev and Golan as covered', () => {
+  assert.equal(inZoneDataCoverage(31.5, 34.45), false, 'Gaza');
+  assert.equal(inZoneDataCoverage(31.9, 35.2), false, 'Ramallah');
+  assert.equal(inZoneDataCoverage(31.253, 34.7915), true, "Be'er Sheva");
+  assert.equal(inZoneDataCoverage(33.0, 35.8), true, 'Golan');
+  assert.equal(inZoneDataCoverage(32.7959, 35.5312), true, 'Tiberias');
 });

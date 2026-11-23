@@ -7,30 +7,7 @@
 // as "no zone drawn in our data", which is not the same as clear; and every
 // zone is shown as unconfirmed community data unless its source says otherwise.
 
-/**
- * ESTIMATE, hand-drawn and generous: the area the Israel zone data covers
- * (Israel with the Golan, West Bank and Gaza, out to the coast). Not a border
- * and not an official boundary. [lon, lat] ring.
- */
-export const ZONE_DATA_COVERAGE = Object.freeze([
-  [35.1, 33.09],
-  [35.58, 33.3],
-  [35.86, 33.26],
-  [35.86, 32.7],
-  [35.57, 32.55],
-  [35.57, 31.75],
-  [35.5, 31.4],
-  [35.45, 30.95],
-  [35.25, 30.45],
-  [35.02, 29.5],
-  [34.86, 29.42],
-  [34.27, 31.15],
-  [34.2, 31.3],
-  [34.5, 31.6],
-  [34.72, 32.1],
-  [34.92, 32.83],
-  [35.1, 33.09],
-]);
+import { ZONE_COVERAGE } from '../data/zones/zoneCoverage.js';
 
 /** Distance in metres within which a zone counts as "near" the spot. */
 export const NEAR_ZONE_M = 2000;
@@ -49,8 +26,13 @@ export function pointInRing(lat, lon, ring) {
   return inside;
 }
 
+/** Whether zone data covers this spot: inside Israel as Natural Earth draws it. */
 export function inZoneDataCoverage(lat, lon) {
-  return pointInRing(lat, lon, ZONE_DATA_COVERAGE);
+  return ZONE_COVERAGE.polygons.some(
+    ([outer, ...holes]) =>
+      pointInRing(lat, lon, outer) &&
+      !holes.some((hole) => pointInRing(lat, lon, hole)),
+  );
 }
 
 /** Metres from a point to a segment, on a local flat approximation. */

@@ -10,6 +10,13 @@ import {
   droneAirspaceAccent,
 } from './cards.js';
 import { zoneIdFromPickId, ZONE_CATEGORIES } from './records.js';
+import { REGION_BBOX } from '../../config/region.js';
+import { ZONE_COVERAGE } from '../../data/zones/zoneCoverage.js';
+import {
+  NO_DATA_COLOR,
+  NO_DATA_FILL_ALPHA,
+  noDataRings,
+} from './noData.js';
 import {
   CATEGORY_LABELS,
   ZONE_FILL_ALPHA,
@@ -81,6 +88,7 @@ export function createDroneAirspaceLayer({
   let _snapshotSignature = null;
   let _fills = null;
   let _lines = null;
+  let _noData = null;
   let _setIds = new Set();
   let _count = 0;
   let _lastUpdate = null;
@@ -265,6 +273,26 @@ export function createDroneAirspaceLayer({
         clampTo: 'both',
         show: false,
       });
+      // The grey "no zone data" area (everything in the region outside the
+      // covered area): fill only, drawn with the layer, never picked.
+      _noData = draw.shapes({
+        id: `${prefix}:nodata`,
+        clampTo: 'both',
+        show: false,
+      });
+      _noData.set([
+        {
+          id: `${PICK_PREFIX}nodata`,
+          geometry: {
+            kind: 'polygon',
+            rings: noDataRings(REGION_BBOX, ZONE_COVERAGE.polygons).map(
+              ringDegrees,
+            ),
+          },
+          fill: withAlpha(NO_DATA_COLOR, NO_DATA_FILL_ALPHA),
+          height: 'clampGround',
+        },
+      ]);
       _setIds = new Set([_fills.id, _lines.id]);
       _viewer = viewer;
       _count = 0;
@@ -278,6 +306,7 @@ export function createDroneAirspaceLayer({
     enable() {
       _enabled = true;
       if (_fills) _fills.show = _lines.show = true;
+      if (_noData) _noData.show = true;
       overlayHost?.setVisible?.(DRONE_AIRSPACE_OVERLAY_SOURCE_ID, true);
       installClickHandler();
     },
@@ -287,6 +316,7 @@ export function createDroneAirspaceLayer({
       _request = null;
       _enabled = false;
       if (_fills) _fills.show = _lines.show = false;
+      if (_noData) _noData.show = false;
       removeClickHandler();
       clearSelection();
     },
@@ -367,7 +397,8 @@ export function createDroneAirspaceLayer({
       _enabled = false;
       _fills?.dispose();
       _lines?.dispose();
-      _fills = _lines = null;
+      _noData?.dispose();
+      _fills = _lines = _noData = null;
       _setIds = new Set();
       _count = 0;
       _lastUpdate = null;
@@ -413,6 +444,7 @@ export function createDroneAirspaceLayer({
         { label: t('Official restriction'), color: droneAirspaceAccent('C') },
         { label: t('Unconfirmed zone'), color: droneAirspaceAccent('U') },
       ];
+      const [r, g, b] = NO_DATA_COLOR;
       return {
         chips,
         legend: bands.map((band, index) => ({
@@ -427,7 +459,12 @@ export function createDroneAirspaceLayer({
                 ),
               }
             : {}),
-        })),
+        })).concat([
+          {
+            label: t('No zone data (outside Israel)'),
+            color: `rgb(${r}, ${g}, ${b})`,
+          },
+        ]),
         info: ZONE_CATEGORIES.map(
           (category) => `${t(CATEGORY_LABELS[category])} ${counts[category]}`,
         ).join(' · '),

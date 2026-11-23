@@ -4545,5 +4545,6 @@
   "Control zones": "Zones de contrôle",
   "Restricted or prohibited areas": "Zones réglementées ou interdites",
   "Other airspace": "Autre espace aérien",
-  "Show or hide {category}": "Afficher ou masquer {category}"
+  "Show or hide {category}": "Afficher ou masquer {category}",
+  "No zone data (outside Israel)": "Aucune donnée de zones (hors d’Israël)"
 }

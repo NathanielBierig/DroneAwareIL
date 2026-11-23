@@ -355,3 +355,21 @@ test('a chip count line names every category', async () => {
   assert.equal(chips.length, 4);
   assert.match(info, /Restricted or prohibited areas 1/);
 });
+
+test('a grey no-data fill is drawn with the layer, hidden with it, and never picked as a zone', async () => {
+  const h = harness({ getSnapshot: async () => [row] });
+  await h.layer.update(h.viewer);
+  const noData = [...h.draw.sets.values()].find((r) =>
+    r.spec.id.endsWith(':nodata'),
+  );
+  assert.ok(noData, 'a no-data draw set exists');
+  assert.equal(noData.show, true);
+  assert.equal(noData.items.size, 1);
+  const item = [...noData.items.values()][0];
+  assert.equal(item.geometry.rings.length >= 2, true, 'region with a hole');
+  assert.ok(item.fill[3] <= 0.2, 'light fill');
+  h.layer.disable();
+  assert.equal(noData.show, false);
+  const legend = h.layer.getRowControls().legend.map((l) => l.label);
+  assert.ok(legend.includes('No zone data (outside Israel)'));
+});

@@ -4651,5 +4651,6 @@
   "Control zones": "Зоны управления",
   "Restricted or prohibited areas": "Ограниченные или запретные зоны",
   "Other airspace": "Прочее воздушное пространство",
-  "Show or hide {category}": "Показать или скрыть: {category}"
+  "Show or hide {category}": "Показать или скрыть: {category}",
+  "No zone data (outside Israel)": "Нет данных о зонах (за пределами Израиля)"
 }
