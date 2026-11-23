@@ -58,6 +58,7 @@ test('a valid snapshot yields one row per prohibited or restricted zone', () => 
     stableId: '310',
     name: 'P-56',
     typeCode: 'P',
+    category: 'other',
     type: 'Prohibited',
     lowerAltitude: 'SFC',
     upperAltitude: '18,000 ft MSL',

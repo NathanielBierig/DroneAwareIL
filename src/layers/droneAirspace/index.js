@@ -9,7 +9,15 @@ import {
   buildDroneAirspaceCard,
   droneAirspaceAccent,
 } from './cards.js';
-import { zoneIdFromPickId } from './records.js';
+import { zoneIdFromPickId, ZONE_CATEGORIES } from './records.js';
+import {
+  CATEGORY_LABELS,
+  ZONE_FILL_ALPHA,
+  ZONE_LINE_ALPHA,
+  ZONE_LINE_WIDTH_PX,
+  categoryCounts,
+  rowsToDraw,
+} from './categories.js';
 export { normalizeDroneAirspaceSnapshot } from './records.js';
 export { createDroneAirspaceSource } from './source.js';
 export * from './cards.js';
@@ -80,6 +88,10 @@ export function createDroneAirspaceLayer({
   let _stale = false;
   let _enabled = false;
   let _clickSubscription = null;
+  let _rows = [];
+  /** Categories switched off in the legend (session only). */
+  const _hidden = new Set();
+  let _rowListener = null;
   let _selectedId = null;
   let _selectedCardId = null;
   /** @type {Map<string, {stableId: string, anchor: {lon: number, lat: number}}>} */
@@ -119,7 +131,7 @@ export function createDroneAirspaceLayer({
   function pickedZoneId(hit) {
     if (!hit || hit.surface || !_setIds.has(hit.set)) return null;
     const zoneId = zoneIdFromPickId(hit.id);
-    return zoneId && _rowById.has(zoneId) ? zoneId : null;
+    return zoneId && _rowById.has(zoneId) ? zoneId : null; // hidden zones are not drawn, so never picked
   }
 
   /**
@@ -179,6 +191,56 @@ export function createDroneAirspaceLayer({
       overlayHost.clearSource(DRONE_AIRSPACE_OVERLAY_SOURCE_ID);
       overlayHost.setVisible?.(DRONE_AIRSPACE_OVERLAY_SOURCE_ID, false);
     }
+  }
+
+  /** Draw the zones whose category is shown, small ones on top. */
+  function redraw() {
+    if (!_fills) return;
+    const nextFills = [];
+    const nextLines = [];
+    _rowById.clear();
+    for (const row of _rows) {
+      const { polygons, ...facts } = row;
+      _rowById.set(row.stableId, {
+        ...facts,
+        anchor: droneAirspaceAnchorDegrees(polygons),
+      });
+    }
+    for (const row of rowsToDraw(_rows, _hidden)) {
+      const color = droneAirspaceColor(row.typeCode);
+      for (const [index, rings] of row.polygons.entries()) {
+        const id = `${PICK_PREFIX}${row.stableId}:${index}`;
+        // Each exterior keeps its own holes.
+        nextFills.push({
+          id,
+          geometry: { kind: 'polygon', rings: rings.map(ringDegrees) },
+          fill: withAlpha(color, ZONE_FILL_ALPHA),
+          height: 'clampGround',
+        });
+        // The boundary: the exterior ring draped on the ground (lines
+        // take ECEF, draw.d.ts `LineItem`).
+        nextLines.push({
+          id,
+          positions: rings[0].map(([lon, lat]) => fromDegrees(lon, lat)),
+          widthPx: ZONE_LINE_WIDTH_PX,
+          mode: 'draped',
+          style: { kind: 'solid', color: withAlpha(color, ZONE_LINE_ALPHA) },
+        });
+      }
+    }
+    _fills.set(nextFills);
+    _lines.set(nextLines);
+    // A selected zone whose category was just hidden loses its card.
+    if (_selectedId && _hidden.has(_rowById.get(_selectedId)?.category))
+      _selectedId = null;
+    if (_selectedId || _selectedCardId) publishSelectedCard();
+  }
+
+  function toggleCategory(category) {
+    if (_hidden.has(category)) _hidden.delete(category);
+    else _hidden.add(category);
+    redraw();
+    _rowListener?.();
   }
 
   const layer = {
@@ -267,46 +329,14 @@ export function createDroneAirspaceLayer({
           _lastError = null;
           return true;
         }
-        const nextFills = [];
-        const nextLines = [];
-        _rowById.clear();
-        for (const row of rows) {
-          const color = droneAirspaceColor(row.typeCode);
-          for (const [index, rings] of row.polygons.entries()) {
-            const id = `${PICK_PREFIX}${row.stableId}:${index}`;
-            // Each exterior keeps its own holes.
-            nextFills.push({
-              id,
-              geometry: { kind: 'polygon', rings: rings.map(ringDegrees) },
-              fill: withAlpha(color, 0.25),
-              height: 'clampGround',
-            });
-            // The boundary: the exterior ring draped on the ground (lines
-            // take ECEF, draw.d.ts `LineItem`).
-            nextLines.push({
-              id,
-              positions: rings[0].map(([lon, lat]) => fromDegrees(lon, lat)),
-              widthPx: 2,
-              mode: 'draped',
-              style: { kind: 'solid', color: withAlpha(color, 0.9) },
-            });
-          }
-          const { polygons, ...facts } = row;
-          _rowById.set(row.stableId, {
-            ...facts,
-            anchor: droneAirspaceAnchorDegrees(polygons),
-          });
-        }
-
-        _fills.set(nextFills);
-        _lines.set(nextLines);
+        _rows = rows;
+        redraw();
         _snapshotSignature = signature;
-        if (_selectedId) publishSelectedCard();
         _count = rows.length;
         _lastUpdate = updatedAt;
         _lastError = null;
         console.log(
-          `[Data:DroneAirspace] Updated: ${_count} zones, ${nextFills.length} polygons`,
+          `[Data:DroneAirspace] Updated: ${_count} zones`,
         );
         return true;
       } catch (e) {
@@ -329,6 +359,9 @@ export function createDroneAirspaceLayer({
       removeClickHandler();
       clearSelection();
       _rowById.clear();
+      _rows = [];
+      _hidden.clear();
+      _rowListener = null;
       _snapshotSignature = null;
       _viewer = null;
       _enabled = false;
@@ -361,16 +394,30 @@ export function createDroneAirspaceLayer({
       return result;
     },
 
+    setRowControlsListener(listener) {
+      _rowListener = listener;
+    },
+
     getRowControls() {
+      const counts = categoryCounts(_rows);
+      const chips = ZONE_CATEGORIES.map((category) => ({
+        id: category,
+        label: t(CATEGORY_LABELS[category]),
+        title: t('Show or hide {category}', {
+          category: t(CATEGORY_LABELS[category]),
+        }),
+        active: !_hidden.has(category),
+        onClick: () => toggleCategory(category),
+      }));
       const bands = [
         { label: t('Official restriction'), color: droneAirspaceAccent('C') },
         { label: t('Unconfirmed zone'), color: droneAirspaceAccent('U') },
       ];
       return {
-        chips: [],
+        chips,
         legend: bands.map((band, index) => ({
           ...band,
-          count: [..._rowById.values()].filter(
+          count: _rows.filter(
             (row) => droneAirspaceAccent(row.typeCode) === band.color,
           ).length,
           ...(index === 0
@@ -381,6 +428,9 @@ export function createDroneAirspaceLayer({
               }
             : {}),
         })),
+        info: ZONE_CATEGORIES.map(
+          (category) => `${t(CATEGORY_LABELS[category])} ${counts[category]}`,
+        ).join(' · '),
       };
     },
 

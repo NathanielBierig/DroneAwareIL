@@ -15,6 +15,14 @@ const TYPE_LABELS = Object.freeze({
   U: msg('Unconfirmed zone'),
 });
 
+/** Legend categories a zone can belong to (toggles and legend rows). */
+export const ZONE_CATEGORIES = Object.freeze([
+  'airport',
+  'control',
+  'restricted',
+  'other',
+]);
+
 const finiteOrNull = (value) => (Number.isFinite(value) ? value : null);
 const textOrNull = (value) => {
   if (typeof value !== 'string') return null;
@@ -118,6 +126,9 @@ export function normalizeDroneAirspaceSnapshot(geojson) {
       name: textOrNull(properties.NAME),
       typeCode,
       type,
+      category: ZONE_CATEGORIES.includes(properties.CATEGORY)
+        ? properties.CATEGORY
+        : 'other',
       lowerAltitude: droneAirspaceAltitude(
         properties.LOWER_VAL,
         properties.LOWER_UOM,

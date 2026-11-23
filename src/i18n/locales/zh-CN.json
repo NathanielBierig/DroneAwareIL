@@ -4328,5 +4328,10 @@
   "Select a storm on the map, or choose a storm in the list to select it and move the camera. Click empty map space to clear the selection. NOAA NHC/CPHC advisories and JTWC warnings. The NHC cone describes forecast center-track uncertainty, not storm size or the full hazard area. The JTWC 34-knot wind danger area is where 34-knot winds may reach, widened by forecast track error; it is not a cone. Forecast point labels are source lead hours, not times computed from advisory issuance. Geometry follows the surface; height is not weather altitude. Consult the official advisory or the regional warning centre.": "在地图上选择风暴，或在列表中选择风暴以选中它并移动镜头。点击地图空白处可取消选择。NOAA NHC/CPHC 公告和 JTWC 警报。NHC 的预报不确定范围表示中心预报路径的不确定性，而不是风暴大小或整个危险区域。JTWC 的 34 节风危险区是 34 节风可能到达的范围，并按路径预报误差加宽；它不是预报不确定范围。预报点标签是数据源的预报时效（小时），不是根据发布时间计算的时刻。几何形状贴合地表；高度不是气象高度。请以官方公告或区域警报中心为准。",
   "{name} · {classification} · Warning {number} · issued {time}": "{name} · {classification} · 第 {number} 号警报 · 发布于 {time}",
   "Fewer than 5 aircraft: too thin to call clear": "少于 5 架飞机:样本太少,无法判定为正常",
-  "No aircraft seen: not the same as clear": "未观测到飞机:不等于正常"
+  "No aircraft seen: not the same as clear": "未观测到飞机:不等于正常",
+  "Airports (5 km buffers)": "机场（5 公里缓冲区）",
+  "Control zones": "管制区",
+  "Restricted or prohibited areas": "限制或禁飞区域",
+  "Other airspace": "其他空域",
+  "Show or hide {category}": "显示或隐藏{category}"
 }

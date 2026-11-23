@@ -112,11 +112,11 @@ test('each zone polygon draws as one clamped fill with its draped boundary', asy
   const fill = h.fills().items.get(ids[0]);
   assert.equal(fill.height, 'clampGround');
   assert.equal(fill.geometry.kind, 'polygon');
-  assert.equal(fill.fill[3], 0.25);
+  assert.equal(fill.fill[3], 0.1);
   const line = h.lines().items.get(ids[0]);
   assert.equal(line.mode, 'draped');
   assert.equal(line.widthPx, 2);
-  assert.equal(line.style.color[3], 0.9);
+  assert.equal(line.style.color[3], 0.95);
   assert.equal(line.positions.length, ring.length, 'the exterior ring only');
   assert.equal(h.layer.getStats().count, 2);
 });
@@ -323,4 +323,35 @@ test('a boundary change alone redraws the zone; identical geometry does not', as
   assert.notEqual(redrawn, first, 'moved boundary must redraw');
   assert.notDeepEqual(redrawn.positions, first.positions);
   assert.ok(h.layer.getAnalystRecords()[0].lon > -76.6);
+});
+
+test('legend chips hide and show a category and tell the panel to refresh', async () => {
+  const h = harness({
+    getSnapshot: async () => [
+      { ...row, stableId: 'a', category: 'airport' },
+      { ...row, stableId: 'b', category: 'control' },
+    ],
+  });
+  await h.layer.update(h.viewer);
+  let refreshes = 0;
+  h.layer.setRowControlsListener(() => (refreshes += 1));
+  const chip = (id) => h.layer.getRowControls().chips.find((c) => c.id === id);
+  assert.equal(chip('airport').active, true);
+  chip('airport').onClick();
+  assert.equal(chip('airport').active, false);
+  assert.deepEqual([...h.fills().items.keys()], ['drone-airspace:b:0']);
+  assert.deepEqual([...h.lines().items.keys()], ['drone-airspace:b:0']);
+  assert.equal(refreshes, 1);
+  chip('airport').onClick();
+  assert.equal(h.fills().items.size, 2);
+});
+
+test('a chip count line names every category', async () => {
+  const h = harness({
+    getSnapshot: async () => [{ ...row, category: 'restricted' }],
+  });
+  await h.layer.update(h.viewer);
+  const { info, chips } = h.layer.getRowControls();
+  assert.equal(chips.length, 4);
+  assert.match(info, /Restricted or prohibited areas 1/);
 });

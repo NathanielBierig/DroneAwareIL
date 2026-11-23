@@ -120,3 +120,16 @@ test('aerodrome and control-area names are kept too (types 13 and 26)', () => {
     ['HAIFA ATZ', 'TEL AVIV CTA'],
   );
 });
+
+test('each zone gets a legend category: control, restricted or other', () => {
+  const cat = (type) =>
+    convertOpenAipAirspaces([item({ type })], { asOf: '2026-11-23' })
+      .features[0].properties.CATEGORY;
+  assert.equal(cat(4), 'control');
+  assert.equal(cat(26), 'control');
+  assert.equal(cat(13), 'control');
+  assert.equal(cat(1), 'restricted');
+  assert.equal(cat(2), 'restricted');
+  assert.equal(cat(3), 'restricted');
+  assert.equal(cat(21), 'other');
+});

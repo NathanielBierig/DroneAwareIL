@@ -94,6 +94,7 @@ export function buildZoneFeatures(airports, { asOf, radiusKm = AIRPORT_BUFFER_KM
       properties: {
         NAME: `${a.name} (${a.ident}) airport buffer`,
         TYPE_CODE: 'U',
+        CATEGORY: 'airport',
         CONT_AGENT: `Source: OurAirports (public domain). Indicative ${radiusKm} km airport buffer, not an official restriction. As of ${asOf}.`,
         CITY: a.municipality || null,
         STATE: a.iso_country || null,

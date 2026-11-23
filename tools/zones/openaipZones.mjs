@@ -15,6 +15,13 @@ const RESTRICTED_TYPES = new Set([1, 2, 3]);
 // Types whose names are kept: 4 control zone, 13 aerodrome traffic zone, 26 control
 // area (OpenAIP type numbers, confirmed against the live Israel data 2026-11-23).
 const NAMED_TYPES = new Set([4, 13, 26]);
+/** Legend category for the layer's toggles: control, restricted or other. */
+const categoryOf = (type) =>
+  NAMED_TYPES.has(type)
+    ? 'control'
+    : RESTRICTED_TYPES.has(type)
+      ? 'restricted'
+      : 'other';
 const FEET_PER_METRE = 3.28084;
 
 /** One OpenAIP limit {value, unit, referenceDatum} as the layer's VAL/UOM/CODE. Null if not understood. */
@@ -72,6 +79,7 @@ export function convertOpenAipAirspaces(items, { asOf }) {
       properties: {
         NAME: name,
         TYPE_CODE: 'U',
+        CATEGORY: categoryOf(it.type),
         CONT_AGENT: `Source: OpenAIP (CC BY-NC 4.0), community data, not an official restriction. As of ${asOf}.`,
         STATE: 'IL',
         ...limitFields(it.lowerLimit, 'LOWER'),
