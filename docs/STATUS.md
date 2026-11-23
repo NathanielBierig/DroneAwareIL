@@ -1,11 +1,27 @@
 # Status (session handoff)
 
-Last updated: end of the 2026-11-22 session. Note: the machine clock is labelled "JST" but is really UTC+2 (Israel time).
+Last updated: end of the 2026-11-23 session (a second session; the 2026-11-22 notes below still apply). The machine clock says JST but is really UTC+2 (Israel time).
 
 ## Read this first
 - **What this is:** a private, drone-focused OSINT map of Israel and its borders. Core idea: GNSS interference indicators from ADS-B, tested against documented events. Around it: weather (METAR, TAF, wind), a Go/No-Go briefing, and zone overlays on the God's Eye View map. Rules are in `CLAUDE.md` (no military positions, empty is not clear, forecasts labelled, repo private).
 - **State:** everything is committed and pushed to the private fork (`NathanielBierig/osint-drone-map`, branch `main`). Working tree was clean at the end of the session.
 - **Next session in one line (corrected by the owner at the end of the 2026-11-22 session):** make the REAL map app the main experience, interactive and alive (live flights moving over it, a flight tracker, zoom and scroll, opens in the main window), and get the data from the other drone no-fly maps (DJI FlySafe, the ICD map) INTEGRATED into it as layers, not linked. The data-terms conflict is the first thing to settle. Details below.
+
+
+## 2026-11-23 session: what changed (read first)
+- **Front door done.** A bare URL (`http://localhost:4173/`) now opens the real map over the region with flights and GNSS on (`src/homeViewBoot.js`, `src/config/homeView.js`; a test keeps it equal to the briefing "Open the map" link). Verified in Chrome: live flights over Israel, GNSS hexes, orange airport zones.
+- **Upstream clutter hidden** by CSS only (`src/ui/styles/region-focus.css`): Stories promo and button, "keys waiting" chip, CCTV and Street level rail items. Verified in Chrome.
+- **Flight tracker already exists** upstream and works: click an aircraft and the app follows it with photo, route (for example ETM to TLV), live age, trail, cockpit view. No new panel was needed; it only needed the front door.
+- **Zone click card was a real bug, now fixed and verified live.** The pick id was parsed with `split(':')[0]`, which broke on zone ids that contain a colon (`ourairports:LLBG`). Fixed with `zoneIdFromPickId` (test added). The card shows tier, source, as-of date and "not for flight planning".
+- **OpenAIP route built, NOT run.** `tools/zones/fetch-openaip.mjs` (key from the `OPENAIP_API_KEY` environment variable only), `tools/zones/openaipZones.mjs` (converter, 9 tests), merge step in `tools/zones/build-region-zones.mjs`. Everything from OpenAIP is orange. Restricted, danger and prohibited areas lose their names ("Restricted area (community data, unconfirmed)"). Needs the owner's free key (openaip.net, profile, API Clients). The type, unit and datum enums are from the docs and unverified until a real response is seen. Israel coverage still unconfirmed.
+- **Official layer search (2026-11-23): nothing downloadable.** No CAAI download found. The nature reserve layer is only an embedded Govmap view; the Nature and Parks Authority offers a request form (not sent, outward-facing, owner decision needed). Details in `docs/ZONE-SOURCES-RESEARCH.md`.
+- **Tests:** full run on this machine, 16,361 tests, 17 failures = the 16 known plus the known load flake (`mcpPanelKey`). Targeted runs after later changes passed: index.html tests (476), stylesheet tests (435), drone airspace (28), zones tools (21). A final full run was started at the end of the session (`C:devdata	est-run-2026-11-23b.log`); check it first.
+- **Not done:** Map mode plus click-a-spot Briefing panel (design still DRAFT, not approved), layer rename (needs 12 locale strings), phone width and light theme checks (the browser window cannot be resized), Codespaces boot (config reads correct, cause unknown without the owner's symptom).
+
+## Questions for the owner (one at a time)
+1. Get the free OpenAIP key, then run `$env:OPENAIP_API_KEY='...'; node tools/zones/fetch-openaip.mjs` and `node tools/zones/build-region-zones.mjs`. Or paste the key and I run it (the key stays in the environment, never in the repo).
+2. Approve the map-first design doc (`docs/superpowers/specs/2026-11-22-map-first-zones-design.md`) so the click-a-spot Briefing panel can be built.
+3. Nature and Parks Authority data: send their request form for the boundaries, or skip.
 
 ## See it
 - App: `npm ci`, `npm run dev`, open http://localhost:4173 (the map takes 20 to 30 s to boot). Briefing: `/briefing.html`. Its "Open the map" button opens the region view with zones, flights and GNSS on.
