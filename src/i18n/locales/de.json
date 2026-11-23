@@ -3110,7 +3110,7 @@
   "Official restriction": "Offizielle Beschränkung",
   "Unconfirmed zone": "Unbestätigte Zone",
   "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.": "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.",
-  "Prohibited & Restricted Airspace": "Sperr- und Flugbeschränkungsgebiete",
+  "Drone Airspace Zones": "Drohnen-Luftraumzonen",
   "scene|PLAY": "START",
   "AUTHORING": "SZENEN",
   "Create and edit scenes": "Szenen erstellen und bearbeiten",

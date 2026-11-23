@@ -3029,7 +3029,7 @@
   "Official restriction": "公式の制限",
   "Unconfirmed zone": "未確認の区域",
   "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.": "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.",
-  "Prohibited & Restricted Airspace": "飛行禁止・飛行制限区域",
+  "Drone Airspace Zones": "ドローン空域ゾーン",
   "scene|PLAY": "再生",
   "AUTHORING": "シーン作成",
   "Create and edit scenes": "シーンを作成・編集",

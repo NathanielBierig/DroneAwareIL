@@ -168,7 +168,7 @@ export function createDroneAirspaceLayer({
 
   const layer = {
     id: 'drone-airspace',
-    name: 'Prohibited & Restricted Airspace',
+    name: 'Drone Airspace Zones',
     icon: '🚫',
     source: 'OurAirports (indicative)',
     updateInterval: 3600000,

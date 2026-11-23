@@ -3211,7 +3211,7 @@
   "Official restriction": "Restricción oficial",
   "Unconfirmed zone": "Zona no confirmada",
   "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.": "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.",
-  "Prohibited & Restricted Airspace": "Espacio aéreo prohibido y restringido",
+  "Drone Airspace Zones": "Zonas de espacio aéreo para drones",
   "routing busy — too many routes at once": "servicio de rutas ocupado: demasiadas rutas a la vez",
   "route proxy error": "error del proxy de rutas",
   "AUTHORING": "CREACIÓN",

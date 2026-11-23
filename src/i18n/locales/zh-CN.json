@@ -3049,7 +3049,7 @@
   "Official restriction": "官方限制",
   "Unconfirmed zone": "未经证实的区域",
   "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.": "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.",
-  "Prohibited & Restricted Airspace": "禁区与限制区空域",
+  "Drone Airspace Zones": "无人机空域区域",
   "routing busy — too many routes at once": "路线服务繁忙：同时请求的路线过多",
   "route proxy error": "路线代理出错",
   "AUTHORING": "创作",
