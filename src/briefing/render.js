@@ -3,6 +3,7 @@
 // text, so nothing relies on colour alone.
 import { AWARENESS_NOTICE, BRIEFING_RULES } from './engine.js';
 import { AIRCRAFT_PROFILES } from './profiles.js';
+import { conditionTiles } from './levels.js';
 
 const ESCAPES = {
   '&': '&amp;',
@@ -94,7 +95,9 @@ function gaugeBlock(title, g, missingNow) {
       ? ''
       : ` Forecast, next ${BRIEFING_RULES.forecast.horizonHours} h: up to ${fmt(g.forecastMaxKt)} kt${offScale(g.forecastMaxKt)}.`;
   const ticks = [0, 10, 20, 30]
-    .map((kt) => `<span class="tick" style="left:${at(kt)}"><i>${kt}</i></span>`)
+    .map(
+      (kt) => `<span class="tick" style="left:${at(kt)}"><i>${kt}</i></span>`,
+    )
     .join('');
   const nowMark =
     g.nowKt === null
@@ -111,10 +114,22 @@ function gaugeBlock(title, g, missingNow) {
 </div>`;
 }
 
+/** One tile per condition: a big word, the number small, the limit smaller. */
+function tilesSection(brief) {
+  const tiles = conditionTiles(brief)
+    .map(
+      (t) =>
+        `<div class="tile sev-${escapeHtml(t.severity)}"><span class="tile-label">${escapeHtml(t.label)}</span><span class="tile-word">${escapeHtml(t.word)}</span><span class="tile-detail">${escapeHtml(t.detail)}</span>${t.limit ? `<span class="tile-limit">${escapeHtml(t.limit)}</span>` : ''}</div>`,
+    )
+    .join('');
+  return `<section class="tiles" aria-label="Conditions now">${tiles}</section>`;
+}
+
 function aircraftSection(brief) {
   const a = brief.aircraft;
   if (!a) return '';
-  const gustMissing = brief.gauge.wind.nowKt === null ? 'no data' : 'none reported';
+  const gustMissing =
+    brief.gauge.wind.nowKt === null ? 'no data' : 'none reported';
   return `<section class="aircraft" aria-labelledby="aircraft-h"><h2 id="aircraft-h">Limits for ${escapeHtml(a.name)}</h2><p class="gnss-rule">${escapeHtml(a.gnssNote)}</p><p class="legend">Solid marker: observed now. Dashed marker: forecast.</p>${gaugeBlock('Wind', brief.gauge.wind, 'no data')}${gaugeBlock('Gust', brief.gauge.gust, gustMissing)}</section>`;
 }
 
@@ -148,6 +163,7 @@ export function renderBriefing(brief, { place, lat, lon }) {
 <p class="where">${escapeHtml(place ?? 'Selected location')} <span class="coords">${escapeHtml(coord(lat, lon))}</span></p>
 <p class="meta">Planned altitude ${escapeHtml(Math.round(brief.altitudeM))} m. ${brief.aircraft ? `Aircraft: ${escapeHtml(brief.aircraft.name)}. ` : ''}Made ${escapeHtml(utc(brief.asOf))}.</p>
 </section>
+${tilesSection(brief)}
 ${aircraftSection(brief)}
 <section aria-labelledby="why"><h2 id="why">Why</h2><ul class="reasons">${reasons}</ul></section>
 <section aria-labelledby="limits"><h2 id="limits">What this does not tell you</h2><ul class="notices">${notices}</ul></section>

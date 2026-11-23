@@ -486,6 +486,30 @@ export function assessBriefing({
           gnssNote: profile.gnssNote,
         }
       : null,
+    // Raw readings for the condition tiles (levels.js). Weather values are only
+    // given when the report is fresh and near; otherwise they are null, never
+    // old numbers presented as current.
+    conditions: {
+      windKt: usable && Number.isFinite(weather.windKt) ? weather.windKt : null,
+      gustKt: usable && Number.isFinite(weather.gustKt) ? weather.gustKt : null,
+      visibilitySm:
+        usable && Number.isFinite(weather.visibilityM)
+          ? weather.visibilityM / SM
+          : null,
+      visibilityAtLeast: Boolean(usable && weather.visibilityAtLeast),
+      ceilingKnown: usable,
+      ceilingFt:
+        usable && Number.isFinite(weather.ceilingFt) ? weather.ceilingFt : null,
+      gnss:
+        gnss && !gnssMissing
+          ? {
+              level: gnss.level,
+              percent: gnss.percent,
+              aircraft: gnss.aircraft,
+              thin: reasons.some((r) => r.id === 'gnss-sparse'),
+            }
+          : null,
+    },
     gauge: {
       wind: {
         nowKt:

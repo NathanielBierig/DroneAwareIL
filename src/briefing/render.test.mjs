@@ -38,7 +38,10 @@ const html = (over = {}) =>
   });
 
 test('escapeHtml escapes the five special characters', () => {
-  assert.equal(escapeHtml(`<a href="x">&'</a>`), '&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;');
+  assert.equal(
+    escapeHtml(`<a href="x">&'</a>`),
+    '&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;',
+  );
 });
 
 test('the verdict is in the markup as text, not colour alone', () => {
@@ -108,7 +111,10 @@ test('it never calls an interference indicator jamming as fact', () => {
   const out = html({
     gnss: { ...goInput().gnss, level: 'high', percent: 40, degraded: 9 },
   });
-  assert.doesNotMatch(out, /confirmed jamming|detected jamming|jamming detected/i);
+  assert.doesNotMatch(
+    out,
+    /confirmed jamming|detected jamming|jamming detected/i,
+  );
 });
 
 test('it contains no em dashes', () => {
@@ -126,7 +132,13 @@ test('a forecast reason carries a visible FORECAST tag, not only wording', () =>
       wind: {
         icao: 'LLBG',
         distanceKm: 12,
-        hours: [{ time: NOW, heights: [{ heightM: 120, speedKt: 16, dirDeg: 200 }], gust10Kt: null }],
+        hours: [
+          {
+            time: NOW,
+            heights: [{ heightM: 120, speedKt: 16, dirDeg: 200 }],
+            gust10Kt: null,
+          },
+        ],
       },
       taf: null,
     },
@@ -140,4 +152,48 @@ test('observations carry no FORECAST tag, and the rules table lists the forecast
   assert.doesNotMatch(out, /class="tag">FORECAST</);
   assert.match(out, /Forecast/);
   assert.match(out, /never NO-GO/i);
+});
+
+test('the page shows one tile per condition: big word, small number', () => {
+  const html = renderBriefing(
+    assessBriefing({
+      now: NOW,
+      altitudeM: 120,
+      aircraft: 'small-quad',
+      gnss: {
+        coverage: 'observed',
+        aircraft: 20,
+        degraded: 1,
+        percent: 0,
+        level: 'low',
+        ageMs: 1000,
+      },
+      weather: {
+        icao: 'LLBG',
+        name: 'x',
+        distanceKm: 5,
+        observedAt: NOW - 60_000,
+        windKt: 8,
+        gustKt: null,
+        visibilityM: 16000,
+        visibilityAtLeast: true,
+        ceilingFt: null,
+        flightCategory: 'VFR',
+      },
+    }),
+    { place: 'Tel Aviv', lat: 32.08, lon: 34.78 },
+  );
+  assert.match(html, /<section class="tiles"/);
+  assert.match(html, /<span class="tile-word">MEDIUM<\/span>/);
+  assert.match(html, /<span class="tile-detail">8 kt<\/span>/);
+  for (const label of [
+    'WIND',
+    'GUSTS',
+    'VISIBILITY',
+    'CLOUD CEILING',
+    'GNSS INTERFERENCE',
+  ])
+    assert.ok(html.includes(label), label);
+  // The word carries the severity as a class AND as text, never colour alone.
+  assert.match(html, /class="tile sev-ok"/);
 });

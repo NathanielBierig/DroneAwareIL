@@ -600,3 +600,48 @@ details.how {
   color: var(--muted);
   font-weight: 400;
 }
+
+/* Condition tiles: a big word, the number small. Severity is also in the text
+   (the word), so colour is never the only signal. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--no-data);
+  border-radius: var(--radius);
+}
+.tile.sev-ok { border-left-color: var(--go); }
+.tile.sev-caution { border-left-color: var(--caution); }
+.tile.sev-no-go { border-left-color: var(--no-go); }
+.tile-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.tile-word {
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+}
+.tile.sev-ok .tile-word { color: var(--go); }
+.tile.sev-caution .tile-word { color: var(--caution); }
+.tile.sev-no-go .tile-word { color: var(--no-go); }
+.tile.sev-no-data .tile-word { color: var(--no-data); }
+.tile-detail {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+}
+.tile-limit {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
