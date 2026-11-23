@@ -21,6 +21,16 @@ const payload = () =>
       wind_direction_120m: [200, 201],
       wind_direction_180m: [210, 211],
       wind_gusts_10m: [8, 9],
+      ...Object.fromEntries(
+        [975, 950, 925, 850, 700].flatMap((hpa, k) => [
+          [`wind_speed_${hpa}hPa`, [10 + k, 11 + k]],
+          [`wind_direction_${hpa}hPa`, [230, 231]],
+          [
+            `geopotential_height_${hpa}hPa`,
+            [[386, 608, 835, 1555, 3176][k], [386, 608, 835, 1555, 3176][k]],
+          ],
+        ]),
+      ),
     },
   }));
 
@@ -63,7 +73,10 @@ function install({ fetchImpl } = {}) {
         this.body = JSON.parse(value);
       },
     };
-    await handler({ url, method, headers: {}, socket: { remoteAddress: peer } }, res);
+    await handler(
+      { url, method, headers: {}, socket: { remoteAddress: peer } },
+      res,
+    );
     return res;
   };
 }
@@ -96,8 +109,14 @@ test('asks Open-Meteo for the fixed points only, with a custom user agent', asyn
   const url = new URL(seen[0].url);
   assert.equal(url.origin, 'https://api.open-meteo.com');
   assert.equal(url.pathname, '/v1/forecast');
-  assert.equal(url.searchParams.get('latitude').split(',').length, WIND_POINTS.length);
-  assert.ok(!url.searchParams.get('latitude').startsWith('1,'), 'a caller cannot choose coordinates');
+  assert.equal(
+    url.searchParams.get('latitude').split(',').length,
+    WIND_POINTS.length,
+  );
+  assert.ok(
+    !url.searchParams.get('latitude').startsWith('1,'),
+    'a caller cannot choose coordinates',
+  );
   assert.equal(url.searchParams.get('wind_speed_unit'), 'kn');
   assert.match(seen[0].init.headers['User-Agent'], /osint-drone-map/);
 });
@@ -153,7 +172,9 @@ test('an upstream 429 cools down and is not retried straight away', async () => 
 
 test('a body that does not match the points is a 502, never misassigned wind', async () => {
   clock = Date.parse('2026-11-22T01:00:00Z');
-  const call = install({ fetchImpl: async () => respond(200, payload().slice(1)) });
+  const call = install({
+    fetchImpl: async () => respond(200, payload().slice(1)),
+  });
   assert.equal((await call()).status, 502);
 });
 
@@ -175,7 +196,8 @@ test('one noisy client is rate limited without calling upstream more', async () 
   });
   let limited = 0;
   for (let i = 0; i < 80; i += 1)
-    if ((await call('/wind', { peer: '10.0.0.9' })).status === 429) limited += 1;
+    if ((await call('/wind', { peer: '10.0.0.9' })).status === 429)
+      limited += 1;
   assert.ok(limited > 0);
   assert.equal(calls, 1);
 });

@@ -6,6 +6,11 @@
 // not manufacturer or regulatory limits, and the page says so. A class is a
 // rule set, not a model: it knows nothing about the individual aircraft.
 //
+// `altitudesM` are the planned altitudes (metres above ground) offered for the
+// class, spread to match what the class really flies. They are my estimates of
+// typical operating heights, not legal limits. The wind data reaches about
+// 3,140 m, so none goes past 3,000 m.
+//
 // `gnssHigh` is how bad high GNSS interference is for the class: an aircraft
 // that can fly manually without GNSS (consumer FPV) is only a CAUTION; ones
 // that rely on GNSS for position hold, return-to-home or an autopilot are NO-GO.
@@ -15,6 +20,8 @@ const profile = (fields) => Object.freeze(fields);
 export const AIRCRAFT_PROFILES = Object.freeze([
   profile({
     id: 'fpv',
+    altitudesM: Object.freeze([30, 60, 120]),
+    defaultAltitudeM: 60,
     name: 'FPV',
     windCautionKt: 12,
     windNoGoKt: 18,
@@ -26,6 +33,8 @@ export const AIRCRAFT_PROFILES = Object.freeze([
   }),
   profile({
     id: 'small-quad',
+    altitudesM: Object.freeze([60, 120, 180]),
+    defaultAltitudeM: 120,
     name: 'Small quad',
     windCautionKt: 14,
     windNoGoKt: 20,
@@ -37,28 +46,32 @@ export const AIRCRAFT_PROFILES = Object.freeze([
   }),
   profile({
     id: 'large-multirotor',
+    altitudesM: Object.freeze([120, 250, 500]),
+    defaultAltitudeM: 120,
     name: 'Large multirotor',
     windCautionKt: 14,
     windNoGoKt: 22,
     gustCautionKt: 17,
     gustNoGoKt: 23,
     gnssHigh: 'no-go',
-    gnssNote:
-      'Navigation depends on GNSS, so high interference is NO-GO.',
+    gnssNote: 'Navigation depends on GNSS, so high interference is NO-GO.',
   }),
   profile({
     id: 'small-fixed-wing',
+    altitudesM: Object.freeze([120, 300, 600, 1000]),
+    defaultAltitudeM: 300,
     name: 'Small fixed-wing',
     windCautionKt: 15,
     windNoGoKt: 22,
     gustCautionKt: 18,
     gustNoGoKt: 24,
     gnssHigh: 'no-go',
-    gnssNote:
-      'The autopilot depends on GNSS, so high interference is NO-GO.',
+    gnssNote: 'The autopilot depends on GNSS, so high interference is NO-GO.',
   }),
   profile({
     id: 'large-uav',
+    altitudesM: Object.freeze([300, 1000, 2000, 3000]),
+    defaultAltitudeM: 1000,
     name: 'Large UAV',
     windCautionKt: 14,
     windNoGoKt: 21,

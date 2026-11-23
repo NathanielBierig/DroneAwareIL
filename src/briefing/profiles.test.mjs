@@ -66,3 +66,20 @@ test('the data cannot be changed at run time', () => {
     AIRCRAFT_PROFILES[0].windNoGoKt = 99;
   }, TypeError);
 });
+
+test('each class has its own planned altitudes, wide apart, with a default among them', () => {
+  for (const p of AIRCRAFT_PROFILES) {
+    assert.ok(Array.isArray(p.altitudesM) && p.altitudesM.length >= 3, p.id);
+    assert.ok(p.altitudesM.includes(p.defaultAltitudeM), p.id);
+    for (let i = 1; i < p.altitudesM.length; i += 1)
+      assert.ok(p.altitudesM[i] >= p.altitudesM[i - 1] * 1.5, `${p.id} spacing`);
+    // The wind data reaches about 3,140 m above ground; no choice goes past it.
+    assert.ok(Math.max(...p.altitudesM) <= 3000, p.id);
+  }
+});
+
+test('large fixed-wing and UAV classes can plan far above 180 m, small ones cannot', () => {
+  assert.ok(Math.max(...profileById('large-uav').altitudesM) >= 2000);
+  assert.ok(Math.max(...profileById('small-fixed-wing').altitudesM) >= 600);
+  assert.ok(Math.max(...profileById('fpv').altitudesM) <= 180);
+});

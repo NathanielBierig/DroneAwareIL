@@ -257,19 +257,31 @@ function weatherReasons(weather, now, altitudeM, limits, profile) {
   return out;
 }
 
-
 const CATEGORY_RANK = { VFR: 0, MVFR: 1, IFR: 2, LIFR: 3 };
 const HOUR_MS = 3_600_000;
 
-/** The wind height nearest the planned altitude; a tie takes the higher one. */
+/**
+ * The wind height nearest the planned altitude; a tie takes the higher one.
+ * A height too far from the plan is not used: nearest-at-any-distance would
+ * judge 6,000 m on 3,000 m wind. "Too far" is more than 30% of the plan (at
+ * least 60 m) away, or a plan more than 10% above the highest level. These
+ * tolerances are my estimate.
+ */
 function nearestHeight(heights, altitudeM) {
   let best = null;
+  const top = heights.reduce((m, h) => Math.max(m, h.heightM), -Infinity);
+  if (altitudeM > top * 1.1) return null;
+  const tolerance = Math.max(60, altitudeM * 0.3);
   for (const h of heights) {
     const gap = Math.abs(h.heightM - altitudeM);
-    if (!best || gap < best.gap || (gap === best.gap && h.heightM > best.h.heightM))
+    if (
+      !best ||
+      gap < best.gap ||
+      (gap === best.gap && h.heightM > best.h.heightM)
+    )
       best = { h, gap };
   }
-  return best?.h ?? null;
+  return best && best.gap <= tolerance ? best.h : null;
 }
 
 /**
@@ -313,8 +325,12 @@ function outlookReasons(outlook, now, altitudeM, limits) {
       windUsed = true;
       windMaxKt = maxSpeed;
       gustMaxKt = maxGust;
-      const speedText = maxSpeed !== null ? `up to ${kt(maxSpeed)} at ${band} m` : 'speed not forecast';
-      const gustText = maxGust !== null ? `, gusts up to ${kt(maxGust)} at 10 m` : '';
+      const speedText =
+        maxSpeed !== null
+          ? `up to ${kt(maxSpeed)} at ${band} m`
+          : 'speed not forecast';
+      const gustText =
+        maxGust !== null ? `, gusts up to ${kt(maxGust)} at 10 m` : '';
       const evidence = `${speedText}${gustText} in the next ${F.horizonHours} h, model forecast for ${wind.icao}, ${Math.round(wind.distanceKm)} km away`;
       if (
         (maxSpeed ?? 0) >= limits.windCautionKt ||
@@ -457,8 +473,14 @@ export function assessBriefing({
           id: profile.id,
           name: profile.name,
           limits: {
-            wind: { cautionKt: limits.windCautionKt, noGoKt: limits.windNoGoKt },
-            gust: { cautionKt: limits.gustCautionKt, noGoKt: limits.gustNoGoKt },
+            wind: {
+              cautionKt: limits.windCautionKt,
+              noGoKt: limits.windNoGoKt,
+            },
+            gust: {
+              cautionKt: limits.gustCautionKt,
+              noGoKt: limits.gustNoGoKt,
+            },
           },
           gnssHigh: profile.gnssHigh,
           gnssNote: profile.gnssNote,
@@ -466,13 +488,15 @@ export function assessBriefing({
       : null,
     gauge: {
       wind: {
-        nowKt: usable && Number.isFinite(weather.windKt) ? weather.windKt : null,
+        nowKt:
+          usable && Number.isFinite(weather.windKt) ? weather.windKt : null,
         forecastMaxKt: forecast.windMaxKt,
         cautionKt: limits.windCautionKt,
         noGoKt: limits.windNoGoKt,
       },
       gust: {
-        nowKt: usable && Number.isFinite(weather.gustKt) ? weather.gustKt : null,
+        nowKt:
+          usable && Number.isFinite(weather.gustKt) ? weather.gustKt : null,
         forecastMaxKt: forecast.gustMaxKt,
         cautionKt: limits.gustCautionKt,
         noGoKt: limits.gustNoGoKt,
@@ -487,6 +511,11 @@ export function assessBriefing({
             ...forecast.missing,
           ]
         : ['These are observations, not forecasts. No forecast is included.']),
+      ...(altitudeM > 180
+        ? [
+            `The current wind report is a surface (10 m) report. Wind at ${Math.round(altitudeM)} m can be much stronger and is not observed here.`,
+          ]
+        : []),
       'GNSS findings are interference indicators taken from aircraft-reported accuracy. They do not show the cause.',
       profile
         ? `Limits for ${profile.name} are this project's illustrative numbers, derived from published manufacturer ratings. They are not manufacturer or regulatory advice, and they do not know your individual aircraft.`

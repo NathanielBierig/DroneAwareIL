@@ -3,7 +3,7 @@
 import { assessBriefing } from './engine.js';
 import { gnssAround, nearestMetar, outlookAround } from './inputs.js';
 import { PLACES, parseCoordinates } from './places.js';
-import { normalizeAircraftId } from './chips.js';
+import { altitudeOptionsHtml, normalizeAircraftId } from './chips.js';
 import { escapeHtml, renderBriefing } from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -38,7 +38,12 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
       : null;
   const rowsOf = (result) =>
     result.status === 'fulfilled' ? result.value.rows : null;
-  const outlook = outlookAround(rowsOf(windResult), rowsOf(tafResult), lat, lon);
+  const outlook = outlookAround(
+    rowsOf(windResult),
+    rowsOf(tafResult),
+    lat,
+    lon,
+  );
   const brief = assessBriefing({
     now: Date.now(),
     altitudeM,
@@ -65,6 +70,16 @@ function setupForm() {
   };
   select.addEventListener('change', toggleCustom);
   toggleCustom();
+
+  // The planned-altitude list follows the aircraft class: a large UAV flies
+  // far higher than an FPV drone.
+  const syncAltitudes = () => {
+    $('altitude').innerHTML = altitudeOptionsHtml(
+      normalizeAircraftId(new FormData($('controls')).get('aircraft')),
+    );
+  };
+  $('aircraft').addEventListener('change', syncAltitudes);
+  syncAltitudes();
 
   $('controls').addEventListener('submit', async (event) => {
     event.preventDefault();

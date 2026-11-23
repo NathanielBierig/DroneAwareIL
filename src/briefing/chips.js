@@ -7,3 +7,17 @@ import { DEFAULT_AIRCRAFT_ID, profileById } from './profiles.js';
 export function normalizeAircraftId(value) {
   return profileById(value) ? value : DEFAULT_AIRCRAFT_ID;
 }
+
+/**
+ * The `<option>` markup for the planned-altitude list of an aircraft class,
+ * with the class default selected. Unknown classes get the default class.
+ */
+export function altitudeOptionsHtml(aircraftId) {
+  const profile = profileById(aircraftId) ?? profileById(DEFAULT_AIRCRAFT_ID);
+  return profile.altitudesM
+    .map(
+      (m) =>
+        `<option value="${m}"${m === profile.defaultAltitudeM ? ' selected' : ''}>${m} m</option>`,
+    )
+    .join('');
+}

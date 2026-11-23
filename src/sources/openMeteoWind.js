@@ -3,9 +3,16 @@
 //
 // Open-Meteo returns MODEL OUTPUT, so every row is a forecast and says so.
 // Weather data by Open-Meteo.com, CC BY 4.0. Gusts exist at 10 m only.
+// Near the ground the model gives wind at fixed heights above ground. Higher
+// up (for large fixed-wing and large UAV) it gives wind on pressure levels,
+// whose height above sea level is reported per hour; this module subtracts the
+// site elevation to get metres above ground. That is an estimate.
 // A missing value stays null: it is never read as calm air.
 
 export const WIND_HEIGHTS_M = Object.freeze([10, 80, 120, 180]);
+
+/** Pressure levels (hPa) for wind about 350 m to 3 km above ground. */
+export const PRESSURE_LEVELS_HPA = Object.freeze([975, 950, 925, 850, 700]);
 
 /**
  * Fixed civil points (the stations the weather proxy also uses), so a caller
@@ -30,6 +37,9 @@ export function windQueryParams({ forecastHours = 24 } = {}) {
   const hourly = [
     ...WIND_HEIGHTS_M.map((h) => `wind_speed_${h}m`),
     ...WIND_HEIGHTS_M.map((h) => `wind_direction_${h}m`),
+    ...PRESSURE_LEVELS_HPA.map((p) => `wind_speed_${p}hPa`),
+    ...PRESSURE_LEVELS_HPA.map((p) => `wind_direction_${p}hPa`),
+    ...PRESSURE_LEVELS_HPA.map((p) => `geopotential_height_${p}hPa`),
     'wind_gusts_10m',
   ].join(',');
   return {
@@ -77,21 +87,49 @@ export function normalizeWind(payload) {
       WIND_HEIGHTS_M.map((m) => [m, series(`wind_direction_${m}m`)]),
     );
     const gusts = series('wind_gusts_10m');
+    const pSpeed = Object.fromEntries(
+      PRESSURE_LEVELS_HPA.map((p) => [p, series(`wind_speed_${p}hPa`)]),
+    );
+    const pDir = Object.fromEntries(
+      PRESSURE_LEVELS_HPA.map((p) => [p, series(`wind_direction_${p}hPa`)]),
+    );
+    const pGeo = Object.fromEntries(
+      PRESSURE_LEVELS_HPA.map((p) => [
+        p,
+        series(`geopotential_height_${p}hPa`),
+      ]),
+    );
+    const elevationM = finite(entry.elevation);
     return {
       icao: point.icao,
       lat: point.lat,
       lon: point.lon,
       modelLat: finite(entry.latitude),
       modelLon: finite(entry.longitude),
-      elevationM: finite(entry.elevation),
+      elevationM,
       isForecast: true,
       hours: times.map((t, i) => ({
         time: t * 1000,
-        heights: WIND_HEIGHTS_M.map((m) => ({
-          heightM: m,
-          speedKt: finite(speed[m][i]),
-          dirDeg: finite(dir[m][i]),
-        })),
+        heights: [
+          ...WIND_HEIGHTS_M.map((m) => ({
+            heightM: m,
+            speedKt: finite(speed[m][i]),
+            dirDeg: finite(dir[m][i]),
+          })),
+          // A level with no height or no site elevation cannot be placed
+          // above ground, so it is left out rather than guessed.
+          ...PRESSURE_LEVELS_HPA.flatMap((p) => {
+            const geo = finite(pGeo[p][i]);
+            if (geo == null || elevationM == null) return [];
+            return [
+              {
+                heightM: Math.round(geo - elevationM),
+                speedKt: finite(pSpeed[p][i]),
+                dirDeg: finite(pDir[p][i]),
+              },
+            ];
+          }),
+        ].sort((a, b) => a.heightM - b.heightM),
         gust10Kt: finite(gusts[i]),
       })),
     };
