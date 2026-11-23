@@ -9,6 +9,7 @@ import {
   buildDroneAirspaceCard,
   droneAirspaceAccent,
 } from './cards.js';
+import { zoneIdFromPickId } from './records.js';
 export { normalizeDroneAirspaceSnapshot } from './records.js';
 export { createDroneAirspaceSource } from './source.js';
 export * from './cards.js';
@@ -116,10 +117,8 @@ export function createDroneAirspaceLayer({
    */
   function pickedZoneId(hit) {
     if (!hit || hit.surface || !_setIds.has(hit.set)) return null;
-    if (typeof hit.id !== 'string' || !hit.id.startsWith(PICK_PREFIX))
-      return null;
-    const zoneId = hit.id.slice(PICK_PREFIX.length).split(':')[0];
-    return _rowById.has(zoneId) ? zoneId : null;
+    const zoneId = zoneIdFromPickId(hit.id);
+    return zoneId && _rowById.has(zoneId) ? zoneId : null;
   }
 
   function installClickHandler() {

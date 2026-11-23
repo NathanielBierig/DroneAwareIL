@@ -137,3 +137,17 @@ export function normalizeDroneAirspaceSnapshot(geojson) {
   }
   return rows;
 }
+
+const PICK_ID_PREFIX = 'drone-airspace:';
+
+/**
+ * The zone id inside a draw pick id `drone-airspace:<zoneId>:<polygonIndex>`.
+ * A zone id may itself hold colons (`ourairports:LLBG`), so the polygon index
+ * is cut from the END. Returns null for anything that is not ours.
+ */
+export function zoneIdFromPickId(id) {
+  if (typeof id !== 'string' || !id.startsWith(PICK_ID_PREFIX)) return null;
+  const rest = id.slice(PICK_ID_PREFIX.length);
+  const cut = rest.lastIndexOf(':');
+  return cut > 0 ? rest.slice(0, cut) : null;
+}

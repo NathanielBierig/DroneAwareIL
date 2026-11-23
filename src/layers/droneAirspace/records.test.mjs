@@ -164,20 +164,63 @@ test("FAA's % line-break markers in times of use read as separators", () => {
 });
 
 test('unconfirmed (U) and official (C) zones are kept with their own labels and no invented altitude', async () => {
-  const { normalizeDroneAirspaceSnapshot: normalize } = await import('./records.js');
-  const polygon = { type: 'Polygon', coordinates: [[[34, 32], [34.1, 32], [34.1, 32.1], [34, 32.1], [34, 32]]] };
+  const { normalizeDroneAirspaceSnapshot: normalize } =
+    await import('./records.js');
+  const polygon = {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [34, 32],
+        [34.1, 32],
+        [34.1, 32.1],
+        [34, 32.1],
+        [34, 32],
+      ],
+    ],
+  };
   const rows = normalize({
     features: [
-      { type: 'Feature', id: 'ourairports:LLBG', properties: { NAME: 'LLBG buffer', TYPE_CODE: 'U', CONT_AGENT: 'Source: x', CITY: 'Tel Aviv', STATE: 'IL' }, geometry: polygon },
-      { type: 'Feature', id: 'official:1', properties: { NAME: 'Official one', TYPE_CODE: 'C' }, geometry: polygon },
+      {
+        type: 'Feature',
+        id: 'ourairports:LLBG',
+        properties: {
+          NAME: 'LLBG buffer',
+          TYPE_CODE: 'U',
+          CONT_AGENT: 'Source: x',
+          CITY: 'Tel Aviv',
+          STATE: 'IL',
+        },
+        geometry: polygon,
+      },
+      {
+        type: 'Feature',
+        id: 'official:1',
+        properties: { NAME: 'Official one', TYPE_CODE: 'C' },
+        geometry: polygon,
+      },
     ],
   });
   assert.deepEqual(
     rows.map((r) => [r.stableId, r.typeCode, r.type]),
-    [['ourairports:LLBG', 'U', 'Unconfirmed zone'], ['official:1', 'C', 'Official restriction']],
+    [
+      ['ourairports:LLBG', 'U', 'Unconfirmed zone'],
+      ['official:1', 'C', 'Official restriction'],
+    ],
   );
   assert.equal(rows[0].lowerAltitude, null);
   assert.equal(rows[0].upperAltitude, null);
   assert.equal(rows[0].agency, 'Source: x');
   assert.equal(rows[0].city, 'Tel Aviv');
+});
+
+test('a pick id gives back the zone id even when the zone id has a colon', async () => {
+  const { zoneIdFromPickId } = await import('./records.js');
+  assert.equal(zoneIdFromPickId('drone-airspace:123:0'), '123');
+  assert.equal(
+    zoneIdFromPickId('drone-airspace:ourairports:LLBG:0'),
+    'ourairports:LLBG',
+  );
+  assert.equal(zoneIdFromPickId('drone-airspace:openaip:abc:2'), 'openaip:abc');
+  assert.equal(zoneIdFromPickId('something-else:1:0'), null);
+  assert.equal(zoneIdFromPickId(42), null);
 });
