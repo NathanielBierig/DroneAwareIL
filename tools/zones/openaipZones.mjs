@@ -1,8 +1,8 @@
 // Convert OpenAIP airspace records into this fork's zone GeoJSON.
 // OpenAIP is community data (CC BY-NC 4.0, attribution required), so every
 // zone is orange: "unconfirmed", never red. The altitude and type enums below
-// follow the OpenAIP Core API docs; they are UNVERIFIED against a live
-// response until the owner's key has been used once (see docs/sources.md).
+// follow the OpenAIP Core API docs and were checked against a live Israel
+// response on 2026-11-23 (78 airspaces, polygons only, feet and flight levels).
 
 const SOURCE = 'OpenAIP airspaces (https://www.openaip.net)';
 const LICENCE =
@@ -12,7 +12,9 @@ const GENERIC_NAME = 'Restricted area (community data, unconfirmed)';
 // point at defence sites, so the name is dropped and only the generic label
 // stays (owner decision 2026-11-22, option B, repo private).
 const RESTRICTED_TYPES = new Set([1, 2, 3]);
-const CTR_TYPE = 4;
+// Types whose names are kept: 4 control zone, 13 aerodrome traffic zone, 26 control
+// area (OpenAIP type numbers, confirmed against the live Israel data 2026-11-23).
+const NAMED_TYPES = new Set([4, 13, 26]);
 const FEET_PER_METRE = 3.28084;
 
 /** One OpenAIP limit {value, unit, referenceDatum} as the layer's VAL/UOM/CODE. Null if not understood. */
@@ -59,7 +61,7 @@ export function convertOpenAipAirspaces(items, { asOf }) {
       continue;
     }
     const name =
-      it.type === CTR_TYPE && typeof it.name === 'string' && it.name.trim()
+      NAMED_TYPES.has(it.type) && typeof it.name === 'string' && it.name.trim()
         ? it.name.trim()
         : RESTRICTED_TYPES.has(it.type)
           ? GENERIC_NAME

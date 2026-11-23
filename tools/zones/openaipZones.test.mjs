@@ -106,3 +106,17 @@ test('an empty input is an empty collection, flagged', () => {
   const c = convertOpenAipAirspaces([], { asOf: '2026-11-23' });
   assert.equal(c.features.length, 0);
 });
+
+test('aerodrome and control-area names are kept too (types 13 and 26)', () => {
+  const c = convertOpenAipAirspaces(
+    [
+      item({ _id: 'a', type: 13, name: 'HAIFA ATZ' }),
+      item({ _id: 'b', type: 26, name: 'TEL AVIV CTA' }),
+    ],
+    { asOf: '2026-11-23' },
+  );
+  assert.deepEqual(
+    c.features.map((f) => f.properties.NAME),
+    ['HAIFA ATZ', 'TEL AVIV CTA'],
+  );
+});

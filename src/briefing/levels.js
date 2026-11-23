@@ -4,6 +4,10 @@
 // NO DATA, never LOW or GOOD. Pure: no DOM.
 import { BRIEFING_RULES } from './engine.js';
 
+// i18n-ignore: the briefing is a standalone English-only page (no i18n runtime).
+// prettier-ignore
+const L = { windAloft: 'WIND AT PLAN ALTITUDE · FORECAST', gust: 'GUSTS', visibility: 'VISIBILITY', ceiling: 'CLOUD CEILING', gnss: 'GNSS INTERFERENCE' };
+
 const FT_PER_M = 3.280839895;
 const NO_DATA = { word: 'NO DATA', severity: 'no-data' };
 const num = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
@@ -63,7 +67,7 @@ export function conditionTiles(brief) {
         }
       : {
           id: 'windAloft',
-          label: 'WIND AT PLAN ALTITUDE · FORECAST',
+          label: L.windAloft,
           ...NO_DATA,
           detail: 'no forecast at this altitude',
         };
@@ -77,14 +81,14 @@ export function conditionTiles(brief) {
       c.windKt === null
         ? {
             id: 'gust',
-            label: 'GUSTS',
+            label: L.gust,
             ...NO_DATA,
             detail: 'no data',
             limit: gustLimit,
           }
         : {
             id: 'gust',
-            label: 'GUSTS',
+            label: L.gust,
             word: 'LOW',
             severity: 'ok',
             detail: 'none reported',
@@ -93,7 +97,7 @@ export function conditionTiles(brief) {
   } else {
     gust = speedTile(
       'gust',
-      'GUSTS',
+      L.gust,
       c.gustKt,
       g.gust.cautionKt,
       g.gust.noGoKt,
@@ -104,7 +108,7 @@ export function conditionTiles(brief) {
   if (c.visibilitySm === null) {
     visibility = {
       id: 'visibility',
-      label: 'VISIBILITY',
+      label: L.visibility,
       ...NO_DATA,
       detail: 'no data',
     };
@@ -118,7 +122,7 @@ export function conditionTiles(brief) {
           : 'GOOD';
     visibility = {
       id: 'visibility',
-      label: 'VISIBILITY',
+      label: L.visibility,
       word,
       severity:
         word === 'POOR' ? 'no-go' : word === 'REDUCED' ? 'caution' : 'ok',
@@ -131,14 +135,14 @@ export function conditionTiles(brief) {
   if (!c.ceilingKnown) {
     ceiling = {
       id: 'ceiling',
-      label: 'CLOUD CEILING',
+      label: L.ceiling,
       ...NO_DATA,
       detail: 'no data',
     };
   } else if (c.ceilingFt === null) {
     ceiling = {
       id: 'ceiling',
-      label: 'CLOUD CEILING',
+      label: L.ceiling,
       word: 'CLEAR',
       severity: 'ok',
       detail: 'no ceiling reported',
@@ -153,7 +157,7 @@ export function conditionTiles(brief) {
           : 'CLEAR';
     ceiling = {
       id: 'ceiling',
-      label: 'CLOUD CEILING',
+      label: L.ceiling,
       word,
       severity:
         word === 'TOO LOW' ? 'no-go' : word === 'CLOSE' ? 'caution' : 'ok',
@@ -166,7 +170,7 @@ export function conditionTiles(brief) {
   if (c.gnss === null) {
     gnss = {
       id: 'gnss',
-      label: 'GNSS INTERFERENCE',
+      label: L.gnss,
       ...NO_DATA,
       detail: 'no aircraft data',
     };
@@ -175,7 +179,7 @@ export function conditionTiles(brief) {
     if (c.gnss.level === 'high')
       gnss = {
         id: 'gnss',
-        label: 'GNSS INTERFERENCE',
+        label: L.gnss,
         word: 'HIGH',
         severity:
           brief.reasons.find((r) => r.id === 'gnss-high')?.severity ?? 'no-go',
@@ -184,7 +188,7 @@ export function conditionTiles(brief) {
     else if (c.gnss.level === 'medium')
       gnss = {
         id: 'gnss',
-        label: 'GNSS INTERFERENCE',
+        label: L.gnss,
         word: 'MEDIUM',
         severity: 'caution',
         detail,
@@ -192,7 +196,7 @@ export function conditionTiles(brief) {
     else if (c.gnss.thin)
       gnss = {
         id: 'gnss',
-        label: 'GNSS INTERFERENCE',
+        label: L.gnss,
         word: 'THIN DATA',
         severity: 'caution',
         detail,
@@ -200,7 +204,7 @@ export function conditionTiles(brief) {
     else
       gnss = {
         id: 'gnss',
-        label: 'GNSS INTERFERENCE',
+        label: L.gnss,
         word: 'LOW',
         severity: 'ok',
         detail,
