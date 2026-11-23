@@ -1,0 +1,17 @@
+# Translations to check (zone layer)
+
+These strings were written by Claude, not by a native speaker. The most important to review are ar, he, ja and zh-CN. zh-Hant is generated from zh-CN (`npm run i18n -- --zh-hant`). Source of truth: `src/i18n/locales/<locale>.json`.
+
+| English | ar | he | ja | zh-CN | de | es | fr | it | pt | ru | sv | uk |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Drone Airspace Zones | مناطق المجال الجوي للطائرات المسيّرة | אזורי מרחב אווירי לרחפנים | ドローン空域ゾーン | 无人机空域区域 | Drohnen-Luftraumzonen | Zonas de espacio aéreo para drones | Zones d'espace aérien pour drones | Zone di spazio aereo per droni | Zonas de espaço aéreo para drones | Зоны воздушного пространства для дронов | Luftrumszoner för drönare | Зони повітряного простору для дронів |
+| Official restriction | قيد رسمي | הגבלה רשמית | 公式の制限 | 官方限制 | Offizielle Beschränkung | Restricción oficial | Restriction officielle | Restrizione ufficiale | Restrição oficial | Официальное ограничение | Officiell restriktion | Офіційне обмеження |
+| Unconfirmed zone | منطقة غير مؤكدة | אזור לא מאומת | 未確認の区域 | 未经证实的区域 | Unbestätigte Zone | Zona no confirmada | Zone non confirmée | Zona non confermata | Zona não confirmada | Неподтверждённая зона | Obekräftat område | Непідтверджена зона |
+| Airports (5 km buffers) | المطارات (نطاق 5 كم) | שדות תעופה (מרחב של 5 ק"מ) | 空港（5 km の範囲） | 机场（5 公里缓冲区） | Flughäfen (5-km-Puffer) | Aeropuertos (zonas de 5 km) | Aéroports (zones de 5 km) | Aeroporti (aree di 5 km) | Aeroportos (zonas de 5 km) | Аэропорты (зоны 5 км) | Flygplatser (5 km-zoner) | Аеропорти (зони 5 км) |
+| Control zones | مناطق التحكم | אזורי בקרה | 管制区 | 管制区 | Kontrollzonen | Zonas de control | Zones de contrôle | Zone di controllo | Zonas de controlo | Зоны управления | Kontrollzoner | Зони контролю |
+| Restricted or prohibited areas | مناطق محظورة أو مقيّدة | אזורים מוגבלים או אסורים | 制限区域または飛行禁止区域 | 限制或禁飞区域 | Sperr- oder Beschränkungsgebiete | Áreas restringidas o prohibidas | Zones réglementées ou interdites | Aree riservate o proibite | Áreas restritas ou proibidas | Ограниченные или запретные зоны | Begränsade eller förbjudna områden | Обмежені або заборонені зони |
+| Other airspace | مجال جوي آخر | מרחב אווירי אחר | その他の空域 | 其他空域 | Sonstiger Luftraum | Otro espacio aéreo | Autre espace aérien | Altro spazio aereo | Outro espaço aéreo | Прочее воздушное пространство | Övrigt luftrum | Інший повітряний простір |
+| Show or hide {category} | إظهار أو إخفاء {category} | הצג או הסתר {category} | {category} を表示または非表示 | 显示或隐藏{category} | {category} ein- oder ausblenden | Mostrar u ocultar {category} | Afficher ou masquer {category} | Mostra o nascondi {category} | Mostrar ou ocultar {category} | Показать или скрыть: {category} | Visa eller dölj {category} | Показати або приховати: {category} |
+| No zone data (outside Israel) | لا توجد بيانات مناطق (خارج إسرائيل) | אין נתוני אזורים (מחוץ לישראל) | ゾーンデータなし（イスラエル国外） | 无区域数据（以色列以外） | Keine Zonendaten (außerhalb Israels) | Sin datos de zonas (fuera de Israel) | Aucune donnée de zones (hors d’Israël) | Nessun dato sulle zone (fuori da Israele) | Sem dados de zonas (fora de Israel) | Нет данных о зонах (за пределами Израиля) | Inga zondata (utanför Israel) | Немає даних про зони (поза межами Ізраїлю) |
+
+The longer legend blurb ("Red is an official published restriction...") is English in every locale on purpose (listed in `src/i18n/same-as-english.json`).
