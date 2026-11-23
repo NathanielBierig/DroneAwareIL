@@ -35,6 +35,13 @@ export const MAP_STACKS = [
     requiresIon: false,
   },
   {
+    id: 'carto-dark',
+    label: 'CARTO Dark', // i18n-ignore: imagery product name
+    shortLabel: 'DARK',
+    kind: 'carto-dark',
+    requiresIon: false,
+  },
+  {
     id: 'osm',
     label: 'OSM', // i18n-ignore: imagery product name
     shortLabel: 'OSM',

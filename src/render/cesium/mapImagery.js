@@ -15,6 +15,18 @@ export function createOsmImagery() {
   });
 }
 
+/**
+ * CARTO Dark Matter through this app's own tile route, which adds the key on
+ * the server (server/providers/cartoTiles.js). Attribution is required.
+ */
+export function createCartoDarkImagery() {
+  return new Cesium.UrlTemplateImageryProvider({
+    url: '/api/carto-dark/{z}/{x}/{y}.png',
+    maximumLevel: 20,
+    credit: '© OpenStreetMap contributors © CARTO',
+  });
+}
+
 export function createEsriImagery() {
   return Cesium.ArcGisMapServerImageryProvider.fromUrl(
     'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer',

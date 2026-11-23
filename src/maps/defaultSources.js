@@ -57,7 +57,9 @@ export function createDefaultMapSources({
           ? () => engineOf().imagery.ion(descriptor.style, ionToken)
           : descriptor.id === 'osm'
             ? () => engineOf().imagery.osm()
-            : () => engineOf().imagery.esri();
+            : descriptor.id === 'carto-dark'
+              ? () => engineOf().imagery.cartoDark()
+              : () => engineOf().imagery.esri();
       return {
         ...common,
         imagery,
@@ -75,7 +77,16 @@ export function createDefaultMapSources({
                 message: 'Esri Satellite tile requests failed; using OSM',
               },
             }
-          : {}),
+          : descriptor.id === 'carto-dark'
+            ? {
+                credit: '© OpenStreetMap contributors © CARTO',
+                tileFailureFallback: {
+                  id: 'osm',
+                  threshold: 2,
+                  message: 'CARTO Dark is unavailable; using OSM',
+                },
+              }
+            : {}),
       };
     }),
   };

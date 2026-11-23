@@ -14,6 +14,7 @@ import { provideMapEngine } from '../../maps/engine.js';
 import { loadPhotorealisticTileset } from './google3d.js';
 import { viewerBehind } from './viewers.js';
 import {
+  createCartoDarkImagery,
   createEsriImagery,
   createIonImagery,
   createOsmImagery,
@@ -23,6 +24,7 @@ import { createKeylessTerrain, createWorldTerrain } from './mapTerrain.js';
 export const cesiumMapEngine = Object.freeze({
   imagery: Object.freeze({
     osm: createOsmImagery,
+    cartoDark: createCartoDarkImagery,
     esri: createEsriImagery,
     /** `style`: the ion world imagery asset (`MAP_STACKS`' `style`). */
     ion: createIonImagery,
