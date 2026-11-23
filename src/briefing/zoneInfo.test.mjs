@@ -99,3 +99,30 @@ test('inside zones list before near ones, small before large', () => {
   const info = zoneInfoAround([big, row()], 32.1, 34.8, { asOf: '2026-11-23' });
   assert.deepEqual(info.zones.map((z) => z.name), ['BEN GURION CTR', 'BIG']);
 });
+
+test('outside Israel, zones the map still draws are listed, under the no-data framing', () => {
+  // The map draws airport buffers beyond Israel (for example Taba, Port Said).
+  const taba = row({
+    stableId: 'ourairports:HETB',
+    name: 'Taba International Airport (HETB) airport buffer',
+    category: 'airport',
+    lowerAltitude: null,
+    upperAltitude: null,
+    agency: 'Source: OurAirports (public domain). Indicative 5 km airport buffer, not an official restriction. As of 2026-11-23.',
+    polygons: [[[[31.2, 30.0], [31.3, 30.0], [31.3, 30.1], [31.2, 30.1], [31.2, 30.0]]]],
+  });
+  const info = zoneInfoAround([taba], 30.05, 31.25, { asOf: '2026-11-23' });
+  assert.equal(info.status, 'no-data', 'still no data, never clear');
+  assert.equal(info.zones.length, 1);
+  const html = zoneSectionHtml(info);
+  assert.match(html, /No zone data for this area/);
+  assert.match(html, /Taba International Airport/);
+  assert.match(html, /nothing is known about other restrictions/i);
+  assert.doesNotMatch(html, /not the same as clear/i);
+});
+
+test('outside Israel with nothing drawn, only the no-data text shows', () => {
+  const info = zoneInfoAround([row()], 33.8938, 35.5018, { asOf: '2026-11-23' });
+  assert.deepEqual(info.zones, []);
+  assert.doesNotMatch(zoneSectionHtml(info), /zone-list/);
+});

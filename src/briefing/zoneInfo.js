@@ -107,7 +107,9 @@ function relationOf(row, lat, lon, nearM) {
  *   zones: object[], asOf: string|null}}
  */
 export function zoneInfoAround(rows, lat, lon, { asOf = null, nearM = NEAR_ZONE_M } = {}) {
-  if (!inZoneDataCoverage(lat, lon)) return { status: 'no-data', zones: [], asOf };
+  const covered = inZoneDataCoverage(lat, lon);
+  if (!covered && !Array.isArray(rows))
+    return { status: 'no-data', zones: [], asOf };
   if (!Array.isArray(rows)) return { status: 'unavailable', zones: [], asOf };
   const found = [];
   for (const row of rows) {
@@ -127,7 +129,16 @@ export function zoneInfoAround(rows, lat, lon, { asOf = null, nearM = NEAR_ZONE_
   }
   found.sort((a, b) => Number(b.inside) - Number(a.inside) || a.area - b.area);
   const zones = found.map(({ area, ...zone }) => zone);
-  const status = zones.some((z) => z.inside) ? 'inside' : zones.length ? 'near' : 'none';
+  // Outside the covered area the status stays 'no-data' even when the map
+  // draws something there (indicative airport buffers): those zones are listed
+  // under the no-data framing, never as a sign that the rest is free.
+  const status = !covered
+    ? 'no-data'
+    : zones.some((z) => z.inside)
+      ? 'inside'
+      : zones.length
+        ? 'near'
+        : 'none';
   return { status, zones, asOf };
 }
 
@@ -156,7 +167,10 @@ export function zoneSectionHtml(info) {
   switch (info.status) {
     case 'no-data':
       body =
-        '<p>No zone data for this area. Our zone data covers Israel only, so this tells you nothing about restrictions here.</p>';
+        '<p>No zone data for this area. Our zone data covers Israel only, so this tells you nothing about restrictions here.</p>' +
+        (info.zones.length
+          ? `<p>Only indicative airport buffers are drawn here; nothing is known about other restrictions.</p><ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`
+          : '');
       break;
     case 'unavailable':
       body =
@@ -169,7 +183,7 @@ export function zoneSectionHtml(info) {
       body = `<ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`;
   }
   const note =
-    info.status === 'inside' || info.status === 'near'
+    info.zones.length
       ? '<p class="evidence">Community and indicative data, not for flight planning. Check the official sources before any flight.</p>'
       : '';
   return `<section class="zones" aria-labelledby="zones-h"><h2 id="zones-h">Drone zones here</h2>${body}${note}</section>`;
