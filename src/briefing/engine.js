@@ -305,13 +305,13 @@ function outlookReasons(outlook, now, altitudeM, limits) {
   let windUsed = false;
   let windMaxKt = null;
   let gustMaxKt = null;
+  let band = null;
   if (wind && wind.distanceKm <= W.maxStationKm && Array.isArray(wind.hours)) {
     const inWindow = wind.hours.filter(
       (h) => h.time + HOUR_MS > now && h.time < end,
     );
     let maxSpeed = null;
     let maxGust = null;
-    let band = null;
     for (const hour of inWindow) {
       const h = nearestHeight(hour.heights ?? [], altitudeM);
       if (h && Number.isFinite(h.speedKt)) {
@@ -413,7 +413,7 @@ function outlookReasons(outlook, now, altitudeM, limits) {
     missing.push(
       `No TAF is used for this location (none current within ${W.maxStationKm} km).`,
     );
-  return { reasons, missing, windMaxKt, gustMaxKt };
+  return { reasons, missing, windMaxKt, gustMaxKt, windBandM: band };
 }
 
 /**
@@ -444,7 +444,13 @@ export function assessBriefing({
   const limits = limitsFor(profile);
   const forecast = outlook
     ? outlookReasons(outlook, now, altitudeM, limits)
-    : { reasons: [], missing: [], windMaxKt: null, gustMaxKt: null };
+    : {
+        reasons: [],
+        missing: [],
+        windMaxKt: null,
+        gustMaxKt: null,
+        windBandM: null,
+      };
   const reasons = [
     ...gnssReasons(gnss, profile),
     ...weatherReasons(weather, now, altitudeM, limits, profile),
@@ -497,6 +503,10 @@ export function assessBriefing({
           ? weather.visibilityM / SM
           : null,
       visibilityAtLeast: Boolean(usable && weather.visibilityAtLeast),
+      forecastWind: {
+        maxKt: forecast.windMaxKt,
+        bandM: forecast.windBandM,
+      },
       ceilingKnown: usable,
       ceilingFt:
         usable && Number.isFinite(weather.ceilingFt) ? weather.ceilingFt : null,

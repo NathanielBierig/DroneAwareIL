@@ -152,3 +152,45 @@ test('stale weather is NO DATA for the weather tiles, not the old numbers', () =
   assert.equal(t.wind.word, 'NO DATA');
   assert.equal(t.visibility.word, 'NO DATA');
 });
+
+test('above 180 m the wind tile says it is the ground reading', () => {
+  assert.equal(tiles({ altitudeM: 120 }).wind.label, 'WIND');
+  assert.equal(tiles({ altitudeM: 1000 }).wind.label, 'WIND AT GROUND');
+});
+
+const HOUR = 3_600_000;
+const outlookWith = (byHeight) => ({
+  wind: {
+    icao: 'LLBG',
+    distanceKm: 12,
+    hours: [0, 1].map((i) => ({
+      time: NOW + i * HOUR,
+      heights: Object.entries(byHeight).map(([h, s]) => ({
+        heightM: Number(h),
+        speedKt: s,
+        dirDeg: 200,
+      })),
+      gust10Kt: null,
+    })),
+  },
+});
+
+test('a forecast tile gives the wind at the planned altitude, from the nearest level', () => {
+  const t = tiles({
+    altitudeM: 1000,
+    outlook: outlookWith({ 10: 4, 799: 16, 1519: 30 }),
+  }).windAloft;
+  assert.equal(t.word, 'HIGH');
+  assert.match(t.label, /799 M/);
+  assert.match(t.label, /FORECAST/);
+  assert.equal(t.detail, '16 kt');
+});
+
+test('with no forecast at that altitude the forecast tile is NO DATA', () => {
+  const t = tiles({
+    altitudeM: 6000,
+    outlook: outlookWith({ 10: 4, 799: 4 }),
+  }).windAloft;
+  assert.equal(t.word, 'NO DATA');
+  assert.equal(tiles().windAloft.word, 'NO DATA');
+});

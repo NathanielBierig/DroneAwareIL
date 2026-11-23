@@ -40,11 +40,33 @@ export function conditionTiles(brief) {
 
   const wind = speedTile(
     'wind',
-    'WIND',
+    brief.altitudeM > 180 ? 'WIND AT GROUND' : 'WIND',
     c.windKt,
     g.wind.cautionKt,
     g.wind.noGoKt,
   );
+
+  // Forecast wind at the planned altitude, from the nearest model level. The
+  // word uses the same class limits as the ground wind.
+  const fw = c.forecastWind;
+  const windAloft =
+    fw && Number.isFinite(fw.maxKt) && Number.isFinite(fw.bandM)
+      ? {
+          ...speedTile(
+            'windAloft',
+            `WIND AT ${fw.bandM} M · FORECAST`,
+            fw.maxKt,
+            g.wind.cautionKt,
+            g.wind.noGoKt,
+          ),
+          detail: `${num(fw.maxKt)} kt`,
+        }
+      : {
+          id: 'windAloft',
+          label: 'WIND AT PLAN ALTITUDE · FORECAST',
+          ...NO_DATA,
+          detail: 'no forecast at this altitude',
+        };
 
   const gustLimit = `caution ${g.gust.cautionKt} kt, no-go ${g.gust.noGoKt} kt`;
   let gust;
@@ -185,5 +207,5 @@ export function conditionTiles(brief) {
       };
   }
 
-  return [wind, gust, visibility, ceiling, gnss];
+  return [wind, windAloft, gust, visibility, ceiling, gnss];
 }
