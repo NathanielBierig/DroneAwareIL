@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
-  <title>God's Eye View</title>
+  <title>Drone Airspace Map</title>
   <!-- Raster fallbacks: Safari ignores an SVG apple-touch-icon and falls back to a
        screenshot of the page, so an installed app needs a real PNG. Regenerate
        these from the logo with `node scripts/generate-icons.mjs`. -->
@@ -45,12 +45,59 @@
   <div id="loading-screen">
     <div class="loader-content">
       <span class="loader-logo brand-logo" data-logo-gaze data-logo-src="/logo.svg" aria-hidden="true"><img src="/logo.svg" alt="" /></span>
-      <h2 translate="no">GOD'S EYE <span class="title-accent">VIEW</span></h2>
+      <h2 translate="no">DRONE AIRSPACE <span class="title-accent">MAP</span></h2>
       <p class="loader-status" data-i18n>Initializing photorealistic world...</p>
     </div>
   </div>
 
+  <!-- Conditions sidebar: the briefing, beside the map. Same controls as
+       briefing.html (a test keeps their ids in step); styles come from
+       src/briefing/briefing.css, scoped to this element by src/regionSidebar. -->
+  <aside id="region-sidebar" aria-label="Conditions and briefing">
+    <header class="sb-head">
+      <p class="eyebrow">Drone airspace awareness</p>
+      <h1>Conditions</h1>
+    </header>
+    <main>
+      <form id="controls" class="controls" novalidate>
+              <label>
+                <span>Place</span>
+                <select id="place"></select>
+              </label>
+              <label class="custom" hidden>
+                <span>Latitude</span>
+                <input id="lat" inputmode="decimal" autocomplete="off" />
+              </label>
+              <label class="custom" hidden>
+                <span>Longitude</span>
+                <input id="lon" inputmode="decimal" autocomplete="off" />
+              </label>
+              <label>
+                <span>Planned altitude</span>
+                <select id="altitude">
+                  <option value="120" selected>120 m</option>
+                </select>
+              </label>
+              <fieldset id="aircraft" class="aircraft-picker">
+                <legend>Aircraft</legend>
+                <div class="chip-row" role="radiogroup" aria-label="Aircraft class">
+                  <label class="chip"><input type="radio" name="aircraft" value="fpv" /><span>FPV</span></label>
+                  <label class="chip"><input type="radio" name="aircraft" value="small-quad" checked /><span>Small quad</span></label>
+                  <label class="chip"><input type="radio" name="aircraft" value="large-multirotor" /><span>Large multirotor</span></label>
+                  <label class="chip"><input type="radio" name="aircraft" value="small-fixed-wing" /><span>Small fixed-wing</span></label>
+                  <label class="chip"><input type="radio" name="aircraft" value="large-uav" /><span>Large UAV</span></label>
+                </div>
+              </fieldset>
+              <button type="submit" id="go">Brief this place</button>
+            </form>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <div id="result"></div>
+    </main>
+  </aside>
+
   <script type="module" src="/src/homeViewBoot.js"></script>
+  <script type="module" src="/src/regionSidebar/boot.js"></script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

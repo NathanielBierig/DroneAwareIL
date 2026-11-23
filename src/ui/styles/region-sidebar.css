@@ -1,0 +1,56 @@
+/*
+ * The conditions sidebar beside the map. The briefing's own styles are scoped
+ * to it at runtime (src/regionSidebar); this file only places it and undoes the
+ * briefing page's full-page layout.
+ */
+#region-sidebar {
+  position: fixed;
+  top: 14px;
+  bottom: 14px;
+  left: 14px;
+  z-index: 40;
+  width: 400px;
+  max-width: calc(100vw - 28px);
+  overflow-y: auto;
+  border: 1px solid var(--hud-dim, #2b6f7d);
+  border-radius: 14px;
+  box-shadow: 0 10px 34px rgb(0 0 0 / 0.55);
+  background-color: rgb(11 16 23 / 0.96);
+  color: #e6edf5;
+  font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+#region-sidebar .sb-head {
+  padding: 14px 16px 0;
+}
+#region-sidebar .sb-head h1 {
+  margin: 2px 0 0;
+  font-size: 1.35rem;
+}
+#region-sidebar main,
+#region-sidebar .page-head {
+  width: auto !important;
+  margin: 0 !important;
+  padding: 12px 16px 16px !important;
+}
+#region-sidebar .controls {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+#region-sidebar .tiles {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* The app's own left-hand chrome moves right, clear of the sidebar (width 400
+   plus its 14 px margin). `transform` keeps the app's own positioning intact. */
+#left-panel-stack,
+.gev-panel-rail--left,
+.hud-corner.hud-top-left,
+.hud-corner.hud-bottom-left,
+.cesium-widget-credits {
+  transform: translateX(414px);
+}
+
+/* The upstream brand bar is hidden: the sidebar header carries this project's name. */
+#title-bar {
+  display: none !important;
+}
