@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REGION_BBOX } from '../../src/config/region.js';
+import { convertOpenAipAirspaces } from './openaipZones.mjs';
 import { buildZoneFeatures, parseCsv, selectAirports } from './airportZones.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -24,6 +25,17 @@ if (!existsSync(csvPath)) {
 const airports = selectAirports(parseCsv(readFileSync(csvPath, 'utf8')), REGION_BBOX);
 const asOf = new Date().toISOString().slice(0, 10);
 const collection = buildZoneFeatures(airports, { asOf });
+
+// Optional: merge OpenAIP Israel airspaces if fetch-openaip.mjs has been run.
+const openaipPath = 'C:/dev/data/openaip/il-airspaces.json';
+if (existsSync(openaipPath)) {
+  const raw = JSON.parse(readFileSync(openaipPath, 'utf8'));
+  const oa = convertOpenAipAirspaces(raw.items, { asOf: String(raw.fetched_at).slice(0, 10) });
+  collection.features.push(...oa.features);
+  collection.source = `${collection.source}; ${oa.source}`;
+  collection.licence = `${collection.licence}; ${oa.licence}`;
+  console.log(`Merged ${oa.features.length} OpenAIP airspaces (${oa.skipped} skipped)`);
+}
 mkdirSync(path.dirname(outPath), { recursive: true });
 writeFileSync(outPath, `${JSON.stringify(collection)}\n`);
 console.log(`Wrote ${collection.features.length} airport buffers to ${path.relative(root, outPath)} (as of ${asOf})`);

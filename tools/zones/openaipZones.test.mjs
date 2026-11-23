@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { normalizeDroneAirspaceSnapshot } from '../../src/layers/droneAirspace/records.js';
+import { convertOpenAipAirspaces } from './openaipZones.mjs';
+
+const ring = [[34.8, 32.0], [34.9, 32.0], [34.9, 32.1], [34.8, 32.1], [34.8, 32.0]];
+const item = (over = {}) => ({
+  _id: 'abc123', name: 'TEL AVIV CTR', type: 4, icaoClass: 3, country: 'IL',
+  lowerLimit: { value: 0, unit: 1, referenceDatum: 0 },
+  upperLimit: { value: 1500, unit: 1, referenceDatum: 1 },
+  geometry: { type: 'Polygon', coordinates: [ring] },
+  ...over,
+});
+
+test('every converted zone is orange (unconfirmed) with source, licence and as_of', () => {
+  const c = convertOpenAipAirspaces([item()], { asOf: '2026-11-23' });
+  assert.equal(c.as_of, '2026-11-23');
+  assert.match(c.licence, /CC BY-NC 4\.0/);
+  assert.match(c.source, /openaip\.net/);
+  assert.equal(c.features[0].properties.TYPE_CODE, 'U');
+  assert.match(c.features[0].properties.CONT_AGENT, /OpenAIP/);
+  assert.match(c.features[0].properties.CONT_AGENT, /2026-11-23/);
+});
+
+test('a controlled-zone name is kept', () => {
+  const c = convertOpenAipAirspaces([item()], { asOf: '2026-11-23' });
+  assert.equal(c.features[0].properties.NAME, 'TEL AVIV CTR');
+});
+
+test('restricted, danger and prohibited areas lose their name: generic label only', () => {
+  const c = convertOpenAipAirspaces(
+    [item({ _id: 'r', type: 1, name: 'SOME BASE' }), item({ _id: 'd', type: 2, name: 'X' }), item({ _id: 'p', type: 3, name: 'Y' })],
+    { asOf: '2026-11-23' },
+  );
+  for (const f of c.features) {
+    assert.equal(f.properties.NAME, 'Restricted area (community data, unconfirmed)');
+    assert.doesNotMatch(JSON.stringify(f), /SOME BASE/);
+  }
+});
+
+test('altitudes map into the layer fields, metres to feet', () => {
+  const c = convertOpenAipAirspaces(
+    [item({ upperLimit: { value: 300, unit: 0, referenceDatum: 0 } })],
+    { asOf: '2026-11-23' },
+  );
+  const [row] = normalizeDroneAirspaceSnapshot(c);
+  assert.equal(row.lowerAltitude, 'SFC');
+  assert.equal(row.upperAltitude, '984 ft AGL');
+});
+
+test('flight levels read as FL', () => {
+  const c = convertOpenAipAirspaces(
+    [item({ upperLimit: { value: 195, unit: 6, referenceDatum: 2 } })],
+    { asOf: '2026-11-23' },
+  );
+  assert.equal(normalizeDroneAirspaceSnapshot(c)[0].upperAltitude, 'FL195');
+});
+
+test('an unknown altitude shape is no altitude, never a guess', () => {
+  const c = convertOpenAipAirspaces(
+    [item({ upperLimit: { value: 5, unit: 99, referenceDatum: 9 } })],
+    { asOf: '2026-11-23' },
+  );
+  assert.equal(normalizeDroneAirspaceSnapshot(c)[0].upperAltitude, null);
+});
+
+test('items outside Israel, without geometry, or without an id are skipped and counted', () => {
+  const c = convertOpenAipAirspaces(
+    [item(), item({ _id: 'x', country: 'LB' }), item({ _id: 'y', geometry: null }), item({ _id: undefined })],
+    { asOf: '2026-11-23' },
+  );
+  assert.equal(c.features.length, 1);
+  assert.equal(c.skipped, 3);
+});
+
+test('the output feeds the layer normalizer', () => {
+  const c = convertOpenAipAirspaces([item()], { asOf: '2026-11-23' });
+  const rows = normalizeDroneAirspaceSnapshot(c);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].stableId, 'openaip:abc123');
+});
+
+test('an empty input is an empty collection, flagged', () => {
+  const c = convertOpenAipAirspaces([], { asOf: '2026-11-23' });
+  assert.equal(c.features.length, 0);
+});
