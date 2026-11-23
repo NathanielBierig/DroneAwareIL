@@ -367,7 +367,7 @@ test('a grey no-data fill is drawn with the layer, hidden with it, and never pic
   assert.equal(noData.items.size, 1);
   const item = [...noData.items.values()][0];
   assert.equal(item.geometry.rings.length >= 2, true, 'region with a hole');
-  assert.ok(item.fill[3] <= 0.2, 'light fill');
+  assert.ok(item.fill[3] <= 0.5, 'light fill');
   h.layer.disable();
   assert.equal(noData.show, false);
   const legend = h.layer.getRowControls().legend.map((l) => l.label);

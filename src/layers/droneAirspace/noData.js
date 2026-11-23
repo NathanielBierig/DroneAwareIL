@@ -6,7 +6,7 @@
 
 /** Neutral grey, an RGB triple. Never an orange or red zone colour. */
 export const NO_DATA_COLOR = Object.freeze([140, 146, 156]);
-export const NO_DATA_FILL_ALPHA = 0.16;
+export const NO_DATA_FILL_ALPHA = 0.4;
 
 /**
  * Rings [outer, ...holes] of [lon, lat] for one polygon: the bbox, with the
