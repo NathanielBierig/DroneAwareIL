@@ -3,9 +3,19 @@ import test from 'node:test';
 import { normalizeDroneAirspaceSnapshot } from '../../src/layers/droneAirspace/records.js';
 import { convertOpenAipAirspaces } from './openaipZones.mjs';
 
-const ring = [[34.8, 32.0], [34.9, 32.0], [34.9, 32.1], [34.8, 32.1], [34.8, 32.0]];
+const ring = [
+  [34.8, 32.0],
+  [34.9, 32.0],
+  [34.9, 32.1],
+  [34.8, 32.1],
+  [34.8, 32.0],
+];
 const item = (over = {}) => ({
-  _id: 'abc123', name: 'TEL AVIV CTR', type: 4, icaoClass: 3, country: 'IL',
+  _id: 'abc123',
+  name: 'TEL AVIV CTR',
+  type: 4,
+  icaoClass: 3,
+  country: 'IL',
   lowerLimit: { value: 0, unit: 1, referenceDatum: 0 },
   upperLimit: { value: 1500, unit: 1, referenceDatum: 1 },
   geometry: { type: 'Polygon', coordinates: [ring] },
@@ -29,11 +39,18 @@ test('a controlled-zone name is kept', () => {
 
 test('restricted, danger and prohibited areas lose their name: generic label only', () => {
   const c = convertOpenAipAirspaces(
-    [item({ _id: 'r', type: 1, name: 'SOME BASE' }), item({ _id: 'd', type: 2, name: 'X' }), item({ _id: 'p', type: 3, name: 'Y' })],
+    [
+      item({ _id: 'r', type: 1, name: 'SOME BASE' }),
+      item({ _id: 'd', type: 2, name: 'X' }),
+      item({ _id: 'p', type: 3, name: 'Y' }),
+    ],
     { asOf: '2026-11-23' },
   );
   for (const f of c.features) {
-    assert.equal(f.properties.NAME, 'Restricted area (community data, unconfirmed)');
+    assert.equal(
+      f.properties.NAME,
+      'Restricted area (community data, unconfirmed)',
+    );
     assert.doesNotMatch(JSON.stringify(f), /SOME BASE/);
   }
 });
@@ -66,7 +83,12 @@ test('an unknown altitude shape is no altitude, never a guess', () => {
 
 test('items outside Israel, without geometry, or without an id are skipped and counted', () => {
   const c = convertOpenAipAirspaces(
-    [item(), item({ _id: 'x', country: 'LB' }), item({ _id: 'y', geometry: null }), item({ _id: undefined })],
+    [
+      item(),
+      item({ _id: 'x', country: 'LB' }),
+      item({ _id: 'y', geometry: null }),
+      item({ _id: undefined }),
+    ],
     { asOf: '2026-11-23' },
   );
   assert.equal(c.features.length, 1);

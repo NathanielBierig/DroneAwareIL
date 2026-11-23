@@ -4,5 +4,9 @@ import { homeHashFor } from './config/homeView.js';
 
 const next = homeHashFor(window.location.hash);
 if (next) {
-  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${next}`);
+  window.history.replaceState(
+    null,
+    '',
+    `${window.location.pathname}${window.location.search}${next}`,
+  );
 }

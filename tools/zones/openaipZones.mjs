@@ -5,7 +5,8 @@
 // response until the owner's key has been used once (see docs/sources.md).
 
 const SOURCE = 'OpenAIP airspaces (https://www.openaip.net)';
-const LICENCE = 'OpenAIP data is CC BY-NC 4.0 (non-commercial, attribution required). Community data, not official.';
+const LICENCE =
+  'OpenAIP data is CC BY-NC 4.0 (non-commercial, attribution required). Community data, not official.';
 const GENERIC_NAME = 'Restricted area (community data, unconfirmed)';
 // OpenAIP airspace types: 1 restricted, 2 danger, 3 prohibited. Their names can
 // point at defence sites, so the name is dropped and only the generic label
@@ -16,16 +17,30 @@ const FEET_PER_METRE = 3.28084;
 
 /** One OpenAIP limit {value, unit, referenceDatum} as the layer's VAL/UOM/CODE. Null if not understood. */
 function limitFields(limit, prefix) {
-  const none = { [`${prefix}_VAL`]: null, [`${prefix}_UOM`]: null, [`${prefix}_CODE`]: null };
-  if (!limit || typeof limit !== 'object' || !Number.isFinite(limit.value)) return none;
+  const none = {
+    [`${prefix}_VAL`]: null,
+    [`${prefix}_UOM`]: null,
+    [`${prefix}_CODE`]: null,
+  };
+  if (!limit || typeof limit !== 'object' || !Number.isFinite(limit.value))
+    return none;
   const { value, unit, referenceDatum } = limit;
   if (unit === 6) {
-    return { [`${prefix}_VAL`]: value, [`${prefix}_UOM`]: 'FL', [`${prefix}_CODE`]: 'STD' };
+    return {
+      [`${prefix}_VAL`]: value,
+      [`${prefix}_UOM`]: 'FL',
+      [`${prefix}_CODE`]: 'STD',
+    };
   }
   const feet = unit === 0 ? value * FEET_PER_METRE : unit === 1 ? value : null;
-  const code = referenceDatum === 0 ? 'SFC' : referenceDatum === 1 ? 'MSL' : null;
+  const code =
+    referenceDatum === 0 ? 'SFC' : referenceDatum === 1 ? 'MSL' : null;
   if (feet == null || code == null) return none;
-  return { [`${prefix}_VAL`]: feet, [`${prefix}_UOM`]: 'FT', [`${prefix}_CODE`]: code };
+  return {
+    [`${prefix}_VAL`]: feet,
+    [`${prefix}_UOM`]: 'FT',
+    [`${prefix}_CODE`]: code,
+  };
 }
 
 /**
@@ -37,7 +52,8 @@ export function convertOpenAipAirspaces(items, { asOf }) {
   let skipped = 0;
   for (const it of Array.isArray(items) ? items : []) {
     const geometryOk =
-      it?.geometry && (it.geometry.type === 'Polygon' || it.geometry.type === 'MultiPolygon');
+      it?.geometry &&
+      (it.geometry.type === 'Polygon' || it.geometry.type === 'MultiPolygon');
     if (!it || !it._id || it.country !== 'IL' || !geometryOk) {
       skipped += 1;
       continue;

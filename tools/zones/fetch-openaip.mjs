@@ -9,7 +9,9 @@ import path from 'node:path';
 
 const key = process.env.OPENAIP_API_KEY;
 if (!key) {
-  console.error('Set OPENAIP_API_KEY first (free key: openaip.net > profile > API Clients).');
+  console.error(
+    'Set OPENAIP_API_KEY first (free key: openaip.net > profile > API Clients).',
+  );
   process.exit(1);
 }
 const outPath = process.argv[2] ?? 'C:/dev/data/openaip/il-airspaces.json';
@@ -19,20 +21,31 @@ const MAX_PAGES = 50;
 
 const items = [];
 for (let page = 1; page <= MAX_PAGES; page += 1) {
-  const response = await fetch(`${BASE}?country=IL&limit=${LIMIT}&page=${page}`, {
-    headers: { 'x-openaip-api-key': key, Accept: 'application/json' },
-  });
+  const response = await fetch(
+    `${BASE}?country=IL&limit=${LIMIT}&page=${page}`,
+    {
+      headers: { 'x-openaip-api-key': key, Accept: 'application/json' },
+    },
+  );
   if (!response.ok) {
-    console.error(`Page ${page}: HTTP ${response.status}. Stopping; nothing written.`);
+    console.error(
+      `Page ${page}: HTTP ${response.status}. Stopping; nothing written.`,
+    );
     process.exit(2);
   }
   const body = await response.json();
   const got = Array.isArray(body.items) ? body.items : [];
   items.push(...got);
-  console.log(`page ${page}: ${got.length} items (total ${body.totalCount ?? '?'})`);
-  if (got.length < LIMIT || items.length >= (body.totalCount ?? Infinity)) break;
+  console.log(
+    `page ${page}: ${got.length} items (total ${body.totalCount ?? '?'})`,
+  );
+  if (got.length < LIMIT || items.length >= (body.totalCount ?? Infinity))
+    break;
   await new Promise((resolve) => setTimeout(resolve, 1000));
 }
 mkdirSync(path.dirname(outPath), { recursive: true });
-writeFileSync(outPath, JSON.stringify({ fetched_at: new Date().toISOString(), items }));
+writeFileSync(
+  outPath,
+  JSON.stringify({ fetched_at: new Date().toISOString(), items }),
+);
 console.log(`Wrote ${items.length} airspaces to ${outPath}`);

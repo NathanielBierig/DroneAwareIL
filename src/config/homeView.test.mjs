@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { HOME_HASH, homeHashFor } from './homeView.js';
 
-const page = readFileSync(new URL('../../briefing.html', import.meta.url), 'utf8');
+const page = readFileSync(
+  new URL('../../briefing.html', import.meta.url),
+  'utf8',
+);
 const briefingHash = /<a class="back" href="\/(#[^"]+)"/.exec(page)?.[1];
 
 test('a bare URL gets the home view', () => {

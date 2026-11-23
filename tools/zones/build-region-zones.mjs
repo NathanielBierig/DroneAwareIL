@@ -7,12 +7,27 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REGION_BBOX } from '../../src/config/region.js';
 import { convertOpenAipAirspaces } from './openaipZones.mjs';
-import { buildZoneFeatures, parseCsv, selectAirports } from './airportZones.mjs';
+import {
+  buildZoneFeatures,
+  parseCsv,
+  selectAirports,
+} from './airportZones.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+);
 const csvPath = process.argv[2] ?? 'C:/dev/data/ourairports/airports.csv';
-const outPath = path.join(root, 'src', 'data', 'zones', 'regional-zones.geojson');
-const URL_CSV = 'https://davidmegginson.github.io/ourairports-data/airports.csv';
+const outPath = path.join(
+  root,
+  'src',
+  'data',
+  'zones',
+  'regional-zones.geojson',
+);
+const URL_CSV =
+  'https://davidmegginson.github.io/ourairports-data/airports.csv';
 
 if (!existsSync(csvPath)) {
   mkdirSync(path.dirname(csvPath), { recursive: true });
@@ -22,7 +37,10 @@ if (!existsSync(csvPath)) {
   writeFileSync(csvPath, Buffer.from(await response.arrayBuffer()));
 }
 
-const airports = selectAirports(parseCsv(readFileSync(csvPath, 'utf8')), REGION_BBOX);
+const airports = selectAirports(
+  parseCsv(readFileSync(csvPath, 'utf8')),
+  REGION_BBOX,
+);
 const asOf = new Date().toISOString().slice(0, 10);
 const collection = buildZoneFeatures(airports, { asOf });
 
@@ -30,13 +48,20 @@ const collection = buildZoneFeatures(airports, { asOf });
 const openaipPath = 'C:/dev/data/openaip/il-airspaces.json';
 if (existsSync(openaipPath)) {
   const raw = JSON.parse(readFileSync(openaipPath, 'utf8'));
-  const oa = convertOpenAipAirspaces(raw.items, { asOf: String(raw.fetched_at).slice(0, 10) });
+  const oa = convertOpenAipAirspaces(raw.items, {
+    asOf: String(raw.fetched_at).slice(0, 10),
+  });
   collection.features.push(...oa.features);
   collection.source = `${collection.source}; ${oa.source}`;
   collection.licence = `${collection.licence}; ${oa.licence}`;
-  console.log(`Merged ${oa.features.length} OpenAIP airspaces (${oa.skipped} skipped)`);
+  console.log(
+    `Merged ${oa.features.length} OpenAIP airspaces (${oa.skipped} skipped)`,
+  );
 }
 mkdirSync(path.dirname(outPath), { recursive: true });
 writeFileSync(outPath, `${JSON.stringify(collection)}\n`);
-console.log(`Wrote ${collection.features.length} airport buffers to ${path.relative(root, outPath)} (as of ${asOf})`);
-for (const a of airports) console.log(`  ${a.ident} ${a.iso_country} ${a.name}`);
+console.log(
+  `Wrote ${collection.features.length} airport buffers to ${path.relative(root, outPath)} (as of ${asOf})`,
+);
+for (const a of airports)
+  console.log(`  ${a.ident} ${a.iso_country} ${a.name}`);
