@@ -60,30 +60,26 @@ test('parseTilePath accepts a valid tile and rejects everything else', () => {
   assert.equal(parseTilePath('/5/1/2.png?x=1'), null);
 });
 
-test('a tile is fetched from CARTO dark with the key, and the key never reaches the browser', async () => {
+test('a tile request is redirected to CARTO, which serves it directly (terms: no server-side proxying or caching)', async () => {
   const calls = [];
   const p = cartoTilesProxy({
     fetchImpl: upstream(calls),
     keyOf: () => 'SECRETKEY',
   });
   const r = await run(p, { url: '/5/18/12.png' });
-  assert.equal(r.status, 200);
-  assert.equal(r.headers['Content-Type'], 'image/png');
-  assert.match(
-    calls[0],
-    /^https:\/\/basemaps\.cartocdn\.com\/dark_all\/5\/18\/12\.png\?key=SECRETKEY$/,
+  assert.equal(r.status, 302);
+  assert.equal(
+    r.headers.Location,
+    'https://basemaps.cartocdn.com/dark_all/5/18/12.png?key=SECRETKEY',
   );
-  assert.ok(!JSON.stringify(r.headers).includes('SECRETKEY'));
-  assert.ok(!String(r.body).includes('SECRETKEY'));
-  assert.match(r.headers['Cache-Control'], /max-age=\d+/);
+  assert.equal(calls.length, 0, 'our server must not fetch or store tiles');
+  assert.ok(!r.body, 'no tile bytes pass through our server');
 });
 
-test('a tile asked for twice is fetched once', async () => {
-  const calls = [];
-  const p = cartoTilesProxy({ fetchImpl: upstream(calls), keyOf: () => 'K' });
-  await run(p, { url: '/5/18/12.png' });
-  await run(p, { url: '/5/18/12.png' });
-  assert.equal(calls.length, 1);
+test('the key is URL-encoded in the redirect', async () => {
+  const p = cartoTilesProxy({ keyOf: () => 'a b&c' });
+  const r = await run(p, { url: '/1/0/0.png' });
+  assert.match(r.headers.Location, /\?key=a%20b%26c$/);
 });
 
 test('without a key the answer is 503 and nothing is fetched', async () => {
@@ -103,15 +99,6 @@ test('a bad tile path is 400, and only GET is allowed', async () => {
     405,
   );
   assert.equal(calls.length, 0);
-});
-
-test('an upstream failure is 502, never an empty tile', async () => {
-  const p = cartoTilesProxy({
-    fetchImpl: upstream([], { ok: false, status: 429 }),
-    keyOf: () => 'K',
-  });
-  const r = await run(p, { url: '/5/18/12.png' });
-  assert.equal(r.status, 502);
 });
 
 test('a cross-site browser request is refused', async () => {

@@ -1,14 +1,15 @@
 import { admitSameSite } from './common/same-site.js';
 
-// Serves CARTO "Dark Matter" map tiles at /api/carto-dark/{z}/{x}/{y}.png.
-// The free CARTO key (CARTO_BASEMAPS_KEY in .env, never in the repo) is added
-// here on the server, so the browser never sees it. Only valid tile numbers are
-// forwarded, so this is not an open relay. Tiles are cached in memory and the
-// browser is told to keep them a day. Terms: docs/sources.md (CARTO basemaps,
-// free for non-commercial use, attribution OpenStreetMap and CARTO).
+// Sends the browser to CARTO "Dark Matter" tiles: /api/carto-dark/{z}/{x}/{y}.png
+// answers 302 to CARTO's own CDN with the free key (CARTO_BASEMAPS_KEY in .env,
+// never in the repo). The browser then loads tiles straight from CARTO.
+// This is deliberate: the CARTO basemap terms (section 9.c, read 2026-11-24)
+// forbid "proxying or caching the content on the server side", so this server
+// never fetches, stores or relays a tile. The key is visible in the browser's
+// network tab, which is how CARTO keys are meant to be used. Only valid tile
+// numbers are redirected. Terms: docs/sources.md.
 const UPSTREAM = 'https://basemaps.cartocdn.com/dark_all';
 const MAX_ZOOM = 20;
-const MAX_CACHED_TILES = 3000;
 
 /** `/z/x/y.png` to numbers, or null for anything that is not a valid tile. */
 export function parseTilePath(path) {
@@ -20,13 +21,9 @@ export function parseTilePath(path) {
 }
 
 export function cartoTilesProxy({
-  fetchImpl = fetch,
   keyOf = () => process.env.CARTO_BASEMAPS_KEY,
 } = {}) {
-  /** @type {Map<string, Buffer>} */
-  const cache = new Map();
-
-  async function handler(req, res) {
+  function handler(req, res) {
     const json = (status, value, extra = {}) => {
       res.writeHead(status, {
         'Content-Type': 'application/json',
@@ -42,27 +39,11 @@ export function cartoTilesProxy({
     if (!tile) return json(400, { error: 'bad_tile' });
     const key = String(keyOf() ?? '').trim();
     if (!key) return json(503, { error: 'carto_key_missing' });
-    const id = `${tile.z}/${tile.x}/${tile.y}`;
-    let body = cache.get(id);
-    if (!body) {
-      try {
-        const upstream = await fetchImpl(
-          `${UPSTREAM}/${id}.png?key=${encodeURIComponent(key)}`,
-        );
-        if (!upstream.ok) return json(502, { error: 'tile_unavailable' });
-        body = Buffer.from(await upstream.arrayBuffer());
-      } catch {
-        return json(502, { error: 'tile_unavailable' });
-      }
-      if (cache.size >= MAX_CACHED_TILES)
-        cache.delete(cache.keys().next().value);
-      cache.set(id, body);
-    }
-    res.writeHead(200, {
-      'Content-Type': 'image/png',
-      'Cache-Control': 'public, max-age=86400',
+    res.writeHead(302, {
+      Location: `${UPSTREAM}/${tile.z}/${tile.x}/${tile.y}.png?key=${encodeURIComponent(key)}`,
+      'Cache-Control': 'private, max-age=3600',
     });
-    res.end(body);
+    res.end();
   }
 
   return {
