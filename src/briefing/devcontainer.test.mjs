@@ -47,3 +47,11 @@ test('the server is started in the background so the terminal stays usable', () 
   assert.match(start, /nohup/);
   assert.match(start, /&\s*$/);
 });
+
+// Found on 2026-11-24: the start command reported success but its background
+// server died when the lifecycle shell exited, so the forwarded page was empty.
+test('the server is detached from the start script so it survives it (setsid, no stdin)', () => {
+  assert.match(start, /setsid/);
+  assert.match(start, /<\s*\/dev\/null/);
+  assert.match(start, />\s*~?\/?[\w./-]*dev-server\.log/);
+});

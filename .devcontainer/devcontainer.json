@@ -5,7 +5,7 @@
     "ghcr.io/devcontainers/features/sshd:1": { "version": "latest" }
   },
   "postCreateCommand": "npm ci",
-  "postStartCommand": "nohup sh -c 'HOST=0.0.0.0 PORT=4173 GEV_ALLOWED_HOSTS=\"${CODESPACE_NAME}-4173.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}\" npm run dev' > /tmp/dev-server.log 2>&1 &",
+  "postStartCommand": "setsid nohup sh -c 'HOST=0.0.0.0 PORT=4173 GEV_ALLOWED_HOSTS=\"${CODESPACE_NAME}-4173.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}\" npm run dev' > /tmp/dev-server.log 2>&1 < /dev/null &",
   "forwardPorts": [4173],
   "portsAttributes": {
     "4173": {
