@@ -1,13 +1,16 @@
 /**
- * The one coverage constant for the whole app: Israel, Gaza and a margin
- * (south Lebanon, southern Syria, eastern Mediterranean). Degrees.
+ * The one coverage constant for the whole app: Israel, Gaza and the West Bank
+ * plus a small margin of about 0.5 to 1 degree (the sea, a strip of Lebanon,
+ * Syria, Jordan and Sinai). Degrees. Narrowed on 2026-11-24 (owner: "just
+ * around Israel and a small periphery"); it was 29 to 35.5 N, 32 to 37.5 E.
+ * The numbers are an estimate of "small margin", not a legal boundary.
  * Every region filter, default camera and coverage view reads this.
  */
 export const REGION_BBOX = Object.freeze({
-  south: 29,
-  north: 35.5,
-  west: 32,
-  east: 37.5,
+  south: 29.3,
+  north: 33.5,
+  west: 33.0,
+  east: 36.8,
 });
 
 /** Whether a point is inside the region. Edges are inside; bad input is outside. */

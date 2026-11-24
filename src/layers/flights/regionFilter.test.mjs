@@ -27,7 +27,7 @@ test('a low civil aircraft inside the region is accepted', () => {
 
 test('an aircraft exactly on the region edge is accepted', () => {
   assert.equal(
-    acceptRegionAircraft(at({ latitude: 29, longitude: 32 }), { isMilitary: civil, isMilitaryReady: ready }),
+    acceptRegionAircraft(at({ latitude: 29.3, longitude: 33 }), { isMilitary: civil, isMilitaryReady: ready }),
     true,
   );
 });

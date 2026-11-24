@@ -32,7 +32,7 @@ test('empty or non-numeric input is an error with a plain message', () => {
 test('coordinates outside the region are refused, naming the region', () => {
   const r = parseCoordinates('48', '11');
   assert.match(r.error, /outside the coverage region/i);
-  assert.match(r.error, /29 to 35\.5 N/);
+  assert.match(r.error, /29\.3 to 33\.5 N/);
 });
 
 test('out-of-range numbers are refused', () => {
@@ -41,7 +41,7 @@ test('out-of-range numbers are refused', () => {
 });
 
 test('the region edge is accepted', () => {
-  assert.deepEqual(parseCoordinates('29', '32'), { lat: 29, lon: 32 });
+  assert.deepEqual(parseCoordinates('29.3', '33'), { lat: 29.3, lon: 33 });
 });
 
 test('describeSpot names the nearest preset place within 15 km, else says coordinates', async () => {

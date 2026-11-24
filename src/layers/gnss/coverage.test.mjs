@@ -17,7 +17,8 @@ test('the minimum for an observed cell is five aircraft', () => {
 
 test('regionCells are valid, unique res-4 cells covering the region', () => {
   const ids = regionCells();
-  assert.ok(ids.length > 150 && ids.length < 300, `got ${ids.length}`);
+  // 83 cells for the 2026-11-24 box (29.3 to 33.5 N, 33 to 36.8 E); a range, not an exact pin.
+  assert.ok(ids.length > 60 && ids.length < 120, `got ${ids.length}`);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids) {
     assert.equal(isValidCell(id), true);
