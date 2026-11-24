@@ -1,6 +1,7 @@
 import { fromDegrees, toLonLatH } from '../../geo/ellipsoid.js';
 import { drawOf, findCamera } from '../../render/rendererOf.js';
 import { mergeByTier } from './merge.js';
+import { gazaPolygons } from './gaza.js';
 import { cssColor } from '../../render/color.js';
 import { inputFor as defaultInputFor } from '../../input/dispatcher.js';
 import { msg, t } from '../../i18n/index.js';
@@ -101,6 +102,7 @@ export function createDroneAirspaceLayer({
   let _fills = null;
   let _lines = null;
   let _merged = null;
+  let _gaza = null;
   let _cameraOff = null;
   /** False while the camera is too high for the 5 km airport rings to read. */
   let _airportsShown = true;
@@ -344,6 +346,28 @@ export function createDroneAirspaceLayer({
         pickable: false,
         show: false,
       });
+      // The Gaza Strip: red and dashed, never picked. Owner-declared, no
+      // citable source (docs/DECISIONS.md), so the legend says "unverified".
+      _gaza = draw.lines({
+        id: `${prefix}:gaza`,
+        clampTo: 'both',
+        pickable: false,
+        show: false,
+      });
+      const gazaColor = cssColor(droneAirspaceAccent('C'));
+      _gaza.set(
+        gazaPolygons(ZONE_COVERAGE.partialPolygons).map((rings, index) => ({
+          id: `${PICK_PREFIX}gaza:${index}`,
+          positions: rings[0].map(([lon, lat]) => fromDegrees(lon, lat)),
+          widthPx: ZONE_LINE_WIDTH_PX,
+          mode: 'draped',
+          style: {
+            kind: 'dash',
+            color: withAlpha(gazaColor, ZONE_LINE_ALPHA),
+            length: 12,
+          },
+        })),
+      );
       // Airport rings are dots from far out: draw them only when zoomed in.
       // No camera means no information, so they stay drawn.
       const camera = findCamera(viewer);
@@ -393,6 +417,7 @@ export function createDroneAirspaceLayer({
       _enabled = true;
       if (_fills) _fills.show = _lines.show = _merged.show = true;
       if (_noData) _noData.show = true;
+      if (_gaza) _gaza.show = true;
       if (_clickMark) _clickMark.show = true;
       overlayHost?.setVisible?.(DRONE_AIRSPACE_OVERLAY_SOURCE_ID, true);
       installClickHandler();
@@ -404,6 +429,7 @@ export function createDroneAirspaceLayer({
       _enabled = false;
       if (_fills) _fills.show = _lines.show = _merged.show = false;
       if (_noData) _noData.show = false;
+      if (_gaza) _gaza.show = false;
       if (_clickMark) _clickMark.show = false;
       removeClickHandler();
       clearSelection();
@@ -489,9 +515,10 @@ export function createDroneAirspaceLayer({
       _fills?.dispose();
       _lines?.dispose();
       _merged?.dispose();
+      _gaza?.dispose();
       _noData?.dispose();
       _clickMark?.dispose();
-      _fills = _lines = _merged = _noData = _clickMark = null;
+      _fills = _lines = _merged = _gaza = _noData = _clickMark = null;
       _setIds = new Set();
       _count = 0;
       _lastUpdate = null;
@@ -553,6 +580,10 @@ export function createDroneAirspaceLayer({
               }
             : {}),
         })).concat([
+          {
+            label: t('Gaza Strip (unverified)'),
+            color: droneAirspaceAccent('C'),
+          },
           {
             label: t('No zone data (outside Israel)'),
             color: `rgb(${r}, ${g}, ${b})`,
