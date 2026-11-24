@@ -16,7 +16,7 @@ The map is now the simple outline map (pale land, white sea, thin borders, a few
 - Communication: big picture first, short, plain language, no em dashes, direct, one question at a time. Mark estimates as estimates.
 
 ## State (end of 2026-11-24, fifth session)
-Done, committed, checked live (latest commit `889a3d92f`):
+Done, committed, checked live (latest code commit `32251280e`, wind grid):
 - **Region** narrowed to 29.3 to 33.5 N, 33.0 to 36.8 E (one constant, `src/config/region.js`). Home camera 31.4, 34.9 at 526 km.
 - **Base map:** `map=outline` is the home map. Drawn in the browser per tile from `src/data/basemap/outlineBasemap.json` (Natural Earth, public domain, 60 KB). Code: `src/maps/outlineBasemap/` (`geometry.js`, `draw.js`), built by `tools/basemap/build-outline-basemap.mjs`, wired through `src/maps/globeEngine.js` (`canvas` imagery). CARTO and its key are still in the app, just not the default.
 - **Layout:** from 701 px wide the body IS the map pane (50vw, transformed), the sidebar is the right half, a collapse tab sits on the seam. Phone width keeps the bottom sheet. Empty floating boxes are hidden. `src/ui/styles/region-sidebar.css`, `region-focus.css`.
@@ -53,4 +53,4 @@ Done, committed, checked live (latest commit `889a3d92f`):
 - Open-Meteo weighs a call by locations times max(1, variables / 10). 66 points x 24 variables is about 158 per refresh, so keep the refresh hourly. The exact formula in their docs is not yet re-read.
 - Live feed in fallback mode returns about 11 aircraft; do not read an all-hatching GNSS map as a bug.
 - The window cannot be resized from here (`resize_window` reports success, the viewport stays 1280 px): phone width is CSS and unit tests only.
-- The mockup server on port 4180 (scratchpad, throwaway) can be stopped. Never kill all node processes.
+- A throwaway mockup server (python http.server) still listens on port 4180 and can be stopped by its PID. Never kill all node processes.
