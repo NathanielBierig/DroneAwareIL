@@ -29,6 +29,15 @@ export { normalizeDroneAirspaceSnapshot } from './records.js';
 export { createDroneAirspaceSource } from './source.js';
 export * from './cards.js';
 
+/**
+ * Accent for a zone row: red for restricted or prohibited areas (the "do not
+ * fly" tier, owner decision 2026-11-24: OpenAIP is official enough for red),
+ * otherwise by TYPE_CODE (orange: caution, buffers, control zones).
+ */
+export function zoneAccent(row) {
+  return droneAirspaceAccent(row.category === 'restricted' ? 'C' : row.typeCode);
+}
+
 /** Fill/line colour for a zone by TYPE_CODE, as a renderer colour `[r, g, b, a]`. */
 export function droneAirspaceColor(typeCode) {
   return cssColor(droneAirspaceAccent(typeCode));
@@ -89,6 +98,7 @@ export function createDroneAirspaceLayer({
   let _fills = null;
   let _lines = null;
   let _noData = null;
+  let _clickMark = null;
   let _setIds = new Set();
   let _count = 0;
   let _lastUpdate = null;
@@ -142,6 +152,22 @@ export function createDroneAirspaceLayer({
     return zoneId && _rowById.has(zoneId) ? zoneId : null; // hidden zones are not drawn, so never picked
   }
 
+  /** A white dot with a red ring where the user last clicked the ground. */
+  function showClickMark({ lat, lon }) {
+    _clickMark?.set([
+      {
+        id: "drone-airspace-click-mark",
+        pos: { lon, lat, height: 0 },
+        height: 'clampGround',
+        pixelSize: 16,
+        color: [255, 255, 255, 1],
+        outlineColor: [220, 38, 38, 1],
+        outlineWidth: 4,
+        disableDepthTest: Number.POSITIVE_INFINITY,
+      },
+    ]);
+  }
+
   /**
    * Tell the app where a click landed, in degrees, so the conditions sidebar
    * can brief that place. Only clicks that are not another layer's object get
@@ -151,7 +177,10 @@ export function createDroneAirspaceLayer({
     if (!onGroundClick) return;
     const ground = event.ground?.();
     const at = ground ? toLonLatH(ground) : null;
-    if (at) onGroundClick({ lat: at.lat, lon: at.lon });
+    if (at) {
+      showClickMark(at);
+      onGroundClick({ lat: at.lat, lon: at.lon });
+    }
   }
 
   function installClickHandler() {
@@ -215,7 +244,7 @@ export function createDroneAirspaceLayer({
       });
     }
     for (const row of rowsToDraw(_rows, _hidden)) {
-      const color = droneAirspaceColor(row.typeCode);
+      const color = cssColor(zoneAccent(row));
       for (const [index, rings] of row.polygons.entries()) {
         const id = `${PICK_PREFIX}${row.stableId}:${index}`;
         // Each exterior keeps its own holes.
@@ -293,6 +322,8 @@ export function createDroneAirspaceLayer({
           height: 'clampGround',
         },
       ]);
+      _clickMark = draw.points({ id: `${prefix}:click-mark`, show: false });
+      _clickMark.set([]);
       _setIds = new Set([_fills.id, _lines.id]);
       _viewer = viewer;
       _count = 0;
@@ -307,6 +338,7 @@ export function createDroneAirspaceLayer({
       _enabled = true;
       if (_fills) _fills.show = _lines.show = true;
       if (_noData) _noData.show = true;
+      if (_clickMark) _clickMark.show = true;
       overlayHost?.setVisible?.(DRONE_AIRSPACE_OVERLAY_SOURCE_ID, true);
       installClickHandler();
     },
@@ -317,6 +349,7 @@ export function createDroneAirspaceLayer({
       _enabled = false;
       if (_fills) _fills.show = _lines.show = false;
       if (_noData) _noData.show = false;
+      if (_clickMark) _clickMark.show = false;
       removeClickHandler();
       clearSelection();
     },
@@ -398,7 +431,8 @@ export function createDroneAirspaceLayer({
       _fills?.dispose();
       _lines?.dispose();
       _noData?.dispose();
-      _fills = _lines = _noData = null;
+      _clickMark?.dispose();
+      _fills = _lines = _noData = _clickMark = null;
       _setIds = new Set();
       _count = 0;
       _lastUpdate = null;
@@ -450,7 +484,7 @@ export function createDroneAirspaceLayer({
         legend: bands.map((band, index) => ({
           ...band,
           count: _rows.filter(
-            (row) => droneAirspaceAccent(row.typeCode) === band.color,
+            (row) => zoneAccent(row) === band.color,
           ).length,
           ...(index === 0
             ? {
