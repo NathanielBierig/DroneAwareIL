@@ -1,5 +1,6 @@
 import { fromDegrees, toLonLatH } from '../../geo/ellipsoid.js';
-import { drawOf } from '../../render/rendererOf.js';
+import { drawOf, findCamera } from '../../render/rendererOf.js';
+import { mergeByTier } from './merge.js';
 import { cssColor } from '../../render/color.js';
 import { inputFor as defaultInputFor } from '../../input/dispatcher.js';
 import { msg, t } from '../../i18n/index.js';
@@ -22,6 +23,8 @@ import {
   ZONE_FILL_ALPHA,
   ZONE_LINE_ALPHA,
   ZONE_LINE_WIDTH_PX,
+  ZONE_PICK_FILL_ALPHA,
+  airportsVisibleAt,
   categoryCounts,
   rowsToDraw,
 } from './categories.js';
@@ -97,6 +100,10 @@ export function createDroneAirspaceLayer({
   let _snapshotSignature = null;
   let _fills = null;
   let _lines = null;
+  let _merged = null;
+  let _cameraOff = null;
+  /** False while the camera is too high for the 5 km airport rings to read. */
+  let _airportsShown = true;
   let _noData = null;
   let _clickMark = null;
   let _setIds = new Set();
@@ -243,12 +250,32 @@ export function createDroneAirspaceLayer({
         anchor: droneAirspaceAnchorDegrees(polygons),
       });
     }
-    for (const row of rowsToDraw(_rows, _hidden)) {
+    const drawn = rowsToDraw(_rows, _hidden).filter(
+      (row) => _airportsShown || row.category !== 'airport',
+    );
+    for (const row of drawn) {
       const color = cssColor(zoneAccent(row));
       for (const [index, rings] of row.polygons.entries()) {
-        const id = `${PICK_PREFIX}${row.stableId}:${index}`;
-        // Each exterior keeps its own holes.
+        // Each zone keeps its own almost invisible fill: the click lands on
+        // it and the card names this zone. Each exterior keeps its holes.
         nextFills.push({
+          id: `${PICK_PREFIX}${row.stableId}:${index}`,
+          geometry: { kind: 'polygon', rings: rings.map(ringDegrees) },
+          fill: withAlpha(color, ZONE_PICK_FILL_ALPHA),
+          height: 'clampGround',
+        });
+      }
+    }
+    // What you see: one merged shape per tier (red, orange), never picked.
+    const nextMerged = [];
+    const merged = mergeByTier(drawn);
+    for (const tier of ['red', 'orange']) {
+      const color = cssColor(
+        droneAirspaceAccent(tier === 'red' ? 'C' : 'U'),
+      );
+      for (const [index, rings] of merged[tier].entries()) {
+        const id = `${PICK_PREFIX}merged:${tier}:${index}`;
+        nextMerged.push({
           id,
           geometry: { kind: 'polygon', rings: rings.map(ringDegrees) },
           fill: withAlpha(color, ZONE_FILL_ALPHA),
@@ -266,9 +293,16 @@ export function createDroneAirspaceLayer({
       }
     }
     _fills.set(nextFills);
+    _merged.set(nextMerged);
     _lines.set(nextLines);
-    // A selected zone whose category was just hidden loses its card.
-    if (_selectedId && _hidden.has(_rowById.get(_selectedId)?.category))
+    // A selected zone that is no longer drawn (category off, airport ring
+    // hidden by zoom) loses its card.
+    const selected = _selectedId ? _rowById.get(_selectedId) : null;
+    if (
+      selected &&
+      (_hidden.has(selected.category) ||
+        (!_airportsShown && selected.category === 'airport'))
+    )
       _selectedId = null;
     if (_selectedId || _selectedCardId) publishSelectedCard();
   }
@@ -302,6 +336,27 @@ export function createDroneAirspaceLayer({
         clampTo: 'both',
         show: false,
       });
+      // The merged red and orange shapes: what is seen. They never take a
+      // pick, so the click goes to the zone fill under them.
+      _merged = draw.shapes({
+        id: `${prefix}:merged`,
+        clampTo: 'both',
+        pickable: false,
+        show: false,
+      });
+      // Airport rings are dots from far out: draw them only when zoomed in.
+      // No camera means no information, so they stay drawn.
+      const camera = findCamera(viewer);
+      if (camera) {
+        const heightNow = () => camera.pose()?.height;
+        _airportsShown = airportsVisibleAt(heightNow());
+        _cameraOff = camera.on('moveEnd', () => {
+          const next = airportsVisibleAt(heightNow());
+          if (next === _airportsShown) return;
+          _airportsShown = next;
+          redraw();
+        });
+      }
       // The grey "no zone data" area (everything in the region outside the
       // covered area): fill only, drawn with the layer, never picked.
       _noData = draw.shapes({
@@ -336,7 +391,7 @@ export function createDroneAirspaceLayer({
 
     enable() {
       _enabled = true;
-      if (_fills) _fills.show = _lines.show = true;
+      if (_fills) _fills.show = _lines.show = _merged.show = true;
       if (_noData) _noData.show = true;
       if (_clickMark) _clickMark.show = true;
       overlayHost?.setVisible?.(DRONE_AIRSPACE_OVERLAY_SOURCE_ID, true);
@@ -347,7 +402,7 @@ export function createDroneAirspaceLayer({
       _request?.abort();
       _request = null;
       _enabled = false;
-      if (_fills) _fills.show = _lines.show = false;
+      if (_fills) _fills.show = _lines.show = _merged.show = false;
       if (_noData) _noData.show = false;
       if (_clickMark) _clickMark.show = false;
       removeClickHandler();
@@ -428,11 +483,15 @@ export function createDroneAirspaceLayer({
       _snapshotSignature = null;
       _viewer = null;
       _enabled = false;
+      _cameraOff?.();
+      _cameraOff = null;
+      _airportsShown = true;
       _fills?.dispose();
       _lines?.dispose();
+      _merged?.dispose();
       _noData?.dispose();
       _clickMark?.dispose();
-      _fills = _lines = _noData = _clickMark = null;
+      _fills = _lines = _merged = _noData = _clickMark = null;
       _setIds = new Set();
       _count = 0;
       _lastUpdate = null;

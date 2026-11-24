@@ -19,7 +19,20 @@ export const ZONE_FILL_ALPHA = 0.06;
 export const ZONE_LINE_ALPHA = 0.95;
 export const ZONE_LINE_WIDTH_PX = 1.5;
 
-const bboxArea = (polygons) => {
+/**
+ * Each zone also keeps its own almost invisible fill: it is what a click lands
+ * on, while the visible shape is the merged outline of its tier.
+ */
+export const ZONE_PICK_FILL_ALPHA = 0.01;
+
+/** Above this camera height (m) the 5 km airport rings are dots, so hide them. */
+export const AIRPORT_RING_MAX_HEIGHT_M = 150_000;
+
+/** No camera height (or an unreadable one) means show: never hide data by accident. */
+export const airportsVisibleAt = (heightM) =>
+  !Number.isFinite(heightM) || heightM <= AIRPORT_RING_MAX_HEIGHT_M;
+
+const bboxArea =(polygons) => {
   let minLon = Infinity;
   let maxLon = -Infinity;
   let minLat = Infinity;

@@ -1,0 +1,46 @@
+/**
+ * Merge overlapping zones into one shape per tier, so 94 overlapping outlines
+ * read as one red area and one orange area. Pure: no renderer types. The
+ * unmerged zones stay the clickable ones; this only changes what is outlined.
+ */
+import martinez from 'martinez-polygon-clipping';
+
+/** Red = the "do not fly" tier (restricted), orange = everything else. */
+export const tierOf = (row) => (row.category === 'restricted' ? 'red' : 'orange');
+
+/** A Polygon is [ring, ...]; a MultiPolygon is [[ring, ...], ...]. */
+const asMulti = (geometry) =>
+  typeof geometry[0]?.[0]?.[0] === 'number' ? [geometry] : geometry;
+
+/**
+ * One tier's polygons merged, or the unmerged polygons if the merge throws or
+ * returns nothing (degenerate boundaries must never blank the zones).
+ */
+function unionAll(polygons, union) {
+  if (polygons.length < 2) return polygons;
+  try {
+    let merged = [polygons[0]];
+    for (let i = 1; i < polygons.length; i++) {
+      const next = union(merged, [polygons[i]]);
+      if (!next) return polygons;
+      merged = asMulti(next);
+    }
+    return merged;
+  } catch {
+    return polygons;
+  }
+}
+
+/**
+ * @param {Array<{category: string, polygons: Array}>} rows
+ * @param {Function} [union] martinez union, injectable for tests
+ * @returns {{red: Array, orange: Array}} polygons, each `[exterior, ...holes]`
+ */
+export function mergeByTier(rows, union = martinez.union) {
+  const tiers = { red: [], orange: [] };
+  for (const row of rows) tiers[tierOf(row)].push(...row.polygons);
+  return {
+    red: unionAll(tiers.red, union),
+    orange: unionAll(tiers.orange, union),
+  };
+}

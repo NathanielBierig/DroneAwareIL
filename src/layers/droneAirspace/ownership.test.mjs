@@ -5,6 +5,7 @@ import { layerFeedState } from '../../data/feedState.js';
 import { clickCard } from '../../data/pickRegistry.js';
 import { fakeInputUnderLabel } from '../../input/testDoubles.mjs';
 import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
+import { fakeCameraPort } from '../../testSupport/fakeCameraPort.mjs';
 
 // The fills set of the layer the last harness made: zone picks name it.
 let fillsSetId = null;
@@ -15,11 +16,14 @@ const liveSet = (draw, suffix) =>
     (record) => !record.disposed && record.spec.id.endsWith(suffix),
   );
 
-function harness(source, { pick = () => null, cardHit = () => null } = {}) {
+function harness(
+  source,
+  { pick = () => null, cardHit = () => null, camera = null } = {},
+) {
   const overlay = { entries: new Map(), visible: null };
   const owners = new Map();
   const viewer = { scene: { pick } };
-  const { draw } = bindFakeDraw(viewer);
+  const { draw } = bindFakeDraw(viewer, camera ? { camera: camera.port } : {});
   const input = fakeInputUnderLabel(viewer);
   const clicks = {
     handler: (click) => input.click(click.position),
@@ -65,6 +69,7 @@ function harness(source, { pick = () => null, cardHit = () => null } = {}) {
     draw,
     fills: () => liveSet(draw, ':fills'),
     lines: () => liveSet(draw, ':lines'),
+    merged: () => liveSet(draw, ':merged'),
     overlay,
     clicks,
     owners,
@@ -107,13 +112,21 @@ test('each zone polygon draws as one clamped fill with its draped boundary', asy
     'drone-airspace:400:1',
   ];
   assert.deepEqual([...h.fills().items.keys()], ids, 'zone fill missing');
-  assert.deepEqual([...h.lines().items.keys()], ids, 'zone outline missing');
+  const outlineIds = [...h.lines().items.keys()];
+  assert.ok(outlineIds.length >= 1, 'merged outline missing');
+  assert.ok(
+    outlineIds.every((id) => id.startsWith('drone-airspace:merged:orange:')),
+    `outlines are merged per tier: ${outlineIds}`,
+  );
   assert.equal(h.fills().show, true);
   const fill = h.fills().items.get(ids[0]);
   assert.equal(fill.height, 'clampGround');
   assert.equal(fill.geometry.kind, 'polygon');
-  assert.equal(fill.fill[3], 0.06);
-  const line = h.lines().items.get(ids[0]);
+  assert.equal(fill.fill[3], 0.01, 'the pickable fill is almost invisible');
+  const [shown] = h.merged().items.values();
+  assert.equal(shown.fill[3], 0.06, 'the merged shape carries the visible fill');
+  assert.equal(h.merged().spec.pickable, false, 'merged shapes are never picked');
+  const [line] = h.lines().items.values();
   assert.equal(line.mode, 'draped');
   assert.equal(line.widthPx, 1.5);
   assert.equal(line.style.color[3], 0.95);
@@ -340,7 +353,7 @@ test('legend chips hide and show a category and tell the panel to refresh', asyn
   chip('airport').onClick();
   assert.equal(chip('airport').active, false);
   assert.deepEqual([...h.fills().items.keys()], ['drone-airspace:b:0']);
-  assert.deepEqual([...h.lines().items.keys()], ['drone-airspace:b:0']);
+  assert.deepEqual([...h.lines().items.keys()], ['drone-airspace:merged:orange:0']);
   assert.equal(refreshes, 1);
   chip('airport').onClick();
   assert.equal(h.fills().items.size, 2);
@@ -372,4 +385,75 @@ test('a grey no-data fill is drawn with the layer, hidden with it, and never pic
   assert.equal(noData.show, false);
   const legend = h.layer.getRowControls().legend.map((l) => l.label);
   assert.ok(legend.includes('No zone data (outside Israel)'));
+});
+
+const squareRing = (lon, lat, size = 0.02) => [
+  [lon, lat],
+  [lon + size, lat],
+  [lon + size, lat + size],
+  [lon, lat + size],
+  [lon, lat],
+];
+
+test('overlapping zones of one tier draw as one outline, red and orange stay apart', async () => {
+  const h = harness({
+    getSnapshot: async () => [
+      { ...row, stableId: 'a', category: 'control', polygons: [[squareRing(34, 31)]] },
+      { ...row, stableId: 'b', category: 'other', polygons: [[squareRing(34.01, 31)]] },
+      { ...row, stableId: 'r', category: 'restricted', polygons: [[squareRing(35, 32)]] },
+    ],
+  });
+  await h.layer.update(h.viewer);
+  assert.deepEqual(
+    [...h.lines().items.keys()].sort(),
+    ['drone-airspace:merged:orange:0', 'drone-airspace:merged:red:0'],
+    'one orange outline for the two overlapping zones, one red',
+  );
+  assert.equal(h.fills().items.size, 3, 'every zone stays pickable on its own');
+});
+
+test('airport rings are hidden when zoomed far out and come back when zoomed in', async () => {
+  const camera = fakeCameraPort({ pose: { height: 600_000 } });
+  const h = harness(
+    {
+      getSnapshot: async () => [
+        { ...row, stableId: 'ap', category: 'airport', polygons: [[squareRing(34.8, 32)]] },
+        { ...row, stableId: 'ctl', category: 'control', polygons: [[squareRing(35, 31)]] },
+      ],
+    },
+    { camera },
+  );
+  await h.layer.update(h.viewer);
+  assert.deepEqual([...h.fills().items.keys()], ['drone-airspace:ctl:0'], 'far out: no airport');
+  camera.setPose({ height: 100_000 });
+  camera.emit('moveEnd');
+  assert.equal(h.fills().items.size, 2, 'zoomed in: airport drawn');
+  camera.setPose({ height: 700_000 });
+  camera.emit('moveEnd');
+  assert.equal(h.fills().items.size, 1, 'zoomed out again: hidden again');
+});
+
+test('with no camera the airport rings are drawn (never hide data by accident)', async () => {
+  const h = harness({
+    getSnapshot: async () => [
+      { ...row, stableId: 'ap', category: 'airport', polygons: [[squareRing(34.8, 32)]] },
+    ],
+  });
+  await h.layer.update(h.viewer);
+  assert.equal(h.fills().items.size, 1);
+});
+
+test('a zone hidden by zoom is also dropped from the click card list', async () => {
+  const camera = fakeCameraPort({ pose: { height: 600_000 } });
+  const h = harness(
+    {
+      getSnapshot: async () => [
+        { ...row, stableId: 'ap', category: 'airport', polygons: [[squareRing(34.8, 32)]] },
+      ],
+    },
+    { camera },
+  );
+  await h.layer.update(h.viewer);
+  assert.equal(h.fills().items.size, 0);
+  assert.equal(h.layer.getAnalystRecords().length, 1, 'analyst records still know every zone');
 });

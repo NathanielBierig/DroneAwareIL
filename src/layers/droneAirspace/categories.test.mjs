@@ -56,3 +56,12 @@ test('counts cover every category, zero when empty', () => {
   const counts = categoryCounts([row('a', 'airport', 1), row('b', 'airport', 1)]);
   assert.deepEqual(counts, { airport: 2, control: 0, restricted: 0, other: 0 });
 });
+
+test('airport rings show up to 150 km and when the height is unknown', async () => {
+  const { airportsVisibleAt } = await import('./categories.js');
+  assert.equal(airportsVisibleAt(100_000), true);
+  assert.equal(airportsVisibleAt(150_000), true);
+  assert.equal(airportsVisibleAt(150_001), false);
+  assert.equal(airportsVisibleAt(undefined), true);
+  assert.equal(airportsVisibleAt(Number.NaN), true);
+});
