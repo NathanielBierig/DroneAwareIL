@@ -1,5 +1,6 @@
 import {
-  WIND_POINTS,
+  WIND_ALL_POINTS,
+  WIND_REFRESH_MINUTES,
   normalizeWind,
   windQueryParams,
 } from '../../src/sources/openMeteoWind.js';
@@ -13,7 +14,8 @@ import { makeRateLimiter, clientKey } from './common/rate-limit.js';
 // is model output: a forecast, never an observation.
 const UPSTREAM = 'https://api.open-meteo.com/v1/forecast';
 const USER_AGENT = 'osint-drone-map-wind-proxy/1.0';
-const CACHE_MS = 30 * 60_000;
+// Sized with the point list: see windCallWeight() in src/sources/openMeteoWind.js.
+const CACHE_MS = WIND_REFRESH_MINUTES * 60_000;
 /** Older than this, wind is not served as if current, even when upstream is down. */
 const STALE_MAX_MS = 3 * 3_600_000;
 const FAILURE_COOLDOWN_MS = 15_000;
@@ -88,7 +90,7 @@ export function openMeteoWindProxy({
       fetchedAt: now(),
       source: 'open-meteo.com',
       attribution: ATTRIBUTION,
-      points: WIND_POINTS.map((p) => p.icao),
+      points: WIND_ALL_POINTS.map((p) => p.icao),
       rows,
       notice: NOTICE,
     };

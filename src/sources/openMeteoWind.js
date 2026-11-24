@@ -32,6 +32,47 @@ export const WIND_POINTS = Object.freeze([
   { icao: 'OSDI', lat: 33.411, lon: 36.516 },
 ]);
 
+/**
+ * A plain lattice of model points, 0.6 degrees apart (about 55 to 67 km), over
+ * the whole region, so a wind forecast exists for any spot in it: the airports
+ * above are mostly on the edges. They are grid coordinates, not sites, and a
+ * caller still cannot choose them. With the airports, every spot in the region
+ * is within about 45 km of a point (checked by a test), inside the briefing's
+ * 60 km limit. Labelled as a grid in every row, never as an airport.
+ */
+const lattice = (start, count) =>
+  Array.from({ length: count }, (_, i) => Math.round((start + 0.6 * i) * 10) / 10);
+export const WIND_GRID = Object.freeze(
+  lattice(29.5, 8).flatMap((lat) =>
+    lattice(33.2, 7).map((lon) => ({
+      icao: `GRID ${lat.toFixed(1)}N ${lon.toFixed(1)}E`,
+      lat,
+      lon,
+    })),
+  ),
+);
+
+/** Airports first, then the grid: the order of one call and of its response. */
+export const WIND_ALL_POINTS = Object.freeze([...WIND_POINTS, ...WIND_GRID]);
+
+/**
+ * How often the wind is fetched, minutes. Open-Meteo weighs a call by its
+ * locations and by its variables over 10, so a point list this long refreshes
+ * hourly to stay far below the free 10,000 weighted calls a day.
+ */
+export const WIND_REFRESH_MINUTES = 60;
+
+/**
+ * An estimate of how many API calls one wind refresh counts as: locations
+ * times the variables over 10 (at least 1). From Open-Meteo's published
+ * weighting rule as I read it; re-check before raising the points or the
+ * variables (docs/sources.md).
+ */
+export function windCallWeight() {
+  const variables = windQueryParams().hourly.split(',').length;
+  return WIND_ALL_POINTS.length * Math.max(1, variables / 10);
+}
+
 /** Query parameters for one multi-location call covering every point. */
 export function windQueryParams({ forecastHours = 24 } = {}) {
   const hourly = [
@@ -43,8 +84,8 @@ export function windQueryParams({ forecastHours = 24 } = {}) {
     'wind_gusts_10m',
   ].join(',');
   return {
-    latitude: WIND_POINTS.map((p) => p.lat).join(','),
-    longitude: WIND_POINTS.map((p) => p.lon).join(','),
+    latitude: WIND_ALL_POINTS.map((p) => p.lat).join(','),
+    longitude: WIND_ALL_POINTS.map((p) => p.lon).join(','),
     hourly,
     wind_speed_unit: 'kn',
     timeformat: 'unixtime',
@@ -65,12 +106,12 @@ const finite = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 export function normalizeWind(payload) {
   const list = Array.isArray(payload) ? payload : null;
   if (!list) throw new TypeError('Wind payload must be an array');
-  if (list.length !== WIND_POINTS.length)
+  if (list.length !== WIND_ALL_POINTS.length)
     throw new Error(
-      `Wind payload has ${list.length} points, expected ${WIND_POINTS.length}`,
+      `Wind payload has ${list.length} points, expected ${WIND_ALL_POINTS.length}`,
     );
   return list.map((entry, index) => {
-    const point = WIND_POINTS[index];
+    const point = WIND_ALL_POINTS[index];
     const h = entry?.hourly;
     const times = h?.time;
     if (!Array.isArray(times)) throw new TypeError('Wind hourly time missing');

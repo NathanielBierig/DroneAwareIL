@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openMeteoWindProxy } from './openMeteoWind.js';
-import { WIND_POINTS } from '../../src/sources/openMeteoWind.js';
+import {
+  WIND_ALL_POINTS,
+  WIND_REFRESH_MINUTES,
+} from '../../src/sources/openMeteoWind.js';
 
 let clock = Date.parse('2026-11-22T01:00:00Z');
 
 const payload = () =>
-  WIND_POINTS.map((p) => ({
+  WIND_ALL_POINTS.map((p) => ({
     latitude: p.lat,
     longitude: p.lon,
     elevation: 10,
@@ -87,7 +90,7 @@ test('returns wind for the fixed points, labelled a forecast with attribution', 
   const res = await call();
   assert.equal(res.status, 200);
   assert.equal(res.body.product, 'wind');
-  assert.equal(res.body.rows.length, WIND_POINTS.length);
+  assert.equal(res.body.rows.length, WIND_ALL_POINTS.length);
   assert.ok(res.body.rows.every((r) => r.isForecast === true));
   assert.match(res.body.notice, /forecast/i);
   assert.match(res.body.notice, /not for flight decisions/i);
@@ -111,7 +114,7 @@ test('asks Open-Meteo for the fixed points only, with a custom user agent', asyn
   assert.equal(url.pathname, '/v1/forecast');
   assert.equal(
     url.searchParams.get('latitude').split(',').length,
-    WIND_POINTS.length,
+    WIND_ALL_POINTS.length,
   );
   assert.ok(
     !url.searchParams.get('latitude').startsWith('1,'),
@@ -134,7 +137,8 @@ test('one upstream call serves everyone inside the cache window, then it refetch
   clock += 10 * 60_000;
   await call();
   assert.equal(calls, 1);
-  clock += 21 * 60_000;
+  // Past the refresh interval (10 minutes are already gone).
+  clock += (WIND_REFRESH_MINUTES - 10 + 1) * 60_000;
   await call();
   assert.equal(calls, 2);
 });
@@ -200,4 +204,10 @@ test('one noisy client is rate limited without calling upstream more', async () 
       limited += 1;
   assert.ok(limited > 0);
   assert.equal(calls, 1);
+});
+
+test('the cache lasts as long as the refresh interval the call budget was sized for', () => {
+  // The route caches for WIND_REFRESH_MINUTES: a shorter cache would multiply
+  // the weighted calls (see the budget test in src/sources/openMeteoWind.test.mjs).
+  assert.ok(WIND_REFRESH_MINUTES >= 60);
 });
