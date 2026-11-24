@@ -46,12 +46,41 @@ test('the page has a toggle button outside the sidebar, with a label for screen 
   assert.match(button, /aria-controls="region-sidebar"/);
 });
 
-test('css: collapsed hides the sidebar and gives the app chrome its place back', () => {
-  assert.match(css, new RegExp(`body\.${COLLAPSED_CLASS} #region-sidebar`));
+/**
+ * The rules from a desktop width up: everything the phone sheet does not
+ * cover. The block is read up to the closing brace at the start of a line.
+ */
+const desktopCss = (() => {
+  const m = new RegExp(
+    String.raw`@media \(min-width: ${PHONE_MAX_PX + 1}px\)\s*\{([\s\S]*?)\n\}`,
+  ).exec(css);
+  return m ? m[1] : '';
+})();
+
+test('css: collapsed hides the sidebar and the map takes the whole screen', () => {
+  assert.match(css, new RegExp(String.raw`body\.${COLLAPSED_CLASS} #region-sidebar`));
   assert.match(
-    css,
-    new RegExp(`body\.${COLLAPSED_CLASS}[^{]*\.gev-panel-rail--left`),
+    desktopCss,
+    new RegExp(String.raw`body\.${COLLAPSED_CLASS}\s*\{[^}]*width:\s*100vw`),
   );
+});
+
+test('css: from desktop width the page is split in half, map left and conditions right', () => {
+  assert.ok(desktopCss, 'a min-width media query for desktop');
+  // The body is the map pane: half the width, and a transformed box, so every
+  // fixed control inside it is placed against the map and not the whole screen.
+  assert.match(desktopCss, /body\s*\{[^}]*width:\s*50vw/);
+  assert.match(desktopCss, /body\s*\{[^}]*transform:\s*translateZ\(0\)/);
+  // The app's own stylesheet sets overflow: hidden on the body, which would
+  // clip the sidebar (it sits past the body's edge): the body must not clip.
+  assert.match(desktopCss, /body\s*\{[^}]*overflow:\s*visible/);
+  // The sidebar starts where the map pane ends and fills the other half.
+  assert.match(desktopCss, /#region-sidebar\s*\{[^}]*left:\s*100%/);
+  assert.match(desktopCss, /#region-sidebar\s*\{[^}]*width:\s*100%/);
+});
+
+test('css: the map no longer shifts its controls to clear a floating sidebar', () => {
+  assert.ok(!/translateX\(414px\)/.test(css), 'the old 414 px shift is gone');
 });
 
 test('css: phone width makes the sidebar a bottom sheet', () => {
@@ -64,7 +93,7 @@ test('css: phone width makes the sidebar a bottom sheet', () => {
   assert.match(m[1], /translateX\(0\)/, 'chrome is not shifted on a phone');
 });
 
-test('css: below 1500px the shifted layer rail drops its text labels so it clears the Context panel', () => {
-  assert.match(css, /@media \(max-width: 1500px\)/);
-  assert.match(css, /\.ui-rail__label/);
+test('css: from desktop width the layer rail drops its text labels (the map pane is narrow)', () => {
+  assert.match(desktopCss, /\.ui-rail__label/);
+  assert.match(desktopCss, /display:\s*none/);
 });

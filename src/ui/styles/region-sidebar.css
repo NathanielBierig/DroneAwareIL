@@ -2,19 +2,19 @@
  * The conditions sidebar beside the map. The briefing's own styles are scoped
  * to it at runtime (src/regionSidebar); this file only places it and undoes the
  * briefing page's full-page layout.
+ *
+ * From desktop width the page is split in half: the map on the left, the
+ * conditions on the right. The BODY is the map pane: half the screen wide, and
+ * a transformed box, which makes it the containing block of every fixed
+ * control inside it, so the app's own chrome (rails, search, credits) sits on
+ * the map and never under the sidebar. The sidebar lives inside the body but
+ * is placed just past its right edge (left: 100%), in the other half. On a
+ * phone the sidebar is a sheet along the bottom instead (see the last block).
  */
 #region-sidebar {
-  position: fixed;
-  top: 14px;
-  bottom: 14px;
-  left: 14px;
   z-index: 40;
-  width: 400px;
-  max-width: calc(100vw - 28px);
   overflow-y: auto;
   border: 1px solid var(--hud-dim, #2b6f7d);
-  border-radius: 14px;
-  box-shadow: 0 10px 34px rgb(0 0 0 / 0.55);
   background-color: rgb(11 16 23 / 0.96);
   color: #e6edf5;
   font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -40,64 +40,92 @@
   grid-template-columns: repeat(2, 1fr);
 }
 
-/* The app's own left-hand chrome moves right, clear of the sidebar (width 400
-   plus its 14 px margin). `transform` keeps the app's own positioning intact. */
-#left-panel-stack,
-.gev-panel-rail--left,
-.hud-corner.hud-top-left,
-.hud-corner.hud-bottom-left,
-.cesium-widget-credits {
-  transform: translateX(414px);
-}
-
 /* The upstream brand bar is hidden: the sidebar header carries this project's name. */
 #title-bar {
   display: none !important;
 }
 
-/* Collapse button: a small tab on the sidebar's right edge; when the sidebar
-   is hidden it sits at the screen edge. */
+/* Collapse button: a small tab on the edge between the map and the sidebar;
+   when the sidebar is hidden it sits at the screen edge. */
 #region-sidebar-toggle {
   position: fixed;
-  top: 22px;
-  left: 414px;
   z-index: 41;
   width: 28px;
   height: 44px;
   padding: 0;
   border: 1px solid var(--hud-dim, #2b6f7d);
-  border-left: 0;
-  border-radius: 0 10px 10px 0;
   background: rgb(11 16 23 / 0.96);
   color: #e6edf5;
   cursor: pointer;
 }
 #region-sidebar-toggle::before {
-  content: '◀';
   font-size: 12px;
 }
 body.region-sidebar-collapsed #region-sidebar {
   display: none;
 }
-body.region-sidebar-collapsed #region-sidebar-toggle {
-  left: 0;
-}
-body.region-sidebar-collapsed #region-sidebar-toggle::before {
-  content: '▶';
-}
-body.region-sidebar-collapsed #left-panel-stack,
-body.region-sidebar-collapsed .gev-panel-rail--left,
-body.region-sidebar-collapsed .hud-corner.hud-top-left,
-body.region-sidebar-collapsed .hud-corner.hud-bottom-left,
-body.region-sidebar-collapsed .cesium-widget-credits {
-  transform: translateX(0);
-}
 
-/* Narrow desktop windows: the shifted layer rail drops its text labels (icons
-   only) so it no longer sits on top of the Context panel. */
-@media (max-width: 1500px) {
+/* Desktop and up: the map is the left half, the conditions the right half. */
+@media (min-width: 701px) {
+  html {
+    overflow: hidden;
+  }
+  body {
+    position: relative;
+    width: 50vw;
+    height: 100vh;
+    transform: translateZ(0);
+    /* The app sets overflow: hidden on the body, which would clip the sidebar
+       (placed past the body's right edge). The html element still clips. */
+    overflow: visible;
+  }
+  body.region-sidebar-collapsed {
+    width: 100vw;
+  }
+  #region-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: 100%;
+    max-width: none;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  #region-sidebar-toggle {
+    top: 22px;
+    left: calc(100% - 28px);
+    border-right: 0;
+    border-radius: 10px 0 0 10px;
+  }
+  /* The arrow points the way the sidebar goes: right to hide it, left to bring it back. */
+  #region-sidebar-toggle::before {
+    content: '▶';
+  }
+  body.region-sidebar-collapsed #region-sidebar-toggle::before {
+    content: '◀';
+  }
+  /* Two selects side by side, the aircraft and the button across the full width. */
+  #region-sidebar .controls {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  #region-sidebar .controls .aircraft-picker,
+  #region-sidebar .controls #go {
+    grid-column: 1 / -1;
+  }
+  #region-sidebar .tiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  /* The map pane is narrow: the layer rail keeps its icons and drops its text
+     labels, and the grey backdrop it draws behind those labels (::after), which
+     would otherwise be left behind as an empty box. */
   body .gev-panel-rail--left .ui-rail--expanded .ui-rail__label,
   body .gev-panel-rail--left .ui-rail__label {
+    display: none;
+  }
+  body .gev-panel-rail--left .ui-rail::after {
     display: none;
   }
 }
@@ -106,11 +134,16 @@ body.region-sidebar-collapsed .cesium-widget-credits {
    chrome keeps its place (the button hides or shows the sheet). */
 @media (max-width: 700px) {
   #region-sidebar {
-    top: auto;
+    position: fixed;
+    bottom: 14px;
+    left: 14px;
     right: 14px;
+    top: auto;
     width: auto;
     max-width: none;
     max-height: 55vh;
+    border-radius: 14px;
+    box-shadow: 0 10px 34px rgb(0 0 0 / 0.55);
   }
   #region-sidebar-toggle {
     top: auto;
@@ -118,7 +151,6 @@ body.region-sidebar-collapsed .cesium-widget-credits {
     left: 14px;
     width: 44px;
     height: 28px;
-    border: 1px solid var(--hud-dim, #2b6f7d);
     border-bottom: 0;
     border-radius: 10px 10px 0 0;
   }

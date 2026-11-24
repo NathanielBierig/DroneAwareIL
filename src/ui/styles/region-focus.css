@@ -1,11 +1,13 @@
 /*
  * This fork is a drone airspace map, not the upstream sandbox. Hide the
  * upstream entry points that do not serve it: the Stories promo and button,
- * the API-key prompt chip, and the CCTV and Street level rail items. They are
+ * the API-key prompt chip, the empty Context panel with its target button
+ * (#right-context-rail), and the CCTV and Street level rail items. They are
  * hidden, not removed: the app's control services still expect them to exist.
  */
 #gev-stories-host,
 #key-setup-chip,
+#right-context-rail,
 .ui-rail__item[data-rail-item='cctv-panel'],
 .ui-rail__item[data-rail-item='street-level-panel'] {
   display: none !important;
