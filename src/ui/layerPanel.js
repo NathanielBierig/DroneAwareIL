@@ -528,6 +528,8 @@ export class LayerPanel {
     const chips = controls?.chips || [];
     const legend = (controls?.legend || []).map((item) => ({
       color: item.color,
+      // Optional: 'solid', 'dots', 'none', 'hatch' or 'cross'; the swatch draws it.
+      pattern: item.pattern,
       blurb: item.blurb,
       text:
         item.count == null

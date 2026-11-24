@@ -981,6 +981,40 @@ html:not([lang='en'])
   flex: none;
 }
 
+/* A legend entry with a pattern (the GNSS layer's violet dots and grey hatching)
+   gets a small chip so the pattern can be seen; the colour comes in as --swatch.
+   Drawn with gradients: nothing to ship, and it follows the colour. */
+.data-toggle-legend-swatch[class*='pattern-'] {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  box-shadow: none;
+  border: 1px solid var(--swatch);
+  background-color: transparent;
+}
+.data-toggle-legend-swatch.pattern-solid {
+  background: var(--swatch);
+}
+.data-toggle-legend-swatch.pattern-none {
+  background: transparent;
+}
+.data-toggle-legend-swatch.pattern-dots {
+  background-image: radial-gradient(var(--swatch) 1.1px, transparent 1.3px);
+  background-size: 4px 4px;
+}
+.data-toggle-legend-swatch.pattern-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--swatch) 0 1px,
+    transparent 1px 3px
+  );
+}
+.data-toggle-legend-swatch.pattern-cross {
+  background-image:
+    repeating-linear-gradient(135deg, var(--swatch) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(45deg, var(--swatch) 0 1px, transparent 1px 3px);
+}
+
 /* Optional per-layer ordered list: the turn-by-turn directions under the
    Directions row. Kept short and scrollable so a 40-step drive cannot push the
    rest of the rail off screen. */

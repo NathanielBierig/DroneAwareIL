@@ -2,11 +2,9 @@ import { rayEllipsoid, toLonLatH } from '../../geo/ellipsoid.js';
 import { rectangleCenter } from '../../geo/rectangle.js';
 import { toDegrees, toRadians } from '../../geo/vector.js';
 import { drawOf, findCamera } from '../../render/rendererOf.js';
-import { hexColor } from '../../render/color.js';
 import { formatNumber, msg, t } from '../../i18n/index.js';
 import { translateFeedError } from '../../ui/statusText.js';
 import {
-  GNSS_LEVEL_COLORS,
   GNSS_WINDOW_MS,
   accumulateGnssObservations,
   binGnssCells,
@@ -16,12 +14,8 @@ import {
 } from './records.js';
 export * from './records.js';
 export { createAdsbGnssSource } from './source.js';
-import {
-  COVERAGE_ALPHA,
-  COVERAGE_COLORS,
-  coverageCellShape,
-  coverageCells,
-} from './coverage.js';
+import { coverageCellShape, coverageCells } from './coverage.js';
+import { GNSS_VIOLET, createGnssLook, lookKind } from './look.js';
 
 /**
  * The draw set the cells are drawn in starts with this; each layer has its
@@ -30,8 +24,13 @@ import {
 export const GNSS_SET_PREFIX = 'gnss-integrity';
 let instances = 0;
 
-/** Low stays visible over land so coverage reads apart from no data. */
-const FILL_ALPHA = Object.freeze({ low: 0.3, medium: 0.42, high: 0.55 });
+/** Legend swatch colour and pattern of each level (see look.js). */
+const LEVEL_SWATCH = Object.freeze({
+  low: GNSS_VIOLET.normal,
+  medium: GNSS_VIOLET.medium,
+  high: GNSS_VIOLET.high,
+});
+const LEVEL_PATTERN = Object.freeze({ low: 'none', medium: 'dots', high: 'solid' });
 const LEVEL_LABELS = Object.freeze({
   low: msg('Low-accuracy score < 2%'),
   medium: msg('Low-accuracy score 2–10%'),
@@ -95,6 +94,9 @@ export function createGnssIntegrityLayer({
   // aircraft to call clear are grey, and cells with none are a faint wash,
   // so empty data is never shown as clear. Null keeps the upstream display.
   coverageBbox = null,
+  // Draws the pattern tiles; tests pass a fake. With no canvas the patterned
+  // cells fall back to a flat colour (look.js).
+  createCanvas,
 } = {}) {
   if (typeof source?.getSnapshot !== 'function')
     throw new TypeError('GNSS integrity layer requires a snapshot source');
@@ -125,6 +127,7 @@ export function createGnssIntegrityLayer({
   let _retryAt = 0;
   let _failureCount = 0;
   const _observations = new Map();
+  const look = createGnssLook(createCanvas ? { createCanvas } : {});
   const provenance = gnssProvenance({ windowMs });
 
   const queryKey = (anchor) =>
@@ -220,15 +223,11 @@ export function createGnssIntegrityLayer({
           const positions = [];
           for (let i = 0; i < ring.length; i += 2)
             positions.push({ lon: ring[i], lat: ring[i + 1] });
-          const fill = !cell
-            ? hexColor(COVERAGE_COLORS['no-data'], COVERAGE_ALPHA['no-data'])
-            : isSparseLow(entry, cell)
-              ? hexColor(COVERAGE_COLORS.sparse, COVERAGE_ALPHA.sparse)
-              : hexColor(GNSS_LEVEL_COLORS[cell.level], FILL_ALPHA[cell.level]);
           return {
             id: `${layer.id}:${entry.id}`,
             geometry: { kind: 'polygon', rings: [positions] },
-            fill,
+            // Violet, with patterns for the blanks (look.js).
+            ...look.style(lookKind(entry, cell)),
             height: 'clampGround',
           };
         }),
@@ -245,7 +244,7 @@ export function createGnssIntegrityLayer({
           id: `${layer.id}:${cell.id}`,
           // H3 edges are great-circle arcs, as a polygon's edges are drawn.
           geometry: { kind: 'polygon', rings: [positions] },
-          fill: hexColor(GNSS_LEVEL_COLORS[cell.level], FILL_ALPHA[cell.level]),
+          ...look.style(lookKind(undefined, cell)),
           height: 'clampGround',
         };
       }),
@@ -424,12 +423,14 @@ export function createGnssIntegrityLayer({
       const coverageLegend = view && [
         {
           label: t('Fewer than 5 aircraft: too thin to call clear'),
-          color: COVERAGE_COLORS.sparse,
+          color: GNSS_VIOLET.sparse,
+          pattern: 'hatch',
           count: greyCellIds.size,
         },
         {
           label: t('No aircraft seen: not the same as clear'),
-          color: COVERAGE_COLORS['no-data'],
+          color: GNSS_VIOLET.noData,
+          pattern: 'cross',
           count: view.filter((entry) => entry.state === 'no-data').length,
         },
       ];
@@ -455,7 +456,10 @@ export function createGnssIntegrityLayer({
         legend: [
           ...['high', 'medium', 'low'].map((level, index) => ({
             label: t(LEVEL_LABELS[level]),
-            color: GNSS_LEVEL_COLORS[level],
+            // Violet for the interference indicators; patterns tell medium
+            // (dots) and normal (no fill, outline only) apart from high.
+            color: LEVEL_SWATCH[level],
+            pattern: LEVEL_PATTERN[level],
             count: _cells.filter(
               (cell) => cell.level === level && !greyCellIds.has(cell.id),
             ).length,

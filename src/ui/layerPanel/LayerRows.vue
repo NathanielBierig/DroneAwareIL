@@ -87,7 +87,12 @@ defineProps({
             :title="entry.blurb || undefined"
             ><span
               class="data-toggle-legend-swatch"
-              :style="{ background: entry.color }"
+              :class="entry.pattern ? `pattern-${entry.pattern}` : undefined"
+              :style="
+                entry.pattern
+                  ? { '--swatch': entry.color }
+                  : { background: entry.color }
+              "
             ></span
             ><span>{{ entry.text }}</span></span
           ><div
