@@ -2,7 +2,31 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ZONE_COVERAGE } from '../../data/zones/zoneCoverage.js';
 import { REGION_BBOX } from '../../config/region.js';
-import { noDataRings, NO_DATA_COLOR } from './noData.js';
+import { readFileSync } from 'node:fs';
+import {
+  noDataRings,
+  NO_DATA_COLOR,
+  NO_DATA_FILL_ALPHA,
+  NO_DATA_EXTENT,
+} from './noData.js';
+
+const outlineMeta = JSON.parse(
+  readFileSync(
+    new URL('../../data/basemap/outlineBasemap.json', import.meta.url),
+    'utf8',
+  ),
+).meta;
+
+test('the grey wash reaches the edge of the base map, not just the region box', () => {
+  assert.deepEqual(NO_DATA_EXTENT, outlineMeta.extent);
+  const [outer] = noDataRings(NO_DATA_EXTENT, ZONE_COVERAGE.polygons);
+  assert.equal(Math.min(...outer.map(([lon]) => lon)), outlineMeta.extent.west);
+  assert.equal(Math.max(...outer.map(([, lat]) => lat)), outlineMeta.extent.north);
+});
+
+test('the grey wash is light so it does not fight the map', () => {
+  assert.ok(NO_DATA_FILL_ALPHA <= 0.15, `alpha ${NO_DATA_FILL_ALPHA}`);
+});
 
 test('the no-data area is the region box with the covered area cut out', () => {
   const rings = noDataRings(REGION_BBOX, ZONE_COVERAGE.polygons);

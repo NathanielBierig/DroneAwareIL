@@ -4,9 +4,16 @@
  * no outline, no label on the map itself (the legend carries it).
  */
 
+import outlineData from '../../data/basemap/outlineBasemap.json' with { type: 'json' };
+
 /** Neutral grey, an RGB triple. Never an orange or red zone colour. */
 export const NO_DATA_COLOR = Object.freeze([140, 146, 156]);
-export const NO_DATA_FILL_ALPHA = 0.4;
+export const NO_DATA_FILL_ALPHA = 0.15;
+/**
+ * The wash covers everything the base map draws, so it never ends in a visible
+ * rectangle inside the picture (it used to stop at the region box).
+ */
+export const NO_DATA_EXTENT = Object.freeze({ ...outlineData.meta.extent });
 
 /**
  * Rings [outer, ...holes] of [lon, lat] for one polygon: the bbox, with the

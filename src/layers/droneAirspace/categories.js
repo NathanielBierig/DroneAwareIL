@@ -14,10 +14,10 @@ export const CATEGORY_LABELS = Object.freeze({
 });
 
 /** Fill opacity per zone: low, so overlaps stay readable. */
-export const ZONE_FILL_ALPHA = 0.1;
+export const ZONE_FILL_ALPHA = 0.06;
 /** Outline opacity and width: the outline carries the shape. */
 export const ZONE_LINE_ALPHA = 0.95;
-export const ZONE_LINE_WIDTH_PX = 2;
+export const ZONE_LINE_WIDTH_PX = 1.5;
 
 const bboxArea = (polygons) => {
   let minLon = Infinity;

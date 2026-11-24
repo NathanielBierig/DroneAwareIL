@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   ZONE_FILL_ALPHA,
+  ZONE_LINE_WIDTH_PX,
   categoryCounts,
   rowsToDraw,
 } from './categories.js';
@@ -47,7 +48,8 @@ test('the input order is left alone', () => {
 });
 
 test('fills are light so overlapping zones stay readable', () => {
-  assert.ok(ZONE_FILL_ALPHA <= 0.12);
+  assert.ok(ZONE_FILL_ALPHA <= 0.06, 'calm fill');
+  assert.ok(ZONE_LINE_WIDTH_PX <= 1.5, 'thin outline');
 });
 
 test('counts cover every category, zero when empty', () => {

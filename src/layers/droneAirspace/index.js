@@ -10,11 +10,11 @@ import {
   droneAirspaceAccent,
 } from './cards.js';
 import { zoneIdFromPickId, ZONE_CATEGORIES } from './records.js';
-import { REGION_BBOX } from '../../config/region.js';
 import { ZONE_COVERAGE } from '../../data/zones/zoneCoverage.js';
 import {
   NO_DATA_COLOR,
   NO_DATA_FILL_ALPHA,
+  NO_DATA_EXTENT,
   noDataRings,
 } from './noData.js';
 import {
@@ -314,7 +314,7 @@ export function createDroneAirspaceLayer({
           id: `${PICK_PREFIX}nodata`,
           geometry: {
             kind: 'polygon',
-            rings: noDataRings(REGION_BBOX, ZONE_COVERAGE.polygons).map(
+            rings: noDataRings(NO_DATA_EXTENT, ZONE_COVERAGE.polygons).map(
               ringDegrees,
             ),
           },

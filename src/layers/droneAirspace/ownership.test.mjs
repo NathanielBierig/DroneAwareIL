@@ -112,10 +112,10 @@ test('each zone polygon draws as one clamped fill with its draped boundary', asy
   const fill = h.fills().items.get(ids[0]);
   assert.equal(fill.height, 'clampGround');
   assert.equal(fill.geometry.kind, 'polygon');
-  assert.equal(fill.fill[3], 0.1);
+  assert.equal(fill.fill[3], 0.06);
   const line = h.lines().items.get(ids[0]);
   assert.equal(line.mode, 'draped');
-  assert.equal(line.widthPx, 2);
+  assert.equal(line.widthPx, 1.5);
   assert.equal(line.style.color[3], 0.95);
   assert.equal(line.positions.length, ring.length, 'the exterior ring only');
   assert.equal(h.layer.getStats().count, 2);
