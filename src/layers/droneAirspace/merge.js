@@ -3,7 +3,9 @@
  * read as one red area and one orange area. Pure: no renderer types. The
  * unmerged zones stay the clickable ones; this only changes what is outlined.
  */
-import martinez from 'martinez-polygon-clipping';
+// A named import: the browser gets martinez's ESM build (no default export),
+// Node its UMD build (which also has `union` by name).
+import { union as martinezUnion } from 'martinez-polygon-clipping';
 
 /** Red = the "do not fly" tier (restricted), orange = everything else. */
 export const tierOf = (row) => (row.category === 'restricted' ? 'red' : 'orange');
@@ -36,7 +38,7 @@ function unionAll(polygons, union) {
  * @param {Function} [union] martinez union, injectable for tests
  * @returns {{red: Array, orange: Array}} polygons, each `[exterior, ...holes]`
  */
-export function mergeByTier(rows, union = martinez.union) {
+export function mergeByTier(rows, union = martinezUnion) {
   const tiers = { red: [], orange: [] };
   for (const row of rows) tiers[tierOf(row)].push(...row.polygons);
   return {
