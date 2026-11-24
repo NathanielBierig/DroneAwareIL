@@ -329,14 +329,17 @@ test('a model is drawn at its scale until the pixel floor raises it', () => {
   assert.equal(modelDrawnScale({ ...base, pose: null, center: { x: 0, y: 0, z: depth } }), 1);
 });
 
-test('civilian and military globe-view aircraft retain the established 3.0 near scale and 0.5 floor', () => {
+// Changed on purpose (owner design, 2026-11-24, step 5): the far floor was
+// [.., 8000000, 0.5], which drew about 57 px planes at the home view. The close
+// 3.0 scale is kept; from 300 km out the icon is 0.45x (9 px).
+test('civilian and military globe-view aircraft keep the 3.0 near scale and a small, readable far floor', () => {
   for (const [name, source] of [
     ['flights', 'src/data/flights.js'],
     ['military', 'src/data/militaryFlights.js'],
   ]) {
     assert.deepEqual(
       normalBillboardScaleByDistance(source),
-      [1000, 3, 8000000, 0.5],
+      [1000, 3, 300000, 0.45],
       `${name}: owner-established close sizing and the orbital floor must remain readable`,
     );
   }

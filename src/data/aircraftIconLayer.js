@@ -40,12 +40,18 @@ import { TIMELINE_UNSEEN_MS } from '../time/timelineFixes.js';
 const COCKPIT_DOT_PX = 16;
 /** Fleet glyphs keep the established close-range 3× scale. */
 /** A contact icon's size before its scale, CSS px. */
-const FLEET_ICON_SIZE_PX = 20;
-const NORMAL_SCALE_BY_DISTANCE = Object.freeze({
+export const FLEET_ICON_SIZE_PX = 20;
+/**
+ * Close up a contact keeps its 3x size; from 300 km out it is 0.45x (9 px), so
+ * the home view (526 km) shows small planes that do not cover the zones. Was
+ * 8,000 km and 0.5x, which drew about 57 px at the home view (owner design,
+ * 2026-11-24, step 5).
+ */
+export const NORMAL_SCALE_BY_DISTANCE = Object.freeze({
   near: 1000,
   nearValue: 3.0,
-  far: 8000000,
-  farValue: 0.5,
+  far: 300000,
+  farValue: 0.45,
 });
 const COCKPIT_SCALE_BY_DISTANCE = Object.freeze({
   near: 1000,
