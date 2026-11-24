@@ -3,7 +3,7 @@
 // Usage: node tools/gnss-research/fetch-day.mjs <storePath> <workDir> <YYYY-MM-DD>...
 // Uses the `gh` and `tar` commands. Raw data stays outside the repo (workDir).
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readSync, rmSync, statSync, writeSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { dayStartEpoch, ingestDay } from './ingest-day.mjs';
@@ -26,14 +26,45 @@ export function releaseFor(day) {
 
 const log = (event) => console.log(JSON.stringify({ at: new Date().toISOString(), ...event }));
 
-/** Size in bytes of the release asset, from the GitHub API. */
-function expectedSize({ repo, tag, asset }) {
+/**
+ * The files of a release that make up the day's tar: the tar itself (2023 and
+ * 2024) or its split parts `.tar.aa`, `.tar.ab`, ... (2025 and later), in order.
+ */
+export function pickAssets(assets, asset) {
+  const picked = assets
+    .filter((a) => a.name === asset || (a.name.startsWith(`${asset}.`) && /^[a-z]{2}$/.test(a.name.slice(asset.length + 1))))
+    .sort((a, b) => (a.name < b.name ? -1 : 1));
+  if (picked.length === 0) throw new Error(`Release has no tar named ${asset}`);
+  return picked;
+}
+
+/** Concatenate part files into one file, in chunks, so a 4 GB tar never sits in memory. */
+export function joinParts(partPaths, outPath, chunkBytes = 8 * 1024 * 1024) {
+  const out = openSync(outPath, 'w');
+  try {
+    const chunk = Buffer.alloc(chunkBytes);
+    for (const part of partPaths) {
+      const fd = openSync(part, 'r');
+      try {
+        let n;
+        while ((n = readSync(fd, chunk, 0, chunkBytes, null)) > 0) writeSync(out, chunk, 0, n);
+      } finally {
+        closeSync(fd);
+      }
+    }
+  } finally {
+    closeSync(out);
+  }
+}
+
+/** Names and sizes of the tar files of a release, from the GitHub API. */
+function listAssets({ repo, tag, asset }) {
   const out = execFileSync(
     'gh',
-    ['api', `repos/${repo}/releases/tags/${tag}`, '--jq', `.assets[] | select(.name == "${asset}") | .size`],
+    ['api', `repos/${repo}/releases/tags/${tag}`, '--jq', '[.assets[] | {name, size}]'],
     { encoding: 'utf8' },
   );
-  return Number(out.trim());
+  return pickAssets(JSON.parse(out), asset);
 }
 
 /**
@@ -54,12 +85,24 @@ export function fetchDay({ day, workDir, store, force = false }) {
   const dayDir = path.join(workDir, day);
   const tarPath = path.join(dayDir, asset);
   mkdirSync(dayDir, { recursive: true });
-  const size = expectedSize(release);
+  const parts = listAssets(release);
+  const size = parts.reduce((sum, p) => sum + p.size, 0);
   if (existsSync(tarPath) && statSync(tarPath).size === size) {
     log({ day, step: 'download', reused: true });
   } else {
-    log({ day, step: 'download', tag });
-    execFileSync('gh', ['release', 'download', tag, '--repo', repo, '--pattern', '*.tar', '--dir', dayDir, '--clobber'], { stdio: 'inherit' });
+    log({ day, step: 'download', tag, parts: parts.length });
+    for (const part of parts) {
+      const partPath = path.join(dayDir, part.name);
+      if (existsSync(partPath) && statSync(partPath).size === part.size) continue;
+      execFileSync('gh', ['release', 'download', tag, '--repo', repo, '--pattern', part.name, '--dir', dayDir, '--clobber'], { stdio: 'inherit' });
+      if (!existsSync(partPath) || statSync(partPath).size !== part.size)
+        throw new Error(`Download of ${part.name} is incomplete`);
+    }
+    if (parts.length > 1 || parts[0].name !== asset) {
+      log({ day, step: 'join' });
+      joinParts(parts.map((p) => path.join(dayDir, p.name)), tarPath);
+      for (const part of parts) if (part.name !== asset) rmSync(path.join(dayDir, part.name), { force: true });
+    }
     if (!existsSync(tarPath) || statSync(tarPath).size !== size)
       throw new Error(`Download of ${asset} is incomplete`);
   }
