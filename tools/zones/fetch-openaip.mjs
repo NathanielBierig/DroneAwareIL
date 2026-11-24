@@ -1,4 +1,4 @@
-// Download Israel airspaces from the OpenAIP Core API into C:/dev/data/openaip/.
+// Download Israel and Palestine (Gaza, West Bank) airspaces from the OpenAIP Core API into C:/dev/data/openaip/.
 // Usage (PowerShell): $env:OPENAIP_API_KEY = '...'; node tools/zones/fetch-openaip.mjs
 // The key is read from the environment only. It is never written to the repo
 // or logged. Raw data stays outside the repo; build-region-zones.mjs merges it.
@@ -20,28 +20,31 @@ const LIMIT = 200;
 const MAX_PAGES = 50;
 
 const items = [];
+for (const country of ['IL', 'PS']) {
 for (let page = 1; page <= MAX_PAGES; page += 1) {
   const response = await fetch(
-    `${BASE}?country=IL&limit=${LIMIT}&page=${page}`,
+    `${BASE}?country=${country}&limit=${LIMIT}&page=${page}`,
     {
       headers: { 'x-openaip-api-key': key, Accept: 'application/json' },
     },
   );
   if (!response.ok) {
     console.error(
-      `Page ${page}: HTTP ${response.status}. Stopping; nothing written.`,
+      `${country} page ${page}: HTTP ${response.status}. Stopping; nothing written.`,
     );
     process.exit(2);
   }
   const body = await response.json();
   const got = Array.isArray(body.items) ? body.items : [];
+  const before = items.length;
   items.push(...got);
   console.log(
-    `page ${page}: ${got.length} items (total ${body.totalCount ?? '?'})`,
+    `${country} page ${page}: ${got.length} items (total ${body.totalCount ?? '?'})`,
   );
-  if (got.length < LIMIT || items.length >= (body.totalCount ?? Infinity))
+  if (got.length < LIMIT || items.length - before >= (body.totalCount ?? Infinity))
     break;
   await new Promise((resolve) => setTimeout(resolve, 1000));
+}
 }
 mkdirSync(path.dirname(outPath), { recursive: true });
 writeFileSync(

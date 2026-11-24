@@ -81,6 +81,12 @@ test('an unknown altitude shape is no altitude, never a guess', () => {
   assert.equal(normalizeDroneAirspaceSnapshot(c)[0].upperAltitude, null);
 });
 
+test('Palestine (PS) items are kept: Gaza and the West Bank are in scope', () => {
+  const c = convertOpenAipAirspaces([item({ _id: 'ps1', country: 'PS' })], { asOf: '2026-11-24' });
+  assert.equal(c.features.length, 1);
+  assert.equal(c.skipped, 0);
+});
+
 test('items outside Israel, without geometry, or without an id are skipped and counted', () => {
   const c = convertOpenAipAirspaces(
     [

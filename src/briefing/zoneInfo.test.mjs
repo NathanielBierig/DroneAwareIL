@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  inPartialCoverage,
   inZoneDataCoverage,
   pointInRing,
   zoneInfoAround,
@@ -127,9 +128,12 @@ test('outside Israel with nothing drawn, only the no-data text shows', () => {
   assert.doesNotMatch(zoneSectionHtml(info), /zone-list/);
 });
 
-test('coverage follows Natural Earth Israel: Gaza and the West Bank read as no data, the Negev and Golan as covered', () => {
-  assert.equal(inZoneDataCoverage(31.5, 34.45), false, 'Gaza');
-  assert.equal(inZoneDataCoverage(31.9, 35.2), false, 'Ramallah');
+test('coverage follows Natural Earth: Gaza and the West Bank are covered (partial tier), the Negev and Golan as full', () => {
+  assert.equal(inZoneDataCoverage(31.5, 34.45), true, 'Gaza');
+  assert.equal(inZoneDataCoverage(31.9, 35.2), true, 'Ramallah');
+  assert.equal(inPartialCoverage(31.5, 34.45), true, 'Gaza is partial');
+  assert.equal(inPartialCoverage(31.9, 35.2), true, 'Ramallah is partial');
+  assert.equal(inPartialCoverage(31.253, 34.7915), false, "Be'er Sheva is full");
   assert.equal(inZoneDataCoverage(31.253, 34.7915), true, "Be'er Sheva");
   assert.equal(inZoneDataCoverage(33.0, 35.8), true, 'Golan');
   assert.equal(inZoneDataCoverage(32.7959, 35.5312), true, 'Tiberias');
@@ -143,14 +147,31 @@ test('in the West Bank, OpenAIP restricted zones are listed without claiming onl
     polygons: [[[[35.1, 31.8], [35.3, 31.8], [35.3, 32.0], [35.1, 32.0], [35.1, 31.8]]]],
   });
   const info = zoneInfoAround([restricted], 31.9, 35.2, { asOf: '2026-11-23' });
-  assert.equal(info.status, 'no-data');
+  assert.equal(info.status, 'inside', 'covered now, zone listed as a normal result');
+  assert.equal(info.partial, true);
   assert.equal(info.zones.length, 1);
   const html = zoneSectionHtml(info);
   assert.match(html, /Restricted area/);
   assert.doesNotMatch(html, /airport buffers/i);
   assert.doesNotMatch(html, /covers Israel only/i);
+  assert.match(html, /partial and community-only/i);
   assert.match(html, /nothing is known about other restrictions/i);
-  assert.match(html, /incomplete/i);
+});
+
+test('Gaza with no zone drawn: partial wording, never clear', () => {
+  const info = zoneInfoAround([row()], 31.5, 34.45, { asOf: '2026-11-24' });
+  assert.equal(info.status, 'none');
+  assert.equal(info.partial, true);
+  const html = zoneSectionHtml(info);
+  assert.match(html, /partial and community-only/i);
+  assert.match(html, /not the same as clear/i);
+});
+
+test('Israel is not partial, and outside both areas stays no-data', () => {
+  assert.equal(zoneInfoAround([row()], 32.0, 34.8).partial, false, 'Tel Aviv');
+  const beirut = zoneInfoAround([row()], 33.8938, 35.5018);
+  assert.equal(beirut.status, 'no-data');
+  assert.equal(beirut.partial, false);
 });
 
 test('only airport buffers listed: the airport wording is kept', () => {

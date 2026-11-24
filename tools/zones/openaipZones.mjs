@@ -52,8 +52,11 @@ function limitFields(limit, prefix) {
   };
 }
 
+// Israel and Palestine (Gaza, West Bank), both in scope (owner, 2026-11-24).
+const COUNTRIES = new Set(['IL', 'PS']);
+
 /**
- * @param {object[]} items OpenAIP /airspaces items (already fetched, country IL).
+ * @param {object[]} items OpenAIP /airspaces items (already fetched, country IL or PS).
  * @param {{asOf: string}} options as_of date, YYYY-MM-DD.
  */
 export function convertOpenAipAirspaces(items, { asOf }) {
@@ -63,7 +66,7 @@ export function convertOpenAipAirspaces(items, { asOf }) {
     const geometryOk =
       it?.geometry &&
       (it.geometry.type === 'Polygon' || it.geometry.type === 'MultiPolygon');
-    if (!it || !it._id || it.country !== 'IL' || !geometryOk) {
+    if (!it || !it._id || !COUNTRIES.has(it.country) || !geometryOk) {
       skipped += 1;
       continue;
     }

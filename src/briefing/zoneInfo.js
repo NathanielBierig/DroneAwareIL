@@ -2,8 +2,9 @@
 // or lie close by, with altitude limits, source and date. Pure functions; the
 // page fetches the zone rows (the same ones the map layer draws).
 //
-// Hard rules kept here: zone data exists for Israel only, so outside it the
-// answer is "no data" (never "clear"); a spot with no zone drawn is described
+// Hard rules kept here: zone data exists for Israel (full tier) and for Gaza and
+// the West Bank (partial tier: community data only), so outside both the answer
+// is "no data" (never "clear"); a spot with no zone drawn is described
 // as "no zone drawn in our data", which is not the same as clear; and every
 // zone is shown as unconfirmed community data unless its source says otherwise.
 
@@ -26,9 +27,18 @@ export function pointInRing(lat, lon, ring) {
   return inside;
 }
 
-/** Whether zone data covers this spot: inside Israel as Natural Earth draws it. */
+/** Whether zone data covers this spot: Israel or Gaza and the West Bank, as Natural Earth draws them. */
 export function inZoneDataCoverage(lat, lon) {
   return ZONE_COVERAGE.polygons.some(
+    ([outer, ...holes]) =>
+      pointInRing(lat, lon, outer) &&
+      !holes.some((hole) => pointInRing(lat, lon, hole)),
+  );
+}
+
+/** Whether the spot is in the partial tier (Gaza and the West Bank). */
+export function inPartialCoverage(lat, lon) {
+  return ZONE_COVERAGE.partialPolygons.some(
     ([outer, ...holes]) =>
       pointInRing(lat, lon, outer) &&
       !holes.some((hole) => pointInRing(lat, lon, hole)),
@@ -121,7 +131,7 @@ export function zoneInfoAround(rows, lat, lon, { asOf = null, nearM = NEAR_ZONE_
       : zones.length
         ? 'near'
         : 'none';
-  return { status, zones, asOf };
+  return { status, zones, asOf, partial: covered && inPartialCoverage(lat, lon) };
 }
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -168,11 +178,15 @@ export function zoneSectionHtml(info) {
         '<p>Zone data is unavailable right now. Nothing can be said about zones here.</p>';
       break;
     case 'none':
-      body = `<p>No zone drawn here in our data${info.asOf ? ` (as of ${esc(info.asOf)})` : ''}. Our data is community data and incomplete, so this is not the same as clear.</p>`;
+      body = info.partial
+        ? `<p>No zone drawn here in our data${info.asOf ? ` (as of ${esc(info.asOf)})` : ''}. Zone data for Gaza and the West Bank is partial and community-only, so this is not the same as clear.</p>`
+        : `<p>No zone drawn here in our data${info.asOf ? ` (as of ${esc(info.asOf)})` : ''}. Our data is community data and incomplete, so this is not the same as clear.</p>`;
       break;
     default:
       body = `<ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`;
   }
+  if (info.partial && info.status !== 'none')
+    body += '<p>Zone data for Gaza and the West Bank is partial and community-only (no official source). Nothing is known about other restrictions here.</p>';
   const note =
     info.zones.length
       ? '<p class="evidence">Community and indicative data, not for flight planning. Check the official sources before any flight.</p>'

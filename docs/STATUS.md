@@ -8,6 +8,12 @@ Last updated: end of the 2026-11-24 session (third; earlier notes below still ap
 - **Next session in one line:** the map-first design is built (map front door, conditions sidebar, 94 real zones with toggles, dark map, zone info per clicked spot). What is left is polish and owner decisions: see `docs/NEXT-SESSION.md` for the queue. Everything below the 2026-11-24 section is history.
 
 
+## 2026-11-24 session (fourth, short): Gaza and the West Bank are in scope
+- **Owner decision (2026-11-24):** Gaza and the West Bank matter a lot and need zones. They are no longer grey "no data".
+- **What changed:** coverage is now two tiers. Israel is full coverage. Gaza and the West Bank (Natural Earth "Palestine", PSX) are a PARTIAL tier: community OpenAIP zones only, no official source. The briefing says so ("partial and community-only") and "no zone drawn" there is still "not the same as clear". Outside both, still grey "no data". Files: `tools/zones/build-coverage.mjs` (regenerates `zoneCoverage.js`, now has `partialPolygons`), `src/briefing/zoneInfo.js` (`inPartialCoverage`, `partial` flag), tests updated. Checked live: a click in the West Bank listed the zone it is inside plus the partial note. Targeted tests 245 pass; the full suite was NOT re-run.
+- **Data gap (the real work left):** the 78 downloaded OpenAIP airspaces are all country IL, so Gaza has almost no zones. `fetch-openaip.mjs` now fetches IL and PS, and `openaipZones.mjs` keeps PS items, but it has NOT been run: it needs a NEW OpenAIP key from the owner (the old key is revoked). Run `scripts/load-openaip-2.ps1`, paste the key at the hidden prompt. Whether OpenAIP has real PS airspaces is unknown until it runs.
+- **Not done:** the legend row still says "No zone data (outside Israel)" in 12 locales; it should say outside Israel, Gaza and the West Bank (translations, pinned digests). CLAUDE.md still says "outside Israel = no data"; the owner should update it. The OpenAIP key was revoked by the owner; `scripts/load-openaip-2.ps1` is back to the committed version (no key in it). The clipped zone card is parked.
+
 ## 2026-11-24 session (third): what changed (read first)
 Work followed `docs/NEXT-SESSION.md`. Everything below is committed; each UI change was checked live in Chrome (1280 px window).
 - **Zone legibility (queue item 1) DONE.** Every zone has a `CATEGORY` (airport, control, restricted, other; set in `tools/zones/*`, carried by `records.js`). Four toggle chips in the layer panel show or hide each group (verified live: hiding Airports removed the airport rings). Fills are 10% with 2 px outlines, small zones draw on top (`src/layers/droneAirspace/categories.js`). Click card still shows altitude limits and source. Still all orange.
@@ -46,7 +52,7 @@ Work followed `docs/NEXT-SESSION.md`. Everything below is committed; each UI cha
 - **Not done (as of 2026-11-24):** phone width seen in a real narrow window (`resize_window` reports success but the viewport stays 1280 px; CSS and unit tests only), light theme of the rest of the app, Codespaces boot (owner said skip).
 
 ## Questions for the owner (one at a time)
-1. **Revoke the OpenAIP key** at openaip.net (it sits in git history from an earlier commit and in the uncommitted `scripts/load-openaip-2.ps1`). The Israel data is already downloaded, nothing breaks.
+1. ~~Revoke the OpenAIP key~~ DONE by the owner (2026-11-24). A NEW key is needed to fetch Palestine (PS) airspaces.
 2. **Project name** (working title: Drone Airspace Map).
 3. **DJI screenshot idea:** still on hold (DJI terms forbid copying; if ever used, every zone is orange and credited to DJI).
 4. **CARTO clause 9.e** (no use for end uses that trade-control laws prohibit, "including military end uses"): this project is civil drone awareness with no military data. Fine to keep as is, or switch the basemap? Needs the owner's call before the repo is ever public.

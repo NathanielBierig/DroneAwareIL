@@ -6,7 +6,9 @@ import { noDataRings, NO_DATA_COLOR } from './noData.js';
 
 test('the no-data area is the region box with the covered area cut out', () => {
   const rings = noDataRings(REGION_BBOX, ZONE_COVERAGE.polygons);
-  assert.equal(rings.length, 2, 'one outer ring and one hole');
+  assert.equal(rings.length, 1 + ZONE_COVERAGE.polygons.length, 'one outer ring and one hole per covered part');
+  assert.equal(ZONE_COVERAGE.polygons.length, 3, 'Israel plus Gaza and the West Bank');
+  assert.equal(ZONE_COVERAGE.partialPolygons.length, 2, 'Gaza and the West Bank are the partial tier');
   const [outer, hole] = rings;
   const lons = outer.map(([lon]) => lon);
   const lats = outer.map(([, lat]) => lat);
