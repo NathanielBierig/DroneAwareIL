@@ -1,6 +1,9 @@
 {
   "name": "OSINT Drone Map",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "features": {
+    "ghcr.io/devcontainers/features/sshd:1": { "version": "latest" }
+  },
   "postCreateCommand": "npm ci",
   "postStartCommand": "nohup sh -c 'HOST=0.0.0.0 PORT=4173 GEV_ALLOWED_HOSTS=\"${CODESPACE_NAME}-4173.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}\" npm run dev' > /tmp/dev-server.log 2>&1 &",
   "forwardPorts": [4173],
