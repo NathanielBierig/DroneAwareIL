@@ -32,6 +32,15 @@ function speedTile(id, label, kt, caution, noGo) {
   return { id, label, word: 'LOW', severity: 'ok', detail, limit };
 }
 
+/** A model estimate is never an observation: it says so and never goes past CAUTION. */
+function estimateTile(tile) {
+  return {
+    ...tile,
+    severity: tile.severity === 'no-go' ? 'caution' : tile.severity,
+    detail: `${tile.detail}, model estimate`,
+  };
+}
+
 /**
  * @param {ReturnType<import('./engine.js').assessBriefing>} brief
  * @returns {{id: string, label: string, word: string, detail: string,
@@ -42,13 +51,14 @@ export function conditionTiles(brief) {
   const g = brief.gauge;
   const R = BRIEFING_RULES;
 
-  const wind = speedTile(
-    'wind',
-    brief.altitudeM > 180 ? 'WIND AT GROUND' : 'WIND',
-    c.windKt,
-    g.wind.cautionKt,
-    g.wind.noGoKt,
-  );
+  const windLabel = brief.altitudeM > 180 ? 'WIND AT GROUND' : 'WIND';
+  const mw = c.modelWind;
+  const wind =
+    c.windKt === null && mw && Number.isFinite(mw.windKt)
+      ? estimateTile(
+          speedTile('wind', `${windLabel} · MODEL ESTIMATE`, mw.windKt, g.wind.cautionKt, g.wind.noGoKt),
+        )
+      : speedTile('wind', windLabel, c.windKt, g.wind.cautionKt, g.wind.noGoKt);
 
   // Forecast wind at the planned altitude, from the nearest model level. The
   // word uses the same class limits as the ground wind.
@@ -74,7 +84,11 @@ export function conditionTiles(brief) {
 
   const gustLimit = `caution ${g.gust.cautionKt} kt, no-go ${g.gust.noGoKt} kt`;
   let gust;
-  if (c.gustKt === null) {
+  if (c.gustKt === null && c.windKt === null && mw && Number.isFinite(mw.gustKt)) {
+    gust = estimateTile(
+      speedTile('gust', `${L.gust} · MODEL ESTIMATE`, mw.gustKt, g.gust.cautionKt, g.gust.noGoKt),
+    );
+  } else if (c.gustKt === null) {
     // No gust in a fresh report is real information ("none reported"); with no
     // report at all it is no data.
     gust =

@@ -417,6 +417,55 @@ function outlookReasons(outlook, now, altitudeM, limits) {
 }
 
 /**
+ * The model's wind for the current hour at 10 m, used only where no fresh METAR
+ * is near. It is an estimate, not an observation: it never reaches NO-GO and is
+ * labelled as a model estimate wherever it is shown. A missing value stays null,
+ * never calm.
+ */
+function modelWindNow(outlook, now) {
+  const wind = outlook?.wind;
+  if (
+    !wind ||
+    !(wind.distanceKm <= BRIEFING_RULES.weather.maxStationKm) ||
+    !Array.isArray(wind.hours)
+  )
+    return null;
+  const hour = wind.hours.find((h) => h.time <= now && now < h.time + HOUR_MS);
+  if (!hour) return null;
+  const surface = (hour.heights ?? []).find((h) => h.heightM === 10);
+  const windKt = Number.isFinite(surface?.speedKt) ? surface.speedKt : null;
+  const gustKt = Number.isFinite(hour.gust10Kt) ? hour.gust10Kt : null;
+  if (windKt === null && gustKt === null) return null;
+  return { windKt, gustKt, icao: wind.icao, distanceKm: wind.distanceKm };
+}
+
+function modelWindReasons(model, limits, profile) {
+  if (!model) return [];
+  const who = profile ? `this class (${profile.name})` : 'a small drone';
+  const evidence = `model wind ${model.windKt === null ? 'not forecast' : kt(model.windKt)}${model.gustKt === null ? '' : `, gusts ${kt(model.gustKt)}`} at 10 m, current hour, model point ${model.icao}, ${Math.round(model.distanceKm)} km away`;
+  const strong =
+    (model.windKt ?? 0) >= limits.windCautionKt ||
+    (model.gustKt ?? 0) >= limits.gustCautionKt;
+  return [
+    strong
+      ? {
+          id: 'wind-model-caution',
+          component: 'weather',
+          severity: 'caution',
+          text: `Model estimate, not an observation: wind or gusts look strong for ${who}.`,
+          evidence,
+        }
+      : {
+          id: 'wind-model-ok',
+          component: 'weather',
+          severity: 'ok',
+          text: 'Model estimate, not an observation: wind looks within the limits used here.',
+          evidence,
+        },
+  ];
+}
+
+/**
  * Assess one location.
  *
  * @param {{now: number, altitudeM: number,
@@ -451,16 +500,19 @@ export function assessBriefing({
         gustMaxKt: null,
         windBandM: null,
       };
-  const reasons = [
-    ...gnssReasons(gnss, profile),
-    ...weatherReasons(weather, now, altitudeM, limits, profile),
-    ...forecast.reasons,
-  ].sort((a, b) => RANK[b.severity] - RANK[a.severity]);
-
   const usable =
     Boolean(weather) &&
     weather.distanceKm <= BRIEFING_RULES.weather.maxStationKm &&
     now - weather.observedAt <= BRIEFING_RULES.weather.maxAgeMs;
+  // An observation always wins. Without a usable one, the model's current hour.
+  const modelWind = usable ? null : modelWindNow(outlook, now);
+  const reasons = [
+    ...gnssReasons(gnss, profile),
+    ...weatherReasons(weather, now, altitudeM, limits, profile),
+    ...modelWindReasons(modelWind, limits, profile),
+    ...forecast.reasons,
+  ].sort((a, b) => RANK[b.severity] - RANK[a.severity]);
+
   const gnssMissing = reasons.some((r) => r.id === 'gnss-no-data');
   const weatherMissing = reasons.some((r) => r.id === 'weather-no-data');
   const worst = reasons.reduce((m, r) => Math.max(m, RANK[r.severity]), 0);
@@ -496,6 +548,7 @@ export function assessBriefing({
     // given when the report is fresh and near; otherwise they are null, never
     // old numbers presented as current.
     conditions: {
+      modelWind,
       windKt: usable && Number.isFinite(weather.windKt) ? weather.windKt : null,
       gustKt: usable && Number.isFinite(weather.gustKt) ? weather.gustKt : null,
       visibilitySm:
