@@ -57,9 +57,11 @@ export function createDefaultMapSources({
           ? () => engineOf().imagery.ion(descriptor.style, ionToken)
           : descriptor.id === 'osm'
             ? () => engineOf().imagery.osm()
-            : descriptor.id === 'carto-dark'
-              ? () => engineOf().imagery.cartoDark()
-              : () => engineOf().imagery.esri();
+            : descriptor.id === 'outline'
+              ? () => engineOf().imagery.outline()
+              : descriptor.id === 'carto-dark'
+                ? () => engineOf().imagery.cartoDark()
+                : () => engineOf().imagery.esri();
       return {
         ...common,
         imagery,
@@ -77,16 +79,25 @@ export function createDefaultMapSources({
                 message: 'Esri Satellite tile requests failed; using OSM',
               },
             }
-          : descriptor.id === 'carto-dark'
+          : descriptor.id === 'outline'
             ? {
-                credit: '© OpenStreetMap contributors © CARTO',
+                credit: 'Made with Natural Earth',
                 tileFailureFallback: {
                   id: 'osm',
                   threshold: 2,
-                  message: 'CARTO Dark is unavailable; using OSM',
+                  message: 'The outline map could not be drawn; using OSM',
                 },
               }
-            : {}),
+            : descriptor.id === 'carto-dark'
+              ? {
+                  credit: '© OpenStreetMap contributors © CARTO',
+                  tileFailureFallback: {
+                    id: 'osm',
+                    threshold: 2,
+                    message: 'CARTO Dark is unavailable; using OSM',
+                  },
+                }
+              : {}),
       };
     }),
   };

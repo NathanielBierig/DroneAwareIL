@@ -35,6 +35,13 @@ export const MAP_STACKS = [
     requiresIon: false,
   },
   {
+    id: 'outline',
+    label: 'Natural Earth outline', // i18n-ignore: map product name
+    shortLabel: 'OUTLINE',
+    kind: 'outline',
+    requiresIon: false,
+  },
+  {
     id: 'carto-dark',
     label: 'CARTO Dark', // i18n-ignore: imagery product name
     shortLabel: 'DARK',

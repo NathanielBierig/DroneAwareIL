@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { OUTLINE_STYLE, drawOutlineTile } from './draw.js';
+import { tilePixel, worldPixel } from './geometry.js';
+
+const data = JSON.parse(
+  readFileSync(new URL('../../data/basemap/outlineBasemap.json', import.meta.url), 'utf8'),
+);
+
+/** A canvas context that only records what it was asked to do. */
+function fakeCtx() {
+  const log = [];
+  const ctx = { log };
+  for (const m of [
+    'save', 'restore', 'beginPath', 'rect', 'clip', 'moveTo', 'lineTo', 'closePath',
+    'fill', 'stroke', 'setLineDash', 'fillRect', 'fillText', 'strokeText', 'arc',
+  ])
+    ctx[m] = (...a) => log.push({ m, a, fillStyle: ctx.fillStyle, font: ctx.font });
+  return ctx;
+}
+const calls = (ctx, m) => ctx.log.filter((c) => c.m === m);
+const tileOf = (lon, lat, level, size = 512) => {
+  const w = worldPixel(lon, lat, level, size);
+  return { x: Math.floor(w.x / size), y: Math.floor(w.y / size), level, size };
+};
+
+test('a tile nowhere near the region is the plain "no map here" grey and nothing else', () => {
+  const ctx = fakeCtx();
+  drawOutlineTile(ctx, tileOf(-150, 20, 5), data);
+  assert.equal(calls(ctx, 'fillRect').length, 1);
+  assert.equal(calls(ctx, 'fillRect')[0].fillStyle, OUTLINE_STYLE.outside);
+  assert.equal(calls(ctx, 'fill').length, 0, 'no land');
+  assert.equal(calls(ctx, 'fillText').length, 0, 'no labels');
+});
+
+test('a tile over Israel paints sea, then land with the even-odd rule, then lines', () => {
+  const ctx = fakeCtx();
+  drawOutlineTile(ctx, tileOf(34.78, 32.08, 7), data);
+  const fills = calls(ctx, 'fillRect').map((c) => c.fillStyle);
+  assert.deepEqual(fills.slice(0, 2), [OUTLINE_STYLE.outside, OUTLINE_STYLE.sea]);
+  const land = calls(ctx, 'fill');
+  assert.ok(land.length >= 1 && land[0].a[0] === 'evenodd');
+  assert.equal(land[0].fillStyle, OUTLINE_STYLE.land);
+  assert.ok(calls(ctx, 'stroke').length >= 2, 'borders and coast are both stroked');
+  assert.ok(calls(ctx, 'clip').length >= 1, 'drawing is clipped to the data extent');
+});
+
+test('Tel Aviv is labelled where it really is on the tile, with a dot', () => {
+  const t = tileOf(34.7818, 32.0853, 8);
+  const ctx = fakeCtx();
+  drawOutlineTile(ctx, t, data);
+  const label = calls(ctx, 'fillText').find((c) => c.a[0] === 'Tel Aviv');
+  assert.ok(label, 'the label is drawn');
+  const dot = tilePixel(34.7818, 32.0853, t.x, t.y, t.level, t.size);
+  assert.ok(Math.abs(label.a[1] - (dot.x + 7)) < 1e-6, `x ${label.a[1]}`);
+  assert.ok(Math.abs(label.a[2] - (dot.y + 4)) < 1e-6, `y ${label.a[2]}`);
+  const arc = calls(ctx, 'arc').find((c) => Math.abs(c.a[0] - dot.x) < 1e-6);
+  assert.ok(arc, 'a dot is drawn at the city');
+});
+
+test('labels have a white halo so they read over land and lines', () => {
+  const ctx = fakeCtx();
+  drawOutlineTile(ctx, tileOf(34.7818, 32.0853, 8), data);
+  const halo = calls(ctx, 'strokeText').find((c) => c.a[0] === 'Tel Aviv');
+  assert.ok(halo, 'halo text is drawn first');
+});
+
+test('a small town only appears once you zoom in', () => {
+  const low = fakeCtx();
+  drawOutlineTile(low, tileOf(35.5312, 32.7959, 6), data);
+  assert.ok(!calls(low, 'fillText').some((c) => c.a[0] === 'Tiberias'));
+  const high = fakeCtx();
+  drawOutlineTile(high, tileOf(35.5312, 32.7959, 9), data);
+  assert.ok(calls(high, 'fillText').some((c) => c.a[0] === 'Tiberias'));
+});
+
+test('country names show when zoomed out and go away when zoomed in', () => {
+  const out = fakeCtx();
+  drawOutlineTile(out, tileOf(35.85, 33.85, 6), data);
+  assert.ok(calls(out, 'fillText').some((c) => c.a[0] === 'LEBANON'));
+  const close = fakeCtx();
+  drawOutlineTile(close, tileOf(35.85, 33.85, 10), data);
+  assert.ok(!calls(close, 'fillText').some((c) => c.a[0] === 'LEBANON'));
+});
+
+test('text and lines are the same size on any tile size', () => {
+  // Cesium picks the level by texels per screen pixel, so a 512 px tile is shown
+  // at about 512 screen pixels. Scaling text by tile size doubled it on screen
+  // (seen live, 2026-11-24); a label is 12 px whatever the tile.
+  const small = fakeCtx();
+  drawOutlineTile(small, tileOf(34.7818, 32.0853, 8, 256), data);
+  const big = fakeCtx();
+  drawOutlineTile(big, tileOf(34.7818, 32.0853, 8, 512), data);
+  const fontOf = (ctx) => calls(ctx, 'fillText').find((c) => c.a[0] === 'Tel Aviv').font;
+  assert.match(fontOf(small), /12px/);
+  assert.match(fontOf(big), /12px/);
+});
+
+test('a label 10 px from a tile edge is drawn by both tiles, so it joins across the edge', () => {
+  const level = 8;
+  const size = 512;
+  const world = size * 2 ** level;
+  // A made-up place whose dot sits 10 px inside the right edge of tile (tx, ty).
+  const tx = 150;
+  const ty = 100;
+  const wx = tx * size + size - 10;
+  const wy = ty * size + size / 2;
+  const lon = (wx / world) * 360 - 180;
+  const lat =
+    (Math.atan(Math.sinh(Math.PI * (1 - (2 * wy) / world))) * 180) / Math.PI;
+  const synthetic = {
+    meta: data.meta,
+    land: [],
+    borders: [],
+    places: [{ name: 'EDGE', kind: 'city', lat, lon, minZoom: 0 }],
+  };
+  const here = fakeCtx();
+  drawOutlineTile(here, { x: tx, y: ty, level, size }, synthetic);
+  const next = fakeCtx();
+  drawOutlineTile(next, { x: tx + 1, y: ty, level, size }, synthetic);
+  const dotHere = calls(here, 'arc')[0];
+  const dotNext = calls(next, 'arc')[0];
+  assert.ok(dotHere && dotNext, 'both tiles draw the dot');
+  assert.ok(Math.abs(dotHere.a[0] - (size - 10)) < 1e-6, `x here ${dotHere.a[0]}`);
+  assert.ok(Math.abs(dotNext.a[0] - -10) < 1e-6, `x next ${dotNext.a[0]}`);
+  assert.ok(calls(here, 'fillText').some((c) => c.a[0] === 'EDGE'));
+  assert.ok(calls(next, 'fillText').some((c) => c.a[0] === 'EDGE'));
+});

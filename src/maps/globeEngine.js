@@ -15,6 +15,16 @@
 import { findFrame, findGlobe, rendererOf } from '../render/rendererOf.js';
 import { ESRI_IMAGERY_CREDIT, ESRI_TILES } from './attribution.js';
 import { KEYLESS_TERRAIN_URL } from './keylessTerrain.js';
+import outlineData from '../data/basemap/outlineBasemap.json' with { type: 'json' };
+import { drawOutlineTile } from './outlineBasemap/draw.js';
+
+/**
+ * The outline map's tiles are 512 px: a quarter as many tiles to draw and
+ * request as 256 px ones. Cesium shows them at about 512 screen pixels, so
+ * text and lines are drawn at a fixed pixel size (see `outlineBasemap/draw.js`).
+ */
+const OUTLINE_TILE_SIZE = 512;
+const OUTLINE_MAX_LEVEL = 18;
 
 /** Esri World Imagery's deepest level (its tile info lists levels 0–23). */
 const ESRI_MAX_LEVEL = 23;
@@ -218,6 +228,26 @@ export const globeMapEngine = Object.freeze({
         tiling: 'webMercator',
         maxLevel: OSM_MAX_LEVEL,
         credit: credit(OSM_CREDIT),
+      }),
+    /**
+     * The simple outline map, drawn in the browser tile by tile through the
+     * renderer's `canvas` imagery (needs `imageHooks`, which the Cesium port
+     * has). Sea, land, borders and a few names come from a small Natural Earth
+     * file; no tile server, no key.
+     */
+    outline: () =>
+      Object.freeze({
+        kind: 'canvas',
+        tiling: 'webMercator',
+        tileSize: OUTLINE_TILE_SIZE,
+        maxLevel: OUTLINE_MAX_LEVEL,
+        credit: credit(outlineData.meta.credit),
+        drawTile: ({ x, y, level }, canvas) =>
+          drawOutlineTile(
+            canvas.getContext('2d'),
+            { x, y, level, size: OUTLINE_TILE_SIZE },
+            outlineData,
+          ),
       }),
     cartoDark: () =>
       Object.freeze({

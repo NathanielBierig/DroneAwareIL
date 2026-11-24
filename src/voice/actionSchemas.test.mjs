@@ -42,6 +42,9 @@ test('the complete Realtime tool payload pins the manifest-generated layer relea
     // omit top-level anyOf (OpenAI rejects it). Contacts list routing preserves
     // requested radius and center authority in descriptions only.
     // Fork: the CARTO Dark map stack joins the set_map_stack enum (2026-11-24).
+    // Fork: the simple outline map joins it too (2026-11-24). Checked: removing
+    // 'outline' from that one enum brings back the previous pin, so it is the
+    // only change (70b7986f...).
     // Street Level and GNSS extend the manifest; tracked and analyst aircraft describe broadcasts.
     // Air quality (ECCC AQHI) extends the manifest.
     // Globe rotation adds one motion; visual keyhole fit and explicit
@@ -64,7 +67,7 @@ test('the complete Realtime tool payload pins the manifest-generated layer relea
     // The Cyber HUD layout leaves set_hud's layout enum (its sonar is a
     // visual style; set_cyber_sonar is excluded above).
     // The Space Missions panel adds one panel target.
-    '70b7986fccb0337c1b83c0ff66ef1756207aed87fcd05721e405f57779b9c8f0',
+    'b667f6626aa7aa79ec5598f7f6bbcaabd86256c045ff7de47bfcb73dc3c0aad9',
   );
 });
 
@@ -187,6 +190,9 @@ test('all legacy action arguments are byte-identical after removing the delibera
   motion.enum = motion.enum.filter((value) => value !== 'rotate_globe');
   // Tilt to an angle is additive.
   delete property('move_camera').pitchDeg;
+  // Fork: the simple outline map joins the map stacks (2026-11-24).
+  const stacks = property('set_map_stack').stack;
+  stacks.enum = stacks.enum.filter((id) => id !== 'outline');
   const panels = property('set_panel_open').panelId;
   panels.enum = panels.enum.filter(
     (id) =>

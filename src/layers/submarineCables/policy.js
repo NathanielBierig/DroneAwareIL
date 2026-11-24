@@ -76,7 +76,14 @@ export const CABLE_LABEL_DEPTH_DECISION = Object.freeze({
  */
 
 export const CABLE_GLOBE_STACK_IDS = Object.freeze(
-  new Set(['bing-aerial', 'bing-labels', 'esri-imagery', 'carto-dark', 'osm']),
+  new Set([
+    'bing-aerial',
+    'bing-labels',
+    'esri-imagery',
+    'outline',
+    'carto-dark',
+    'osm',
+  ]),
 );
 
 /** Landing-point pins: CSS pixels square, anchored at the bottom tip. */

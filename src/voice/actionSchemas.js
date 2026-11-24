@@ -391,6 +391,7 @@ const schemas = [
             'bing-aerial',
             'bing-labels',
             'esri-imagery',
+            'outline',
             'carto-dark',
             'osm',
           ],

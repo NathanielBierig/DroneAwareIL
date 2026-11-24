@@ -20,10 +20,13 @@ import {
   createOsmImagery,
 } from './mapImagery.js';
 import { createKeylessTerrain, createWorldTerrain } from './mapTerrain.js';
+import { createOutlineImagery } from './outlineImagery.js';
 
 export const cesiumMapEngine = Object.freeze({
   imagery: Object.freeze({
     osm: createOsmImagery,
+    /** The simple outline map, drawn in the browser (no tiles, no key). */
+    outline: () => createOutlineImagery(),
     cartoDark: createCartoDarkImagery,
     esri: createEsriImagery,
     /** `style`: the ion world imagery asset (`MAP_STACKS`' `style`). */
