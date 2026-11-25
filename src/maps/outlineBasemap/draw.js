@@ -18,7 +18,7 @@ export const OUTLINE_STYLE = Object.freeze({
   sea: '#ffffff',
   land: '#eceae4',
   /** Highways: thin and pale, so zones and GNSS cells stay readable over them. */
-  road: '#d3cdbd',
+  road: '#c4b9a0',
   border: '#b9b5aa',
   coast: '#8d93a0',
   city: '#1c2128',
@@ -68,7 +68,7 @@ export function drawOutlineTile(ctx, tile, data, style = OUTLINE_STYLE) {
     // Older data files have no highways list.
     if (data.highways?.length) {
       ctx.setLineDash([]);
-      ctx.lineWidth = 0.8;
+      ctx.lineWidth = 1;
       ctx.lineJoin = 'round';
       ctx.strokeStyle = style.road;
       ctx.beginPath();
