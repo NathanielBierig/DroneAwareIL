@@ -36,6 +36,30 @@ test('panel presentation places Transit and Rail between Street Traffic and Bike
   assert.equal(order.filter(({ id }) => id === 'rail').length, 1);
 });
 
+test('the key lists zones, GNSS, wind and weather, then aircraft (owner order, 2026-11-25)', () => {
+  const source = readFileSync(
+    new URL('./layerPanel.js', import.meta.url),
+    'utf8',
+  );
+  const declarations = source.slice(
+    source.indexOf('const PANEL_GROUPS ='),
+    source.indexOf('const PANEL_POSITIONS ='),
+  );
+  const order = JSON.parse(
+    runInNewContext(
+      `const msg = (text) => text;
+${declarations}
+JSON.stringify(PANEL_ORDER)`,
+    ),
+  ).map(({ id }) => id);
+  const at = (id) => order.indexOf(id);
+  assert.ok(at('drone-airspace') >= 0 && at('flights') >= 0);
+  assert.ok(at('drone-airspace') < at('gnss-integrity'));
+  assert.ok(at('gnss-integrity') < at('wind'));
+  assert.ok(at('wind') < at('weather-radar'));
+  assert.ok(at('weather-radar') < at('flights'));
+});
+
 test('Wildlife follows Events and precedes Weather', () => {
   const source = readFileSync(
     new URL('./layerPanel.js', import.meta.url),

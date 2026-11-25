@@ -42,25 +42,9 @@ function lifecycleStateLabel(lifecycleState) {
 }
 
 // Presentation order is independent of catalog registration and startup order.
+// This fork's key reads zones (Infrastructure), GNSS (Events), wind and
+// weather, then aircraft (Movement): the owner's order, 2026-11-25.
 const PANEL_GROUPS = [
-  {
-    label: msg('Movement'),
-    ids: [
-      'satellites',
-      'flights',
-      'military',
-      'local-adsb',
-      'ais-live-vessels',
-      'traffic',
-      'transit',
-      'rail',
-      'bikeshare',
-    ],
-  },
-  {
-    label: msg('Cameras'),
-    ids: ['cctv', 'recent-imagery', 'street-level'],
-  },
   {
     label: msg('Infrastructure'),
     ids: [
@@ -101,6 +85,24 @@ const PANEL_GROUPS = [
       'weather-lightning',
       'weather-cyclones',
     ],
+  },
+  {
+    label: msg('Movement'),
+    ids: [
+      'satellites',
+      'flights',
+      'military',
+      'local-adsb',
+      'ais-live-vessels',
+      'traffic',
+      'transit',
+      'rail',
+      'bikeshare',
+    ],
+  },
+  {
+    label: msg('Cameras'),
+    ids: ['cctv', 'recent-imagery', 'street-level'],
   },
   // Directions renders in the Utilities panel, beside Draw and Import, and
   // needs no heading there.
