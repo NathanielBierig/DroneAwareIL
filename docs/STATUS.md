@@ -3,6 +3,7 @@
 Last updated: end of the 2026-11-24 session (sixth; start with the section "2026-11-24 session (sixth)", earlier notes below still apply). The machine clock says JST but is really UTC+2 (Israel time).
 
 ## Read this first
+- **START HERE (2026-11-25): `docs/DECISIONS-NEEDED.md`** is the one-page list of what the owner must answer, with a recommended answer for each. Approved work is built and checked; the rest waits on those answers.
 - **What this is:** a private, drone-focused OSINT map of Israel and its borders. Core idea: GNSS interference indicators from ADS-B, tested against documented events. Around it: weather (METAR, TAF, wind), a Go/No-Go briefing, and zone overlays on the God's Eye View map. Rules are in `CLAUDE.md` (no military positions, empty is not clear, forecasts labelled, repo private).
 - **State:** everything is committed and pushed to the private fork (`NathanielBierig/osint-drone-map`, branch `main`). Working tree was clean at the end of the session.
 - **Next session in one line:** the map-first design is built (map front door, conditions sidebar, 94 real zones with toggles, dark map, zone info per clicked spot). What is left is polish and owner decisions: see `docs/NEXT-SESSION.md` for the queue. Everything below the 2026-11-24 section is history.
