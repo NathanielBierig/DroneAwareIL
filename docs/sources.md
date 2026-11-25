@@ -45,3 +45,18 @@ Verified = confirmed by us on the date shown. Anything "no" must not ship until 
 
 ## OpenAIP neighbour check (2026-11-25, verified yes)
 Fetched with the owner key (not stored): IL 78 airspaces, PS 0, LB 0, SY 0, EG 0 (OpenAIP totals match). No neighbour reaches the 5-zone bar, so Lebanon, Syria and Sinai stay grey "no data". Rebuild changed only the as-of date on the 78 OpenAIP zones. Neighbour zones need another source (not yet found).
+
+## Zone sources round 2 (2026-11-25, details in `docs/ZONE-SOURCES-RESEARCH-2.md`)
+
+| Name | URL | Terms | Limit | Checked | Verified |
+|---|---|---|---|---|---|
+| EASA CZIB list (CSV, JSON, RSS) | https://www.easa.europa.eu/en/domains/air-operations/czibs | "Reproduction is authorised, provided the source is acknowledged, save where otherwise stated" (https://www.easa.europa.eu/en/copyright-disclaimer). Disclaimer: not necessarily complete or up to date. FIR-level text, no polygons. | none stated; export links on the page; poll gently and cache | 2026-11-25 | Partly: list page and copyright page read; export files and single bulletins not opened. Active for Lebanon and Syria; Israel and North Sinai bulletins are all Withdrawn. |
+| HOT OSM airports via HDX (Syria page read; other countries not opened) | https://data.humdata.org/dataset/hotosm_syr_airports | ODbL 1.0, OpenStreetMap contributors. Includes military air bases and border-post helipads: do not use for the map. | no key, monthly update, GeoJSON/GPKG/Parquet downloads | 2026-11-25 | Partly (Syria only). Decision: not used. |
+| open flightmaps (OFM) | https://openflightmaps.org/downloads/ | OFMA General Users' Licence, commercial use allowed | n/a | 2026-11-25 | Yes for coverage: 19 European countries plus South Africa and Namibia, no Levant or Egypt. Not usable. |
+| OpenStreetMap airspace | https://wiki.openstreetmap.org/wiki/Aeroways | ODbL; wiki says "Don't map airspace" | n/a | 2026-11-25 | Yes (snippet read): no airspace polygons in OSM. |
+| Syrian eAIP (GACA) | https://eaip.gaca.gov.sy/ | Public site, full AIP PDF link. No copyright or reuse notice found in GEN 0.1. | none stated | 2026-11-25 | Partly: ENR 5.1 read (Prohibited NIL, Restricted NIL, Danger NIL, edition effective 28 Oct 2026). Reuse terms unverified. Nothing to load. |
+| Lebanon AIP (request form) | https://www.olba.aero/AIP.php | Delivered on request via a form. No terms shown. | n/a | 2026-11-25 | No: form not submitted (outward-facing, owner decision). |
+| Egypt AIP (NANSC, ECAA) | https://nansceg.net/ais.html | No reuse terms found. Amendment PDFs linked openly (AMDT 04/26 effective 29 Oct 2026). | n/a | 2026-11-25 | No: base AIP not opened, terms unverified. |
+| Safe Airspace (OPSGROUP) | https://safeairspace.net/map/ | No terms page read. FIR risk text. | n/a | 2026-11-25 | No. Link only, do not copy. |
+| Community FIR boundaries (VATSIM data and others) | https://github.com/vatsimnetwork/vatspy-data-project | Licence not read; simulation data, "not for real aviation". | n/a | 2026-11-25 | No. On hold. |
+| Palestinian civil aviation (PCAA) AIP | none found | n/a | n/a | 2026-11-25 | Yes that no public AIP turned up in search; West Bank and Gaza are, to my knowledge, inside the Tel Aviv FIR (not re-verified). |
