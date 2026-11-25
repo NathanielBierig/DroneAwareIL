@@ -4,17 +4,22 @@
 // around the region and simplified so the file stays small.
 //
 //   land     <- ne_10m_land (a local copy; NOT in the repo, about 10 MB)
+//   highways <- ne_10m_roads, Major Highway only (local copy, about 50 MB, NOT in the repo)
+//   cities   <- ne_10m_populated_places, main civil cities (local copy, about 19 MB, NOT in the repo)
 //   borders  <- the admin-0 countries already in src/data/local_data/natural_earth/
 //   places   <- a short hand-made list of civil cities and country names
 //
-// Run: node tools/basemap/build-outline-basemap.mjs C:/dev/data/natural-earth/ne_10m_land.geojson
-// Fetch the land file first, pinned to the same commit as the countries pack:
+// Run: node tools/basemap/build-outline-basemap.mjs C:/dev/data/natural-earth/ne_10m_land.geojson [roads.geojson] [places.geojson]
+// The roads and places paths default to the same folder as the land file.
+// Fetch the files first, pinned to the same commit as the countries pack:
 //   https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_10m_land.geojson
+//   (same folder: ne_10m_roads.geojson, ne_10m_populated_places.geojson)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeRing } from '../../src/data/adminBoundaries.js';
 import { REGION_BBOX } from '../../src/config/region.js';
+import { pickCities, pickHighways } from '../../src/maps/outlineBasemap/select.js';
 import {
   clipRingToRect,
   simplifyLine,
@@ -23,8 +28,11 @@ import {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const landFile = process.argv[2];
+const roadsFile = process.argv[3] ?? path.join(path.dirname(landFile ?? '.'), 'ne_10m_roads.geojson');
+const placesFile =
+  process.argv[4] ?? path.join(path.dirname(landFile ?? '.'), 'ne_10m_populated_places.geojson');
 if (!landFile) {
-  console.error('Usage: node tools/basemap/build-outline-basemap.mjs <ne_10m_land.geojson>');
+  console.error('Usage: node tools/basemap/build-outline-basemap.mjs <ne_10m_land.geojson> [roads.geojson] [places.geojson]');
   process.exit(1);
 }
 
@@ -106,21 +114,41 @@ const places = [
   { name: 'CYPRUS', kind: 'country', lat: 35.0, lon: 33.1, minZoom: 5 },
 ];
 
+// Highways: major highways only, cut to the padded window and simplified (about 400 m).
+const highways = pickHighways(JSON.parse(readFileSync(roadsFile, 'utf8')).features, padded);
+
+// More cities: main civil cities from Natural Earth, after the hand-made list above.
+const NEAR = 2; // degrees around the region box where neighbouring countries get city labels
+const near = {
+  south: REGION_BBOX.south - NEAR,
+  north: REGION_BBOX.north + NEAR,
+  west: REGION_BBOX.west - NEAR,
+  east: REGION_BBOX.east + NEAR,
+};
+const more = pickCities(
+  JSON.parse(readFileSync(placesFile, 'utf8')).features,
+  extent,
+  places,
+  near,
+);
+places.push(...more);
+
 const out = {
   meta: {
-    source: 'Natural Earth 10m land and admin-0 countries',
+    source: 'Natural Earth 10m land, admin-0 countries, roads (major highways) and populated places',
     license: 'public domain',
     credit: 'Made with Natural Earth',
     termsUrl: 'https://www.naturalearthdata.com/about/terms-of-use/',
     commit: COMMIT,
-    asOf: '2026-11-24',
+    asOf: '2026-11-25',
     extent,
     pad: PAD,
-    simplifiedTo: 'about 200 m (land), 300 m (borders)',
+    simplifiedTo: 'about 200 m (land), 300 m (borders), 400 m (highways)',
     generatedBy: 'tools/basemap/build-outline-basemap.mjs',
   },
   land,
   borders,
+  highways,
   places,
 };
 const target = path.join(root, 'src/data/basemap/outlineBasemap.json');
@@ -128,5 +156,5 @@ mkdirSync(path.dirname(target), { recursive: true });
 writeFileSync(target, JSON.stringify(out));
 const points = (rings) => rings.reduce((n, r) => n + r.length, 0);
 console.log(
-  `wrote ${path.relative(root, target)}: land ${land.length} rings / ${points(land)} points, borders ${borders.length} lines / ${points(borders)} points`,
+  `wrote ${path.relative(root, target)}: land ${land.length} rings / ${points(land)} points, borders ${borders.length} lines / ${points(borders)} points, highways ${highways.length} lines / ${points(highways)} points, ${places.length} places (${more.length} from Natural Earth)`,
 );

@@ -1,7 +1,7 @@
 /**
  * @module maps/outlineBasemap/draw
  * @description Paints one web-mercator map tile of the outline base map: grey
- * outside the data, white sea, pale land, dashed borders, a solid coastline,
+ * outside the data, white sea, pale land, thin highways, dashed borders, a solid coastline,
  * and a few city and country names. Pure drawing against the small canvas
  * API below (`ctx`), so it is tested with a recording fake and used by the
  * Cesium imagery provider with a real canvas.
@@ -17,6 +17,8 @@ export const OUTLINE_STYLE = Object.freeze({
   outside: '#e6e8eb',
   sea: '#ffffff',
   land: '#eceae4',
+  /** Highways: thin and pale, so zones and GNSS cells stay readable over them. */
+  road: '#d3cdbd',
   border: '#b9b5aa',
   coast: '#8d93a0',
   city: '#1c2128',
@@ -62,6 +64,17 @@ export function drawOutlineTile(ctx, tile, data, style = OUTLINE_STYLE) {
     for (const ring of data.land) tracePath(ctx, ring, project, true);
     ctx.fillStyle = style.land;
     ctx.fill('evenodd');
+
+    // Older data files have no highways list.
+    if (data.highways?.length) {
+      ctx.setLineDash([]);
+      ctx.lineWidth = 0.8;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = style.road;
+      ctx.beginPath();
+      for (const line of data.highways) tracePath(ctx, line, project, false);
+      ctx.stroke();
+    }
 
     ctx.setLineDash([3, 2]);
     ctx.lineWidth = 1;

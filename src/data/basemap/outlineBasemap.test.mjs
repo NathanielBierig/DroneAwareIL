@@ -83,6 +83,32 @@ test('the labelled places include the six cities, each with a coordinate and a z
   }
 });
 
+test('highways are polylines inside the padded extent, with some near Tel Aviv and Jerusalem', () => {
+  assert.ok(data.highways.length > 100, `lines ${data.highways.length}`);
+  // Segments that touch the window are kept whole, so an end can lie a little past the padding.
+  const pad = data.meta.pad + 1;
+  const e = data.meta.extent;
+  for (const line of data.highways) {
+    assert.ok(line.length >= 2);
+    for (const [lon, lat] of line) {
+      assert.ok(lon >= e.west - pad - 1e-6 && lon <= e.east + pad + 1e-6, `lon ${lon}`);
+      assert.ok(lat >= e.south - pad - 1e-6 && lat <= e.north + pad + 1e-6, `lat ${lat}`);
+    }
+  }
+  const near = ([lon, lat]) =>
+    data.highways.some((l) => l.some(([x, y]) => Math.hypot(x - lon, y - lat) < 0.15));
+  assert.ok(near([34.78, 32.08]), 'a highway near Tel Aviv');
+  assert.ok(near([35.21, 31.77]), 'a highway near Jerusalem');
+});
+
+test('the main neighbouring capitals and Palestinian towns are labelled, with plain names', () => {
+  const names = data.places.filter((p) => p.kind === 'city').map((p) => p.name);
+  for (const n of ['Cairo', 'Amman', 'Beirut', 'Damascus', 'Nablus', 'Hebron'])
+    assert.ok(names.includes(n), n);
+  for (const n of names) assert.match(n, /^[A-Za-z .'-]+$/, `plain letters only: ${n}`);
+  assert.equal(new Set(names).size, names.length, 'no duplicate labels');
+});
+
 test('no military sites or unit names among the labels', () => {
   const text = data.places.map((p) => p.name).join(' ').toLowerCase();
   for (const word of ['base', 'kirya', 'brigade', 'unit', 'battalion', 'idf'])
@@ -90,5 +116,5 @@ test('no military sites or unit names among the labels', () => {
 });
 
 test('the file stays small enough to ship in the repo', () => {
-  assert.ok(statSync(url).size < 600_000, `size ${statSync(url).size}`);
+  assert.ok(statSync(url).size < 150_000, `size ${statSync(url).size}`);
 });

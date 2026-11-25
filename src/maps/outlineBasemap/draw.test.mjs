@@ -16,7 +16,11 @@ function fakeCtx() {
     'save', 'restore', 'beginPath', 'rect', 'clip', 'moveTo', 'lineTo', 'closePath',
     'fill', 'stroke', 'setLineDash', 'fillRect', 'fillText', 'strokeText', 'arc',
   ])
-    ctx[m] = (...a) => log.push({ m, a, fillStyle: ctx.fillStyle, font: ctx.font });
+    ctx[m] = (...a) => log.push({
+      m, a, fillStyle: ctx.fillStyle, font: ctx.font,
+      strokeStyle: ctx.strokeStyle, lineWidth: ctx.lineWidth, dash: ctx.dash,
+    });
+  ctx.setLineDash = (d) => { ctx.dash = d; log.push({ m: "setLineDash", a: [d] }); };
   return ctx;
 }
 const calls = (ctx, m) => ctx.log.filter((c) => c.m === m);
@@ -44,6 +48,34 @@ test('a tile over Israel paints sea, then land with the even-odd rule, then line
   assert.equal(land[0].fillStyle, OUTLINE_STYLE.land);
   assert.ok(calls(ctx, 'stroke').length >= 2, 'borders and coast are both stroked');
   assert.ok(calls(ctx, 'clip').length >= 1, 'drawing is clipped to the data extent');
+});
+
+test('highways are thin, pale and solid, drawn under the dashed borders and the coast', () => {
+  const ctx = fakeCtx();
+  drawOutlineTile(ctx, tileOf(34.78, 32.08, 7), data);
+  const strokes = calls(ctx, 'stroke');
+  assert.equal(strokes.length, 3, 'highways, borders, coast');
+  const [road, border, coast] = strokes;
+  assert.equal(road.strokeStyle, OUTLINE_STYLE.road);
+  assert.deepEqual(road.dash, []);
+  assert.ok(road.lineWidth <= 1, `road width ${road.lineWidth}`);
+  assert.ok(road.lineWidth < coast.lineWidth, 'thinner than the coast');
+  assert.equal(border.strokeStyle, OUTLINE_STYLE.border);
+  assert.equal(coast.strokeStyle, OUTLINE_STYLE.coast);
+});
+
+test('the data has highways and they are drawn as lines on the tile', () => {
+  assert.ok(data.highways.length > 50);
+  const ctx = fakeCtx();
+  drawOutlineTile(ctx, tileOf(34.78, 32.08, 7), data);
+  assert.ok(calls(ctx, 'lineTo').length > 100);
+});
+
+test('older data without a highways list still draws', () => {
+  const { highways, ...older } = data;
+  const ctx = fakeCtx();
+  drawOutlineTile(ctx, tileOf(34.78, 32.08, 7), older);
+  assert.equal(calls(ctx, 'stroke').length, 2);
 });
 
 test('Tel Aviv is labelled where it really is on the tile, with a dot', () => {
