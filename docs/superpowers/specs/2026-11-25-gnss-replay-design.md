@@ -28,7 +28,7 @@ What this tells us, plainly:
 - Two measures exist (per report in the store, per aircraft in the validation harness). The replay must use the live layer's own rule, and the doc and the UI must say which one is drawn.
 
 ## How it works (smallest honest design)
-- **Data pack, not the database.** The sqlite store (1.1 GB) lives outside the repo and must stay there (CLAUDE.md: no large datasets in the repo). A small script, `tools/gnss-research/make-replay-pack.mjs`, reads the store read-only and writes one JSON file per chosen day to `src/data/gnss-replay/<day>.json`: for each hour and each H3 cell (resolution 4, the same cells as the live layer; 172 cells appear in the Israel region), the counts `total`, `degraded` and the number of distinct aircraft. About 1,800 cell-hours per day, so roughly 30 to 60 KB per day, which is small enough to commit. No aircraft identifiers (icao), no positions of individual aircraft: only cell counts. That also keeps the pack harmless for the "no military positions" rule (ADS-B civil/adsb.lol data aggregated to hexes, military-flagged aircraft already excluded by the pipeline; the script must assert this and fail if the filter list is missing).
+- **Data pack, not the database.** The sqlite store (1.1 GB) lives outside the repo and must stay there (CLAUDE.md: no large datasets in the repo). A small script, `tools/gnss-research/make-replay-pack.mjs`, reads the store read-only and writes one JSON file per chosen day to `src/data/gnss-replay/<day>.json`: for each hour and each H3 cell (resolution 4, the same cells as the live layer; 172 cells appear in the Israel region), the counts `total`, `degraded` and the number of distinct aircraft. Measured 2026-11-25: 645 to 1,811 cell-hours per day, so 18 to 52 KB of JSON per day (142 KB for the four days), small enough to commit. No aircraft identifiers (icao), no positions of individual aircraft: only cell counts. That also keeps the pack harmless for the "no military positions" rule (ADS-B civil/adsb.lol data aggregated to hexes, military-flagged aircraft already excluded by the pipeline; the script must assert this and fail if the filter list is missing).
 - **Layer reads the pack.** `src/layers/gnss/replay.js` (pure): given a pack and an hour, returns the same cell entries the live binning (`binGnssCells`) returns, so `createGnssLook()` and the legend need no change. The layer gets a `setReplay({day, hour} | null)` switch. `null` means live. The live source is paused while a replay is on.
 - **Control and banner.** One small component in the layer panel (day select, hour slider, back-to-live) and a banner element, using the existing UI kit controls (the UI-kit scan forbids hand-built controls in script). New text needs 13 locales (about 8 short strings).
 - **Packs shipped:** 2025-06-13, 2023-10-16, 2023-09-18, 2026-11-20 (4 packs, under 250 KB total, estimate). `2023-10-25` is left out on purpose (see above) unless the owner wants it.
@@ -60,3 +60,19 @@ What this tells us, plainly:
 
 ## Not in scope
 Source localization, a live "unusual compared with normal" view, new data downloads, publishing.
+
+## Measured on 2026-11-25: how much violet each day would really show
+Computed from the store with the live layer's own rules (a cell counts only with at least 5 distinct aircraft in the hour; "medium" from 2% degraded reports, "high" from 10%). Per hour and H3 cell, Israel region:
+
+| Day | Observed cell-hours (5+ aircraft) | High | Medium | Normal | Share high | Busiest hour (UTC) |
+|---|---|---|---|---|---|---|
+| 2025-06-13 (conflict) | 235 | 129 | 22 | 84 | 55% | 08:00, 16 of 17 observed cells high |
+| 2023-10-16 (documented report) | 396 | 227 | 73 | 96 | 57% | 08:00, 16 of 23 high |
+| 2023-09-18 (pre-event baseline) | 684 | 184 | 98 | 402 | 27% | 09:00, 15 of 40 high |
+| 2026-11-20 (recent) | 324 | 44 | 48 | 232 | 14% | 07:00, 11 of 26 high |
+
+What this changes in the design:
+- **The replay will show real violet on every day**, so the "all hatching" problem is solved. Packs are small (see above).
+- **A single hour does not separate event from quiet.** The busiest quiet hour (2023-09-18, 09:00) has 15 high cells, about the same count as the busiest event hour. What separates the days is the SHARE: 55 to 57% of observed cells high on event days against 14 to 27% on quiet days. So the strip under the slider should show, per hour, the share of observed cells that are high, and a day label should state the day's share ("55% of observed hexes high today; 14 to 27% on quiet days"). Raw counts alone would mislead.
+- **Hero pair for the first demo:** 2025-06-13 against 2026-11-20 (55% against 14%, the widest gap). 2023-09-18 is a fairer "older quiet day" and still shows violet, which is the baseline problem in plain sight, and should be shown on purpose, with the caveat, not hidden.
+- These shares are my measurement from the history store (a report-level rule at the cell level, not the aircraft-level validation harness). They are estimates of how the indicator behaves, not proof of interference, and the page must say so.
