@@ -1,0 +1,50 @@
+{
+  "as_of": "2026-11-25",
+  "note": "Published aviation advisories shown as context in the briefing. Each entry names its issuer, publication date and link. Only what was read is stated: the EASA entries come from EASA's active conflict zone list page (bulletin full text NOT read) and the Israeli CAA entry from the CAA page (the PDF itself was NOT read). See docs/sources.md rows dated 2026-11-24.",
+  "entries": [
+    {
+      "id": "easa-israel-note-2026-11-16",
+      "title": "EASA conflict zone information note: Israel",
+      "issuer": "EASA",
+      "country": "IL",
+      "published": "2026-11-16",
+      "url": "https://www.easa.europa.eu/en/conflict-zone-status/active",
+      "accessed": "2026-11-24",
+      "verified": "list-page",
+      "summary": "Advisory text only: operators are told to take the potential risk into account in routing decisions."
+    },
+    {
+      "id": "easa-czib-2026-06-r3-lebanon",
+      "title": "EASA Conflict Zone Information Bulletin CZIB-2026-06-R3: Lebanon",
+      "issuer": "EASA",
+      "country": "LB",
+      "published": "2026-07-08",
+      "url": "https://www.easa.europa.eu/en/conflict-zone-status/active",
+      "accessed": "2026-11-24",
+      "verified": "list-page",
+      "summary": "Advisory text only: operators are told to take the potential risk into account in routing decisions."
+    },
+    {
+      "id": "easa-czib-2026-08-r4-jordan",
+      "title": "EASA Conflict Zone Information Bulletin CZIB-2026-08-R4: Jordan",
+      "issuer": "EASA",
+      "country": "JO",
+      "published": "2026-07-22",
+      "url": "https://www.easa.europa.eu/en/conflict-zone-status/active",
+      "accessed": "2026-11-24",
+      "verified": "list-page",
+      "summary": "Advisory text only: operators are told to take the potential risk into account in routing decisions."
+    },
+    {
+      "id": "caa-gnss-ap-2-1-058a",
+      "title": "Israeli CAA GNSS outage advisory pamphlet AP 2.1.058A",
+      "issuer": "Civil Aviation Authority of Israel",
+      "country": "IL",
+      "published": "2024-07-25",
+      "url": "https://www.gov.il/en/pages/global-navigation-satellite-system",
+      "accessed": "2026-11-24",
+      "verified": "page",
+      "summary": "Says GNSS jamming and spoofing have risen since February 2022, citing EASA analysis."
+    }
+  ]
+}

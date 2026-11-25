@@ -4,6 +4,8 @@ import { assessBriefing } from './engine.js';
 import { gnssAround, nearestMetar, outlookAround } from './inputs.js';
 import { PLACES, describeSpot, parseCoordinates } from './places.js';
 import { zoneInfoAround, zoneSectionHtml } from './zoneInfo.js';
+import { advisorySectionHtml } from './advisories.js';
+import advisoryData from '../data/advisories/advisories.json' with { type: 'json' };
 import { altitudeOptionsHtml, normalizeAircraftId } from './chips.js';
 import { escapeHtml, renderBriefing } from './render.js';
 
@@ -59,7 +61,9 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
   const zoneHtml = zoneSectionHtml(
     zoneInfoAround(zones?.rows ?? null, lat, lon, { asOf: zones?.asOf ?? null }),
   );
-  return renderBriefing(brief, { place, lat, lon, zoneHtml });
+  // Published advisories are region-wide context: shown for any spot, never part of the verdict.
+  const advisoryHtml = advisorySectionHtml(advisoryData, Date.now());
+  return renderBriefing(brief, { place, lat, lon, zoneHtml, advisoryHtml });
 }
 
 function setupForm() {

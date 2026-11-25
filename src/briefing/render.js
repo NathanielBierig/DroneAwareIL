@@ -143,9 +143,9 @@ function classMatrix(selectedId) {
 
 /**
  * @param {ReturnType<import('./engine.js').assessBriefing>} brief
- * @param {{place?: string, lat: number, lon: number, zoneHtml?: string}} where
+ * @param {{place?: string, lat: number, lon: number, zoneHtml?: string, advisoryHtml?: string}} where
  */
-export function renderBriefing(brief, { place, lat, lon, zoneHtml = '' }) {
+export function renderBriefing(brief, { place, lat, lon, zoneHtml = '', advisoryHtml = '' }) {
   const reasons = brief.reasons
     .map(
       (r) =>
@@ -166,6 +166,7 @@ export function renderBriefing(brief, { place, lat, lon, zoneHtml = '' }) {
 ${tilesSection(brief)}
 ${aircraftSection(brief)}
 ${zoneHtml}
+${advisoryHtml}
 <section aria-labelledby="why"><h2 id="why">Why</h2><ul class="reasons">${reasons}</ul></section>
 <section aria-labelledby="limits"><h2 id="limits">What this does not tell you</h2><ul class="notices">${notices}</ul></section>
 <details class="how"><summary>How this is decided</summary><p>The verdict is the worst of the checks below. No data is never read as good.</p>${rulesTable()}${brief.aircraft ? classMatrix(brief.aircraft.id) : ''}</details>

@@ -117,3 +117,29 @@ test('a spot outside Israel says no zone data', async () => {
   const html = await briefPlace({ ...target, lat: 33.8938, lon: 35.5018, place: 'Selected coordinates' });
   assert.match(html, /No zone data for this area/);
 });
+
+test('the briefing shows the published advisories for a spot in the core area', async () => {
+  stubFetch({
+    '/api/gnss-integrity': { rows: gnssRows, ageMs: 1000 },
+    '/api/aviation-weather/metar': { rows: metarRows },
+    '/api/drone-airspace': zoneFeed,
+  });
+  const html = await briefPlace(target);
+  assert.match(html, /Published advisories/);
+  assert.match(html, /EASA/);
+  assert.match(html, /AP 2\.1\.058A/);
+  assert.match(html, /context only/i);
+  // The advisory block comes after the zone section and never changes the verdict.
+  assert.ok(html.indexOf('Drone zones here') < html.indexOf('Published advisories'));
+  assert.match(html, /data-verdict="GO"/);
+});
+
+test('the advisories also show for a spot outside the core area', async () => {
+  stubFetch({
+    '/api/gnss-integrity': { rows: gnssRows, ageMs: 1000 },
+    '/api/aviation-weather/metar': { rows: metarRows },
+    '/api/drone-airspace': zoneFeed,
+  });
+  const html = await briefPlace({ ...target, lat: 33.8938, lon: 35.5018, place: 'Selected coordinates' });
+  assert.match(html, /Published advisories/);
+});
