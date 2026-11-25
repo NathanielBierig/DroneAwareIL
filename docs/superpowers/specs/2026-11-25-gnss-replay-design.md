@@ -76,3 +76,15 @@ What this changes in the design:
 - **A single hour does not separate event from quiet.** The busiest quiet hour (2023-09-18, 09:00) has 15 high cells, about the same count as the busiest event hour. What separates the days is the SHARE: 55 to 57% of observed cells high on event days against 14 to 27% on quiet days. So the strip under the slider should show, per hour, the share of observed cells that are high, and a day label should state the day's share ("55% of observed hexes high today; 14 to 27% on quiet days"). Raw counts alone would mislead.
 - **Hero pair for the first demo:** 2025-06-13 against 2026-11-20 (55% against 14%, the widest gap). 2023-09-18 is a fairer "older quiet day" and still shows violet, which is the baseline problem in plain sight, and should be shown on purpose, with the caveat, not hidden.
 - These shares are my measurement from the history store (a report-level rule at the cell level, not the aircraft-level validation harness). They are estimates of how the indicator behaves, not proof of interference, and the page must say so.
+
+## Re-measured from the shipped packs (2026-11-25, replaces the table above for all UI copy)
+The table above used report shares. The layer counts AIRCRAFT with one degraded aircraft discounted, and the key card counts region cells only, so the packs were measured that way (`node tools/gnss-research/measure-replay-packs.mjs`, rule in `src/layers/gnss/replay.js`; counts are distinct aircraft per UTC hour and cell, 5 or more aircraft to be observed, region box 29.3 to 33.5 N, 33.0 to 36.8 E). Estimates, not proof of interference:
+
+| Day | Observed cell-hours | High | Medium | Normal | Share high | Most high cells in one hour |
+|---|---|---|---|---|---|---|
+| 2025-06-13 | 203 | 104 | 6 | 93 | 51.2% | 07:00, 13 of 13 |
+| 2023-10-16 | 179 | 96 | 9 | 74 | 53.6% | 11:00, 10 of 23 |
+| 2023-09-18 | 360 | 96 | 11 | 253 | 26.7% | 09:00, 11 of 23 |
+| 2026-11-20 | 292 | 23 | 19 | 250 | 7.9% | 07:00, 4 of 23 |
+
+What changed against the report-share table: the event and older quiet days barely move (51 and 54 against 55 and 57, 27 against 27), but the recent quiet day drops from 14% to 8%. The gap between 2025-06-13 and 2026-11-20 is therefore wider (51% against 8%). Single hours with a handful of observed cells can read 100% (for example 5 of 5), so the strip under the slider greys hours with fewer than 10 observed cells and the day label states the pooled share. The UI computes these numbers from the pack at run time; none is typed into a string.
