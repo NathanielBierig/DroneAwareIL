@@ -56,7 +56,7 @@ test('with a coverage bbox every region cell is drawn', async () => {
   assert.equal(items.size, regionCells().length);
 });
 
-test('a cell with no aircraft is drawn as faint grey no-data', async () => {
+test('a cell with no aircraft is drawn as a faint hairline, never filled (owner note 2026-11-25)', async () => {
   const { items, layer } = await drawn({
     rows: aircraftAt(32, 35, 6),
     coverageBbox: REGION_BBOX,
@@ -64,22 +64,18 @@ test('a cell with no aircraft is drawn as faint grey no-data', async () => {
   const observed = gnssCellKey(32, 35);
   const empty = regionCells().find((id) => id !== observed);
   const item = items.get(`${layer.id}:${empty}`);
-  assert.deepEqual(
-    item.fill,
-    hexColor(COVERAGE_COLORS['no-data'], COVERAGE_ALPHA['no-data']),
-  );
+  assert.equal(item.fill, null);
+  assert.ok(item.outline, 'drawn, so empty is not blank');
 });
 
-test('a cell with too few clean aircraft is grey, never green', async () => {
+test('a cell with too few clean aircraft is a grey hairline, never green and never filled', async () => {
   const { items, layer } = await drawn({
     rows: aircraftAt(32, 35, 2),
     coverageBbox: REGION_BBOX,
   });
   const item = items.get(`${layer.id}:${gnssCellKey(32, 35)}`);
-  assert.deepEqual(
-    item.fill,
-    hexColor(COVERAGE_COLORS.sparse, COVERAGE_ALPHA.sparse),
-  );
+  assert.equal(item.fill, null);
+  assert.ok(item.outline, 'thin evidence keeps an outline');
 });
 
 test('a cell with a full sample keeps its level colour', async () => {

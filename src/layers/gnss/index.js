@@ -424,13 +424,13 @@ export function createGnssIntegrityLayer({
         {
           label: t('Fewer than 5 aircraft: too thin to call clear'),
           color: GNSS_VIOLET.sparse,
-          pattern: 'hatch',
+          pattern: 'none',
           count: greyCellIds.size,
         },
         {
           label: t('No aircraft seen: not the same as clear'),
           color: GNSS_VIOLET.noData,
-          pattern: 'cross',
+          pattern: 'none',
           count: view.filter((entry) => entry.state === 'no-data').length,
         },
       ];

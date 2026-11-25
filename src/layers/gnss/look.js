@@ -6,12 +6,14 @@
  *   high    solid deep violet            (observed, many degraded reports)
  *   medium  violet dots                  (observed, some degraded reports)
  *   normal  no fill, a faint outline     (observed, nothing alarming)
- *   sparse  grey diagonal hatching       (a few aircraft: too thin to call clear)
- *   no-data faint grey cross-hatching    (no aircraft seen: NOT the same as clear)
+ *   sparse  hairline outline, no fill    (a few aircraft: too thin to call clear)
+ *   no-data fainter hairline, no fill    (no aircraft seen: NOT the same as clear)
  *
- * Violet is used by nothing else on the map (zones are red and orange), and
- * the patterns carry the meaning without colour, so the map reads for
- * colour-blind viewers too. Empty data is never drawn as clear (CLAUDE.md).
+ * Owner note 2026-11-25: the grey hatching hid the map underneath, so the thin
+ * and empty cells are hairlines now (never filled). Coverage is still shown, in
+ * the layer's legend counts and status line, so empty is never read as clear
+ * (CLAUDE.md). Violet is used by nothing else on the map (zones are red and
+ * orange), and dots versus solid carry medium versus high without colour.
  * Wording stays "interference indicators": ADS-B reports accuracy, not cause.
  *
  * Pure: it decides colours and draws small pattern tiles. The layer
@@ -36,8 +38,8 @@ export const GNSS_LOOK_KINDS = Object.freeze([
   'no-data',
 ]);
 
-/** Fill opacity of the solid kinds and the flat-colour fallbacks. */
-const SOLID_ALPHA = Object.freeze({ high: 0.55, medium: 0.42, sparse: 0.28, 'no-data': 0.12 });
+/** Fill opacity of the solid kinds and the flat-colour fallback. */
+const SOLID_ALPHA = Object.freeze({ high: 0.55, medium: 0.42 });
 
 /** A pattern tile is a power of two so it repeats without a seam. */
 const TILE = 16;
@@ -65,40 +67,19 @@ const rgba = (hex, alpha) => {
   return `rgba(${r},${g},${b},${alpha})`;
 };
 
-/** The pattern each patterned kind draws, and its colour. */
+/** The one patterned kind (medium: dots) and its colour. */
 const PATTERNS = Object.freeze({
   medium: { name: 'dots', color: GNSS_VIOLET.medium, alpha: 0.95 },
-  sparse: { name: 'hatch', color: GNSS_VIOLET.sparse, alpha: 0.9 },
-  'no-data': { name: 'cross', color: GNSS_VIOLET.noData, alpha: 0.55 },
 });
 
-function drawPattern(ctx, { name, color, alpha }) {
+function drawPattern(ctx, { color, alpha }) {
   ctx.clearRect(0, 0, TILE, TILE);
-  if (name === 'dots') {
-    ctx.fillStyle = rgba(color, alpha);
-    for (const [x, y] of [[4, 4], [12, 12]]) {
-      ctx.beginPath();
-      ctx.arc(x, y, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    return;
+  ctx.fillStyle = rgba(color, alpha);
+  for (const [x, y] of [[4, 4], [12, 12]]) {
+    ctx.beginPath();
+    ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+    ctx.fill();
   }
-  ctx.strokeStyle = rgba(color, alpha);
-  ctx.lineWidth = name === 'cross' ? 1 : 1.4;
-  ctx.beginPath();
-  // Diagonals running up to the right, x + y = 8, 16, 24: these tile seamlessly.
-  for (const c of [8, 16, 24]) {
-    ctx.moveTo(c, 0);
-    ctx.lineTo(0, c);
-  }
-  if (name === 'cross') {
-    // And the other way, x - y = -8, 0, 8.
-    for (const y0 of [-8, 0, 8]) {
-      ctx.moveTo(0, y0);
-      ctx.lineTo(TILE, y0 + TILE);
-    }
-  }
-  ctx.stroke();
 }
 
 function defaultCanvas(width, height) {
@@ -166,15 +147,17 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
             outlineWidth: 1.2,
           };
         case 'sparse':
+          // Thin evidence: a hairline, never a fill (it hid the map).
           return {
-            fill: patterned('sparse'),
-            outline: hexColor(GNSS_VIOLET.sparse, 0.5),
+            fill: null,
+            outline: hexColor(GNSS_VIOLET.sparse, 0.35),
             outlineWidth: 1,
           };
         case 'no-data':
+          // No aircraft seen: a fainter hairline. Drawn, so empty is not blank.
           return {
-            fill: patterned('no-data'),
-            outline: hexColor(GNSS_VIOLET.noData, 0.18),
+            fill: null,
+            outline: hexColor(GNSS_VIOLET.noData, 0.2),
             outlineWidth: 1,
           };
         case 'normal':

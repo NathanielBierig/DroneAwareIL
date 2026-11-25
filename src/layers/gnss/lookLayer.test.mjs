@@ -51,19 +51,20 @@ async function drawn({ rows, coverageBbox, createCanvas = fakeCanvas }) {
 const cellItem = ({ items, layer }, lat, lon) =>
   items.get(`${layer.id}:${gnssCellKey(lat, lon)}`);
 
-test('a cell with no aircraft is cross-hatched grey: faint, and not the same as clear', async () => {
+test('a cell with no aircraft is a faint hairline outline with no fill: drawn, never filled, not the same as clear', async () => {
   const result = await drawn({ rows: aircraftAt(32, 35, 6), coverageBbox: REGION_BBOX });
   const observed = gnssCellKey(32, 35);
   const empty = regionCells().find((id) => id !== observed);
   const item = result.items.get(`${result.layer.id}:${empty}`);
-  assert.match(item.fill.image.key, /no-data-cross/);
-  assert.ok(item.outline, 'it has a faint outline');
+  assert.equal(item.fill, null, 'no fill, so the map underneath stays readable');
+  assert.ok(item.outline, 'it has a faint outline, so empty is still drawn');
 });
 
-test('a thin, clean sample is diagonal hatching, never an empty or green cell', async () => {
+test('a thin, clean sample is a hairline outline with no fill, never a green or clear-looking cell', async () => {
   const result = await drawn({ rows: aircraftAt(32, 35, 2), coverageBbox: REGION_BBOX });
   const item = cellItem(result, 32, 35);
-  assert.match(item.fill.image.key, /sparse-hatch/);
+  assert.equal(item.fill, null);
+  assert.ok(item.outline, 'thin evidence keeps an outline');
 });
 
 test('a full, normal sample has no fill: observed and nothing alarming', async () => {
@@ -86,7 +87,7 @@ test('a high reading is solid deep violet', async () => {
   assert.deepEqual(item.fill, hexColor(GNSS_VIOLET.high, 0.55));
 });
 
-test('a thin sample that is clearly degraded keeps its violet, not the thin-evidence hatching', async () => {
+test('a thin sample that is clearly degraded keeps its violet, not the thin-evidence outline', async () => {
   const result = await drawn({ rows: aircraftAt(32, 35, 3, 3), coverageBbox: REGION_BBOX });
   const item = cellItem(result, 32, 35);
   assert.ok(!item.fill?.image || !/sparse/.test(item.fill.image.key));
@@ -116,5 +117,5 @@ test('the legend swatch colours are the violet family, not green, amber and red'
 test('every legend entry names its pattern so the legend can show it', async () => {
   const { layer } = await drawn({ rows: aircraftAt(32, 35, 6), coverageBbox: REGION_BBOX });
   const patterns = layer.getRowControls().legend.map((entry) => entry.pattern ?? 'solid');
-  assert.deepEqual(patterns, ['solid', 'dots', 'none', 'hatch', 'cross']);
+  assert.deepEqual(patterns, ['solid', 'dots', 'none', 'none', 'none']);
 });

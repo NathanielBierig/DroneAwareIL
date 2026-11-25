@@ -79,18 +79,29 @@ test('the five kinds are exactly the ones the legend explains', () => {
   assert.deepEqual([...GNSS_LOOK_KINDS], ['high', 'medium', 'normal', 'sparse', 'no-data']);
 });
 
-test('high is a solid violet fill, medium is dots, sparse is hatching, no-data is cross-hatching', () => {
+test('high is a solid violet fill and medium is dots; sparse and no-data are faint hairline outlines, no fill', () => {
   const { createCanvas } = fakeCanvasFactory();
   const look = createGnssLook({ createCanvas });
   const high = look.style('high');
   assert.deepEqual(high.fill, hexColor(GNSS_VIOLET.high, 0.55));
   assert.ok(high.outline, 'high has an outline');
-  for (const [kind, pattern] of [['medium', 'dots'], ['sparse', 'hatch'], ['no-data', 'cross']]) {
+  const dots = look.style('medium');
+  assert.ok(dots.fill?.image?.canvas, 'medium fills with an image');
+  assert.match(dots.fill.image.key, /dots/);
+  assert.ok(Array.isArray(dots.fill.repeat) && dots.fill.repeat[0] > 1, 'medium repeats');
+  // Owner note 2026-11-25: the grey hexes hid the map. Thin and empty cells
+  // are now hairlines: no fill, no hatching, a faint outline.
+  for (const kind of ['sparse', 'no-data']) {
     const style = look.style(kind);
-    assert.ok(style.fill?.image?.canvas, `${kind} fills with an image`);
-    assert.match(style.fill.image.key, new RegExp(pattern), kind);
-    assert.ok(Array.isArray(style.fill.repeat) && style.fill.repeat[0] > 1, `${kind} repeats`);
+    assert.equal(style.fill, null, `${kind} has no fill`);
+    assert.ok(style.outline, `${kind} keeps an outline, so empty is still drawn`);
+    assert.ok(style.outline[3] <= 0.4, `${kind} outline is faint`);
+    assert.ok(style.outlineWidth <= 1, `${kind} outline is a hairline`);
   }
+  assert.ok(
+    look.style('sparse').outline[3] > look.style('no-data').outline[3],
+    'thin evidence is slightly stronger than no aircraft at all',
+  );
 });
 
 test('an observed, normal cell has no fill, only a faint outline (not "clear", just not alarming)', () => {
@@ -100,43 +111,37 @@ test('an observed, normal cell has no fill, only a faint outline (not "clear", j
   assert.ok(normal.outline);
 });
 
-test('each pattern is drawn once and reused: the same key and canvas every time', () => {
+test('the one pattern (dots) is drawn once and reused: the same key and canvas every time', () => {
   const { createCanvas, made } = fakeCanvasFactory();
   const look = createGnssLook({ createCanvas });
-  const a = look.style('sparse').fill.image;
-  const b = look.style('sparse').fill.image;
+  const a = look.style('medium').fill.image;
+  const b = look.style('medium').fill.image;
   assert.equal(a.key, b.key);
   assert.equal(a.canvas, b.canvas);
-  look.style('medium');
+  look.style('sparse');
   look.style('no-data');
-  assert.equal(made.length, 3, 'three patterns, three canvases');
-  const keys = new Set(['medium', 'sparse', 'no-data'].map((k) => look.style(k).fill.image.key));
-  assert.equal(keys.size, 3, 'distinct keys, so each is distinct content');
+  look.style('high');
+  assert.equal(made.length, 1, 'only the dots pattern is a canvas');
 });
 
-test('the patterns are really drawn: dots are circles, hatching and cross-hatching are lines', () => {
+test('the dots pattern is really drawn: circles filled', () => {
   const { createCanvas } = fakeCanvasFactory();
   const look = createGnssLook({ createCanvas });
-  const calls = (kind) => look.style(kind).fill.image.canvas.ctx.log.map((c) => c.m);
-  assert.ok(calls('medium').includes('arc') && calls('medium').includes('fill'));
-  assert.ok(calls('sparse').includes('lineTo') && calls('sparse').includes('stroke'));
-  const lines = (kind) => calls(kind).filter((m) => m === 'lineTo').length;
-  assert.ok(lines('no-data') > lines('sparse'), 'cross-hatching has more lines than hatching');
+  const calls = look.style('medium').fill.image.canvas.ctx.log.map((c) => c.m);
+  assert.ok(calls.includes('arc') && calls.includes('fill'));
 });
 
 test('a pattern tile is a power-of-two size so it repeats without a seam', () => {
   const { createCanvas } = fakeCanvasFactory();
   const look = createGnssLook({ createCanvas });
-  const { canvas } = look.style('sparse').fill.image;
+  const { canvas } = look.style('medium').fill.image;
   assert.equal(canvas.width, canvas.height);
   assert.ok((canvas.width & (canvas.width - 1)) === 0, `size ${canvas.width}`);
 });
 
 test('with no canvas available it falls back to flat colour, never throws', () => {
   const look = createGnssLook({ createCanvas: () => null });
-  for (const kind of ['medium', 'sparse', 'no-data']) {
-    const style = look.style(kind);
-    assert.ok(style.fill && !style.fill.image, `${kind} is a flat colour`);
-  }
-  assert.equal(look.style('normal').fill, null);
+  const dots = look.style('medium');
+  assert.ok(dots.fill && !dots.fill.image, 'medium is a flat colour');
+  for (const kind of ['sparse', 'no-data', 'normal']) assert.equal(look.style(kind).fill, null, kind);
 });
