@@ -386,7 +386,7 @@ test('a grey no-data fill is drawn with the layer, hidden with it, and never pic
   h.layer.disable();
   assert.equal(noData.show, false);
   const legend = h.layer.getRowControls().legend.map((l) => l.label);
-  assert.ok(legend.includes('No zone data (outside Israel)'));
+  assert.ok(legend.includes('No zone data (outside Israel, Gaza and the West Bank)'));
 });
 
 const squareRing = (lon, lat, size = 0.02) => [

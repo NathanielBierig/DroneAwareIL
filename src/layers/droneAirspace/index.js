@@ -585,7 +585,7 @@ export function createDroneAirspaceLayer({
             color: droneAirspaceAccent('C'),
           },
           {
-            label: t('No zone data (outside Israel)'),
+            label: t('No zone data (outside Israel, Gaza and the West Bank)'),
             color: `rgb(${r}, ${g}, ${b})`,
           },
         ]),

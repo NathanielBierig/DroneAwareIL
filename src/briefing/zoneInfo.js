@@ -159,7 +159,7 @@ export function zoneSectionHtml(info) {
         ? `<p>${
             onlyAirports
               ? 'Only indicative airport buffers are drawn here; nothing is known about other restrictions.'
-              : 'Some community zones are drawn here, but zone data outside Israel is incomplete; nothing is known about other restrictions.'
+              : 'Some community zones are drawn here, but zone data outside Israel, Gaza and the West Bank is incomplete; nothing is known about other restrictions.'
           }</p><ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`
         : '';
       body = lead + list;
