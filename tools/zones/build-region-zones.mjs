@@ -44,18 +44,26 @@ const airports = selectAirports(
 const asOf = new Date().toISOString().slice(0, 10);
 const collection = buildZoneFeatures(airports, { asOf });
 
-// Optional: merge OpenAIP Israel airspaces if fetch-openaip.mjs has been run.
-const openaipPath = 'C:/dev/data/openaip/il-airspaces.json';
-if (existsSync(openaipPath)) {
+// Optional: merge OpenAIP airspaces if fetch-openaip.mjs has been run. The
+// multi-country file (IL, PS, LB, SY, EG) is preferred; older Israel-only files
+// are the fallback. Only zones that touch the region box are kept.
+const openaipPath = [
+  'C:/dev/data/openaip/region-airspaces.json',
+  'C:/dev/data/openaip/il-ps-airspaces.json',
+  'C:/dev/data/openaip/il-airspaces.json',
+].find((candidate) => existsSync(candidate));
+if (openaipPath) {
   const raw = JSON.parse(readFileSync(openaipPath, 'utf8'));
+  console.log(`Reading OpenAIP data from ${openaipPath}`);
   const oa = convertOpenAipAirspaces(raw.items, {
     asOf: String(raw.fetched_at).slice(0, 10),
+    bbox: REGION_BBOX,
   });
   collection.features.push(...oa.features);
   collection.source = `${collection.source}; ${oa.source}`;
   collection.licence = `${collection.licence}; ${oa.licence}`;
   console.log(
-    `Merged ${oa.features.length} OpenAIP airspaces (${oa.skipped} skipped)`,
+    `Merged ${oa.features.length} OpenAIP airspaces (${oa.skipped} skipped, ${oa.outside} outside the region)`,
   );
 }
 mkdirSync(path.dirname(outPath), { recursive: true });

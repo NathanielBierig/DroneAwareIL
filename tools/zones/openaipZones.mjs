@@ -52,22 +52,63 @@ function limitFields(limit, prefix) {
   };
 }
 
-// Israel and Palestine (Gaza, West Bank), both in scope (owner, 2026-11-24).
-const COUNTRIES = new Set(['IL', 'PS']);
+// Core area: Israel and Palestine (Gaza, West Bank), one coverage area (owner,
+// 2026-11-25). Neighbour sides wanted too: Lebanon, Syria and Egypt (Sinai).
+// Whole countries are fetched for the neighbours, so pass `bbox` to keep only
+// zones that touch the region.
+const COUNTRIES = new Set(['IL', 'PS', 'LB', 'SY', 'EG']);
+
+/** Bounding box [west, south, east, north] of a Polygon or MultiPolygon, or null. */
+function geometryBbox(geometry) {
+  let west = Infinity;
+  let south = Infinity;
+  let east = -Infinity;
+  let north = -Infinity;
+  const polygons =
+    geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  for (const rings of polygons ?? [])
+    for (const [lon, lat] of rings?.[0] ?? []) {
+      if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+      west = Math.min(west, lon);
+      east = Math.max(east, lon);
+      south = Math.min(south, lat);
+      north = Math.max(north, lat);
+    }
+  return Number.isFinite(west) ? [west, south, east, north] : null;
+}
+
+/** True when the geometry's box touches the region box (edges count). */
+function touchesRegion(geometry, region) {
+  const box = geometryBbox(geometry);
+  if (!box) return false;
+  const [west, south, east, north] = box;
+  return (
+    east >= region.west &&
+    west <= region.east &&
+    north >= region.south &&
+    south <= region.north
+  );
+}
 
 /**
- * @param {object[]} items OpenAIP /airspaces items (already fetched, country IL or PS).
- * @param {{asOf: string}} options as_of date, YYYY-MM-DD.
+ * @param {object[]} items OpenAIP /airspaces items (already fetched, country IL, PS, LB, SY or EG).
+ * @param {{asOf: string, bbox?: {south: number, north: number, west: number, east: number}}} options
+ *   as_of date, YYYY-MM-DD; `bbox` drops items that lie entirely outside the region.
  */
-export function convertOpenAipAirspaces(items, { asOf }) {
+export function convertOpenAipAirspaces(items, { asOf, bbox }) {
   const features = [];
   let skipped = 0;
+  let outside = 0;
   for (const it of Array.isArray(items) ? items : []) {
     const geometryOk =
       it?.geometry &&
       (it.geometry.type === 'Polygon' || it.geometry.type === 'MultiPolygon');
     if (!it || !it._id || !COUNTRIES.has(it.country) || !geometryOk) {
       skipped += 1;
+      continue;
+    }
+    if (bbox && !touchesRegion(it.geometry, bbox)) {
+      outside += 1;
       continue;
     }
     const name =
@@ -84,7 +125,7 @@ export function convertOpenAipAirspaces(items, { asOf }) {
         TYPE_CODE: 'U',
         CATEGORY: categoryOf(it.type),
         CONT_AGENT: `Source: OpenAIP (CC BY-NC 4.0), community data, not an official restriction. As of ${asOf}.`,
-        STATE: 'IL',
+        STATE: it.country,
         ...limitFields(it.lowerLimit, 'LOWER'),
         ...limitFields(it.upperLimit, 'UPPER'),
       },
@@ -96,8 +137,9 @@ export function convertOpenAipAirspaces(items, { asOf }) {
     as_of: asOf,
     source: SOURCE,
     licence: LICENCE,
-    note: 'Community airspace data. Not official, not for navigation. Israel only; outside Israel is no data.',
+    note: 'Community airspace data. Not official, not for navigation. Covers the core area and the neighbour sides that were fetched; elsewhere is no data.',
     skipped,
+    outside,
     features,
   };
 }

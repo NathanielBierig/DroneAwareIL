@@ -87,11 +87,11 @@ test('Palestine (PS) items are kept: Gaza and the West Bank are in scope', () =>
   assert.equal(c.skipped, 0);
 });
 
-test('items outside Israel, without geometry, or without an id are skipped and counted', () => {
+test('items from other countries, without geometry, or without an id are skipped and counted', () => {
   const c = convertOpenAipAirspaces(
     [
       item(),
-      item({ _id: 'x', country: 'LB' }),
+      item({ _id: 'x', country: 'JO' }),
       item({ _id: 'y', geometry: null }),
       item({ _id: undefined }),
     ],
