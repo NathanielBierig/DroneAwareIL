@@ -128,6 +128,19 @@ body.region-sidebar-collapsed #region-sidebar {
   body .gev-panel-rail--left .ui-rail::after {
     display: none;
   }
+  /* The layer panel is the key: open by default (ui=d.c.0 in the home view), at the
+     bottom left of the map, tall enough to show every layer without scrolling. */
+  body #left-panel-stack {
+    top: auto !important;
+    bottom: 16px !important;
+    max-height: calc(100vh - 32px) !important;
+  }
+  body #data-panel {
+    max-height: calc(100vh - 60px) !important;
+  }
+  body #data-panel #data-toggles {
+    max-height: calc(100vh - 140px) !important;
+  }
 }
 
 /* Phone width: the sidebar becomes a sheet along the bottom and the app's own

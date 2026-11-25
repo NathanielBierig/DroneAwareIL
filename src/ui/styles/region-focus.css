@@ -12,3 +12,25 @@
 .ui-rail__item[data-rail-item='street-level-panel'] {
   display: none !important;
 }
+
+/*
+ * Practical map (owner notes 2026-11-25, docs/superpowers/specs/2026-11-25-
+ * practical-map-design.md): this is an Israel-only airspace map, not a world
+ * app. Hide the leftovers that serve the old project: the voice, search and chat
+ * dock, the reset-to-globe button, the Utilities, Authoring and Visual rail
+ * items, and the data library, finder and edge buttons in the layer panel.
+ * Hidden, not removed: the control services still expect them to exist.
+ */
+#command-dock,
+.omnibar-field,
+#reset-globe-view,
+.ui-rail__item[data-rail-item='utilities-panel'],
+.ui-rail__item[data-rail-item='scene-panel'],
+.ui-rail__item[data-rail-item='pp-toggles'],
+#data-library-browse,
+.data-library-footer,
+#layer-finder-search-btn,
+.layer-finder__filter,
+#data-panel .panel-edge-btn {
+  display: none !important;
+}
