@@ -37,3 +37,13 @@ test('the layer rail itself stays (the layer toggles are the way to switch layer
   assert.ok(!/\.gev-panel-rail--left\s*\{[^}]*display:\s*none/.test(sidebarCss));
   assert.ok(!/#left-panel-stack\s*\{[^}]*display:\s*none/.test(focusCss));
 });
+
+test('the style badge and the top-right round buttons are hidden, not removed (owner, 2026-11-25)', () => {
+  for (const selector of ['#style-indicator', '#top-center-actions']) {
+    const rule = new RegExp(
+      String.raw`([^{}]*${selector}[^{}]*)\{([^}]*)\}`,
+    ).exec(focusCss);
+    assert.ok(rule, `a rule that targets ${selector}`);
+    assert.match(rule[2], /display:\s*none\s*!important/);
+  }
+});
