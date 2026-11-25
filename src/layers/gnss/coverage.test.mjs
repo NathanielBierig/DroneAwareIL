@@ -78,3 +78,16 @@ test('a smaller bbox covers fewer cells', () => {
   const small = { south: 31, north: 32, west: 34, east: 35 };
   assert.ok(regionCells(small).length < regionCells(REGION_BBOX).length);
 });
+
+test('coverageSummary counts observed hexes against the region total', async () => {
+  const { coverageSummary } = await import('./coverage.js');
+  assert.deepEqual(
+    coverageSummary([
+      { id: 'a', state: 'observed', aircraft: 6 },
+      { id: 'b', state: 'sparse', aircraft: 2 },
+      { id: 'c', state: 'no-data', aircraft: 0 },
+    ]),
+    { observed: 1, total: 3 },
+  );
+  assert.deepEqual(coverageSummary([]), { observed: 0, total: 0 });
+});

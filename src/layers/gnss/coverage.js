@@ -74,3 +74,24 @@ export function coverageCellShape(id) {
     boundary: cellToBoundary(id).map(([lat, lon]) => ({ lat, lon })),
   };
 }
+
+/**
+ * How many cells have enough aircraft to read, out of all of them. With a
+ * `bbox` only region cells count, so an observed cell outside the region
+ * cannot make coverage look better than it is. Empty data is not clear:
+ * a cell with no aircraft counts in the total and not as observed.
+ *
+ * @param {{id: string, state: string}[]} view `coverageCells` output.
+ * @param {{bbox?: object}} [options]
+ * @returns {{observed: number, total: number}}
+ */
+export function coverageSummary(view, { bbox = null } = {}) {
+  const inRegion = bbox ? new Set(regionCells(bbox)) : null;
+  const counted = inRegion
+    ? view.filter((entry) => inRegion.has(entry.id))
+    : view;
+  return {
+    observed: counted.filter((entry) => entry.state === 'observed').length,
+    total: counted.length,
+  };
+}

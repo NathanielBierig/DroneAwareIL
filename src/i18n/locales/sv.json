@@ -4441,5 +4441,6 @@
   "Other airspace": "Övrigt luftrum",
   "Show or hide {category}": "Visa eller dölj {category}",
   "No zone data (outside Israel, Gaza and the West Bank)": "Inga zondata (utanför Israel, Gaza och Västbanken)",
-  "Gaza Strip (unverified)": "Gazaremsan (overifierat)"
+  "Gaza Strip (unverified)": "Gazaremsan (overifierat)",
+  "GNSS coverage: {observed} of {total} hexes have enough aircraft": "GNSS-täckning: {observed} av {total} hexagoner har tillräckligt med luftfartyg"
 }

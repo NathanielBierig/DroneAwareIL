@@ -4865,5 +4865,6 @@
   "Other airspace": "مجال جوي آخر",
   "Show or hide {category}": "إظهار أو إخفاء {category}",
   "No zone data (outside Israel, Gaza and the West Bank)": "لا توجد بيانات مناطق (خارج إسرائيل وغزة والضفة الغربية)",
-  "Gaza Strip (unverified)": "قطاع غزة (غير مؤكد)"
+  "Gaza Strip (unverified)": "قطاع غزة (غير مؤكد)",
+  "GNSS coverage: {observed} of {total} hexes have enough aircraft": "تغطية GNSS: {observed} من {total} خلايا سداسية بها طائرات كافية"
 }

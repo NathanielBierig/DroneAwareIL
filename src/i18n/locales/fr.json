@@ -4547,5 +4547,6 @@
   "Other airspace": "Autre espace aérien",
   "Show or hide {category}": "Afficher ou masquer {category}",
   "No zone data (outside Israel, Gaza and the West Bank)": "Aucune donnée de zones (hors d’Israël, de Gaza et de Cisjordanie)",
-  "Gaza Strip (unverified)": "Bande de Gaza (non vérifié)"
+  "Gaza Strip (unverified)": "Bande de Gaza (non vérifié)",
+  "GNSS coverage: {observed} of {total} hexes have enough aircraft": "Couverture GNSS : {observed} hexagones sur {total} ont assez d’aéronefs"
 }

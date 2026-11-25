@@ -4547,5 +4547,6 @@
   "Other airspace": "מרחב אווירי אחר",
   "Show or hide {category}": "הצג או הסתר {category}",
   "No zone data (outside Israel, Gaza and the West Bank)": "אין נתוני אזורים (מחוץ לישראל, לעזה ולגדה המערבית)",
-  "Gaza Strip (unverified)": "רצועת עזה (לא מאומת)"
+  "Gaza Strip (unverified)": "רצועת עזה (לא מאומת)",
+  "GNSS coverage: {observed} of {total} hexes have enough aircraft": "כיסוי GNSS: ב-{observed} מתוך {total} משושים יש מספיק כלי טיס"
 }

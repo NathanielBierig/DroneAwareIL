@@ -14,7 +14,11 @@ import {
 } from './records.js';
 export * from './records.js';
 export { createAdsbGnssSource } from './source.js';
-import { coverageCellShape, coverageCells } from './coverage.js';
+import {
+  coverageCellShape,
+  coverageCells,
+  coverageSummary,
+} from './coverage.js';
 import { GNSS_VIOLET, createGnssLook, lookKind } from './look.js';
 
 /**
@@ -420,6 +424,9 @@ export function createGnssIntegrityLayer({
           .filter((entry) => isSparseLow(entry, byId.get(entry.id)))
           .map((entry) => entry.id),
       );
+      const coverage = view
+        ? coverageSummary(view, { bbox: coverageBbox })
+        : null;
       const coverageLegend = view && [
         {
           label: t('Fewer than 5 aircraft: too thin to call clear'),
@@ -437,6 +444,15 @@ export function createGnssIntegrityLayer({
       return {
         chips: [],
         info:
+          (view
+            ? t(
+                'GNSS coverage: {observed} of {total} hexes have enough aircraft',
+                {
+                  observed: formatNumber(coverage.observed),
+                  total: formatNumber(coverage.total),
+                },
+              ) + ' · '
+            : '') +
           t(
             'Regional sample · 250 nm radius · cells from visited views over {minutes} min',
             { minutes: formatNumber(provenance.window.minutes) },

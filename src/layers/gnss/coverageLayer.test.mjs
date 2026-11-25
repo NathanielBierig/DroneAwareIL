@@ -129,3 +129,34 @@ test('the application catalog draws the GNSS layer with the region as its covera
   );
   assert.match(src, /coverageBbox:\s*REGION_BBOX/);
 });
+
+test('the row always carries a coverage line: X of Y hexes have enough aircraft', async () => {
+  const { layer } = await drawn({
+    rows: aircraftAt(32, 35, 6),
+    coverageBbox: REGION_BBOX,
+  });
+  const info = layer.getRowControls().info;
+  assert.ok(
+    info.startsWith(
+      `GNSS coverage: 1 of ${regionCells().length} hexes have enough aircraft`,
+    ),
+    info,
+  );
+  assert.match(info, /Regional sample/, 'the provenance text stays');
+});
+
+test('an empty feed still says 0 of Y, so empty is not read as clear', async () => {
+  const { layer } = await drawn({ rows: [], coverageBbox: REGION_BBOX });
+  assert.ok(
+    layer
+      .getRowControls()
+      .info.startsWith(
+        `GNSS coverage: 0 of ${regionCells().length} hexes have enough aircraft`,
+      ),
+  );
+});
+
+test('without a coverage bbox there is no coverage line', async () => {
+  const { layer } = await drawn({ rows: aircraftAt(32, 35, 6) });
+  assert.doesNotMatch(layer.getRowControls().info, /GNSS coverage/);
+});

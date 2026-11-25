@@ -4653,5 +4653,6 @@
   "Other airspace": "Інший повітряний простір",
   "Show or hide {category}": "Показати або приховати: {category}",
   "No zone data (outside Israel, Gaza and the West Bank)": "Немає даних про зони (поза межами Ізраїлю, Гази та Західного берега)",
-  "Gaza Strip (unverified)": "Смуга Гази (не підтверджено)"
+  "Gaza Strip (unverified)": "Смуга Гази (не підтверджено)",
+  "GNSS coverage: {observed} of {total} hexes have enough aircraft": "Покриття GNSS: у {observed} із {total} шестикутників достатньо повітряних суден"
 }
