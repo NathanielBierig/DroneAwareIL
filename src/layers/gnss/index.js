@@ -20,6 +20,16 @@ import {
   coverageSummary,
 } from './coverage.js';
 import { GNSS_VIOLET, createGnssLook, lookKind } from './look.js';
+import {
+  REPLAY_HOURS,
+  REPLAY_STRIP_MIN_OBSERVED,
+  dayShare,
+  hourShares,
+  replayCells,
+  replayLabel,
+  startHour,
+  stripTrack,
+} from './replay.js';
 
 /**
  * The draw set the cells are drawn in starts with this; each layer has its
@@ -101,6 +111,10 @@ export function createGnssIntegrityLayer({
   // Draws the pattern tiles; tests pass a fake. With no canvas the patterned
   // cells fall back to a flat colour (look.js).
   createCanvas,
+  // Recorded days the key row can replay: `{days: [{day, label, kind, source?}],
+  // loadPack: async (day) => pack}`. Null means no replay controls. While a
+  // day is replayed the live feed is paused and never mixed in (replay.js).
+  replay = null,
 } = {}) {
   if (typeof source?.getSnapshot !== 'function')
     throw new TypeError('GNSS integrity layer requires a snapshot source');
@@ -131,6 +145,17 @@ export function createGnssIntegrityLayer({
   let _retryAt = 0;
   let _failureCount = 0;
   const _observations = new Map();
+  // Replay: the chosen recorded day and hour, the packs loaded so far, the day
+  // being fetched, the last load failure, and who wants to hear about changes.
+  const replayDays = Array.isArray(replay?.days) ? replay.days : [];
+  const _packs = new Map();
+  let _replay = null;
+  let _replayLoading = null;
+  let _replayError = false;
+  let _replayToken = 0;
+  let _replayPending = Promise.resolve();
+  let _rowControlsListener = null;
+  const _replayListeners = new Set();
   const look = createGnssLook(createCanvas ? { createCanvas } : {});
   const provenance = gnssProvenance({ windowMs });
 
@@ -140,7 +165,7 @@ export function createGnssIntegrityLayer({
       : null;
 
   function scheduleCameraRefresh() {
-    if (!_enabled || !_fills) return;
+    if (!_enabled || !_fills || _replay) return;
     if (now() < _retryAt) return;
     const key = queryKey(viewAnchor(_viewer));
     if (!key || key === _lastQueryKey) return;
@@ -194,6 +219,8 @@ export function createGnssIntegrityLayer({
 
   /** Age the store without new evidence, so expired cells leave the globe. */
   function expire() {
+    // A replayed hour is recorded history: the live window never ages it.
+    if (_replay) return;
     pruneGnssObservations(_observations, worldNow(), { windowMs });
     _cells = binGnssCells(_observations);
     render();
@@ -255,6 +282,235 @@ export function createGnssIntegrityLayer({
     );
   }
 
+  // ---- Replay of recorded days (replay.js has the logic; this is the wiring) ----
+  const isHourValue = (hour) =>
+    Number.isInteger(hour) && hour >= 0 && hour < REPLAY_HOURS;
+  const knownDay = (day) => replayDays.find((entry) => entry.day === day);
+  const validPack = (pack) =>
+    Boolean(pack) &&
+    typeof pack === 'object' &&
+    Boolean(pack.hours) &&
+    typeof pack.hours === 'object' &&
+    !Array.isArray(pack.hours);
+  const replayState = () =>
+    _replay ? { day: _replay.day, hour: _replay.hour } : null;
+
+  function notifyRowControls() {
+    try {
+      _rowControlsListener?.();
+    } catch (e) {
+      console.warn('[Data:GNSS] row controls listener error:', e);
+    }
+  }
+
+  function notifyReplay() {
+    const state = replayState();
+    for (const listener of _replayListeners) {
+      try {
+        listener(state);
+      } catch (e) {
+        console.warn('[Data:GNSS] replay listener error:', e);
+      }
+    }
+    notifyRowControls();
+  }
+
+  /** Draw the chosen recorded hour in place of the live cells. */
+  function showReplayHour() {
+    _cells = replayCells(_packs.get(_replay.day), _replay.hour);
+    _signature = null;
+    if (_fills) render();
+  }
+
+  /** Leave replay without touching the network; true when something changed. */
+  function endReplay({ restoreLive }) {
+    _replayToken += 1;
+    _replayLoading = null;
+    const wasReplaying = _replay !== null;
+    const hadError = _replayError;
+    _replay = null;
+    _replayError = false;
+    _signature = null;
+    if (wasReplaying && restoreLive && _fills) expire();
+    if (wasReplaying || hadError) notifyReplay();
+    return wasReplaying;
+  }
+
+  /** Remember a pending replay change so tests and callers can wait for it. */
+  function trackReplay(promise) {
+    const settled = Promise.resolve(promise).then(
+      () => {},
+      () => {},
+    );
+    _replayPending = Promise.all([_replayPending, settled]).then(() => {});
+    return promise;
+  }
+
+  let _preloading = false;
+  /** Fetch the other recorded days so the day label can compare them. */
+  async function preloadOthers() {
+    if (_preloading || !replay) return;
+    _preloading = true;
+    try {
+      for (const entry of replayDays) {
+        if (!_replay) break;
+        if (_packs.has(entry.day)) continue;
+        try {
+          const pack = await replay.loadPack(entry.day);
+          if (validPack(pack)) {
+            _packs.set(entry.day, pack);
+            notifyRowControls();
+          }
+        } catch {
+          // A comparison that fails to load is simply not listed.
+        }
+      }
+    } finally {
+      _preloading = false;
+    }
+  }
+
+  async function setReplay({ day, hour } = {}) {
+    if (!replay || !knownDay(day)) return false;
+    if (hour !== undefined && !isHourValue(hour)) return false;
+    const token = ++_replayToken;
+    _replayError = false;
+    let pack = _packs.get(day);
+    if (!pack) {
+      _replayLoading = day;
+      notifyRowControls();
+      try {
+        pack = await replay.loadPack(day);
+      } catch (e) {
+        console.warn('[Data:GNSS] replay pack load error:', e);
+        pack = null;
+      }
+      // A newer choice (or going back to live) owns the state now.
+      if (token !== _replayToken) return false;
+      _replayLoading = null;
+      if (!validPack(pack)) {
+        _replayError = true;
+        notifyRowControls();
+        return false;
+      }
+      _packs.set(day, pack);
+    }
+    _replay = { day, hour: hour ?? startHour(pack) };
+    showReplayHour();
+    notifyReplay();
+    void preloadOthers();
+    return true;
+  }
+
+  async function clearReplay() {
+    const changed = endReplay({ restoreLive: true });
+    if (changed && _enabled) void refreshInBackground();
+    return true;
+  }
+
+  /** The words and numbers about the recorded day shown in the key row. */
+  function replayInfo() {
+    const entry = knownDay(_replay.day);
+    const pack = _packs.get(_replay.day);
+    const when = replayLabel(_replay.day, _replay.hour);
+    const day = dayShare(pack);
+    const hour = hourShares(pack)[_replay.hour];
+    const others = replayDays
+      .filter((other) => other.day !== _replay.day && _packs.has(other.day))
+      .map((other) => {
+        const { shareHigh } = dayShare(_packs.get(other.day));
+        return shareHigh === null
+          ? `${other.label} –`
+          : `${other.label} ${formatNumber(Math.round(shareHigh * 100))}%`;
+      });
+    return [
+      t('Replay of {when}. Recorded data, not live.', { when }),
+      entry?.kind === 'report'
+        ? t(
+            'A dated crew report exists for this day (source: {source}). It is a FIR-level report, not a measurement of any one spot.',
+            { source: entry.source?.name ?? '' },
+          )
+        : t('No documented event for this day in our set; shown for comparison.'),
+      day.shareHigh === null
+        ? t(
+            'No hex had enough aircraft to read on this recorded day. Not the same as clear.',
+          )
+        : t(
+            '{percent}% of observed hexes read high across this recorded day (aircraft counts, one degraded aircraft discounted). An estimate, not proof of interference.',
+            { percent: formatNumber(Math.round(day.shareHigh * 100)) },
+          ),
+      hour.observed > 0
+        ? t('This hour: {high} of {observed} observed hexes read high.', {
+            high: formatNumber(hour.high),
+            observed: formatNumber(hour.observed),
+          })
+        : t(
+            'This hour: no hex had enough aircraft to read. Not the same as clear.',
+          ),
+      ...(others.length
+        ? [
+            t('Same measure on the other recorded days: {list}', {
+              list: others.join('; '),
+            }),
+          ]
+        : []),
+    ].join(' · ');
+  }
+
+  /** The hour slider under the day menu; its track is the per-hour strip. */
+  function replaySlider() {
+    const pack = _packs.get(_replay.day);
+    return {
+      id: 'replay-hour',
+      label: t('Hour of the recorded day (UTC)'),
+      ariaLabel: t('Hour of the recorded day, UTC'),
+      valueText: t('{time} UTC', {
+        time: `${String(_replay.hour).padStart(2, '0')}:00`,
+      }),
+      min: 0,
+      max: REPLAY_HOURS - 1,
+      step: 1,
+      value: _replay.hour,
+      track: stripTrack(hourShares(pack)),
+      ticks: [0, 6, 12, 18].map((hour) => ({
+        at: hour / (REPLAY_HOURS - 1),
+        label: String(hour).padStart(2, '0'),
+      })),
+      params: (value) => ({ replayHour: Number(value) }),
+    };
+  }
+
+  /** The day menu: Live, then each recorded day. */
+  function replayMenu() {
+    return {
+      id: 'replay-day',
+      label: t('Replay a recorded day'),
+      ariaLabel: t('Live data or a recorded day'),
+      options: [
+        {
+          id: 'replay-live',
+          label: t('Live', { context: 'GNSS replay source' }),
+          title: t('Live data from the public feed'),
+          active: _replay === null,
+          onClick: () => trackReplay(clearReplay()),
+        },
+        ...replayDays.map((entry) => ({
+          id: `replay-${entry.day}`,
+          label: entry.label,
+          title:
+            entry.kind === 'report'
+              ? t(
+                  'Recorded day with a dated crew report (FIR-level, not a measurement of one spot)',
+                )
+              : t('Recorded comparison day, no documented event in our set'),
+          active: _replay?.day === entry.day,
+          busy: _replayLoading === entry.day,
+          onClick: () => trackReplay(setReplay({ day: entry.day })),
+        })),
+      ],
+    };
+  }
+
   const layer = {
     id: 'gnss-integrity',
     name: 'GNSS Integrity',
@@ -296,6 +552,8 @@ export function createGnssIntegrityLayer({
     },
 
     disable() {
+      // Turning the layer off ends a replay; on again it is live.
+      endReplay({ restoreLive: false });
       clearTimeout(_cameraTimer);
       _cameraTimer = null;
       clearTimeout(_retryTimer);
@@ -310,6 +568,9 @@ export function createGnssIntegrityLayer({
 
     async update(_viewerArg, { signal } = {}) {
       if (!_enabled || !_fills || signal?.aborted) return false;
+      // Replay pauses the live feed: it is not asked, and nothing from it is
+      // mixed into recorded cells.
+      if (_replay) return true;
       if (now() < _retryAt) {
         expire();
         scheduleRetry();
@@ -441,34 +702,49 @@ export function createGnssIntegrityLayer({
           count: view.filter((entry) => entry.state === 'no-data').length,
         },
       ];
+      const coverageLine = view
+        ? t('GNSS coverage: {observed} of {total} hexes have enough aircraft', {
+            observed: formatNumber(coverage.observed),
+            total: formatNumber(coverage.total),
+          }) + ' · '
+        : '';
       return {
         chips: [],
-        info:
-          (view
-            ? t(
-                'GNSS coverage: {observed} of {total} hexes have enough aircraft',
-                {
-                  observed: formatNumber(coverage.observed),
-                  total: formatNumber(coverage.total),
-                },
-              ) + ' · '
-            : '') +
-          t(
-            'Regional sample · 250 nm radius · cells from visited views over {minutes} min',
-            { minutes: formatNumber(provenance.window.minutes) },
-          ) +
-          (_lastError && _retryAt
-            ? ` · ${translateFeedError(_lastError)} · ${
-                _retryAt <= 8640000000000000
-                  ? t('Retrying automatically at {time} UTC', {
-                      time: new Date(_retryAt).toISOString().slice(11, 19),
-                    })
-                  : t('Retrying automatically after provider cooldown')
-              }`
-            : ''),
-        infoTitle: t(
-          'Updates automatically after pan or zoom and once a minute. The public feed covers a 250-nautical-mile circle around the view centre; zooming out does not make it a worldwide snapshot. Blank areas had no aircraft reporting navigation accuracy in the window.',
-        ),
+        ...(replay
+          ? {
+              segmented: replayMenu(),
+              ...(_replay ? { slider: replaySlider() } : {}),
+            }
+          : {}),
+        info: _replay
+          ? coverageLine + replayInfo()
+          : coverageLine +
+            t(
+              'Regional sample · 250 nm radius · cells from visited views over {minutes} min',
+              { minutes: formatNumber(provenance.window.minutes) },
+            ) +
+            (_lastError && _retryAt
+              ? ` · ${translateFeedError(_lastError)} · ${
+                  _retryAt <= 8640000000000000
+                    ? t('Retrying automatically at {time} UTC', {
+                        time: new Date(_retryAt).toISOString().slice(11, 19),
+                      })
+                    : t('Retrying automatically after provider cooldown')
+                }`
+              : '') +
+            (_replayLoading
+              ? ` · ${t('Loading the recorded day…')}`
+              : _replayError
+                ? ` · ${t('The recorded day could not be loaded. Live data is shown.')}`
+                : ''),
+        infoTitle: _replay
+          ? t(
+              'Recorded data from the adsb.lol history (ODbL), counted per hour. The strip under the slider shows, for each hour, the share of observed hexes that read high; grey hours had fewer than {minimum} observed hexes. Hexes with fewer than 5 aircraft are not read as clear. These are interference indicators, not proof of jamming or spoofing.',
+              { minimum: formatNumber(REPLAY_STRIP_MIN_OBSERVED) },
+            )
+          : t(
+              'Updates automatically after pan or zoom and once a minute. The public feed covers a 250-nautical-mile circle around the view centre; zooming out does not make it a worldwide snapshot. Blank areas had no aircraft reporting navigation accuracy in the window.',
+            ),
         legend: [
           ...['high', 'medium', 'low'].map((level, index) => ({
             label: t(LEVEL_LABELS[level]),
@@ -492,8 +768,57 @@ export function createGnssIntegrityLayer({
       };
     },
 
+    setRowControlsListener(listener) {
+      _rowControlsListener = typeof listener === 'function' ? listener : null;
+    },
+
+    /** The recorded day and hour being shown, or null when live. */
+    getReplayState: replayState,
+    setReplay,
+    clearReplay,
+    /** Resolves when every replay change asked for so far has settled. */
+    whenReplayIdle: () => _replayPending,
+    /** Hear about a replay starting, moving or ending; returns an unsubscribe. */
+    onReplayChange(listener) {
+      if (typeof listener !== 'function') return () => {};
+      _replayListeners.add(listener);
+      return () => _replayListeners.delete(listener);
+    },
+
+    /**
+     * Replay parameters: `{replayDay: 'YYYY-MM-DD' | null, replayHour?: 0..23}`
+     * or `{replayHour}` alone to move within the day. Not saved in share links.
+     */
+    setParams(params = {}) {
+      if (!replay) return false;
+      const hasDay = 'replayDay' in params;
+      const hasHour = 'replayHour' in params;
+      if (!hasDay && !hasHour) return false;
+      if (hasHour && !isHourValue(params.replayHour)) return false;
+      if (hasDay) {
+        if (params.replayDay === null || params.replayDay === 'live') {
+          trackReplay(clearReplay());
+          return true;
+        }
+        if (!knownDay(params.replayDay)) return false;
+        trackReplay(
+          setReplay({
+            day: params.replayDay,
+            hour: hasHour ? params.replayHour : undefined,
+          }),
+        );
+        return true;
+      }
+      if (!_replay) return false;
+      _replay.hour = params.replayHour;
+      showReplayHour();
+      notifyReplay();
+      return true;
+    },
+
     getStats() {
       return {
+        replay: replayState(),
         count: _cells.length,
         levels: Object.fromEntries(
           ['low', 'medium', 'high'].map((level) => [

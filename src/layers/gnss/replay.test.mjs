@@ -5,10 +5,13 @@ import { COVERAGE_MIN_AIRCRAFT, regionCells } from './coverage.js';
 import { gnssCellKey } from './records.js';
 import {
   REPLAY_HOURS,
+  REPLAY_STRIP_MIN_OBSERVED,
   dayShare,
   hourShares,
   replayCells,
   replayLabel,
+  startHour,
+  stripTrack,
 } from './replay.js';
 
 const inside = gnssCellKey(regionCenter().lat, regionCenter().lon);
@@ -133,6 +136,36 @@ test('replayLabel names the UTC date and hour', () => {
   assert.match(text, /07:00 UTC/);
   assert.equal(replayLabel('nonsense', 7), null);
   assert.equal(replayLabel('2025-06-13', 30), null);
+});
+
+test('startHour is the hour with the most observed hexes, earliest on a tie, 12 when none', () => {
+  const rows = (n) =>
+    regionCells()
+      .slice(0, n)
+      .map((id) => [id, 8, 0]);
+  assert.equal(startHour(pack({ 3: rows(2), 9: rows(5), 14: rows(5) })), 9);
+  assert.equal(startHour(pack({ 3: [[inside, 2]] })), 12);
+  assert.equal(startHour(null), 12);
+});
+
+test('the strip greys hours with fewer than 10 observed hexes and shades the rest by share', () => {
+  assert.equal(REPLAY_STRIP_MIN_OBSERVED, 10);
+  const ids = regionCells().slice(0, 12);
+  const shares = hourShares(
+    pack({
+      5: ids.map((id) => [id, 20, 0]), // 12 observed, none high
+      6: ids.map((id) => [id, 20, 10]), // 12 observed, all high
+      7: ids.slice(0, 3).map((id) => [id, 20, 10]), // 3 observed: too few
+    }),
+  );
+  const track = stripTrack(shares);
+  assert.match(track, /^linear-gradient\(to right,/);
+  // One colour stop per hour, plus the gradient direction.
+  assert.equal((track.match(/rgba\(/g) || []).length, REPLAY_HOURS);
+  const stops = track.match(/rgba\([^)]*\)/g);
+  assert.notEqual(stops[5], stops[6], 'a quiet hour and a high hour differ');
+  assert.equal(stops[7], stops[0], 'a thin hour looks like an empty hour (grey)');
+  assert.equal(stops[7], stops[8]);
 });
 
 test('the region box in the test is the real one', () => {

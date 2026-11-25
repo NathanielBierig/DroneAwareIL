@@ -144,3 +144,46 @@ export function replayLabel(day, hour) {
   if (!month) return null;
   return `${Number(match[3])} ${month} ${match[1]}, ${String(hour).padStart(2, '0')}:00 UTC`;
 }
+
+/** Hours with fewer observed hexes than this are greyed on the strip: a share of a handful is noise. */
+export const REPLAY_STRIP_MIN_OBSERVED = 10;
+/** The hour shown when a day has no observed hex at all. */
+const FALLBACK_HOUR = 12;
+
+/**
+ * The hour a day opens on: the one with the most observed hexes (the most
+ * data, a neutral rule that does not pick the most dramatic hour); earliest
+ * on a tie.
+ */
+export function startHour(pack, bbox = REGION_BBOX) {
+  if (!pack?.hours) return FALLBACK_HOUR;
+  let best = null;
+  for (const row of hourShares(pack, bbox))
+    if (row.observed > 0 && (!best || row.observed > best.observed)) best = row;
+  return best ? best.hour : FALLBACK_HOUR;
+}
+
+const VIOLET_RGB = '109,40,217'; // GNSS_VIOLET.high
+const THIN_STRIP_COLOR = 'rgba(110,118,129,0.25)';
+
+/**
+ * A CSS gradient with one block per UTC hour for the slider track: violet,
+ * stronger where more of the observed hexes read high; grey where too few
+ * hexes were observed to say (never shaded as quiet).
+ *
+ * @param {ReturnType<typeof hourShares>} shares
+ */
+export function stripTrack(shares) {
+  const stops = [];
+  for (let hour = 0; hour < REPLAY_HOURS; hour += 1) {
+    const row = shares[hour];
+    const from = ((hour / REPLAY_HOURS) * 100).toFixed(3);
+    const to = (((hour + 1) / REPLAY_HOURS) * 100).toFixed(3);
+    const color =
+      !row || row.observed < REPLAY_STRIP_MIN_OBSERVED || row.shareHigh === null
+        ? THIN_STRIP_COLOR
+        : `rgba(${VIOLET_RGB},${(0.12 + 0.88 * row.shareHigh).toFixed(2)})`;
+    stops.push(`${color} ${from}% ${to}%`);
+  }
+  return `linear-gradient(to right, ${stops.join(', ')})`;
+}
