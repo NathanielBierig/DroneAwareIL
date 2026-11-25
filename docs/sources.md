@@ -76,3 +76,6 @@ Read-only research. Nothing here is downloaded into the repo; each entry is cite
 | Crowd-sensor ADS-B network and two-step Kalman filter (Sensors 2021, 21(15), 4992, doi 10.3390/s21154992) | https://pmc.ncbi.nlm.nih.gov/articles/PMC8347918/ | Open access, licence not read | n/a | 2026-11-25 | Partly: abstract only. Used for: receiver-side time difference of arrival (MLAT residuals) can detect spoofed position, needs a sensor network we do not have. |
 | FAA GNSS Interference Resource Guide | https://www.faa.gov/about/office_org/headquarters_offices/avs/offices/afx/afs/afs400/afs410/GNSS/GPS_GNSS_Interference_Resource_Guide.pdf | US government publication | n/a | 2026-11-25 | No: search excerpt only. Not relied on. |
 | mevocopter.com ADS-B integrity guide | https://mevocopter.com/guides/gnss-spoofing-ads-b-integrity/ | n/a | n/a | 2026-11-25 | No. Commercial blog, snippet only, NOT used as evidence. |
+
+## EASA Syria CZIB-2017-03R21 (2026-11-25, verified yes)
+Full bulletin page read (revision 16 Nov 2026, valid to 30 Apr 2027, status Active). Terms: EASA allows reproduction with credit (see round 2 research). Entry id easa-czib-2017-03-r21-syria in src/data/advisories/advisories.json, context only, never affects the verdict.

@@ -113,13 +113,13 @@ test('duplicate ids and unknown verification values are rejected', () => {
   assert.ok(validateAdvisories(data([entry({ verified: 'maybe' })])).some((p) => /verified/.test(p)));
 });
 
-test('the real advisory file is valid, has the four approved entries, and dates in the past', () => {
+test('the real advisory file is valid, has the five approved entries (Syria added 2026-11-25 on owner OK), and dates in the past', () => {
   assert.deepEqual(validateAdvisories(advisoryData), []);
-  assert.equal(advisoryData.entries.length, 4);
+  assert.equal(advisoryData.entries.length, 5);
   const ids = advisoryData.entries.map((e) => e.id);
   assert.deepEqual(
     ids.sort(),
-    ['caa-gnss-ap-2-1-058a', 'easa-czib-2026-06-r3-lebanon', 'easa-czib-2026-08-r4-jordan', 'easa-israel-note-2026-11-16'].sort(),
+    ['caa-gnss-ap-2-1-058a', 'easa-czib-2017-03-r21-syria', 'easa-czib-2026-06-r3-lebanon', 'easa-czib-2026-08-r4-jordan', 'easa-israel-note-2026-11-16'].sort(),
   );
   for (const e of advisoryData.entries)
     assert.ok(Date.parse(e.published) <= Date.parse(advisoryData.as_of) + DAY, e.id);

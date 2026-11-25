@@ -36,6 +36,17 @@
       "summary": "Advisory text only: operators are told to take the potential risk into account in routing decisions."
     },
     {
+      "id": "easa-czib-2017-03-r21-syria",
+      "title": "EASA Conflict Zone Information Bulletin CZIB-2017-03R21: Syria",
+      "issuer": "EASA",
+      "country": "SY",
+      "published": "2026-11-16",
+      "url": "https://www.easa.europa.eu/en/domains/air-operations/czibs/czib-2017-03r21",
+      "accessed": "2026-11-25",
+      "verified": "page",
+      "summary": "Operators are told not to operate west of a published line in FIR Damascus, and not below FL260 in the rest of it. Valid until 30 April 2027."
+    },
+    {
       "id": "caa-gnss-ap-2-1-058a",
       "title": "Israeli CAA GNSS outage advisory pamphlet AP 2.1.058A",
       "issuer": "Civil Aviation Authority of Israel",
