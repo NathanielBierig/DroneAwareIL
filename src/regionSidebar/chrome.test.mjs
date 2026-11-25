@@ -47,3 +47,19 @@ test('the style badge and the top-right round buttons are hidden, not removed (o
     assert.match(rule[2], /display:\s*none\s*!important/);
   }
 });
+
+test('the left rail has no gap, so hidden items leave no empty dark box under the icon', () => {
+  assert.match(
+    focusCss,
+    /\.gev-panel-rail--left\s+\.ui-rail\s*\{[^}]*gap:\s*0/,
+  );
+});
+
+test('the key card is compact on a narrow map pane and sits above the time bar', () => {
+  const m = /@media \(min-width: 701px\) and \(max-width: 1500px\)\s*\{([\s\S]*?)\n\}/.exec(
+    sidebarCss,
+  );
+  assert.ok(m, 'a compact block for narrow panes');
+  assert.match(m[1], /#left-panel-stack\s*\{[^}]*width:\s*280px/);
+  assert.match(m[1], /#left-panel-stack\s*\{[^}]*bottom:\s*128px/);
+});

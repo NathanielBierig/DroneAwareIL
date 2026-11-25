@@ -36,3 +36,12 @@
 #data-panel .panel-edge-btn {
   display: none !important;
 }
+
+/*
+ * The left rail keeps one icon (the layer key). Its other items are hidden,
+ * but each sits in a wrapper that still takes a 12 px flex gap, which left an
+ * empty dark box under the icon. No gap, no box.
+ */
+.gev-panel-rail--left .ui-rail {
+  gap: 0;
+}

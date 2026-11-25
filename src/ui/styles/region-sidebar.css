@@ -143,6 +143,25 @@ body.region-sidebar-collapsed #region-sidebar {
   }
 }
 
+/* Compact key card for a narrow map pane (the pane is half the window, so a
+   window up to 1500 px gives a pane of 750 px or less): narrower, and lifted
+   above the time bar so the two never overlap. */
+@media (min-width: 701px) and (max-width: 1500px) {
+  body #left-panel-stack {
+    bottom: 128px !important;
+    max-height: calc(100vh - 190px) !important;
+    width: 280px !important;
+  }
+  body #data-panel {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-height: calc(100vh - 200px) !important;
+  }
+  body #data-panel #data-toggles {
+    max-height: calc(100vh - 280px) !important;
+  }
+}
+
 /* Phone width: the sidebar becomes a sheet along the bottom and the app's own
    chrome keeps its place (the button hides or shows the sheet). */
 @media (max-width: 700px) {
