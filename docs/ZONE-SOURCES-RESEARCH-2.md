@@ -52,4 +52,4 @@ The EASA list shows every Israel bulletin as **Withdrawn** (2024-02 R3, 2023-03 
 - Safe Airspace, VATSIM data, FAA NOTAM and OCHA terms were not read.
 - Lebanon and Egypt AIP contents were not opened (form-gated or no stable URL).
 
-**CORRECTION (main session, 2026-11-25, live read of https://www.easa.europa.eu/en/conflict-zone-status/active):** the Israel entry there is an Information Note for FIR Tel Aviv (LLLL) dated 16 Nov 2026, status Active. Only the older Israel CZIBs are withdrawn. So the briefing line () is correct and stays. The North Sinai and Egypt statement above was not re-checked.
+**CORRECTION (main session, 2026-11-25, live read of https://www.easa.europa.eu/en/conflict-zone-status/active):** the Israel entry there is an Information Note for FIR Tel Aviv (LLLL) dated 16 Nov 2026, status Active. Only the older Israel CZIBs are withdrawn. So the briefing line (id easa-israel-note-2026-11-16) is correct and stays. The North Sinai and Egypt statement above was not re-checked.
