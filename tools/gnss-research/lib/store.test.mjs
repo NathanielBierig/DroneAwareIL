@@ -327,3 +327,19 @@ test('a read-only store reads existing data and refuses to write', async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('replayRows gives the classified rows of one day and region: icao, hour, cell, degraded', () => {
+  const store = openStore(':memory:');
+  store.addDay(DAY, [
+    obs({ icao: 'a1', t: BASE + 3600 * 7 + 5 }),
+    bad({ icao: 'a2', t: BASE + 3600 * 9 + 5 }),
+    obs({ icao: 'v0', version: 0 }), // DO-260 v0: not classified
+    obs({ icao: 'ml', type: 'mlat' }), // not an ADS-B position
+    obs({ icao: 'eu', lat: 48, lon: 11 }), // another region
+  ]);
+  const rows = store.replayRows(DAY, 'israel').sort((a, b) => a.icao.localeCompare(b.icao));
+  assert.deepEqual(rows.map((r) => r.icao), ['a1', 'a2']);
+  assert.deepEqual(rows.map((r) => r.hour), [7, 9]);
+  assert.deepEqual(rows.map((r) => r.degraded), [0, 1]);
+  assert.ok(rows.every((r) => typeof r.cell === 'string' && r.cell.length > 5));
+});

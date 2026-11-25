@@ -213,6 +213,23 @@ export function openStore(path, { readOnly = false } = {}) {
         .map((r) => r.day);
     },
 
+    /**
+     * One day's classified observations for a region, row by row: aircraft
+     * identifier, UTC hour, H3 cell and whether the row was degraded. Only for
+     * building aggregated replay packs; the identifiers never leave the build.
+     * @returns {{icao: string, hour: number, cell: string, degraded: number}[]}
+     */
+    replayRows(day, region) {
+      return db
+        .prepare(
+          `SELECT icao, hour, cell, degraded
+             FROM obs
+            WHERE day = ? AND region = ? AND ${CLASSIFIED}`,
+        )
+        .all(day, region)
+        .map(({ icao, hour, cell, degraded }) => ({ icao, hour, cell, degraded }));
+    },
+
     /** Rows stored for a day (all types). */
     count(day) {
       return db.prepare('SELECT COUNT(*) AS n FROM obs WHERE day = ?').get(day).n;
