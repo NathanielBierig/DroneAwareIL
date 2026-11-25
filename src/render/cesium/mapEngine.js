@@ -14,7 +14,6 @@ import { provideMapEngine } from '../../maps/engine.js';
 import { loadPhotorealisticTileset } from './google3d.js';
 import { viewerBehind } from './viewers.js';
 import {
-  createCartoDarkImagery,
   createEsriImagery,
   createIonImagery,
   createOsmImagery,
@@ -27,7 +26,6 @@ export const cesiumMapEngine = Object.freeze({
     osm: createOsmImagery,
     /** The simple outline map, drawn in the browser (no tiles, no key). */
     outline: () => createOutlineImagery(),
-    cartoDark: createCartoDarkImagery,
     esri: createEsriImagery,
     /** `style`: the ion world imagery asset (`MAP_STACKS`' `style`). */
     ion: createIonImagery,

@@ -249,14 +249,6 @@ export const globeMapEngine = Object.freeze({
             outlineData,
           ),
       }),
-    cartoDark: () =>
-      Object.freeze({
-        kind: 'xyz',
-        url: '/api/carto-dark/{z}/{x}/{y}.png',
-        tiling: 'webMercator',
-        maxLevel: 20,
-        credit: credit('© OpenStreetMap contributors © CARTO'),
-      }),
     esri: () =>
       Object.freeze({
         kind: 'xyz',

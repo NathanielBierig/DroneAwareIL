@@ -59,9 +59,7 @@ export function createDefaultMapSources({
             ? () => engineOf().imagery.osm()
             : descriptor.id === 'outline'
               ? () => engineOf().imagery.outline()
-              : descriptor.id === 'carto-dark'
-                ? () => engineOf().imagery.cartoDark()
-                : () => engineOf().imagery.esri();
+              : () => engineOf().imagery.esri();
       return {
         ...common,
         imagery,
@@ -88,16 +86,7 @@ export function createDefaultMapSources({
                   message: 'The outline map could not be drawn; using OSM',
                 },
               }
-            : descriptor.id === 'carto-dark'
-              ? {
-                  credit: '© OpenStreetMap contributors © CARTO',
-                  tileFailureFallback: {
-                    id: 'osm',
-                    threshold: 2,
-                    message: 'CARTO Dark is unavailable; using OSM',
-                  },
-                }
-              : {}),
+            : {}),
       };
     }),
   };

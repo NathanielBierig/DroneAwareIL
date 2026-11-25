@@ -1110,14 +1110,14 @@ test('the voice TOOL SCHEMA matches the pinned contract — the mission mapping 
   // Pistes extend the generated layer enums and alias hint; voice geometry
   // adds the analyst area scopes and the osm-places layer.
   // control_cockpit states the own-layer entry rule (Contacts not required).
-  // Fork: the CARTO Dark map stack joins the set_map_stack enum (+13 characters, 2026-11-24).
-  // Fork: the simple outline map joins it too (+10 characters: "outline", 2026-11-24).
-  // Checked: removing that one entry restores the previous length and digest
-  // (4fb89e8f...), so nothing else in the schema changed.
-  assert.equal(block.length, 31395, 'serialized tool schema length drifted');
+  // Fork: the simple outline map joins the set_map_stack enum (+10 characters: "outline", 2026-11-24).
+  // The CARTO Dark stack was added and then removed again (2026-11-25).
+  // Checked: with "outline" taken out of that one enum, the ORIGINAL pre-fork
+  // length 31372 and digest 7f593e78... pass again, so nothing else changed.
+  assert.equal(block.length, 31382, 'serialized tool schema length drifted');
   assert.equal(
     crypto.createHash('sha256').update(block).digest('hex'),
-    '7155324d79672fb20b08abde0abfc895c0e2e9862088e409718aeca82cab885b',
+    '33daf11a4d819a6475610f35158aeb5cbd96d7f76cbaf916fb9d057d8af0171a',
     'the first-run missions must ride EXISTING tools: no schema edit, no cache bust',
   );
   const instructions = fs.readFileSync(

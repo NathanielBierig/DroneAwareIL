@@ -81,7 +81,6 @@ export const CABLE_GLOBE_STACK_IDS = Object.freeze(
     'bing-labels',
     'esri-imagery',
     'outline',
-    'carto-dark',
     'osm',
   ]),
 );
