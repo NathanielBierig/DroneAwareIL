@@ -22,3 +22,10 @@ test('any share link the user brought is left alone', () => {
 test('the home view is the same view the briefing Open the map button uses', () => {
   assert.equal(HOME_HASH, briefingHash);
 });
+
+test('the home view switches on zones, GNSS, aircraft, wind and weather (owner, 2026-11-25)', () => {
+  const tokens = new URLSearchParams(HOME_HASH.slice(1)).get('l').split('.');
+  // 8 zones, 3 GNSS, f flights, k wind, v weather radar
+  for (const token of ['8', '3', 'f', 'k', 'v'])
+    assert.ok(tokens.includes(token), `layer token ${token} is on`);
+});
