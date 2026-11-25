@@ -1,3 +1,4 @@
+import { installRegionCameraLock } from './regionCameraLock.js';
 import { createApplicationOperations } from './operations.js';
 import { registerDataCredits } from '../data/dataCredits.js';
 import { mountCreditsView } from '../ui/creditsView.js';
@@ -150,6 +151,9 @@ export async function createApplicationScene({
       controls.keepEarthFramed = false;
     });
   }
+  // This fork is an Israel-only map: the camera stays over the region plus a
+  // margin, zooms and pans there, never tilts and never shows a globe.
+  defer(installRegionCameraLock(renderer.camera));
   // The renderer's own notice when the globe stops drawing, in place of a
   // dead-end panel; an inline panel must not reload or navigate its host's
   // page.

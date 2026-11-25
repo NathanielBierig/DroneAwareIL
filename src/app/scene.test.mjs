@@ -92,14 +92,19 @@ test('the scene runs on a renderer with only the required members', async (t) =>
   assert.equal(document.getElementById('gev-credits'), null, 'credits gone');
 });
 
-test('the scene keeps the Earth framed where the renderer can', async (t) => {
+test('the scene locks the camera to the region instead of framing the Earth', async (t) => {
   const { renderer, deferred } = await startOnStub(t, {
     capabilities: ['keepEarthFramed'],
   });
-  assert.equal(renderer.camera.controls.keepEarthFramed, true);
   const controls = renderer.camera.controls;
+  // Israel-only map (practical map design, step 3): no whole-Earth framing,
+  // no tilt, and a zoom-out ceiling far below a globe view.
+  assert.equal(controls.keepEarthFramed, false);
+  assert.equal(controls.enableTilt, false);
+  assert.ok(controls.maxDistance < 1_000_000, 'zoom-out ceiling is regional');
   for (const fn of deferred.splice(0).reverse()) await fn();
   assert.equal(controls.keepEarthFramed, false, 'and lets go on teardown');
+  assert.equal(controls.enableTilt, true, 'tilt comes back on teardown');
 });
 
 test("the scene takes a plugin's application hooks", async (t) => {
