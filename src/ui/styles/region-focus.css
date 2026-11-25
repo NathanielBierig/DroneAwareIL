@@ -45,3 +45,49 @@
 .gev-panel-rail--left .ui-rail {
   gap: 0;
 }
+
+/*
+ * Replay banner (docs/superpowers/specs/2026-11-25-gnss-replay-design.md):
+ * shown only while a recorded GNSS day is on screen, so replayed hexes can
+ * never be read as live. Top centre of the map pane (body is the containing
+ * block of fixed controls here). Violet like the layer it belongs to.
+ */
+.replay-banner {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  max-width: calc(100% - 32px);
+  padding: 6px 12px;
+  border: 1px solid #8b5cf6;
+  border-radius: 6px;
+  background: rgba(13, 17, 23, 0.9);
+  color: #f0f6fc;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  pointer-events: none;
+}
+.replay-banner[hidden] {
+  display: none;
+}
+.replay-banner-tag {
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: #6d28d9;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.replay-banner-when {
+  font-weight: 600;
+}
+.replay-banner-note {
+  color: #c9d1d9;
+}

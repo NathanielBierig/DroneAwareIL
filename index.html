@@ -95,6 +95,9 @@
       <div id="result"></div>
     </main>
   </aside>
+  <!-- Replay banner: shown only while a recorded GNSS day is on screen
+       (src/ui/replayBanner.js fills it; styles in region-focus.css). -->
+  <div id="replay-banner" class="replay-banner" role="status" aria-live="polite" hidden><span class="replay-banner-tag"></span><span class="replay-banner-when"></span><span class="replay-banner-note"></span></div>
   <button id="region-sidebar-toggle" type="button" translate="no" aria-controls="region-sidebar" aria-expanded="true" aria-label="Hide or show the conditions sidebar"></button>
 
   <script type="module" src="/src/homeViewBoot.js"></script>

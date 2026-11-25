@@ -1,10 +1,48 @@
 import { createGnssIntegrityLayer } from '../../layers/gnss/index.js';
 import { worldTimeFor } from '../../time/worldClock.js';
+import { bindReplayBanner } from '../../ui/replayBanner.js';
+import replayIndex from '../../data/gnss-replay/index.json' with { type: 'json' };
+
+/**
+ * Recorded days the key row can replay (src/data/gnss-replay, built by
+ * tools/gnss-research/make-replay-pack.mjs). Each pack is its own lazy chunk,
+ * fetched only when a visitor picks that day. A day listed in the index with
+ * no loader here fails to load and the layer stays live.
+ */
+const PACKS = {
+  '2025-06-13': () =>
+    import('../../data/gnss-replay/2025-06-13.json', { with: { type: 'json' } }),
+  '2023-10-16': () =>
+    import('../../data/gnss-replay/2023-10-16.json', { with: { type: 'json' } }),
+  '2023-09-18': () =>
+    import('../../data/gnss-replay/2023-09-18.json', { with: { type: 'json' } }),
+  '2026-11-20': () =>
+    import('../../data/gnss-replay/2026-11-20.json', { with: { type: 'json' } }),
+};
+
+export const GNSS_REPLAY = Object.freeze({
+  days: replayIndex.days.map(({ day, label, kind, source }) => ({
+    day,
+    label,
+    kind,
+    ...(source ? { source } : {}),
+  })),
+  async loadPack(day) {
+    const load = Object.hasOwn(PACKS, day) ? PACKS[day] : null;
+    if (!load) throw new Error(`no replay pack for ${day}`);
+    return (await load()).default;
+  },
+});
 
 /** Wire the adsb.lol GNSS navigation-integrity layer into the application catalog. */
 export function createApplicationGnssIntegrity(options) {
-  return createGnssIntegrityLayer({
+  const layer = createGnssIntegrityLayer({
     worldNow: worldTimeFor('gnss-integrity'),
+    replay: GNSS_REPLAY,
     ...options,
   });
+  // The REPLAY banner on the map page (absent in tests and other pages).
+  if (typeof document !== 'undefined')
+    bindReplayBanner(layer, document.getElementById('replay-banner'));
+  return layer;
 }
