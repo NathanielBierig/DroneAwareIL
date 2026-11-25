@@ -43,7 +43,8 @@ test('neighbour restricted areas keep the generic label, never the name', () => 
   );
   assert.equal(c.features[0].properties.CATEGORY, 'restricted');
   assert.doesNotMatch(c.features[0].properties.NAME, /SENSITIVE/);
-  assert.match(c.features[0].properties.CONT_AGENT, /not an official restriction/);
+  assert.match(c.features[0].properties.CONT_AGENT, /counted as an official restriction/);
+  assert.match(c.features[0].properties.CONT_AGENT, /community-maintained/);
 });
 
 test('with a bbox, items entirely outside it are dropped and counted; overlapping ones stay', () => {

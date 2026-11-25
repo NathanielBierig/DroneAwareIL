@@ -47,11 +47,42 @@ test('restricted, danger and prohibited areas lose their name: generic label onl
     { asOf: '2026-11-23' },
   );
   for (const f of c.features) {
-    assert.equal(
-      f.properties.NAME,
-      'Restricted area (community data, unconfirmed)',
-    );
+    assert.equal(f.properties.NAME, 'Restricted area (OpenAIP)');
     assert.doesNotMatch(JSON.stringify(f), /SOME BASE/);
+  }
+});
+
+// Owner decision 2026-11-25: OpenAIP counts as official enough for red, so the
+// restricted, danger and prohibited areas carry the official type code C and say
+// so; every other OpenAIP zone stays an unconfirmed orange U.
+test('restricted, danger and prohibited areas are official (type C) and say how they are counted', () => {
+  const c = convertOpenAipAirspaces(
+    [
+      item({ _id: 'r', type: 1 }),
+      item({ _id: 'd', type: 2 }),
+      item({ _id: 'p', type: 3 }),
+    ],
+    { asOf: '2026-11-25' },
+  );
+  for (const f of c.features) {
+    assert.equal(f.properties.TYPE_CODE, 'C');
+    assert.equal(f.properties.CATEGORY, 'restricted');
+    assert.match(f.properties.CONT_AGENT, /OpenAIP/);
+    assert.match(f.properties.CONT_AGENT, /official restriction/i);
+    assert.match(f.properties.CONT_AGENT, /community-maintained/i);
+    assert.match(f.properties.CONT_AGENT, /2026-11-25/);
+    assert.doesNotMatch(f.properties.CONT_AGENT, /not an official restriction/i);
+  }
+});
+
+test('control zones and other airspace stay unconfirmed (type U)', () => {
+  const c = convertOpenAipAirspaces(
+    [item({ _id: 'c', type: 4 }), item({ _id: 'o', type: 9 })],
+    { asOf: '2026-11-25' },
+  );
+  for (const f of c.features) {
+    assert.equal(f.properties.TYPE_CODE, 'U');
+    assert.match(f.properties.CONT_AGENT, /not an official restriction/i);
   }
 });
 

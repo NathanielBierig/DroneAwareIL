@@ -2,7 +2,7 @@
 // Usage: node tools/zones/build-region-zones.mjs [csvPath]
 // The big CSV (about 13 MB) lives outside the repo, in C:/dev/data/ourairports/.
 // It is downloaded once if missing. OurAirports is public domain.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REGION_BBOX } from '../../src/config/region.js';
@@ -41,7 +41,9 @@ const airports = selectAirports(
   parseCsv(readFileSync(csvPath, 'utf8')),
   REGION_BBOX,
 );
-const asOf = new Date().toISOString().slice(0, 10);
+// The airport buffers are as old as the OurAirports file they come from, not
+// as new as today's build, so the as_of date is the file's own date.
+const asOf = statSync(csvPath).mtime.toISOString().slice(0, 10);
 const collection = buildZoneFeatures(airports, { asOf });
 
 // Optional: merge OpenAIP airspaces if fetch-openaip.mjs has been run. The

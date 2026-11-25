@@ -1,13 +1,15 @@
 // Convert OpenAIP airspace records into this fork's zone GeoJSON.
-// OpenAIP is community data (CC BY-NC 4.0, attribution required), so every
-// zone is orange: "unconfirmed", never red. The altitude and type enums below
+// OpenAIP is community-maintained data (CC BY-NC 4.0, attribution required).
+// Owner decision 2026-11-25: it counts as official enough for red, so restricted,
+// danger and prohibited areas carry the official type code C (red) and say how
+// they are counted; every other OpenAIP zone stays an unconfirmed orange U. The altitude and type enums below
 // follow the OpenAIP Core API docs and were checked against a live Israel
 // response on 2026-11-23 (78 airspaces, polygons only, feet and flight levels).
 
 const SOURCE = 'OpenAIP airspaces (https://www.openaip.net)';
 const LICENCE =
   'OpenAIP data is CC BY-NC 4.0 (non-commercial, attribution required). Community data, not official.';
-const GENERIC_NAME = 'Restricted area (community data, unconfirmed)';
+const GENERIC_NAME = 'Restricted area (OpenAIP)';
 // OpenAIP airspace types: 1 restricted, 2 danger, 3 prohibited. Their names can
 // point at defence sites, so the name is dropped and only the generic label
 // stays (owner decision 2026-11-22, option B, repo private).
@@ -122,9 +124,11 @@ export function convertOpenAipAirspaces(items, { asOf, bbox }) {
       id: `openaip:${it._id}`,
       properties: {
         NAME: name,
-        TYPE_CODE: 'U',
+        TYPE_CODE: RESTRICTED_TYPES.has(it.type) ? 'C' : 'U',
         CATEGORY: categoryOf(it.type),
-        CONT_AGENT: `Source: OpenAIP (CC BY-NC 4.0), community data, not an official restriction. As of ${asOf}.`,
+        CONT_AGENT: RESTRICTED_TYPES.has(it.type)
+          ? `Source: OpenAIP (CC BY-NC 4.0), counted as an official restriction by the project owner; OpenAIP itself is community-maintained. As of ${asOf}.`
+          : `Source: OpenAIP (CC BY-NC 4.0), community data, not an official restriction. As of ${asOf}.`,
         STATE: it.country,
         ...limitFields(it.lowerLimit, 'LOWER'),
         ...limitFields(it.upperLimit, 'UPPER'),

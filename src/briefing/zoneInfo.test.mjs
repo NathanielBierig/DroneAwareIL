@@ -138,7 +138,8 @@ test('coverage follows Natural Earth: Israel, Gaza and the West Bank are one cor
 test('in the West Bank, OpenAIP restricted zones are listed without claiming only airport buffers are drawn', () => {
   const restricted = row({
     stableId: 'openaip:r1',
-    name: 'Restricted area (community data, unconfirmed)',
+    name: 'Restricted area (OpenAIP)',
+    typeCode: 'C',
     category: 'restricted',
     polygons: [[[[35.1, 31.8], [35.3, 31.8], [35.3, 32.0], [35.1, 32.0], [35.1, 31.8]]]],
   });
@@ -152,7 +153,8 @@ test('in the West Bank, OpenAIP restricted zones are listed without claiming onl
   // One core area: no separate lower-tier banner. The zone's own source line
   // (community data, unconfirmed) carries the data-quality caveat.
   assert.doesNotMatch(html, /partial and community-only/i);
-  assert.match(html, /unconfirmed/i);
+  assert.match(html, /Official restriction/);
+  assert.doesNotMatch(html, /Unconfirmed/);
 });
 
 test('Gaza with no zone drawn: the same "not the same as clear" wording as Israel', () => {
