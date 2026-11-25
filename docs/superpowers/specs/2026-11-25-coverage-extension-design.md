@@ -28,3 +28,11 @@ Owner decision (2026-11-25, now in CLAUDE.md): Israel, Gaza and the West Bank ar
 
 ## Not in scope
 Lebanon, Syria and Sinai weather or GNSS changes (the region box already covers them), new layers, publishing.
+
+## Addendum (2026-11-25, later): when a neighbour counts as covered
+The code for step D is built and tested (`tools/zones/openaipFetch.mjs`, region-clipped `convertOpenAipAirspaces`, `fetch-openaip.mjs`). The download needs the owner's fresh OpenAIP key, so no Lebanon, Syria or Sinai zone exists yet. Rule proposed for the coverage polygons once the data is in:
+- A neighbour area leaves the grey "no zone data" wash ONLY if OpenAIP returned at least 5 airspaces that touch the region box for that country (my estimate of "not just one stray zone"). Otherwise it stays grey, because a grey wash removed over thin data would read as coverage that is not there ("empty is not clear").
+- Where it is covered, the neighbour area is the Natural Earth country (LBN, SYR, EGY) clipped to the region box, built by `tools/zones/build-coverage.mjs` next to the core area, with its own `source` and `as_of`.
+- Each neighbour zone still shows its OpenAIP source line (community data, not official).
+- The briefing text for a spot in a covered neighbour area uses the same "No zone drawn here in our data ... not the same as clear" wording as the core area.
+Whatever the fetch returns (counts per country) goes into `docs/sources.md` the day it runs. If OpenAIP returns 0 for a country, as it did for PS, that country stays grey and the owner is told.
