@@ -4917,5 +4917,7 @@
   "Position clusters": "تجمّعات المواقع",
   "Show or hide reported-position clusters: places where 5 or more aircraft reported the same position": "إظهار أو إخفاء تجمّعات المواقع المُبلَّغ عنها: أماكن أبلغت فيها 5 طائرات أو أكثر عن الموقع نفسه",
   "Unusual for this area": "غير معتاد لهذه المنطقة",
-  "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "يحيط بإطار السداسيات التي تبدو أسوأ بكثير من المعتاد لذلك السداسي، {baseline}. يُعرض إلى جانب المستوى المطلق، وليس بدلًا منه."
+  "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "يحيط بإطار السداسيات التي تبدو أسوأ بكثير من المعتاد لذلك السداسي، {baseline}. يُعرض إلى جانب المستوى المطلق، وليس بدلًا منه.",
+  "{count} of {observed} observed hexes with low-accuracy indicators. Not a clearance: the feed barely sees low altitudes.": "{count} من أصل {observed} سداسيات مرصودة بها مؤشرات دقة منخفضة. هذا ليس تصريحًا بالسلامة: المصدر بالكاد يرى الارتفاعات المنخفضة.",
+  "Largest reported-position cluster: {count} aircraft on {hours} hours. This shows where false positions point, not where a transmitter is.": "أكبر تجمع لمواقع مُبلَّغ عنها: {count} طائرة على مدى {hours} ساعات. يوضح هذا إلى أين تشير المواقع الخاطئة، لا مكان المرسِل."
 }

@@ -4387,5 +4387,7 @@
   "Position clusters": "位置聚集",
   "Show or hide reported-position clusters: places where 5 or more aircraft reported the same position": "顯示或隱藏報告位置聚集：5 架或以上航空器報告同一位置的地點",
   "Unusual for this area": "對該區域異常",
-  "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "為比該六邊形通常水平差得多的六邊形描邊，{baseline}。顯示在絕對水平旁邊，絕不取代它。"
+  "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "為比該六邊形通常水平差得多的六邊形描邊，{baseline}。顯示在絕對水平旁邊，絕不取代它。",
+  "{count} of {observed} observed hexes with low-accuracy indicators. Not a clearance: the feed barely sees low altitudes.": "在 {observed} 個已觀測六邊形中,有 {count} 個帶有低精度指標。這不代表安全放行:該數據源幾乎看不到低空。",
+  "Largest reported-position cluster: {count} aircraft on {hours} hours. This shows where false positions point, not where a transmitter is.": "最大的報告位置聚集:{count} 架航空器,跨 {hours} 個小時。這顯示的是虛假位置指向何處,而不是發射機所在位置。"
 }

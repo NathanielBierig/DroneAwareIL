@@ -4599,5 +4599,7 @@
   "Position clusters": "צברי מיקום",
   "Show or hide reported-position clusters: places where 5 or more aircraft reported the same position": "הצגה או הסתרה של צברי מיקום מדווחים: מקומות שבהם 5 כלי טיס או יותר דיווחו על אותו מיקום",
   "Unusual for this area": "חריג לאזור הזה",
-  "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "מסמן במסגרת משושים שנראים גרועים בהרבה מהרגיל עבור אותו משושה, {baseline}. מוצג לצד הרמה המוחלטת, לעולם לא במקומה."
+  "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "מסמן במסגרת משושים שנראים גרועים בהרבה מהרגיל עבור אותו משושה, {baseline}. מוצג לצד הרמה המוחלטת, לעולם לא במקומה.",
+  "{count} of {observed} observed hexes with low-accuracy indicators. Not a clearance: the feed barely sees low altitudes.": "{count} מתוך {observed} משושים שנצפו עם מדדים לדיוק נמוך. זה אינו אישור: ערוץ הנתונים כמעט אינו רואה גבהים נמוכים.",
+  "Largest reported-position cluster: {count} aircraft on {hours} hours. This shows where false positions point, not where a transmitter is.": "אשכול המיקומים המדווחים הגדול ביותר: {count} כלי טיס ב-{hours} שעות. זה מראה לאן מצביעים מיקומים כוזבים, לא היכן נמצא משדר."
 }

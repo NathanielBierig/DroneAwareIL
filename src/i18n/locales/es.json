@@ -4599,5 +4599,7 @@
   "Position clusters": "Grupos de posiciones",
   "Show or hide reported-position clusters: places where 5 or more aircraft reported the same position": "Mostrar u ocultar grupos de posiciones comunicadas: lugares donde 5 o más aeronaves comunicaron la misma posición",
   "Unusual for this area": "Inusual para esta zona",
-  "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "Marca con contorno los hexágonos que están mucho peor de lo habitual para ese hexágono, {baseline}. Se muestra junto al nivel absoluto, nunca en su lugar."
+  "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "Marca con contorno los hexágonos que están mucho peor de lo habitual para ese hexágono, {baseline}. Se muestra junto al nivel absoluto, nunca en su lugar.",
+  "{count} of {observed} observed hexes with low-accuracy indicators. Not a clearance: the feed barely sees low altitudes.": "{count} de {observed} hexágonos observados con indicadores de baja precisión. No es una autorización: la fuente apenas ve las altitudes bajas.",
+  "Largest reported-position cluster: {count} aircraft on {hours} hours. This shows where false positions point, not where a transmitter is.": "Mayor grupo de posiciones reportadas: {count} aeronaves en {hours} horas. Muestra hacia dónde apuntan las posiciones falsas, no dónde está un transmisor."
 }

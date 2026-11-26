@@ -83,6 +83,12 @@ export const LABEL_MESSAGES = Object.freeze({
     'Not enough aircraft to say anything here. Not the same as clear.',
   ),
 });
+export const REGION_COUNT_MESSAGE = msg(
+  '{count} of {observed} observed hexes with low-accuracy indicators. Not a clearance: the feed barely sees low altitudes.',
+);
+export const REGION_CLUSTER_MESSAGE = msg(
+  'Largest reported-position cluster: {count} aircraft on {hours} hours. This shows where false positions point, not where a transmitter is.',
+);
 export const MARKER_MESSAGE = msg(
   'Reported-position cluster: {n} aircraft reported the same position. This shows where false positions point, not where a transmitter is.',
 );
@@ -694,7 +700,25 @@ export function createGnssIntegrityLayer({
   function indicatorInfo() {
     const lines = [];
     if (_view) {
-      lines.push(`${t(LABEL_MESSAGES[_view.region.label])} ${t(LABEL_DISCLAIMER)}`);
+      const r = _view.region;
+      const parts = [];
+      if (r.observed === 0) parts.push(t(LABEL_MESSAGES['not-enough-data']));
+      else
+        parts.push(
+          t(REGION_COUNT_MESSAGE, {
+            count: formatNumber(r.lowAccuracy),
+            observed: formatNumber(r.observed),
+          }),
+        );
+      if (_replay && _clustersOn && r.cluster)
+        parts.push(
+          t(REGION_CLUSTER_MESSAGE, {
+            count: formatNumber(r.cluster.aircraft),
+            hours: formatNumber(r.cluster.hours),
+          }),
+        );
+      parts.push(t(LABEL_DISCLAIMER));
+      lines.push(parts.join(' '));
     } else {
       lines.push(
         t('No labels or position clusters for this recorded day. Not the same as clear.'),

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { classifyCellsV2, labelCells, labelRegion, V2_DEFAULTS } from './classifyV2.js';
+import { classifyCellsV2, labelCells, summarizeRegion, V2_DEFAULTS } from './classifyV2.js';
 
 const cell = (id, percent, aircraft = 30) => ({ cell: id, aircraft, degraded: 0, percent });
 const NONE = { maxAircraft: 0, hours: 0, fixedPoints: [], attractors: [] };
@@ -83,15 +83,43 @@ test('labelCells: a thin cell holding a cluster is spoofing-like (clusters need 
   assert.equal(out[0].label.label, 'spoofing-like');
 });
 
-test('labelRegion: any cell flag plus a region cluster', () => {
-  const cells = classifyCellsV2([cell('a', 40), cell('b', 1)], new Map());
-  const r = labelRegion(cells, { ...NONE, maxAircraft: 7, hours: 1 }, {});
-  assert.equal(r.label, 'mixed');
-  assert.equal(r.confidence, 'medium');
-  assert.equal(labelRegion([], NONE, {}).label, 'not-enough-data');
+test('summarizeRegion: counts only, no single-word region label', () => {
+  const cells = classifyCellsV2([cell('a', 40), cell('b', 1), cell('c', null, 2)], new Map());
+  const r = summarizeRegion(cells, { cell: 'a', aircraft: 7, hours: 1 });
+  assert.equal(r.observed, 2);
+  assert.equal(r.lowAccuracy, 1);
+  assert.equal(r.thin, 1);
+  assert.deepEqual(r.cluster, { aircraft: 7, hours: 1 });
+  assert.equal(r.label, undefined);
+  assert.equal(r.tone, undefined);
+  assert.equal(r.text, undefined);
 });
 
-test('labelRegion: cluster only, all cells thin, is still spoofing-like', () => {
-  const cells = classifyCellsV2([cell('a', null, 2)], new Map());
-  assert.equal(labelRegion(cells, { ...NONE, maxAircraft: 9, hours: 1 }, {}).label, 'spoofing-like');
+test('summarizeRegion: one flagged cell among many is a count of 1, not a verdict', () => {
+  const cells = classifyCellsV2([cell('a', 40), ...['b', 'c', 'd', 'e'].map((id) => cell(id, 0))], new Map());
+  const r = summarizeRegion(cells, null);
+  assert.equal(r.lowAccuracy, 1);
+  assert.equal(r.observed, 5);
+  assert.equal(r.cluster, null);
+});
+
+test('summarizeRegion: unusual counts come from the baseline; no baseline is never usual', () => {
+  const baseline = new Map([['a', [5, 5, 5]], ['b', [5, 5, 5]]]);
+  const cells = classifyCellsV2([cell('a', 40), cell('b', 6), cell('n', 3)], baseline);
+  const r = summarizeRegion(cells, null);
+  assert.equal(r.unusual, 1);
+  assert.equal(r.judged, 2);
+  assert.equal(r.noBaseline, 1);
+});
+
+test('summarizeRegion: nothing observed is zero counts (the caller says not enough data)', () => {
+  const r = summarizeRegion([], null);
+  assert.equal(r.observed, 0);
+  assert.equal(r.lowAccuracy, 0);
+  assert.equal(r.cluster, null);
+});
+
+test('labelRegion is gone: a region-wide one-word label is not exported', async () => {
+  const mod = await import('./classifyV2.js');
+  assert.equal('labelRegion' in mod, false);
 });

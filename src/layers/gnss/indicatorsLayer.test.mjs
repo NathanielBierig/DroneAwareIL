@@ -123,6 +123,26 @@ test('replay of a day with a cluster draws a ring marker, apart from the hex fil
   end();
 });
 
+test('replay info: counts and the largest cluster, no region-wide single-word label', async () => {
+  const { layer, end } = setup();
+  await layer.setReplay({ day: DAY, hour: 7 });
+  const { info } = layer.getRowControls();
+  assert.match(info, /1 of 2 observed hexes with low-accuracy indicators\./);
+  assert.match(info, /Largest reported-position cluster: 12 aircraft on 3 hours\./);
+  assert.match(info, /Interference indicators, not a diagnosis\. Awareness only, not for flight decisions\./);
+  assert.equal(/Jamming-like|Spoofing-like|Mixed indicators|No indicators in the data/.test(info), false);
+  end();
+});
+
+test('live info: counts, no region label', async () => {
+  const { layer, end } = setup();
+  await layer.update({});
+  const { info } = layer.getRowControls();
+  assert.equal(/Jamming-like|Spoofing-like|Mixed indicators/.test(info), false);
+  assert.match(info, /Not enough aircraft to say anything here\. Not the same as clear\.|observed hexes with low-accuracy indicators/);
+  end();
+});
+
 test('the clusters switch hides the markers and back', async () => {
   const { layer, clusters, chips, end } = setup();
   await layer.setReplay({ day: DAY, hour: 7 });
@@ -134,7 +154,7 @@ test('the clusters switch hides the markers and back', async () => {
   end();
 });
 
-test('a day with no cluster says so without calling it clear; the label is jamming-like with the disclaimer', async () => {
+test('a day with no cluster says so without calling it clear; counts and the disclaimer, no region word', async () => {
   const { layer, clusters, end } = setup();
   await layer.setReplay({ day: '2025-06-13', hour: 7 });
   assert.equal(clusters().items.size, 0);
@@ -143,7 +163,9 @@ test('a day with no cluster says so without calling it clear; the label is jammi
     info,
     /No cluster of 5 or more aircraft in the data we hold\. Not a clearance\./,
   );
-  assert.match(info, /Jamming-like indicators/);
+  assert.match(info, /1 of 1 observed hexes with low-accuracy indicators\./);
+  assert.match(info, /Not a clearance: the feed barely sees low altitudes\./);
+  assert.equal(/Jamming-like|Spoofing-like|Mixed indicators/.test(info), false);
   assert.match(info, /Awareness only, not for flight decisions\./);
   end();
 });

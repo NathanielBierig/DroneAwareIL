@@ -4493,5 +4493,7 @@
   "Position clusters": "Positionskluster",
   "Show or hide reported-position clusters: places where 5 or more aircraft reported the same position": "Visa eller dölj kluster av rapporterade positioner: platser där 5 eller fler luftfartyg rapporterade samma position",
   "Unusual for this area": "Ovanligt för det här området",
-  "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "Ringar in hexagoner som ser mycket sämre ut än vanligt för just den hexagonen, {baseline}. Visas bredvid den absoluta nivån, aldrig i stället för den."
+  "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "Ringar in hexagoner som ser mycket sämre ut än vanligt för just den hexagonen, {baseline}. Visas bredvid den absoluta nivån, aldrig i stället för den.",
+  "{count} of {observed} observed hexes with low-accuracy indicators. Not a clearance: the feed barely sees low altitudes.": "{count} av {observed} observerade hexagoner med indikatorer på låg noggrannhet. Inget klartecken: flödet ser knappt låga höjder.",
+  "Largest reported-position cluster: {count} aircraft on {hours} hours. This shows where false positions point, not where a transmitter is.": "Största klustret av rapporterade positioner: {count} luftfartyg under {hours} timmar. Det visar vart falska positioner pekar, inte var en sändare finns."
 }

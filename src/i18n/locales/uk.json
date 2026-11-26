@@ -4705,5 +4705,7 @@
   "Position clusters": "Скупчення позицій",
   "Show or hide reported-position clusters: places where 5 or more aircraft reported the same position": "Показати або сховати скупчення повідомлених позицій: місця, де 5 і більше повітряних суден повідомили одну й ту саму позицію",
   "Unusual for this area": "Незвично для цієї ділянки",
-  "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "Обводить шестикутники, які помітно гірші за звичайне для цього шестикутника, {baseline}. Показується поруч з абсолютним рівнем, а не замість нього."
+  "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "Обводить шестикутники, які помітно гірші за звичайне для цього шестикутника, {baseline}. Показується поруч з абсолютним рівнем, а не замість нього.",
+  "{count} of {observed} observed hexes with low-accuracy indicators. Not a clearance: the feed barely sees low altitudes.": "{count} із {observed} спостережуваних гексагонів із ознаками низької точності. Це не дозвіл: джерело майже не бачить малих висот.",
+  "Largest reported-position cluster: {count} aircraft on {hours} hours. This shows where false positions point, not where a transmitter is.": "Найбільше скупчення повідомлених позицій: {count} повітряних суден за {hours} год. Це показує, куди вказують хибні позиції, а не де розташований передавач."
 }

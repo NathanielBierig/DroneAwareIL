@@ -71,18 +71,29 @@ export function labelCells(cells, cellClusters, { basis = 'absolute' } = {}) {
 }
 
 /**
- * One label for the whole region-day: enough aircraft when any cell has a
- * percent; accuracy flag when any cell flags; the cluster is the day's largest
- * (`summarizeClusters`). A cluster alone gives spoofing-like even when every
- * cell is thin, because the cluster test does not use accuracy data.
+ * Counts for the whole region-day. There is deliberately NO one-word region
+ * label: one flagged hex was enough to tip it, so it fired on almost every
+ * day and said nothing. Counts carry the information, and no threshold is
+ * invented here. `observed` is cells with enough aircraft to read (a thin cell
+ * is counted in `thin`, never as clear). `lowAccuracy` uses the same absolute
+ * rule as the per-hex labels; `unusual`, `judged` and `noBaseline` come from
+ * the baseline comparison.
  *
  * @param {ReturnType<typeof classifyCellsV2>} cells
- * @param {{maxAircraft: number, hours: number}} clusters
+ * @param {{aircraft: number, hours: number}|null} largestCluster the day's
+ *   largest reported-position cluster that passes the display minimum, or null
  */
-export function labelRegion(cells, clusters, { basis = 'absolute' } = {}) {
-  return classifyArea({
-    enoughAircraft: cells.some((c) => c.percent != null),
-    accuracyFlag: cells.some((c) => accuracyFlag(c, basis)),
-    cluster: { maxAircraft: clusters?.maxAircraft ?? 0, hours: clusters?.hours ?? 0 },
-  });
+export function summarizeRegion(cells, largestCluster = null, { basis = 'absolute' } = {}) {
+  const observed = cells.filter((c) => c.percent != null);
+  return {
+    observed: observed.length,
+    thin: cells.length - observed.length,
+    lowAccuracy: cells.filter((c) => accuracyFlag(c, basis)).length,
+    unusual: cells.filter((c) => c.state === 'unusual').length,
+    judged: cells.filter((c) => c.state === 'unusual' || c.state === 'usual').length,
+    noBaseline: cells.filter((c) => c.state === 'no-baseline').length,
+    cluster: largestCluster
+      ? { aircraft: largestCluster.aircraft, hours: largestCluster.hours }
+      : null,
+  };
 }

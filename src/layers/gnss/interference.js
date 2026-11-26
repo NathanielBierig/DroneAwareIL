@@ -5,7 +5,7 @@
 // never to one aircraft. Cluster markers show where false positions point,
 // never where a transmitter is. Pure: no files, no network, no clock.
 import { clustersToCells } from './aggregate.js';
-import { classifyCellsV2, labelCells, labelRegion } from './classifyV2.js';
+import { classifyCellsV2, labelCells, summarizeRegion } from './classifyV2.js';
 import { cellPercent } from './indicators.js';
 import { CLUSTER_MIN_AIRCRAFT, classifyArea, clusterConfidence } from './labels.js';
 
@@ -72,6 +72,16 @@ function clusterMarkers(summary, labelled) {
     .map((c) => markerFor(c, toneOf.get(c.cell) ?? 'spoofing'));
 }
 
+/** The biggest cluster (aircraft, then hours) among those that pass the display minimum. */
+const largestCluster = (list) =>
+  list.reduce(
+    (best, c) =>
+      !best || c.aircraft > best.aircraft || (c.aircraft === best.aircraft && c.hours > best.hours)
+        ? c
+        : best,
+    null,
+  );
+
 /**
  * One recorded day.
  *
@@ -82,7 +92,7 @@ function clusterMarkers(summary, labelled) {
  *   per cell (`baselineByCell`). Null: no baseline loaded, so no cell is judged
  *   (state `no-baseline`, never `usual`).
  * @returns {{cells: ReturnType<typeof labelCells>, markers: ReturnType<typeof markerFor>[],
- *   region: ReturnType<typeof classifyArea>, unusualCells: Set<string>,
+ *   region: ReturnType<typeof summarizeRegion>, unusualCells: Set<string>,
  *   baseline: 'loaded'|'missing', clusterCheck: 'measured'}}
  *   Labels use the absolute accuracy rule (v1). "Unusual" is reported beside
  *   them in `unusualCells`, never in place of them.
@@ -104,7 +114,7 @@ export function dayView(aggregate, { baseline = null } = {}) {
   return {
     cells: labelled,
     markers: clusterMarkers(clusters, labelled),
-    region: labelRegion(classified, clusters),
+    region: summarizeRegion(classified, largestCluster(cellClusters)),
     unusualCells: new Set(labelled.filter((c) => c.unusual).map((c) => c.cell)),
     baseline: baseline ? 'loaded' : 'missing',
     clusterCheck: 'measured',
@@ -130,7 +140,7 @@ export function liveView(liveCells) {
   return {
     cells: labelCells(classified, []),
     markers: [],
-    region: labelRegion(classified, { maxAircraft: 0, hours: 0 }),
+    region: summarizeRegion(classified, null),
     unusualCells: new Set(),
     baseline: 'not-used-live',
     clusterCheck: 'not-available-live',

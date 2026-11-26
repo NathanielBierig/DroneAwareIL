@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { latLngToCell } from 'h3-js';
-import { CLUSTER_MIN_AIRCRAFT, LABEL_TEXT } from './labels.js';
+import { CLUSTER_MIN_AIRCRAFT } from './labels.js';
 import {
   CLUSTER_MARKER_TEXT,
   TONE_COLORS,
@@ -51,7 +51,9 @@ test('no clusters: an accuracy-flagged cell is jamming-like, a clean one is none
   assert.equal(by[B].label, 'none-in-held-data');
   assert.equal(by[C].label, 'not-enough-data');
   assert.equal(view.markers.length, 0);
-  assert.equal(view.region.label, 'jamming-like');
+  assert.equal(view.region.lowAccuracy, 1);
+  assert.equal(view.region.observed, 2);
+  assert.equal(view.region.label, undefined);
 });
 
 test('a cluster of 5 or more makes a marker; 4 does not', () => {
@@ -136,10 +138,11 @@ test('cells with fewer than 3 reference days have no baseline, never usual', () 
 
 test('an empty day is not enough data, never clear', () => {
   const view = dayView({ day: 'x', cells: [], clusters: { maxAircraft: 0, hours: 0, fixedPoints: [], attractors: [] } }, { baseline });
-  assert.equal(view.region.label, 'not-enough-data');
+  assert.equal(view.region.observed, 0);
+  assert.equal(view.region.label, undefined);
 });
 
-test('region label: a cluster on a quiet-accuracy day is spoofing-like, with a flagged cell it is mixed', () => {
+test('region summary: largest cluster and counts, never a one-word label', () => {
   const quiet = dayView(
     {
       ...aggregate({ maxAircraft: 12, hours: 3, fixedPoints: [{ lat: 31.7, lon: 36.0, aircraft: 12, hours: 3, altSpreadFt: 9000 }] }),
@@ -147,12 +150,16 @@ test('region label: a cluster on a quiet-accuracy day is spoofing-like, with a f
     },
     { baseline },
   );
-  assert.equal(quiet.region.label, 'spoofing-like');
+  assert.deepEqual(quiet.region.cluster, { aircraft: 12, hours: 3 });
+  assert.equal(quiet.region.lowAccuracy, 0);
   const both = dayView(
     aggregate({ maxAircraft: 12, hours: 3, fixedPoints: [{ lat: 31.7, lon: 36.0, aircraft: 12, hours: 3, altSpreadFt: 9000 }] }),
     { baseline },
   );
-  assert.equal(both.region.label, 'mixed');
+  assert.equal(both.region.lowAccuracy, 1);
+  for (const v of [quiet, both]) assert.equal(v.region.label, undefined);
+  const small = dayView(aggregate({ fixedPoints: [{ lat: 32.0, lon: 34.9, aircraft: 4, hours: 2, altSpreadFt: 9000 }] }), { baseline });
+  assert.equal(small.region.cluster, null);
 });
 
 test('liveView: no position data in the live feed, so none is "none in held data" with the live caveat, never clear', () => {
@@ -167,7 +174,10 @@ test('liveView: no position data in the live feed, so none is "none in held data
   assert.equal(by[C], 'not-enough-data');
   assert.equal(live.markers.length, 0);
   assert.equal(live.clusterCheck, 'not-available-live');
-  assert.equal(liveView([]).region.label, 'not-enough-data');
+  assert.equal(liveView([]).region.observed, 0);
+  assert.equal(live.region.observed, 2);
+  assert.equal(live.region.lowAccuracy, 1);
+  assert.equal(live.region.label, undefined);
 });
 
 test('tone colours are all different, and none is a zone red or orange', () => {
@@ -176,9 +186,4 @@ test('tone colours are all different, and none is a zone red or orange', () => {
   for (const hex of [...Object.values(TONE_COLORS), UNUSUAL_ACCENT])
     assert.ok(!ZONE_COLOR_HEX.includes(hex.toLowerCase()), hex);
   assert.ok(!Object.values(TONE_COLORS).includes(UNUSUAL_ACCENT));
-});
-
-test('label text of every tone is the fixed wording', () => {
-  const view = dayView(aggregate({}), { baseline });
-  assert.equal(view.region.text, LABEL_TEXT[view.region.label]);
 });
