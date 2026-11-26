@@ -2,6 +2,7 @@
 
 import { suggestView } from '../views.js';
 import { defineTool, ToolError } from '../catalog.js';
+import { militaryRefusal } from '../militaryBlock.js';
 import {
   AREA_SCHEMA,
   areaCenter,
@@ -96,16 +97,6 @@ function snapshotInfo(snapshot) {
   };
 }
 
-function feedFor(services, military) {
-  if (!military) return services.aircraft;
-  if (!services.military)
-    throw new ToolError(
-      'unsupported',
-      'The military aircraft feed is not available here',
-    );
-  return services.military;
-}
-
 export const aircraftInArea = defineTool({
   name: 'aircraft_in_area',
   title: 'Aircraft in an area',
@@ -143,9 +134,10 @@ export const aircraftInArea = defineTool({
   },
   requires: ['aircraft'],
   async run(args, { services, signal }) {
+    if (args.military) return militaryRefusal();
     const area = await resolveArea(args.area, { services, signal });
     const center = areaCenter(area);
-    const snapshot = await feedFor(services, args.military).getSnapshot(
+    const snapshot = await services.aircraft.getSnapshot(
       { latitude: center.lat, longitude: center.lon },
       { signal },
     );
@@ -165,7 +157,7 @@ export const aircraftInArea = defineTool({
       )
       .map((record) => aircraftRow(record, center))
       .sort((a, b) => a.distance_km - b.distance_km);
-    const kind = args.military ? 'military aircraft' : 'aircraft';
+    const kind = 'aircraft';
     // A regional fallback feed covers only part of the world around the
     // area's center; say so rather than imply a worldwide answer.
     const regional = /regional/i.test(snapshot.coverage || '');
@@ -185,7 +177,7 @@ export const aircraftInArea = defineTool({
       data: {
         view: suggestView(services, {
           area,
-          layers: [args.military ? 'military' : 'flights'],
+          layers: ['flights'],
         }),
         ...capRows(rows, args.limit),
         ...(groups ? { breakdown: groups } : {}),
@@ -238,17 +230,14 @@ export const findAircraft = defineTool({
       icao24: 'id',
       registration: 'registration',
     }[key];
-    // Only the military feed reports registrations.
-    const feeds = [
-      ...(key === 'registration'
-        ? []
-        : [{ name: 'civil', feed: services.aircraft }]),
-      { name: 'military', feed: services.military },
-    ].filter(({ feed }) => feed);
+    // The military feed is blocked (src/tools/militaryBlock.js).
+    const feeds = [{ name: 'civil', feed: services.aircraft }].filter(
+      ({ feed }) => feed,
+    );
     if (!feeds.length)
       throw new ToolError(
         'unavailable',
-        'The military aircraft feed is not available here',
+        'The aircraft feed is not available here',
       );
     const settled = await Promise.allSettled(
       feeds.map(({ feed }) => feed.getSnapshot({}, { signal })),
@@ -333,15 +322,14 @@ export const getAircraftTrack = defineTool({
   },
   requires: ['aircraft'],
   async run(args, { services, signal }) {
+    if (args.military) return militaryRefusal();
     const icao24 = args.icao24.toLowerCase();
-    const source = feedFor(services, args.military);
+    const source = services.aircraft;
     // History is optional: the standalone military source has none.
     if (typeof source.getTrack !== 'function')
       throw new ToolError(
         'unsupported',
-        args.military
-          ? 'Track history is not available for the military aircraft feed'
-          : 'Track history is not available for the aircraft feed',
+        'Track history is not available for the aircraft feed',
       );
     // A track server answers 404 for an aircraft it has no positions for.
     const track = await source.getTrack(icao24, { signal }).catch((error) => {
@@ -363,7 +351,7 @@ export const getAircraftTrack = defineTool({
           ? suggestView(services, {
               point: { lat: last.latitude, lon: last.longitude },
               follow: {
-                kind: args.military ? 'military_aircraft' : 'aircraft',
+                kind: 'aircraft',
                 id: icao24,
               },
             })

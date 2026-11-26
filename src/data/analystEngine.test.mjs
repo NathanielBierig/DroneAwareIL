@@ -1240,3 +1240,26 @@ test('a slow scan yields on a time budget, not only every 20,000 rows', async ()
   assert.equal(result.count, 4_000);
   assert.ok(ticks >= 5, `the scan yielded ${ticks} times in ~200 ms of work`);
 });
+
+test('analyst: military layers are hard-blocked and never read', async () => {
+  const read = [];
+  const engine = createAnalystEngine({
+    getRecords: (key) => {
+      read.push(key);
+      return key === 'flights' ? FLIGHTS : [{ id: 'UNIT1', lat: 30, lon: -97, name: 'Some Unit' }];
+    },
+    resolveRegionRing: async () => null,
+    getViewContext: () => ({ lat: 30.27, lon: -97.74, viewRadiusKm: 150 }),
+  });
+  for (const layer of ['military', 'military-installations', 'military-awareness']) {
+    const r = await engine.query({ layers: [layer], scope: { kind: 'anywhere' }, limit: 50 });
+    assert.equal(r.ok, false);
+    assert.equal(r.code, 'MILITARY_BLOCKED');
+    assert.equal(r.error, 'Military unit data is disabled in this project.');
+  }
+  assert.deepEqual(read, [], 'no provider was asked for blocked layers');
+  const mixed = await engine.query({ layers: ['flights', 'military'], scope: { kind: 'anywhere' }, limit: 50 });
+  assert.equal(mixed.ok, true);
+  assert.deepEqual(read, ['flights'], 'only the allowed layer was read');
+  assert.ok(!JSON.stringify(mixed).includes('UNIT1'));
+});

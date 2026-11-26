@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  catalogForSurface,
-  composeCatalog,
-  coreTools,
-  defineTool,
-  ToolError,
-} from '../index.js';
+import { composeCatalog, coreTools, defineTool, ToolError } from '../index.js';
 
 const conditions = {
   observedAt: '2026-10-01T19:15:00.000Z',
@@ -358,71 +352,6 @@ test('terrain heights are returned in request order', async () => {
   );
 });
 
-test('military installations need a bounded area and are nearest first', async () => {
-  const requested = [];
-  const options = [];
-  let saturated = false;
-  const installations = {
-    async getMappedSites(box, { signal, ...rest } = {}) {
-      requested.push(box);
-      options.push(rest);
-      return {
-        saturated,
-        source: 'OpenStreetMap',
-        records: [
-          {
-            id: 'osm:1',
-            kind: 'installation',
-            class: 'base',
-            name: 'Naval Base Point Loma',
-            latitude: 32.6941,
-            longitude: -117.2494,
-          },
-          {
-            id: 'osm:2',
-            kind: 'installation',
-            class: 'airfield',
-            name: 'North Island',
-            latitude: 32.7,
-            longitude: -117.2,
-          },
-        ],
-      };
-    },
-  };
-  const catalog = catalogWith({ installations });
-  const result = await catalog.call('find_military_installations', {
-    area: { lat: 32.7, lon: -117.2, radius_km: 20 },
-  });
-  assert.equal(
-    result.summary,
-    '2 mapped military installations in 20 km around 32.700, -117.200.',
-  );
-  assert.deepEqual(
-    result.data.rows.map((row) => row.id),
-    ['osm:2', 'osm:1'],
-  );
-  assert.equal(result.data.source, 'OpenStreetMap');
-  assert.equal(result.data.complete, true);
-  assert.ok(requested[0].north - requested[0].south < 1);
-  assert.deepEqual(options[0], { exact: true, thinned: false });
-  saturated = true;
-  const partial = await catalog.call('find_military_installations', {
-    area: { lat: 32.7, lon: -117.2, radius_km: 20 },
-  });
-  assert.equal(partial.data.complete, false);
-  assert.match(
-    partial.summary,
-    /\(partial: the source returned only some sites\)\.$/,
-  );
-  await assert.rejects(
-    catalog.call('find_military_installations', {
-      area: { bbox: [-130, 20, -100, 50] },
-    }),
-    /at most 10° on each side/,
-  );
-});
-
 test('map features name what is at a location and report an unconfigured server', async () => {
   const features = {
     async getAdministrativeAreas() {
@@ -566,97 +495,6 @@ test('the HUD caption summarizes the brief through the summary service', async (
       area: { place: 'Austin' },
     }),
     (error) => error instanceof ToolError && error.code === 'unavailable',
-  );
-});
-
-test('military awareness gathers contacts around a point and marks failures', async () => {
-  const contact = (id, latitude, longitude) => ({
-    id,
-    reference: id,
-    latitude,
-    longitude,
-    callsign: 'RCH123',
-    baroAltitudeM: 9000,
-    onGround: false,
-    positionTimeMs: Date.UTC(2026, 0, 1),
-  });
-  const military = {
-    getSnapshot: async () => ({
-      records: [contact('ae1234', 32.8, -117.1), contact('ae9999', 40, -100)],
-      complete: true,
-      source: 'Military feed',
-      freshness: 'current',
-    }),
-  };
-  const aircraft = {
-    getSnapshot: async () => {
-      throw new Error('upstream down');
-    },
-  };
-  const installations = {
-    getMappedSites: async () => ({
-      source: 'OpenStreetMap',
-      records: [
-        {
-          id: 'osm:1',
-          kind: 'installation',
-          class: 'base',
-          name: 'Naval Base Point Loma',
-          latitude: 32.6941,
-          longitude: -117.2494,
-        },
-      ],
-    }),
-  };
-  const catalog = catalogWith({ military, aircraft, installations });
-  const result = await catalog.call('military_awareness', {
-    location: { lat: 32.7, lon: -117.2 },
-    radius_km: 100,
-  });
-  assert.equal(
-    result.summary,
-    'Military awareness within 100 km of 32.7000, -117.2000: ' +
-      '1 military aircraft in 100 km around 32.700, -117.200. ' +
-      '1 mapped military installation in 100 km around 32.700, -117.200.',
-  );
-  assert.deepEqual(Object.keys(result.data.sections), [
-    'military_aircraft',
-    'aircraft',
-    'installations',
-  ]);
-  assert.deepEqual(
-    result.data.sections.military_aircraft.data.rows.map((row) => row.id),
-    ['ae1234'],
-  );
-  assert.deepEqual(result.data.sections.aircraft, {
-    unavailable: true,
-    reason: 'unavailable right now',
-  });
-  assert.equal(result.data.radius_km, 100);
-  const voice = catalogForSurface(catalog, 'voice');
-  assert.equal(voice.get('aircraft_in_area'), undefined);
-  assert.deepEqual(
-    Object.keys(
-      (
-        await voice.call('military_awareness', {
-          location: { lat: 32.7, lon: -117.2 },
-          radius_km: 100,
-        })
-      ).data.sections,
-    ),
-    ['military_aircraft', 'aircraft', 'installations'],
-  );
-  assert.equal(
-    (await catalog.call('military_awareness', { location: { lat: 0, lon: 0 } }))
-      .data.radius_km,
-    250,
-  );
-  await assert.rejects(
-    catalog.call('military_awareness', {
-      location: { lat: 0, lon: 0 },
-      radius_km: 500,
-    }),
-    /radius_km/,
   );
 });
 
@@ -832,44 +670,6 @@ test('stale weather and partial fire data reach answers and the HUD caption', as
       ['fires', 'degraded'],
     ],
   );
-});
-
-test('installation names wait for the name pack, briefly', async (t) => {
-  const site = (name) => ({
-    id: 'osm:9',
-    kind: 'installation',
-    name,
-    latitude: 30.31,
-    longitude: -97.76,
-  });
-  const source = (enrichment) => ({
-    getMappedSites: async () => ({
-      source: 'OpenStreetMap tiles',
-      records: [site('Military area')],
-      enrichment,
-    }),
-  });
-  const area = { lat: 30.31, lon: -97.76, radius_km: 5 };
-  const named = await catalogWith({
-    installations: source(
-      Promise.resolve({
-        source: 'OpenStreetMap tiles',
-        records: [site('Camp Mabry')],
-      }),
-    ),
-  }).call('find_military_installations', { area });
-  assert.equal(named.data.rows[0].name, 'Camp Mabry');
-  assert.equal(named.data.names_pending, false);
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const pending = catalogWith({
-    installations: source(new Promise(() => {})),
-  }).call('find_military_installations', { area });
-  await new Promise((resolve) => setImmediate(resolve));
-  t.mock.timers.tick(5000);
-  const slow = await pending;
-  assert.equal(slow.data.rows[0].name, 'Military area');
-  assert.equal(slow.data.names_pending, true);
-  assert.match(slow.summary, /site names are still loading\)\.$/);
 });
 
 test('stale fire perimeters say so, with when they were fetched', async () => {

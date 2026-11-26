@@ -119,33 +119,6 @@ test('aircraft in an area are filtered, nearest first, with source details', asy
   );
 });
 
-test('the military feed is used on request and reported when missing', async () => {
-  const catalog = composeCatalog({
-    tools: coreTools,
-    services: {
-      aircraft: feed(civil),
-      military: feed(military, { freshness: 'stale' }),
-    },
-  });
-  const result = await catalog.call('aircraft_in_area', {
-    area: bay,
-    military: true,
-  });
-  assert.equal(
-    result.summary,
-    '1 military aircraft in 60 km around 37.600, -122.300 (data may be stale).',
-  );
-  assert.equal(result.data.rows[0].registration, '07-7175');
-  const civilOnly = composeCatalog({
-    tools: coreTools,
-    services: { aircraft: feed(civil) },
-  });
-  await assert.rejects(
-    civilOnly.call('aircraft_in_area', { area: bay, military: true }),
-    (error) => error.code === 'unsupported',
-  );
-});
-
 test('an aircraft course that rounds to 360 reads as 0', async () => {
   const catalog = composeCatalog({
     tools: coreTools,
@@ -162,7 +135,7 @@ test('an aircraft course that rounds to 360 reads as 0', async () => {
 test('aircraft are found by exactly one identifier across feeds', async () => {
   const catalog = composeCatalog({
     tools: coreTools,
-    services: { aircraft: feed(civil), military: feed(military) },
+    services: { aircraft: feed(civil) },
   });
   const byCallsign = await catalog.call('find_aircraft', {
     callsign: 'ual123',
@@ -173,13 +146,6 @@ test('aircraft are found by exactly one identifier across feeds', async () => {
     ['aaa111'],
   );
   assert.equal(byCallsign.data.rows[0].distance_km, undefined);
-  const byRegistration = await catalog.call('find_aircraft', {
-    registration: '07-7175',
-  });
-  assert.deepEqual(
-    byRegistration.data.rows.map((row) => row.id),
-    ['ae0001'],
-  );
   const none = await catalog.call('find_aircraft', { icao24: 'ABCDEF' });
   assert.equal(
     none.summary,
@@ -257,61 +223,6 @@ test('tracks are ordered and thinned to 200 points', async () => {
   );
 });
 
-test('military track history is unsupported by the default composition and kept for custom sources', async () => {
-  const requests = [];
-  const services = createToolServices({
-    fetchImpl: async (url) => {
-      requests.push(String(url));
-      throw new Error('no request expected');
-    },
-    appUrl: 'http://localhost:5173',
-  });
-  const catalog = composeCatalog({ tools: coreTools, services });
-  await assert.rejects(
-    catalog.call('get_aircraft_track', { icao24: 'AE0001', military: true }),
-    (error) =>
-      error.name === 'ToolError' &&
-      error.code === 'unsupported' &&
-      /military/.test(error.message),
-  );
-  const server = createMcpServer({ catalog, name: 'test', version: '1.0.0' });
-  const { result } = await server.handle({
-    jsonrpc: '2.0',
-    id: 1,
-    method: 'tools/call',
-    params: {
-      name: 'get_aircraft_track',
-      arguments: { icao24: 'ae0001', military: true },
-    },
-  });
-  assert.equal(result.isError, true);
-  assert.equal(result.structuredContent.error, 'unsupported');
-  assert.doesNotMatch(result.content[0].text, /try again|later/i);
-  assert.deepEqual(requests, []);
-
-  const track = [
-    {
-      latitude: 37.6,
-      longitude: -122.3,
-      observedAtMs: Date.UTC(2026, 0, 1),
-      baroAltitudeM: 3000,
-      onGround: false,
-    },
-  ];
-  const custom = feed(military, { track });
-  const withHistory = composeCatalog({
-    tools: coreTools,
-    services: { aircraft: feed(civil), military: custom },
-  });
-  const kept = await withHistory.call('get_aircraft_track', {
-    icao24: 'AE0001',
-    military: true,
-  });
-  assert.equal(custom.calls[0], 'ae0001');
-  assert.equal(kept.data.total, 1);
-  assert.equal(kept.data.view.follow.kind, 'military_aircraft');
-});
-
 test('aircraft info combines type and route lookups', async () => {
   const aircraft = feed(civil, {
     enrichment: {
@@ -370,39 +281,16 @@ test('live source failures become tool errors with retry guidance', async () => 
   );
 });
 
-test('aircraft searches keep the feeds that answered and name the others', async () => {
+test('an aircraft search reports a feed that is down', async () => {
   const down = {
     getSnapshot: async () => {
       throw new LiveSourceError('unavailable', 'OpenSky HTTP 503');
     },
   };
-  const military = feed([
-    record('ae1234', 38, -77, { callsign: 'RCH123', registration: '05-5140' }),
-  ]);
-  const catalog = composeCatalog({
-    tools: coreTools,
-    services: { aircraft: down, military },
-  });
-  const byCallsign = await catalog.call('find_aircraft', {
-    callsign: 'rch123',
-  });
-  assert.equal(
-    byCallsign.summary,
-    'Found 1 aircraft with callsign RCH123. The civil feed did not answer.',
-  );
-  assert.deepEqual(byCallsign.data.unavailable_feeds, ['civil']);
-  const civil = feed([]);
-  const byRegistration = await composeCatalog({
-    tools: coreTools,
-    services: { aircraft: civil, military },
-  }).call('find_aircraft', { registration: '05-5140' });
-  assert.equal(byRegistration.data.rows[0].id, 'ae1234');
-  assert.deepEqual(byRegistration.data.unavailable_feeds, []);
-  assert.equal(civil.calls.length, 0);
   await assert.rejects(
     composeCatalog({
       tools: coreTools,
-      services: { aircraft: down, military: down },
+      services: { aircraft: down },
     }).call('find_aircraft', { callsign: 'RCH123' }),
     (error) =>
       error.code === 'unavailable' && error.message === 'OpenSky HTTP 503',
@@ -427,7 +315,7 @@ test('aircraft searches say when a feed that answered is stale', async () => {
   const stale = feed([], { freshness: 'stale' });
   const result = await composeCatalog({
     tools: coreTools,
-    services: { aircraft: stale, military: feed([]) },
+    services: { aircraft: stale },
   }).call('find_aircraft', { callsign: 'UAL1' });
   assert.equal(
     result.summary,
@@ -436,10 +324,7 @@ test('aircraft searches say when a feed that answered is stale', async () => {
   assert.deepEqual(result.data.stale_feeds, ['civil']);
   assert.deepEqual(
     result.data.feeds.map((entry) => [entry.feed, entry.freshness]),
-    [
-      ['civil', 'stale'],
-      ['military', 'current'],
-    ],
+    [['civil', 'stale']],
   );
 });
 

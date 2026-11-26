@@ -33,6 +33,8 @@ import { pointInRing } from './naturalEarthRegions.js';
 import { pointInPreparedArea, prepareArea } from './areaGeometry.js';
 import { VOICE_LAYER_MANIFEST, voiceLayer } from '../voice/layerManifest.js';
 import { greatCircleKm } from '../geoDistance.js';
+import { isLayerHardBlocked } from '../config/visibleLayers.js';
+import { MILITARY_REFUSAL } from '../tools/militaryBlock.js';
 
 /**
  * Layers the engine understands, with the fields queries may reference,
@@ -745,6 +747,13 @@ export function createAnalystEngine(providers) {
       : Array.isArray(spec.layers) && spec.layers.length
         ? spec.layers
         : ['flights'];
+    // Hard rule (CLAUDE.md): no military unit data. A query that names only
+    // blocked layers is refused, and blocked layers are never read below.
+    if (layers.every((key) => isLayerHardBlocked(key)))
+      return refusal('MILITARY_BLOCKED', MILITARY_REFUSAL, {
+        layers: [...layers],
+        coverage: { layersQueried: [], scope: 'blocked' },
+      });
 
     if (!followUp) {
       const unknown = layers.filter((k) => !ANALYST_LAYERS[k]);
@@ -785,7 +794,9 @@ export function createAnalystEngine(providers) {
       layersQueried = [];
       queriedSnapshots = [];
       for (const key of layers) {
-        const rows = providers.getRecords(key) || [];
+        const rows = isLayerHardBlocked(key)
+          ? []
+          : providers.getRecords(key) || [];
         const snapshot = providers.getLayerSnapshot?.(key);
         if (snapshot) queriedSnapshots.push(snapshot);
         const coverage = providers.getRecordCoverage?.(key, rows) || {};
