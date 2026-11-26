@@ -230,6 +230,31 @@ export function openStore(path, { readOnly = false } = {}) {
         .map(({ icao, hour, cell, degraded }) => ({ icao, hour, cell, degraded }));
     },
 
+    /**
+     * One day's ADS-B reports with positions, for the position-cluster summary
+     * (MLAT positions are computed, not reported, so they are left out). The
+     * identifiers never leave the build.
+     * @returns {{icao: string, hour: number, lat: number, lon: number, altFt: number|null}[]}
+     */
+    positionRows(day, region) {
+      return db
+        .prepare(
+          `SELECT icao, hour, lat, lon, altFt
+             FROM obs
+            WHERE day = ? AND region = ? AND type = 'adsb_icao'`,
+        )
+        .all(day, region)
+        .map(({ icao, hour, lat, lon, altFt }) => ({ icao, hour, lat, lon, altFt }));
+    },
+
+    /** Where and when every jump of a day and region landed. */
+    jumpLandings(day, region) {
+      return db
+        .prepare('SELECT icao, t, toLat, toLon FROM jumps WHERE day = ? AND region = ?')
+        .all(day, region)
+        .map(({ icao, t, toLat, toLon }) => ({ icao, t, toLat, toLon }));
+    },
+
     /** Rows stored for a day (all types). */
     count(day) {
       return db.prepare('SELECT COUNT(*) AS n FROM obs WHERE day = ?').get(day).n;

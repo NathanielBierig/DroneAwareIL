@@ -21,7 +21,33 @@ export function positionKey(lat, lon, decimals = 5) {
  * @returns {{points: number, aircraft: number, maxAircraft: number,
  *   top: {key: string, aircraft: number}[]}}
  */
-export function sharedPositions(
+export function sharedPositions(rows, options = {}) {
+  const hits = sharedPositionClusters(rows, options);
+  const all = new Set();
+  for (const h of hits) for (const icao of h.set) all.add(icao);
+  return {
+    points: hits.length,
+    aircraft: all.size,
+    maxAircraft: hits[0]?.aircraft ?? 0,
+    top: hits.slice(0, 3).map(({ key, aircraft }) => ({ key, aircraft })),
+  };
+}
+
+/** Hour of day (UTC) of a row: its `hour`, else derived from `t` (epoch seconds). */
+export function rowHour(r) {
+  if (Number.isInteger(r.hour)) return r.hour;
+  return Number.isFinite(r.t) ? Math.floor(r.t / 3600) % 24 : null;
+}
+
+/**
+ * Every fixed point (see sharedPositions) with its position, the hours of day
+ * it was reported in and its altitude spread, largest first. `set` holds the
+ * aircraft ids for in-process use only: never store or publish it.
+ *
+ * @returns {{key: string, lat: number, lon: number, aircraft: number,
+ *   hours: number, altLoFt: number, altHiFt: number, set: Set<string>}[]}
+ */
+export function sharedPositionClusters(
   rows,
   { minAircraft = 3, minAltFt = 1000, decimals = 5, minAltSpreadFt = 8000 } = {},
 ) {
@@ -34,23 +60,55 @@ export function sharedPositions(
     if (r.altFt == null || r.altFt < minAltFt) continue;
     const key = positionKey(r.lat, r.lon, decimals);
     let b = byKey.get(key);
-    if (!b) byKey.set(key, (b = { set: new Set(), lo: Infinity, hi: -Infinity }));
+    if (!b)
+      byKey.set(
+        key,
+        (b = { lat: r.lat, lon: r.lon, set: new Set(), hours: new Set(), lo: Infinity, hi: -Infinity }),
+      );
     b.set.add(r.icao);
+    const hour = rowHour(r);
+    if (hour != null) b.hours.add(hour);
     if (r.altFt < b.lo) b.lo = r.altFt;
     if (r.altFt > b.hi) b.hi = r.altFt;
   }
-  const hits = [...byKey.entries()]
+  const k = 10 ** decimals;
+  return [...byKey.entries()]
     .filter(([, b]) => b.set.size >= minAircraft && b.hi - b.lo >= minAltSpreadFt)
-    .map(([key, b]) => ({ key, aircraft: b.set.size, set: b.set }));
-  const all = new Set();
-  for (const h of hits) for (const icao of h.set) all.add(icao);
-  hits.sort((a, b) => b.aircraft - a.aircraft);
-  return {
-    points: hits.length,
-    aircraft: all.size,
-    maxAircraft: hits[0]?.aircraft ?? 0,
-    top: hits.slice(0, 3).map(({ key, aircraft }) => ({ key, aircraft })),
-  };
+    .map(([key, b]) => ({
+      key,
+      lat: Math.round(b.lat * k) / k,
+      lon: Math.round(b.lon * k) / k,
+      aircraft: b.set.size,
+      hours: b.hours.size,
+      altLoFt: b.lo,
+      altHiFt: b.hi,
+      set: b.set,
+    }))
+    .sort((x, y) => y.aircraft - x.aircraft);
+}
+
+/**
+ * Every jump landing bin (see jumpAttractors) with its centre and the hours it
+ * was hit in, largest first. Jumps need `t` (epoch seconds) or `hour`.
+ *
+ * @returns {{lat: number, lon: number, aircraft: number, hours: number}[]}
+ */
+export function jumpClusters(jumps, { binDeg = 0.01, minAircraft = 3 } = {}) {
+  const bins = new Map();
+  for (const j of jumps) {
+    const bi = Math.round(j.toLat / binDeg);
+    const bj = Math.round(j.toLon / binDeg);
+    const key = `${bi},${bj}`;
+    let b = bins.get(key);
+    if (!b) bins.set(key, (b = { lat: bi * binDeg, lon: bj * binDeg, set: new Set(), hours: new Set() }));
+    b.set.add(j.icao);
+    const hour = rowHour(j);
+    if (hour != null) b.hours.add(hour);
+  }
+  return [...bins.values()]
+    .filter((b) => b.set.size >= minAircraft)
+    .map((b) => ({ lat: +b.lat.toFixed(3), lon: +b.lon.toFixed(3), aircraft: b.set.size, hours: b.hours.size }))
+    .sort((x, y) => y.aircraft - x.aircraft);
 }
 
 /**
