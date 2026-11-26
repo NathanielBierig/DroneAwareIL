@@ -2,6 +2,7 @@ import { createGnssIntegrityLayer } from '../../layers/gnss/index.js';
 import { worldTimeFor } from '../../time/worldClock.js';
 import { bindReplayBanner } from '../../ui/replayBanner.js';
 import { getBaseline } from '../../layers/gnss/baseline.js';
+import { importJson } from '../../layers/gnss/jsonModule.js';
 import replayIndex from '../../data/gnss-replay/index.json' with { type: 'json' };
 
 /**
@@ -12,13 +13,25 @@ import replayIndex from '../../data/gnss-replay/index.json' with { type: 'json' 
  */
 const PACKS = {
   '2025-06-13': () =>
-    import('../../data/gnss-replay/2025-06-13.json', { with: { type: 'json' } }),
+    importJson(
+      () => import('../../data/gnss-replay/2025-06-13.json', { with: { type: 'json' } }),
+      () => import('../../data/gnss-replay/2025-06-13.json'),
+    ),
   '2023-10-16': () =>
-    import('../../data/gnss-replay/2023-10-16.json', { with: { type: 'json' } }),
+    importJson(
+      () => import('../../data/gnss-replay/2023-10-16.json', { with: { type: 'json' } }),
+      () => import('../../data/gnss-replay/2023-10-16.json'),
+    ),
   '2023-09-18': () =>
-    import('../../data/gnss-replay/2023-09-18.json', { with: { type: 'json' } }),
+    importJson(
+      () => import('../../data/gnss-replay/2023-09-18.json', { with: { type: 'json' } }),
+      () => import('../../data/gnss-replay/2023-09-18.json'),
+    ),
   '2026-11-20': () =>
-    import('../../data/gnss-replay/2026-11-20.json', { with: { type: 'json' } }),
+    importJson(
+      () => import('../../data/gnss-replay/2026-11-20.json', { with: { type: 'json' } }),
+      () => import('../../data/gnss-replay/2026-11-20.json'),
+    ),
 };
 
 export const GNSS_REPLAY = Object.freeze({
@@ -41,8 +54,12 @@ export const GNSS_REPLAY = Object.freeze({
  * a recorded day is first chosen. No aircraft identifiers.
  */
 const loadAggregates = async () =>
-  (await import('../../data/gnss-replay/day-aggregates.json', { with: { type: 'json' } }))
-    .default;
+  (
+    await importJson(
+      () => import('../../data/gnss-replay/day-aggregates.json', { with: { type: 'json' } }),
+      () => import('../../data/gnss-replay/day-aggregates.json'),
+    )
+  ).default;
 
 /** Wire the adsb.lol GNSS navigation-integrity layer into the application catalog. */
 export function createApplicationGnssIntegrity(options) {
