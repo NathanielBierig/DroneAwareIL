@@ -77,6 +77,12 @@
 .replay-banner[hidden] {
   display: none;
 }
+/* The world time bar (Real-time, LIVE) is the app's clock; during a recorded
+ * day the key card's hour slider is the only time control, so the bar would
+ * only say "live" over replayed data. */
+body:has(#replay-banner:not([hidden])) #world-timeline {
+  display: none;
+}
 .replay-banner-tag {
   padding: 1px 8px;
   border-radius: 4px;

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { bindReplayBanner, replayBannerParts } from './replayBanner.js';
 
@@ -65,6 +66,14 @@ test('the banner shows while replaying and hides when live again', () => {
   assert.equal(banner.parts.when.textContent, '');
   unbind();
   assert.equal(layer.hasListener(), false);
+});
+
+test('while the REPLAY banner shows, the world time bar (Real-time, LIVE) is hidden', () => {
+  const css = readFileSync(new URL('./styles/region-focus.css', import.meta.url), 'utf8');
+  assert.match(
+    css,
+    /body:has\(#replay-banner:not\(\[hidden\]\)\)\s+#world-timeline\s*\{\s*display:\s*none/,
+  );
 });
 
 test('binding with no banner element or no layer does nothing and never throws', () => {
