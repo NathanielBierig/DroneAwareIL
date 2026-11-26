@@ -76,8 +76,17 @@ test('the committed zone file loads: civil airport buffers only, all unconfirmed
   const res = await install(() => text)();
   assert.equal(res.status, 200);
   assert.ok(res.body.rows.length >= 10, 'a useful number of zones');
-  assert.ok(res.body.rows.every((r) => r.typeCode === 'U'), 'nothing is shown as official without an official source');
-  assert.ok(res.body.rows.every((r) => /not an official restriction/.test(r.agency)));
+  // Owner decision 2026-11-25: OpenAIP restricted areas (type C) count as official;
+  // everything else stays unconfirmed. The source line must say which.
+  assert.ok(res.body.rows.every((r) => r.typeCode === 'U' || r.typeCode === 'C'));
+  for (const r of res.body.rows) {
+    if (r.typeCode === 'C') {
+      assert.match(r.agency, /counted as an official restriction by the project owner/);
+      assert.match(r.agency, /community-maintained/, 'the source line discloses the community origin');
+    } else {
+      assert.match(r.agency, /not an official restriction/);
+    }
+  }
   assert.ok(res.body.rows.every((r) => !/air ?base|military|afb|iaf/i.test(r.name)));
   assert.match(res.body.asOf, /^\d{4}-\d{2}-\d{2}$/);
 });
