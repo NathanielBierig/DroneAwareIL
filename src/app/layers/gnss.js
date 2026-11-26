@@ -1,6 +1,7 @@
 import { createGnssIntegrityLayer } from '../../layers/gnss/index.js';
 import { worldTimeFor } from '../../time/worldClock.js';
 import { bindReplayBanner } from '../../ui/replayBanner.js';
+import { getBaseline } from '../../layers/gnss/baseline.js';
 import replayIndex from '../../data/gnss-replay/index.json' with { type: 'json' };
 
 /**
@@ -34,11 +35,23 @@ export const GNSS_REPLAY = Object.freeze({
   },
 });
 
+/**
+ * Per-day cell percents and position clusters of the recorded days
+ * (src/data/gnss-replay/day-aggregates.json): its own lazy chunk, fetched when
+ * a recorded day is first chosen. No aircraft identifiers.
+ */
+const loadAggregates = async () =>
+  (await import('../../data/gnss-replay/day-aggregates.json', { with: { type: 'json' } }))
+    .default;
+
 /** Wire the adsb.lol GNSS navigation-integrity layer into the application catalog. */
 export function createApplicationGnssIntegrity(options) {
   const layer = createGnssIntegrityLayer({
     worldNow: worldTimeFor('gnss-integrity'),
     replay: GNSS_REPLAY,
+    loadAggregates,
+    // The September 2023 baseline, fetched only when "Unusual for this area" is switched on.
+    loadBaseline: getBaseline,
     ...options,
   });
   // The REPLAY banner on the map page (absent in tests and other pages).

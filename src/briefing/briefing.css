@@ -659,3 +659,18 @@ details.how {
   font-size: 0.75rem;
   color: var(--muted);
 }
+
+/* GNSS interference indicators line: violet family, never the red or orange of zones.
+   The tone is also in the words, so colour is never the only signal. */
+.gnss-indicators {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid #6e7681;
+  background: rgba(139, 92, 246, 0.08);
+}
+.gnss-indicators p { margin: 0.2rem 0; }
+.gnss-indicators.tone-jamming { border-left-color: #7c3aed; }
+.gnss-indicators.tone-spoofing { border-left-color: #d946ef; }
+.gnss-indicators.tone-mixed { border-left-color: #4338ca; }
+.gnss-indicators.tone-none { border-left-color: #94a3b8; }
+.gnss-indicators.tone-thin { border-left-color: #6e7681; border-left-style: dashed; }

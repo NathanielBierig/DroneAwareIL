@@ -8,6 +8,7 @@ import { advisorySectionHtml } from './advisories.js';
 import advisoryData from '../data/advisories/advisories.json' with { type: 'json' };
 import { altitudeOptionsHtml, normalizeAircraftId } from './chips.js';
 import { escapeHtml, renderBriefing } from './render.js';
+import { gnssIndicatorHtml } from './gnssLine.js';
 
 const $ = (id) => document.getElementById(id);
 const CUSTOM = 'custom';
@@ -63,7 +64,14 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
   );
   // Published advisories are region-wide context: shown for any spot, never part of the verdict.
   const advisoryHtml = advisorySectionHtml(advisoryData, Date.now());
-  return renderBriefing(brief, { place, lat, lon, zoneHtml, advisoryHtml });
+  return renderBriefing(brief, {
+    place,
+    lat,
+    lon,
+    zoneHtml,
+    advisoryHtml,
+    gnssLineHtml: gnssIndicatorHtml(gnss),
+  });
 }
 
 function setupForm() {

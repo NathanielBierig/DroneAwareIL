@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { gnssIndicatorLine, gnssIndicatorHtml } from './gnssLine.js';
+import { renderBriefing } from './render.js';
+import { assessBriefing } from './engine.js';
+
+const around = (aircraft, degraded, coverage = 'observed') => ({
+  coverage,
+  aircraft,
+  degraded,
+  percent: aircraft ? (100 * Math.max(0, degraded - 1)) / aircraft : 0,
+  level: 'low',
+  ageMs: 1000,
+});
+
+test('many aircraft with low accuracy: jamming-like indicators, with the disclaimer and the live caveat', () => {
+  const line = gnssIndicatorLine(around(30, 12));
+  assert.equal(line.label, 'jamming-like');
+  assert.equal(line.tone, 'jamming');
+  assert.match(line.text, /^Jamming-like indicators/);
+  assert.match(line.note, /Position clusters cannot be checked on live data/);
+  assert.equal(line.disclaimer, 'Awareness only, not for flight decisions.');
+});
+
+test('enough aircraft and nothing flagged is "no indicators in held data", never clear', () => {
+  const line = gnssIndicatorLine(around(30, 1));
+  assert.equal(line.label, 'none-in-held-data');
+  assert.match(line.text, /not a clearance/);
+});
+
+test('few aircraft, none seen or a failed feed is not enough data, never clear', () => {
+  for (const g of [around(4, 4), around(0, 0, 'no-data'), null])
+    assert.equal(gnssIndicatorLine(g).label, 'not-enough-data');
+});
+
+test('the html names the tone as text, escapes, and says awareness only', () => {
+  const html = gnssIndicatorHtml(around(30, 12));
+  assert.match(html, /GNSS interference indicators/);
+  assert.match(html, /class="gnss-indicators tone-jamming"/);
+  assert.match(html, /Awareness only, not for flight decisions\./);
+  assert.equal(/jamming detected|is jamming|confirmed/i.test(html), false);
+});
+
+test('the briefing page carries the line when given', () => {
+  const brief = assessBriefing({ now: 0, altitudeM: 120, gnss: around(30, 12), weather: null, outlook: null });
+  const html = renderBriefing(brief, { lat: 32, lon: 35, gnssLineHtml: gnssIndicatorHtml(around(30, 12)) });
+  assert.match(html, /gnss-indicators/);
+  assert.equal(renderBriefing(brief, { lat: 32, lon: 35 }).includes('gnss-indicators'), false);
+});

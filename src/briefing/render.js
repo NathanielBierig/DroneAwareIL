@@ -143,9 +143,9 @@ function classMatrix(selectedId) {
 
 /**
  * @param {ReturnType<import('./engine.js').assessBriefing>} brief
- * @param {{place?: string, lat: number, lon: number, zoneHtml?: string, advisoryHtml?: string}} where
+ * @param {{place?: string, lat: number, lon: number, zoneHtml?: string, advisoryHtml?: string, gnssLineHtml?: string}} where
  */
-export function renderBriefing(brief, { place, lat, lon, zoneHtml = '', advisoryHtml = '' }) {
+export function renderBriefing(brief, { place, lat, lon, zoneHtml = '', advisoryHtml = '', gnssLineHtml = '' }) {
   const reasons = brief.reasons
     .map(
       (r) =>
@@ -164,6 +164,7 @@ export function renderBriefing(brief, { place, lat, lon, zoneHtml = '', advisory
 <p class="meta">Planned altitude ${escapeHtml(Math.round(brief.altitudeM))} m. ${brief.aircraft ? `Aircraft: ${escapeHtml(brief.aircraft.name)}. ` : ''}Made ${escapeHtml(utc(brief.asOf))}.</p>
 </section>
 ${tilesSection(brief)}
+${gnssLineHtml}
 ${aircraftSection(brief)}
 ${zoneHtml}
 ${advisoryHtml}

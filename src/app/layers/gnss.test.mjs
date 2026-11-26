@@ -35,3 +35,17 @@ test('the four approved days are offered, newest-style labels kept', () => {
     ['2025-06-13', '2023-10-16', '2023-09-18', '2026-11-20'],
   );
 });
+
+test('the day aggregates cover every replay day, carry no aircraft identifiers and only clusters of 5 or more', async () => {
+  const { default: agg } = await import('../../data/gnss-replay/day-aggregates.json', {
+    with: { type: 'json' },
+  });
+  assert.deepEqual(
+    Object.keys(agg.days).sort(),
+    GNSS_REPLAY.days.map((d) => d.day).sort(),
+  );
+  assert.equal(/icao|hex"/.test(JSON.stringify(agg)), false);
+  for (const day of Object.values(agg.days))
+    for (const c of [...day.clusters.fixedPoints, ...day.clusters.attractors])
+      assert.ok(c.aircraft >= 5);
+});

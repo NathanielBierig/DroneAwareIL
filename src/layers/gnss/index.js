@@ -8,6 +8,7 @@ import {
   GNSS_WINDOW_MS,
   accumulateGnssObservations,
   binGnssCells,
+  gnssCellKey,
   gnssCellRing,
   gnssProvenance,
   pruneGnssObservations,
@@ -20,6 +21,15 @@ import {
   coverageSummary,
 } from './coverage.js';
 import { GNSS_VIOLET, createGnssLook, lookKind } from './look.js';
+import { hexColor } from '../../render/color.js';
+import {
+  TONE_COLORS,
+  UNUSUAL_ACCENT,
+  clusterMarkerText,
+  dayView,
+  liveView,
+} from './interference.js';
+import { LABEL_TEXT } from './labels.js';
 import {
   REPLAY_HOURS,
   REPLAY_STRIP_MIN_OBSERVED,
@@ -50,6 +60,63 @@ const LEVEL_LABELS = Object.freeze({
   medium: msg('Low-accuracy score 2–10%'),
   high: msg('Low-accuracy score > 10%'),
 });
+
+/**
+ * The words of each label, wrapped for the translation catalogue. The English
+ * is the fixed wording of labels.js (a test keeps the two equal); the marker
+ * sentence is the owner-approved text with the aircraft count as {n}.
+ */
+export const LABEL_MESSAGES = Object.freeze({
+  'spoofing-like': msg(
+    'Spoofing-like indicators: aircraft reported the same position. This shows where false positions point, not where a transmitter is.',
+  ),
+  'jamming-like': msg(
+    'Jamming-like indicators: many aircraft reported low position accuracy. Old transponders and avionics faults look the same, so this is the weakest label.',
+  ),
+  mixed: msg(
+    'Mixed indicators: low accuracy and shared reported positions both appear. One can look like the other, so this is not a diagnosis.',
+  ),
+  'none-in-held-data': msg(
+    'No indicators in the data we hold. This is not a clearance: the feed barely sees low altitudes.',
+  ),
+  'not-enough-data': msg(
+    'Not enough aircraft to say anything here. Not the same as clear.',
+  ),
+});
+export const MARKER_MESSAGE = msg(
+  'Reported-position cluster: {n} aircraft reported the same position. This shows where false positions point, not where a transmitter is.',
+);
+export const LABEL_DISCLAIMER = msg(
+  'Interference indicators, not a diagnosis. Awareness only, not for flight decisions.',
+);
+export const BASELINE_MESSAGE = msg(
+  'compared with September 2023 until a rolling baseline exists',
+);
+const CONFIDENCE_MESSAGES = Object.freeze({
+  high: msg('High confidence: 10 or more aircraft, seen in 2 or more separate hours.'),
+  medium: msg('Medium confidence: 5 to 9 aircraft, or seen in only one hour.'),
+});
+void LABEL_TEXT;
+
+const TONE_LEGEND = Object.freeze([
+  ['spoofing', 'spoofing-like', msg('Spoofing-like indicators'), 'cross'],
+  ['jamming', 'jamming-like', msg('Jamming-like indicators'), 'solid'],
+  ['mixed', 'mixed', msg('Mixed indicators'), 'hatch'],
+  ['none', 'none-in-held-data', msg('No indicators in held data (not a clearance)'), 'none'],
+  ['thin', 'not-enough-data', msg('Not enough data'), 'none'],
+]);
+
+/** A cluster marker: a ring (a spoofing-like cluster), with a centre dot when mixed. */
+function markerSvg(tone) {
+  const colour = TONE_COLORS[tone] ?? TONE_COLORS.spoofing;
+  return (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">' +
+    '<circle cx="15" cy="15" r="11" fill="none" stroke="#0b0f17" stroke-opacity="0.65" stroke-width="6.5"/>' +
+    `<circle cx="15" cy="15" r="11" fill="none" stroke="${colour}" stroke-width="3.5"/>` +
+    (tone === 'mixed' ? `<circle cx="15" cy="15" r="3.6" fill="${colour}" stroke="#e5e7eb" stroke-width="1"/>` : '') +
+    '</svg>'
+  );
+}
 
 /** The middle of a degree rectangle, across the antimeridian too. */
 function degreesCentre(rect) {
@@ -115,6 +182,13 @@ export function createGnssIntegrityLayer({
   // loadPack: async (day) => pack}`. Null means no replay controls. While a
   // day is replayed the live feed is paused and never mixed in (replay.js).
   replay = null,
+  // Loads the per-day aggregates (cells and position clusters) for the
+  // recorded days: `async () => ({days: {'YYYY-MM-DD': aggregate}})`. Without it
+  // replay has no labels, markers or "unusual" outline.
+  loadAggregates = null,
+  // Loads the September 2023 reference baseline: `async () => Map<cell, number[]>`
+  // (baseline.js). Only asked for when the "unusual" switch is turned on.
+  loadBaseline = null,
 } = {}) {
   if (typeof source?.getSnapshot !== 'function')
     throw new TypeError('GNSS integrity layer requires a snapshot source');
@@ -126,6 +200,16 @@ export function createGnssIntegrityLayer({
       : GNSS_WINDOW_MS;
   let _viewer = null;
   let _fills = null;
+  let _markers = null;
+  let _unusual = null;
+  // Key-card switches. Clusters are on by default (they are the new family of
+  // indicators); "unusual" is off by default, as the owner decided.
+  let _clustersOn = true;
+  let _unusualOn = false;
+  let _aggregates = null;
+  let _baseline = null;
+  let _baselineState = 'idle';
+  let _view = null;
   let _request = null;
   let _enabled = false;
   let _cells = [];
@@ -235,7 +319,92 @@ export function createGnssIntegrityLayer({
   const isSparseLow = (entry, cell) =>
     entry.state === 'sparse' && cell?.level === 'low';
 
+  /** The indicator view of what is on screen: a recorded day, or the live window. */
+  function computeView() {
+    if (_replay) {
+      const aggregate = _aggregates?.days?.[_replay.day];
+      return aggregate
+        ? dayView(aggregate, { baseline: _unusualOn ? _baseline : null })
+        : null;
+    }
+    return liveView(_cells);
+  }
+
+  const ringPositions = (id, cell) => {
+    const ring = gnssCellRing(cell ?? coverageCellShape(id));
+    const positions = [];
+    for (let i = 0; i < ring.length; i += 2)
+      positions.push({ lon: ring[i], lat: ring[i + 1] });
+    return positions;
+  };
+
+  /** Cluster markers and the "unusual" outline: their own sets, beside the fills. */
+  function syncOverlays() {
+    _view = computeView();
+    if (!_markers || !_unusual) return;
+    const markers = _clustersOn && _view ? _view.markers : [];
+    _markers.set(
+      markers.map((m) => ({
+        id: `${layer.id}:${m.id}`,
+        pos: { lon: m.lon, lat: m.lat },
+        height: 'clampGround',
+        image: { svg: markerSvg(m.tone) },
+        size: [30, 30],
+        pickable: false,
+        disableDepthTest: Infinity,
+      })),
+    );
+    const here = new Map(_cells.map((cell) => [cell.id, cell]));
+    const outlined =
+      _unusualOn && _replay && _view
+        ? [..._view.unusualCells].filter((id) => here.has(id))
+        : [];
+    _unusual.set(
+      outlined.map((id) => ({
+        id: `${layer.id}:unusual:${id}`,
+        geometry: { kind: 'polygon', rings: [ringPositions(id, here.get(id))] },
+        fill: null,
+        outline: hexColor(UNUSUAL_ACCENT, 0.95),
+        outlineWidth: 3,
+        outlineOnly: true,
+        height: 'clampGround',
+      })),
+    );
+  }
+
+  async function ensureBaseline() {
+    if (_baseline || _baselineState === 'loading' || !loadBaseline) {
+      if (!loadBaseline) _baselineState = 'failed';
+      return;
+    }
+    _baselineState = 'loading';
+    notifyRowControls();
+    try {
+      _baseline = await loadBaseline();
+      _baselineState = 'loaded';
+    } catch (e) {
+      console.warn('[Data:GNSS] baseline load error:', e);
+      _baselineState = 'failed';
+    }
+    if (_fills) syncOverlays();
+    notifyRowControls();
+  }
+
+  function setClusters(on) {
+    _clustersOn = on;
+    syncOverlays();
+    notifyRowControls();
+  }
+
+  function setUnusual(on) {
+    _unusualOn = on;
+    if (on) void ensureBaseline();
+    syncOverlays();
+    notifyRowControls();
+  }
+
   function render() {
+    syncOverlays();
     const view = coverageView();
     const byId = new Map(_cells.map((cell) => [cell.id, cell]));
     // Only the id, band and coverage state change what is drawn; counts alone do not.
@@ -395,6 +564,16 @@ export function createGnssIntegrityLayer({
       }
       _packs.set(day, pack);
     }
+    // The day's labels and clusters (a small second file). Without them the
+    // day still replays; it just carries no labels or markers.
+    if (!_aggregates && loadAggregates) {
+      try {
+        _aggregates = await loadAggregates();
+      } catch (e) {
+        console.warn('[Data:GNSS] day aggregates load error:', e);
+      }
+      if (token !== _replayToken) return false;
+    }
     _replay = { day, hour: hour ?? startHour(pack) };
     showReplayHour();
     notifyReplay();
@@ -511,6 +690,102 @@ export function createGnssIntegrityLayer({
     };
   }
 
+  /** Sentences about the labels, clusters and the "unusual" switch for the key card. */
+  function indicatorInfo() {
+    const lines = [];
+    if (_view) {
+      lines.push(`${t(LABEL_MESSAGES[_view.region.label])} ${t(LABEL_DISCLAIMER)}`);
+    } else {
+      lines.push(
+        t('No labels or position clusters for this recorded day. Not the same as clear.'),
+      );
+    }
+    if (!_replay)
+      lines.push(
+        t(
+          'Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.',
+        ),
+      );
+    else if (_view && _clustersOn && _view.markers.length === 0)
+      lines.push(
+        t('No cluster of 5 or more aircraft in the data we hold. Not a clearance.'),
+      );
+    if (_unusualOn) {
+      if (!_replay)
+        lines.push(
+          t(
+            'Unusual for this area is judged on recorded days only: the live window is 30 minutes.',
+          ),
+        );
+      else if (_baselineState === 'loading')
+        lines.push(t('Loading the baseline…'));
+      else if (_baselineState === 'failed' || !_baseline)
+        lines.push(
+          t('The baseline could not be loaded. No hex is judged unusual or usual.'),
+        );
+      else if (_view) {
+        const noBaseline = _view.cells.filter((c) => c.state === 'no-baseline').length;
+        lines.push(
+          t(
+            'Unusual for this area: {count} hexes outlined, {baseline}. Day level, so it does not change with the hour. The baseline is itself an interfered period, so this can hide a chronic problem.',
+            {
+              count: formatNumber(_view.unusualCells.size),
+              baseline: t(BASELINE_MESSAGE),
+            },
+          ),
+        );
+        if (noBaseline > 0)
+          lines.push(
+            t('{count} hexes have no baseline and are not judged.', {
+              count: formatNumber(noBaseline),
+            }),
+          );
+      }
+    }
+    return lines.join(' · ');
+  }
+
+  /** Legend rows: the tone of each label (colour and pattern), the cluster markers, the outline. */
+  function indicatorLegend() {
+    // Live has no day labels or clusters to list: its label is in the info line.
+    if (!_replay) return [];
+    const shown = new Set(_cells.map((cell) => cell.id));
+    const counts = new Map();
+    for (const c of _view?.cells ?? [])
+      if (shown.has(c.cell)) counts.set(c.label.label, (counts.get(c.label.label) ?? 0) + 1);
+    const rows = _view
+      ? TONE_LEGEND.map(([tone, label, text, pattern], index) => ({
+          label: t(text),
+          color: TONE_COLORS[tone],
+          pattern,
+          count: counts.get(label) ?? 0,
+          ...(index === 0
+            ? {
+                blurb: t(
+                  'Labels name indicators for an area and a time window, never a cause. A recorded day is labelled for the whole day, not for the hour on the slider. Awareness only, not for flight decisions.',
+                ),
+              }
+            : {}),
+        }))
+      : [];
+    if (_clustersOn && _view)
+      for (const m of [..._view.markers].sort((a, b) => b.aircraft - a.aircraft).slice(0, 5))
+        rows.push({
+          label: t(MARKER_MESSAGE, { n: formatNumber(m.aircraft) }),
+          color: TONE_COLORS[m.tone],
+          pattern: m.tone === 'mixed' ? 'hatch' : 'cross',
+          blurb: t(CONFIDENCE_MESSAGES[m.confidence] ?? CONFIDENCE_MESSAGES.medium),
+        });
+    if (_unusualOn && _replay && _baseline && _view)
+      rows.push({
+        label: t('Unusual for this area (outline)'),
+        color: UNUSUAL_ACCENT,
+        pattern: 'none',
+        count: _view.unusualCells.size,
+      });
+    return rows;
+  }
+
   const layer = {
     id: 'gnss-integrity',
     name: 'GNSS Integrity',
@@ -535,6 +810,20 @@ export function createGnssIntegrityLayer({
         pickable: false,
         show: false,
       });
+      // Own sets, beside the fills and never replacing them: cluster markers
+      // (rings) and the "unusual for this area" outline.
+      const prefix = `${GNSS_SET_PREFIX}:${instances}`;
+      _markers = drawOf(viewer).icons({
+        id: `${prefix}:clusters`,
+        horizonCull: true,
+        show: false,
+      });
+      _unusual = drawOf(viewer).shapes({
+        id: `${prefix}:unusual`,
+        clampTo: 'both',
+        pickable: false,
+        show: false,
+      });
       _viewer = viewer;
       const camera = findCamera(viewer);
       _removeCameraEnd = camera?.on('moveEnd', scheduleCameraRefresh) ?? null;
@@ -548,6 +837,8 @@ export function createGnssIntegrityLayer({
       if (_fills) {
         expire();
         _fills.show = true;
+        if (_markers) _markers.show = true;
+        if (_unusual) _unusual.show = true;
       }
     },
 
@@ -564,6 +855,8 @@ export function createGnssIntegrityLayer({
       _request = null;
       _enabled = false;
       if (_fills) _fills.show = false;
+      if (_markers) _markers.show = false;
+      if (_unusual) _unusual.show = false;
     },
 
     async update(_viewerArg, { signal } = {}) {
@@ -666,6 +959,11 @@ export function createGnssIntegrityLayer({
       _signature = null;
       _fills?.dispose();
       _fills = null;
+      _markers?.dispose();
+      _markers = null;
+      _unusual?.dispose();
+      _unusual = null;
+      _view = null;
       _viewer = null;
       _lastUpdate = null;
       _lastError = null;
@@ -709,7 +1007,27 @@ export function createGnssIntegrityLayer({
           }) + ' · '
         : '';
       return {
-        chips: [],
+        chips: [
+          {
+            id: 'gnss-clusters',
+            label: t('Position clusters'),
+            title: t(
+              'Show or hide reported-position clusters: places where 5 or more aircraft reported the same position',
+            ),
+            active: _clustersOn,
+            onClick: () => setClusters(!_clustersOn),
+          },
+          {
+            id: 'gnss-unusual',
+            label: t('Unusual for this area'),
+            title: t(
+              'Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.',
+              { baseline: t(BASELINE_MESSAGE) },
+            ),
+            active: _unusualOn,
+            onClick: () => setUnusual(!_unusualOn),
+          },
+        ],
         ...(replay
           ? {
               segmented: replayMenu(),
@@ -717,8 +1035,10 @@ export function createGnssIntegrityLayer({
             }
           : {}),
         info: _replay
-          ? coverageLine + replayInfo()
+          ? coverageLine + replayInfo() + ' · ' + indicatorInfo()
           : coverageLine +
+            indicatorInfo() +
+            ' · ' +
             t(
               'Regional sample · 250 nm radius · cells from visited views over {minutes} min',
               { minutes: formatNumber(provenance.window.minutes) },
@@ -764,12 +1084,35 @@ export function createGnssIntegrityLayer({
               : {}),
           })),
           ...(coverageLegend ?? []),
+          ...indicatorLegend(),
         ],
       };
     },
 
     setRowControlsListener(listener) {
       _rowControlsListener = typeof listener === 'function' ? listener : null;
+    },
+
+    /**
+     * What the indicators say about the hex under a point, for a clicked-spot
+     * card: its label (an indicator for an area and window, never a cause),
+     * whether the hex is unusual for this area, and the position clusters in
+     * it. Null when nothing is drawn there or the layer is off.
+     */
+    labelAt(lat, lon) {
+      if (!_enabled || !_view || !Number.isFinite(lat) || !Number.isFinite(lon))
+        return null;
+      const id = gnssCellKey(lat, lon);
+      const cell = _view.cells.find((c) => c.cell === id);
+      if (!cell) return null;
+      return {
+        cell: id,
+        label: cell.label,
+        state: cell.state,
+        unusual: _unusualOn && cell.unusual,
+        recordedDay: _replay?.day ?? null,
+        clusters: _view.markers.filter((m) => m.cell === id),
+      };
     },
 
     /** The recorded day and hour being shown, or null when live. */
