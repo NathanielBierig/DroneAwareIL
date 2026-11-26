@@ -7,7 +7,9 @@
       "label": "Tel Aviv FIR spoofing reports, 16 Oct 2023",
       "kind": "positive",
       "region": "israel",
-      "days": ["2023-10-16"],
+      "days": [
+        "2023-10-16"
+      ],
       "source": {
         "name": "OPSGROUP GPS spoofing update, 8 Nov 2023 (Bombardier Global Express spoofed on departure from Tel Aviv, false position over Beirut)",
         "url": "https://ops.group/blog/gps-spoofing-update-08nov2023/",
@@ -15,30 +17,50 @@
         "accessed": "2026-11-22"
       },
       "confidence": "FIR-level, one dated crew report; interference in this FIR was ongoing, so the whole day is treated as affected",
-      "unverified": ["full crew reports may be members-only"]
+      "unverified": [
+        "full crew reports may be members-only"
+      ]
     },
     {
       "id": "tlv-2023-10-25",
       "label": "Tel Aviv FIR navigation loss, 25 Oct 2023",
       "kind": "positive",
       "region": "israel",
-      "days": ["2023-10-25"],
+      "days": [
+        "2023-10-25"
+      ],
       "source": {
         "name": "OPSGROUP GPS spoofing update, 8 Nov 2023 (Gulfstream G650 lost full navigation on departure from Tel Aviv, 25 Oct)",
         "url": "https://ops.group/blog/gps-spoofing-update-08nov2023/",
         "accessed": "2026-11-22"
       },
       "confidence": "FIR-level, one dated crew report",
-      "unverified": ["full crew reports may be members-only"]
+      "unverified": [
+        "full crew reports may be members-only"
+      ]
     },
     {
       "id": "jammertest-2023",
       "label": "Jammertest 2023, Andøya, Norway",
       "kind": "controlled-test",
       "region": "andoya",
-      "testDays": ["2023-09-18", "2023-09-19", "2023-09-20", "2023-09-21", "2023-09-22"],
-      "baselineDays": ["2023-09-13", "2023-09-14", "2023-09-15"],
-      "postDays": ["2023-09-25", "2023-09-26", "2023-09-27"],
+      "testDays": [
+        "2023-09-18",
+        "2023-09-19",
+        "2023-09-20",
+        "2023-09-21",
+        "2023-09-22"
+      ],
+      "baselineDays": [
+        "2023-09-13",
+        "2023-09-14",
+        "2023-09-15"
+      ],
+      "postDays": [
+        "2023-09-25",
+        "2023-09-26",
+        "2023-09-27"
+      ],
       "source": {
         "name": "ESA, Jammertest 2023 (18 to 22 September 2023, Andøya; jamming, meaconing, spoofing scenarios)",
         "url": "https://www.esa.int/ESA_Multimedia/Images/2023/10/Jammertest_2023",
@@ -50,6 +72,57 @@
         "whether any civil aircraft flew within range of the jamming",
         "northern Norway had Russia-linked interference in 2023, so the baseline may not be clean"
       ]
+    },
+    {
+      "id": "tlv-2026-02-28",
+      "label": "First US-Israeli strikes on Iran, 28 Feb 2026 (Middle East aircraft spoofing reported)",
+      "kind": "positive",
+      "region": "israel",
+      "days": [
+        "2026-02-28"
+      ],
+      "source": {
+        "name": "WIRED, 'Attacks on GPS Spike Amid US and Israeli War on Iran', 2 Mar 2026 (Spirent: at least six new spoofing signatures in the Middle East, hundreds of flights impacted, signs of interference on aircraft ahead of and around the strikes that began 28 Feb 2026)",
+        "url": "https://www.wired.com/story/gps-attacks-on-ships-spike-amid-the-us-and-israeli-war-on-iran/",
+        "accessed": "2026-11-26"
+      },
+      "confidence": "regional and period-level, not day-exact and not Tel Aviv FIR specific; mostly Gulf shipping in the article, aircraft claim is one company's statement",
+      "unverified": [
+        "which FIR and which day the aircraft interference was seen",
+        "Israeli civil airspace was largely closed from 28 Feb, so few civil ADS-B tracks may exist",
+        "Windward and Spirent figures are company claims"
+      ]
+    },
+    {
+      "id": "mideast-2025-06-18",
+      "label": "Israel-Iran 12-day war, mid-war day 18 Jun 2025",
+      "kind": "positive",
+      "region": "israel",
+      "days": [
+        "2025-06-18"
+      ],
+      "source": {
+        "name": "Steptoe Stepwise Risk Outlook, 2 Jul 2025 (GPS jamming surged in the first two days of the war and persisted during the 12-day war, 13 to 24 Jun 2025; vessel data from MICA Center)",
+        "url": "https://www.steptoe.com/en/news-publications/stepwise-risk-outlook/gps-jamming-during-israel-iran-war-demonstrates-risks-to-civilian-operations.html",
+        "accessed": "2026-11-26"
+      },
+      "confidence": "WEAK: period-level and about shipping in the Persian Gulf and Gulf of Oman, not Israeli airspace; 18 Jun was chosen only as a day inside the documented period",
+      "unverified": [
+        "interference over Israel or the Tel Aviv FIR on this exact day",
+        "Israeli civil airspace was closed during the war, so few civil ADS-B tracks may exist"
+      ]
+    }
+  ],
+  "comparisonDays": [
+    {
+      "day": "2025-10-21",
+      "role": "likely quiet comparison day, NOT a validated negative",
+      "reason": "Chosen by us as an ordinary Tuesday about 11 days after the October 2025 Gaza ceasefire took effect, with no documented major regional event known to us. Ceasefire date and the absence of an event were NOT checked against a source.",
+      "unverified": [
+        "that it was quiet",
+        "the ceasefire date"
+      ],
+      "note": "Israel FIR interference was chronic through 2024 to 2026 (FAA GNSS resource guide, OPSGROUP), so a calm day may still read high. Used only as a comparison, never as proof of absence."
     }
   ]
 }
