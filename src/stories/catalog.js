@@ -7,10 +7,7 @@ import { msg } from '../i18n/index.js';
  *
  * A shipped scene's context is what GEV knows about it: what it shows, where
  * each shot goes, and, for every layer it turns on, what the layer shows and
- * where its data comes from (as DATA_SOURCES.md records it). The Nepal scene
- * adds the event pack's own facts and sources
- * (public/events/bhote-koshi-2026/README.md) and marks its key moments by
- * the chapters that show them.
+ * where its data comes from (as DATA_SOURCES.md records it).
  */
 
 /** What each layer a shipped scene turns on shows, and its data sources. */
@@ -136,37 +133,6 @@ const SCENE_CONTEXT = {
       msg('South China Sea'),
       msg('The whole globe'),
     ],
-  },
-  'bhote-koshi-nepal-scene': {
-    description: msg(
-      'The 26 August 2026 Bhote Koshi outburst flood in Nepal, followed down the valley to Trishuli.',
-    ),
-    // Where Explore frames it: the Bhote Koshi corridor, not the scene's
-    // opening whole-globe shot.
-    area: { lat: 28.13, lon: 85.32, alt: 160000 },
-    tMinMs: Date.UTC(2026, 7, 26),
-    tMaxMs: Date.UTC(2026, 7, 27),
-    // Key moments: the chapters that show them, by their titles.
-    moments: [
-      ['#ffb45a', msg('Upper Valley Collapse')],
-      ['#50c8ff', msg('Debris-Dammed Lake')],
-      ['#ff7a6b', msg('Second landslide')],
-    ],
-    sources: [
-      [
-        'Vantor Open Data Program',
-        msg('Historical and post-event satellite imagery (CC BY-NC 4.0)'),
-        'https://vantor.com/company/open-data-program',
-      ],
-      [
-        'GeoPera',
-        msg('Reconstructed flood path (CC BY-NC 4.0)'),
-        'https://github.com/geo-pera/bhotekoshi-2026-reconstruction',
-      ],
-    ],
-    background: msg(
-      'A visualization of the 26 August 2026 Bhote Koshi outburst flood, not an official hazard model. The historical (2021) and post-event views are Vantor WorldView imagery; the river’s path is GeoPera’s reconstruction. Witness clips link to their original posts, and their capture times are unverified.',
-    ),
   },
 };
 

@@ -44,8 +44,6 @@ import { createOsmOverlayLayers } from '../data/osmOverlays.js';
 import { createApplicationStreetLevel } from './layers/streetLevel.js';
 import { createInfrastructureLayers } from '../data/infrastructure.js';
 import { localGeoJsonServices } from './localGeojsonServices.js';
-import { createBhoteKoshiEventLayer } from '../data/bhoteKoshiEvent.js';
-import { createBhoteKoshiLocatorLayer } from '../data/bhoteKoshiLocator.js';
 
 /** The military classification is trusted for this long after its last refresh. */
 const MILITARY_CLASSIFICATION_MAX_AGE_MS = 15 * 60_000;
@@ -81,7 +79,6 @@ export function createApplicationCatalog({
   vesselOptions,
   newsOptions,
   resolveAsset,
-  nepalBoundaryResolver,
   streetLevelProviders,
   placement = null,
 }) {
@@ -145,10 +142,6 @@ export function createApplicationCatalog({
     });
     const catalog = createLayerCatalog(
       [
-        createBhoteKoshiEventLayer(),
-        createBhoteKoshiLocatorLayer({
-          boundaryResolver: nepalBoundaryResolver,
-        }),
         flights,
         military,
         createApplicationLocalAdsb({

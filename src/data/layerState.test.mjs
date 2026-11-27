@@ -203,8 +203,8 @@ function encode(state) {
 
 test('production registry is exact, canonical, and rejects incomplete contracts', async () => {
   assert.equal(validateLayerStateRegistry(), true);
-  assert.equal(REGISTERED_LAYER_IDS.length, 39);
-  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 39);
+  assert.equal(REGISTERED_LAYER_IDS.length, 37);
+  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 37);
   assert.ok(REGISTERED_LAYER_IDS.includes('transit'));
   assert.deepEqual(REGISTERED_LAYER_IDS, [...REGISTERED_LAYER_IDS].sort());
   assert.deepEqual(LEGACY_LAYER_STATE_TOKENS, {
@@ -528,13 +528,20 @@ test('malformed enabled-layer lists reject the entire payload', () => {
   }
 });
 
-test('Nepal event and locator have distinct enabled-only share tokens', () => {
-  const decoded = decodeLayerStateParams(new URLSearchParams('v=2&l=h.z'));
-  assert.deepEqual(decoded.enabledLayerIds, [
-    'bhote-koshi-2026',
-    'bhote-koshi-locator',
-  ]);
-  assert.ok(encode(decoded).includes('l=h.z'));
+test('an old share link carrying the removed Nepal tokens is ignored, never a crash', () => {
+  for (const fields of ['l=h.z', 'l=f.h', 'l=z']) {
+    assert.doesNotThrow(() =>
+      decodeLayerStateParams(new URLSearchParams(`v=2&${fields}`)),
+    );
+    assert.equal(
+      decodeLayerStateParams(new URLSearchParams(`v=2&${fields}`)),
+      null,
+      fields,
+    );
+  }
+  // The tokens stay reserved so they are never reused for another layer.
+  assert.equal(LAYER_STATE_TOKEN_RESERVATIONS['bhote-koshi-2026'], 'h');
+  assert.equal(LAYER_STATE_TOKEN_RESERVATIONS['bhote-koshi-locator'], 'z');
 });
 
 test('unknown and forbidden option fields are ignored while missing options use codec defaults', () => {

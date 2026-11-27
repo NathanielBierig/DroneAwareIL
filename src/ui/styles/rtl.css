@@ -165,12 +165,6 @@ html[dir='rtl']
   unicode-bidi: plaintext;
 }
 
-/* Clock readouts (~0:05 / 5:19) are numbers, not prose. */
-html[dir='rtl'] #bhote-koshi-event-panel [data-role='time'] {
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-
 /* Physical controls keep their left-to-right sense: FM seek down/up and the
    radio dial. The worded PREV / PLAY / NEXT row follows the reading
    direction like any other button row. */
@@ -202,7 +196,6 @@ html[dir='rtl'] .gev-anno-text {
    «من» instead. */
 html[dir='rtl']
   :is(
-    #bhote-koshi-event-panel [data-role='beat-index'],
     #cockpit-brief-position,
     [data-mission-index]
   ) {

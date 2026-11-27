@@ -216,7 +216,6 @@ test('a credit with several links becomes one credit per link, in order', async 
     OSM_CREDIT,
     OPENMAPTILES_CREDIT,
     WOF_CREDIT,
-    BHOTE_KOSHI_CREDIT,
   } = await import('./dataCredits.js');
   const html = (key) => DATA_CREDITS.find((entry) => entry.key === key).html;
   const read = (markup) =>
@@ -253,10 +252,6 @@ test('a credit with several links becomes one credit per link, in order', async 
       'https://eccc-msc.github.io/open-data/licence/readme_en/',
     ],
   ]);
-  assert.deepEqual(
-    read(BHOTE_KOSHI_CREDIT.html)[1][0].slice(0, 15),
-    'and GeoPera (CC',
-  );
   assert.deepEqual(
     read(WOF_CREDIT.html).map(([text]) => text),
     [

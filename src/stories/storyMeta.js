@@ -19,11 +19,6 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  * scene turns on.
  */
 export const META = {
-  'gev:bhote-koshi-nepal-scene': {
-    topics: ['Floods'],
-    region: 'South Asia',
-    place: 'Nepal Bhote Koshi river',
-  },
   'gev:flights-radar': {
     topics: ['Flights'],
     region: 'Global',

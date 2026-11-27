@@ -368,7 +368,7 @@ cards, the wind inspection marker, the Space Missions replay vehicle, the
 full-globe celestial ring, the screen-space map annotations, the visible
 map target list and the Global Context compass;
 leaving out `command-dock` the voice control and its pointer reticle;
-leaving out `context` the Bhote Koshi reconstruction panel; and leaving out
+leaving out
 `intel-hud` the Intel HUD overlay (`#intel-hud`), whose readouts the HUD
 implementation publishes to the `gev-hud` store. An unknown
 view name is an error. An application that offers its own language choice

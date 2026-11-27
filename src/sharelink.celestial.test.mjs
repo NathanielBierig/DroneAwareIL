@@ -100,10 +100,10 @@ test('malformed v2 layer lists mark the whole incoming share payload invalid', (
   }
 });
 
-test('Nepal locator token is valid in v2 share links', () => {
+test('a share link with the removed Nepal locator token is ignored, not a crash', () => {
   const parsed = makeManager('#v=2&lat=10&lon=20&l=z').parseInitialHash();
-  assert.deepEqual(parsed.layerState.enabledLayerIds, ['bhote-koshi-locator']);
-  assert.equal(parsed.layerStateInvalid, false);
+  assert.equal(parsed.layerState, null);
+  assert.equal(parsed.layerStateInvalid, true);
 });
 
 test('scope feather above 100% survives share parsing and serialization', () => {

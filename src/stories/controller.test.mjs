@@ -256,7 +256,7 @@ test('reopening while a scene tears down keeps the view from before Stories', as
   const { controller, director, store, camera } = setup();
   const before = { ...camera.position };
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   director.running = true;
   const toast = store.openedToast;
   const closing = controller.openInGev();
@@ -278,7 +278,7 @@ test('reopening while a scene tears down keeps the view from before Stories', as
 test('after a GEV scene, the person’s view comes back once the scene has torn down', async () => {
   const { controller, director, camera } = setup();
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   director.running = true;
   const closing = controller.close();
   assert.equal(camera.views.length, 0, 'not under the stopping scene');
@@ -423,7 +423,7 @@ test('Stories waits for a stopped Authoring load before framing and saving the v
 test('a second Close after a quick reopen still waits for the scene to tear down', async () => {
   const { controller, director, camera } = setup();
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   director.running = true;
   const first = controller.close({ keepCamera: true });
   controller.open(); // reopened while the scene is still stopping
@@ -490,14 +490,14 @@ test('a new story link puts Explore under the story', async (t) => {
 test('Open in GEV hands a GEV scene to the Scenes panel at its current shot', async () => {
   const { controller, store, director, camera } = setup();
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   store.playback = { ...store.playback, chapterIndex: 0 };
   const shotId =
-    store.byId('gev:bhote-koshi-nepal-scene').chapters[0]?.id ?? null;
+    store.byId('gev:flights-radar').chapters[0]?.id ?? null;
   await controller.openInGev();
   assert.equal(store.mode, 'closed');
   assert.equal(camera.views.length, 0, 'the globe stays where the story was');
-  assert.deepEqual(director.selected, [['bhote-koshi-nepal-scene', shotId]]);
+  assert.deepEqual(director.selected, [['flights-radar', shotId]]);
   assert.deepEqual(director.styleManager.panels, [['scene-panel', false]]);
   controller.destroy();
 });
@@ -528,7 +528,7 @@ test('history steps back only after the scene has torn down', async (t) => {
   const { controller, director } = setup();
   const steps = recordGo(t);
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   director.running = true;
   const closing = controller.close();
   await tick(60);
@@ -542,7 +542,7 @@ test('history steps back only after the scene has torn down', async (t) => {
 test('Back out of Stories after a scene puts the share state back directly', async () => {
   const { controller, director } = setup();
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   // Back has already landed on the page Stories opened from.
   await controller.close({ fromHistory: true });
   assert.deepEqual(director.styleManager.shareLinkManager.restored, [
@@ -564,7 +564,7 @@ test('a second browser Back during scene teardown supersedes the Stories restore
   share.holdWrites = (held) => holds.push(held);
   director.selection = () => ({ sceneId: 'previous', shotId: 'shot-1' });
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   director.running = true;
   land();
   assert.equal(store.mode, 'closed');
@@ -585,7 +585,7 @@ test('Close after a GEV scene puts the share state back once the step back lands
   const steps = recordGo(t);
   const restored = director.styleManager.shareLinkManager.restored;
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   await controller.close();
   assert.deepEqual(steps, [-2]);
   assert.deepEqual(restored, [], 'not before the landing');
@@ -615,7 +615,7 @@ test('Open in GEV steps back over Stories without putting the old view back', as
   director.styleManager.shareLinkManager = share;
   const steps = recordGo(t);
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   // Forward into a Stories entry has already let the share listener see
   // its empty hash.
   dispatchEvent(new HashChangeEvent('hashchange'));
@@ -632,7 +632,7 @@ test('Open in GEV steps back over Stories without putting the old view back', as
 test('a drag on the globe while a scene tears down keeps the camera where it went', async () => {
   const { controller, director, camera, canvas } = setup();
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   director.running = true;
   const closing = controller.close();
   canvas.dispatchEvent(new Event('pointerdown'));
@@ -743,7 +743,7 @@ test('Back to Explore after a scene puts the look back once the scene has torn d
     return true;
   };
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   director.running = true;
   flights.length = 0;
   history.replaceState(
@@ -761,7 +761,7 @@ test('Back to Explore after a scene puts the look back once the scene has torn d
   assert.equal(location.hash, '', 'the address names only Stories');
   assert.equal(flights.length, 1, 'then Explore frames the globe');
   // A later Back to Explore with no scene in between restores nothing more.
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   controller.pause();
   controller.backToExplore({ fromHistory: true });
   await tick(40);
@@ -772,7 +772,7 @@ test('Back to Explore after a scene puts the look back once the scene has torn d
 test('a story opened while the scene tears down is not undone by the late restore', async () => {
   const { controller, director } = setup();
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   director.running = true;
   controller.backToExplore({ fromHistory: true });
   controller.openStory('gev:flights-radar');
@@ -1283,7 +1283,7 @@ test('Explore frames country level straight down, a picked story at −60°, and
     pitch: -Math.PI / 2,
     roll: 0,
   });
-  controller.pick(store.stories[0].id);
+  controller.pick('gev:city-overload');
   const picked = camera.flights.at(-1);
   assert.equal(picked.sphere.radius, 0);
   assert.equal(picked.offset.heading, 0);
@@ -1321,7 +1321,7 @@ test('Close puts back the world clock the person had, and the camera readout fol
   });
   const { controller, store, frame, camera } = setup({ clock });
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   frame.draw();
   assert.deepEqual(store.camera, { lat: 28.65, lon: 11.46, altKm: 2000 });
   // A scene moved the world clock.
@@ -1414,7 +1414,7 @@ test('the clock comes back after the share state on Close, so a shared paused ti
     return true;
   };
   controller.open();
-  controller.openStory('gev:bhote-koshi-nepal-scene');
+  controller.openStory('gev:flights-radar');
   clock.pause();
   const closing = controller.close({ fromHistory: true });
   t.mock.timers.tick(100);

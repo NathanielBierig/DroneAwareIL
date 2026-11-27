@@ -93,7 +93,7 @@ test('Arabic uses all six plural forms and spaced HUD units', () => {
     setLocale('ar');
     assert.deepEqual(
       [0, 1, 2, 3, 11, 100].map((n) =>
-        plain(tn(n, '{count} SOURCE', '{count} SOURCES')),
+        plain(tn(n, '{count} source', '{count} sources')),
       ),
       [
         '0 مصدر',

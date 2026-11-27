@@ -54,9 +54,9 @@ function photonEndpointSetting(value) {
 /**
  * Content-Security-Policy for every document the dev/preview server serves.
  * No inline script is permitted, and the only foreign script origins are the
- * three that the Bhote Koshi event's embedded media needs (YouTube, Facebook
- * and X), which frame-src matches for their players and posts; the stations'
- * LIVE video uses the same YouTube player, after the viewer presses Play. 'unsafe-eval' is
+ * two that the app still needs (YouTube's player API for the stations' LIVE
+ * video, after the viewer presses Play, and the Maps JavaScript API for Street
+ * Level's Google Street View). 'unsafe-eval' is
  * required: Knockout (bundled inside @cesium/widgets) resolves the global
  * object with `(0, eval)("this")` at module load, and without it the Cesium
  * widget never initializes (verified in headless Chrome). It also covers
@@ -67,11 +67,10 @@ function photonEndpointSetting(value) {
  */
 export const BROWSER_CSP = [
   "default-src 'self'",
-  // The Bhote Koshi event's embedded media: the YouTube player API (also the
-  // stations' LIVE video, src/data/youtubeLivePlayer.js), the Facebook video
-  // SDK and X's post widget (src/data/bhoteKoshiEmbeddedMedia.js); and the
-  // Maps JavaScript API that Street Level's Google Street View runs on.
-  "script-src 'self' 'unsafe-eval' blob: https://www.youtube.com https://connect.facebook.net https://platform.twitter.com https://maps.googleapis.com",
+  // The YouTube player API (the stations' LIVE video,
+  // src/data/youtubeLivePlayer.js) and the Maps JavaScript API that Street
+  // Level's Google Street View runs on.
+  "script-src 'self' 'unsafe-eval' blob: https://www.youtube.com https://maps.googleapis.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
@@ -79,8 +78,8 @@ export const BROWSER_CSP = [
   "connect-src 'self' blob: data: https: wss: ws:",
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
-  // The same media's players and posts, which load in frames.
-  "frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com https://www.facebook.com https://platform.twitter.com",
+  // The LIVE video's YouTube player loads in a frame.
+  "frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com",
   "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

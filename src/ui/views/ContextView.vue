@@ -5,13 +5,11 @@ import { t } from '../../i18n/index.js';
 import RailPanel from '../rail/RailPanel.vue';
 import { vClassToggle } from '../rail/classToggle.js';
 import { useCockpitStore } from '../stores/cockpit.js';
-import { useBhoteKoshiPanelStore } from '../stores/bhoteKoshiPanel.js';
 import { useContextStore } from '../stores/context.js';
 import { usePanelChromeStore } from '../stores/panelChrome.js';
 import { useEntityCardStore } from '../stores/entityCard.js';
 import { useSceneStore } from '../stores/scenes.js';
 import AwarenessPanel from './panels/AwarenessPanel.vue';
-import BhoteKoshiPanel from './panels/BhoteKoshiPanel.vue';
 import EntityCard from './panels/EntityCard.vue';
 import ViewContext from './panels/ViewContext.vue';
 import SpaceMissionsPanel from './panels/SpaceMissionsPanel.vue';
@@ -34,8 +32,6 @@ const { presence: cockpit } = storeToRefs(useCockpitStore());
 const entry = computed(() =>
   cockpitEntryFace(cockpit.value?.entryKind, cockpit.value?.entryFace),
 );
-// While the Bhote Koshi event is on, its panel is the rail's only content.
-const { panel: bhotePanel } = storeToRefs(useBhoteKoshiPanelStore());
 // The Scene runtime chip SceneControls presents while a scene plays.
 const { panel: scenePanel } = storeToRefs(useSceneStore());
 const sceneRuntime = computed(() => scenePanel.value?.runtime ?? '');
@@ -170,7 +166,7 @@ watch(
 
 <template>
   <!-- Global Context is deliberately independent from the left layer accordion. -->
-  <aside id="right-context-rail" class="ui-scroll" v-class-toggle="{ 'bhote-event-active': !!bhotePanel }">
+  <aside id="right-context-rail" class="ui-scroll">
     <RailPanel id="weather-panel" hidden :title="t('WEATHER')" sideways rail-scroller>
       <template #badge><span id="weather-panel-count" :aria-label="t('Active weather products')">0</span></template>
       <div id="weather-panel-body" class="ui-scroll" data-rail-scroller></div>
@@ -248,7 +244,6 @@ watch(
         </div>
     </RailPanel>
     <SpaceMissionsPanel />
-    <BhoteKoshiPanel />
   </aside>
 
   <div id="scene-runtime" :class="{ active: !!sceneRuntime }">{{ sceneRuntime }}</div>

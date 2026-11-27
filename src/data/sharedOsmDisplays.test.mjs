@@ -7,7 +7,6 @@ import { fakeDrawPort } from '../testSupport/fakeDrawPort.mjs';
 import { bindFakeGroundRenderer } from '../testSupport/fakeGroundRenderer.mjs';
 import { bindRenderer } from '../render/rendererOf.js';
 import { createInfrastructureLayers } from './infrastructure.js';
-import { createBhoteKoshiLocatorLayer } from './bhoteKoshiLocator.js';
 import { createWorldAnnotationRenderer } from '../annotations/worldAnnotationRenderer.js';
 import { createDirectionsLayer } from '../layers/directions/index.js';
 import { createDirectionsSource } from '../layers/directions/source.js';
@@ -55,14 +54,6 @@ for (const index of [0, 1]) test(`${index ? 'dams' : 'datacenters'} introduce th
   assert.equal(layer.getStats().count, 1);
   assertCredit(v);
   layer.destroy(v);
-  assert.equal(v.credits.filter(c => c.showOnScreen).length, 0);
-});
-
-test('Nepal locator introduces the shared OSM credit', async (t) => {
-  const v = viewer(t, { draw: fakeDrawPort() });
-  const layer = createBhoteKoshiLocatorLayer({ boundaryResolver: async () => ({ name: 'Nepal', ring: [[80, 26], [88, 26], [88, 30], [80, 30]] }), overlayHost, requestRender: noop, scheduleFrame: () => 1, cancelFrame: noop });
-  await layer.init(v); await layer.enable(v, { origin: 'scene' });
-  assertCredit(v); await layer.destroy(v);
   assert.equal(v.credits.filter(c => c.showOnScreen).length, 0);
 });
 

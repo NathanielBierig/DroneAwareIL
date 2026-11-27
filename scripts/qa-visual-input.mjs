@@ -192,7 +192,7 @@ try {
     const ordinary = [
       ...document.querySelectorAll('input[type="range"]'),
     ].filter(
-      (input) => !input.matches('#radio-tuner-slider, .bhote-event-range'),
+      (input) => !input.matches('#radio-tuner-slider'),
     );
     return {
       count: ordinary.length,

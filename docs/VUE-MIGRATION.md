@@ -285,26 +285,6 @@ pins it). The notice the God's Eye View panel page shows when it loses its
 3D graphics (`#status`, in `src/app/globePanelRuntime.js`) stays built in
 script: that script is sent to the host as source text and runs in the
 host's panel page before the app loads, so it can import nothing.
-The Bhote Koshi reconstruction panel's buttons (previous and next beat,
-Play, Play scene, Cinematic, Full story, Open original, Lower gorge, the
-field reports and Open public map) are ghost `UiButton`s that keep their
-`data-action` hooks. Cinematic is a pressed toggle with no pressed class,
-since bhote-koshi.css reads its `aria-pressed`: the event layer presents
-its state as the record's `pressed`, which the panel passes to the
-button, instead of writing an `aria-pressed` attribute. The ‹ and ›
-arrows are text characters. The event's embedded media cards (each
-anchored witness clip's frame, leader line, title, status and original
-link, and the hidden YouTube preload) are drawn by
-`BhoteKoshiMediaCards`, which `src/data/bhoteKoshiEmbeddedMedia.js`
-renders into its overlay root with `h()` and `render()` on every change,
-words again on a locale change, and places after each frame; they hold
-no control, and the original link stays a link. The script still builds
-the provider SDKs' script and preconnect tags, the overlay root, and the
-Facebook player node: that node is warmed hidden before its card exists
-and carried, loaded, into the card's player, where the SDK replaces its
-contents, so a template could only rebuild it and reload the player; the
-X post is likewise built by its SDK inside the player
-(`src/ui/kit/bhoteKoshiControls.test.mjs` pins it).
 `UiSelect` renders the bare native select (Core's labels sit outside it or
 come as an `aria-label`) with `v-model`, `options` and `disabled`;
 options that carry their own attributes come through the slot, a caller's
@@ -389,8 +369,7 @@ rules.
 `role="slider"` track, so Core's keyboard, form behaviour and styling stay;
 it takes `v-model`, `min`, `max`, `step` and `disabled`, emits a
 number, and adds `hold` (never rewrite a focused handle, and take the model
-back on blur) and `unstyled` (the browser's own range, as Bhote Koshi's
-are, without Core's slider surface). A caller's own input, change and blur
+back on blur) and `unstyled` (the browser's own range, without Core's slider surface). A caller's own input, change and blur
 handlers still reach the input, and a null model leaves it as it is. It is
 a functional render-function component, so the portable `./ui/input` rows
 use it without a component compiler. Every range in the views is a
@@ -596,13 +575,7 @@ slot whenever its view is drawn.
    (`MissionReplayOverlay` teleports into the globe container what the
    launches layer presents through `subscribeReplayOverlay()`, which the
    application shell publishes to the `gev-mission-replay` store, so the
-   portable `./layers/launches` entry needs no Vue), the Bhote Koshi
-   reconstruction panel (`BhoteKoshiPanel`, last in the context rail,
-   renders what the event layer publishes to the `gev-bhote-koshi-panel`
-   store: each control's text, hidden, disabled, value and attributes as
-   the layer writes them, and the cinematic button's pressed state,
-   unchanged frames sending nothing; the rail takes
-   `bhote-event-active` while it shows), the full-globe celestial ring
+   portable `./layers/launches` entry needs no Vue), the full-globe celestial ring
    (`CelestialRing` teleports into the globe container what `CelestialRing`
    in `src/celestialRing.js` publishes to the `gev-celestial-ring` store and
    hands its two canvases back for the owner to paint; the application shell
