@@ -106,6 +106,7 @@ export function zoneInfoAround(rows, lat, lon, { asOf = null, nearM = NEAR_ZONE_
       lowerAltitude: row.lowerAltitude ?? null,
       upperAltitude: row.upperAltitude ?? null,
       source: row.agency ?? null,
+      timesOfUse: row.timesOfUse ?? null,
       inside: relation.inside,
       distanceM: relation.inside ? 0 : Math.round(relation.distanceM),
       area: bboxArea(row.polygons),
@@ -142,8 +143,17 @@ function zoneItem(zone) {
     ? 'You are inside this zone.'
     : `About ${(zone.distanceM / 1000).toFixed(1)} km from this zone.`;
   const official = zone.typeCode === 'C';
-  return `<li class="zone-item"><p><strong>${esc(zone.name)}</strong> <span class="tag">${official ? 'Official restriction' : 'Unconfirmed'}</span></p><p>${esc(where)} Limits: ${esc(altitudeText(zone))}.</p>${zone.source ? `<p class="evidence">${esc(zone.source)}</p>` : ''}</li>`;
+  const active = zone.timesOfUse ? ` Active: ${zone.timesOfUse}.` : '';
+  return `<li class="zone-item"><p><strong>${esc(zone.name)}</strong> <span class="tag">${official ? 'Official restriction' : 'Unconfirmed'}</span></p><p>${esc(where)} Limits: ${esc(altitudeText(zone))}.${esc(active)}</p>${zone.source ? `<p class="evidence">${esc(zone.source)}</p>` : ''}</li>`;
 }
+
+/**
+ * What the Civil Aviation Authority of Israel asked us to say when its AIP is
+ * used (2026-11-29): not only the source, but where the most up-to-date
+ * source is. Shown whenever official areas are listed.
+ */
+export const AIP_NOTE =
+  'Official areas are from one edition of AIP Israel ENR 5.1 (Civil Aviation Authority of Israel). The most up-to-date information is in the official AIP at https://www.gov.il/en/pages/electronic-aip . Consult NOTAM.';
 
 /** The briefing's "Drone zones here" section. */
 export function zoneSectionHtml(info) {
@@ -175,9 +185,10 @@ export function zoneSectionHtml(info) {
     default:
       body = `<ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`;
   }
+  const showsOfficial = info.zones.some((z) => z.typeCode === 'C' && /AIP Israel/.test(z.source ?? ''));
   const note =
-    info.zones.length
+    (info.zones.length
       ? '<p class="evidence">Community and indicative data, not for flight planning. Check the official sources before any flight.</p>'
-      : '';
+      : '') + (showsOfficial ? `<p class="evidence">${esc(AIP_NOTE)}</p>` : '');
   return `<section class="zones" aria-labelledby="zones-h"><h2 id="zones-h">Drone zones here</h2>${body}${note}</section>`;
 }

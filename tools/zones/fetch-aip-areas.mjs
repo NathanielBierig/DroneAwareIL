@@ -1,0 +1,103 @@
+// Fetch the Israel AIP section ENR 5.1 (prohibited, restricted and danger areas)
+// from the English eAIP, for the edition the index lists as currently effective.
+//
+// Permission: the Civil Aviation Authority of Israel (AIS/AIM) allowed use of
+// the published information on 2026-11-29, on the condition that the map says
+// where the most up-to-date source is (docs/DECISIONS.md, docs/sources.md).
+// The Mapa GISrael copying notice on the same site is an OPEN question there.
+//
+// One index request and one page request per run, with an identifying
+// User-Agent. The raw HTML goes OUTSIDE the repo (C:/dev/data/aip/).
+//
+//   node tools/zones/fetch-aip-areas.mjs            fetch the current edition
+//   node tools/zones/fetch-aip-areas.mjs --check    only say whether ours is the current edition
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { resolve4 } from 'node:dns/promises';
+import { pathToFileURL } from 'node:url';
+
+const BASE = 'https://e-aip.azurefd.net';
+const OUT_DIR = process.env.AIP_DIR ?? 'C:/dev/data/aip';
+const META_FILE = path.join(OUT_DIR, 'enr-5.1.meta.json');
+const USER_AGENT = 'osint-drone-map-aip-fetch/1.0 (private project, one page per refresh)';
+
+/**
+ * The currently effective edition, from the eAIP index page: its effective
+ * date (from the link, `.../2026-11-26-AIRAC/html/index.html`) and its
+ * amendment number ("AIRAC AMDT 002/2026").
+ * @param {string} html The index page.
+ * @returns {{date: string, amendment: string|null, indexUrl: string}|null}
+ */
+export function currentEdition(html) {
+  const start = html.search(/Currently Effective Issue/i);
+  if (start < 0) return null;
+  const rest = html.slice(start);
+  const link = /href="([^"]*?(\d{4}-\d{2}-\d{2})-AIRAC\/html\/index\.html)"/i.exec(rest);
+  if (!link) return null;
+  const amendment = /AIRAC AMDT\s*[\d/]+/i.exec(rest.slice(link.index))?.[0] ?? null;
+  return { date: link[2], amendment, indexUrl: new URL(link[1], BASE + '/').href };
+}
+
+/**
+ * One page, through curl. Node's own resolver fails on this host on the
+ * owner's Windows machine (getaddrinfo ENOTFOUND) while curl resolves it, so
+ * curl does the transfer. `--fail` makes an HTTP error a failure.
+ */
+async function get(url) {
+  // The system lookup is unreliable for this host here, so ask the DNS server
+  // directly and give curl the address; the host name still goes to TLS.
+  const host = new URL(url).hostname;
+  const [address] = await resolve4(host).catch(() => []);
+  const pin = address ? ['--resolve', `${host}:443:${address}`] : [];
+  try {
+    return execFileSync(
+      'curl',
+      ['-sS', '-L', '--fail', '-m', '90', ...pin, '-A', USER_AGENT, url],
+      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    );
+  } catch (error) {
+    throw new Error(`${url}: ${String(error.stderr || error.message).trim()}`);
+  }
+}
+
+async function main() {
+  const checkOnly = process.argv.includes('--check');
+  const edition = currentEdition(await get(`${BASE}/`));
+  if (!edition) throw new Error('The index page did not list a currently effective issue.');
+  const stored = existsSync(META_FILE) ? JSON.parse(readFileSync(META_FILE, 'utf8')) : null;
+  console.log(`Currently effective: ${edition.date} (${edition.amendment ?? 'amendment not found'})`);
+  console.log(`Stored: ${stored ? `${stored.effectiveDate} (${stored.amendment})` : 'nothing'}`);
+  if (stored?.effectiveDate === edition.date) console.log('Up to date.');
+  else console.log('OUT OF DATE: fetch again, then rebuild the zones.');
+  if (checkOnly) return;
+  if (stored?.effectiveDate === edition.date) return;
+
+  const pageUrl = `${BASE}/${edition.date}-AIRAC/html/eAIP/LL-ENR-5.1-en-GB.html`;
+  const html = await get(pageUrl);
+  mkdirSync(OUT_DIR, { recursive: true });
+  writeFileSync(path.join(OUT_DIR, `ENR-5.1-${edition.date}.html`), html);
+  writeFileSync(
+    META_FILE,
+    JSON.stringify(
+      {
+        effectiveDate: edition.date,
+        amendment: edition.amendment,
+        sourceUrl: pageUrl,
+        fetchedAt: new Date().toISOString(),
+        file: `ENR-5.1-${edition.date}.html`,
+        bytes: html.length,
+      },
+      null,
+      2,
+    ),
+  );
+  console.log(`Saved ${html.length} bytes to ${path.join(OUT_DIR, `ENR-5.1-${edition.date}.html`)}`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exit(1);
+  });
+}

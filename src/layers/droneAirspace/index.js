@@ -347,7 +347,10 @@ export function createDroneAirspaceLayer({
     id: 'drone-airspace',
     name: 'Drone Airspace Zones',
     icon: '🚫',
-    source: 'OurAirports (indicative)',
+    // The Civil Aviation Authority of Israel allowed the AIP areas on condition
+    // that the map says where the latest official source is (2026-11-29).
+    source:
+      'AIP Israel ENR 5.1 (CAA, one edition) · OpenAIP · OurAirports (indicative) · latest official AIP: gov.il/en/pages/electronic-aip · consult NOTAM',
     updateInterval: 3600000,
 
     init(viewer) {

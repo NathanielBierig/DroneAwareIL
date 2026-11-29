@@ -7,6 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REGION_BBOX } from '../../src/config/region.js';
 import { convertOpenAipAirspaces } from './openaipZones.mjs';
+import { aipFeatures, parseEnr51 } from './aipAreas.mjs';
+import { outerRings, overlapRatio } from './overlap.mjs';
 import {
   buildZoneFeatures,
   parseCsv,
@@ -66,6 +68,47 @@ if (openaipPath) {
   collection.licence = `${collection.licence}; ${oa.licence}`;
   console.log(
     `Merged ${oa.features.length} OpenAIP airspaces (${oa.skipped} skipped, ${oa.outside} outside the region)`,
+  );
+}
+// The official AIP Israel areas (ENR 5.1), if fetch-aip-areas.mjs has been run.
+// They replace the OpenAIP red shapes they match (OpenAIP is a community copy
+// of the same areas); OpenAIP shapes with no counterpart in the current AIP stay
+// as they were, and neighbouring countries are untouched. Permission and the
+// attribution condition: docs/DECISIONS.md (2026-11-29).
+const aipDir = process.env.AIP_DIR ?? 'C:/dev/data/aip';
+const aipMetaPath = path.join(aipDir, 'enr-5.1.meta.json');
+if (existsSync(aipMetaPath)) {
+  const meta = JSON.parse(readFileSync(aipMetaPath, 'utf8'));
+  const parsed = parseEnr51(readFileSync(path.join(aipDir, meta.file), 'utf8'));
+  for (const skipped of parsed.skipped) console.warn(`AIP ${skipped.id} skipped: ${skipped.why}`);
+  const aipFeaturesList = aipFeatures(parsed.areas, meta);
+  const aipRings = aipFeaturesList.map((f) => outerRings(f.geometry));
+  const isOpenAipRed = (f) => f.properties.TYPE_CODE === 'C' && /OpenAIP/.test(f.properties.NAME ?? '');
+  const before = collection.features.length;
+  let replaced = 0;
+  let kept = 0;
+  collection.features = collection.features.filter((f) => {
+    if (!isOpenAipRed(f)) return true;
+    const rings = outerRings(f.geometry);
+    if (aipRings.some((a) => overlapRatio(a, rings) >= 0.5)) {
+      replaced += 1;
+      return false;
+    }
+    kept += 1;
+    return true;
+  });
+  collection.features.push(...aipFeaturesList);
+  collection.source = `${collection.source}; AIP Israel ENR 5.1, Civil Aviation Authority of Israel, effective ${meta.effectiveDate}`;
+  collection.licence = `${collection.licence}; AIP Israel areas used with the written permission of the Civil Aviation Authority of Israel (2026-11-29); latest official information: https://www.gov.il/en/pages/electronic-aip`;
+  collection.aip = {
+    effectiveDate: meta.effectiveDate,
+    amendment: meta.amendment,
+    areas: aipFeaturesList.length,
+    replacedOpenAip: replaced,
+    openAipKept: kept,
+  };
+  console.log(
+    `Merged ${aipFeaturesList.length} AIP Israel areas (edition ${meta.effectiveDate}); replaced ${replaced} OpenAIP shapes, kept ${kept} OpenAIP red shapes with no AIP counterpart; ${before} -> ${collection.features.length} zones`,
   );
 }
 mkdirSync(path.dirname(outPath), { recursive: true });
