@@ -46,12 +46,22 @@ export function goToPlace(win, text) {
  */
 export function bindPlaceSearch({ win, doc, input, list, note }) {
   fillPlaceList(list, doc);
+  // The place just gone to, until the person edits or re-enters the box. Enter
+  // is followed by a `change` when the box loses focus; without this the same
+  // search would brief twice (two calls to the rate-limited weather sources).
+  let last = null;
   const run = () => {
+    const known = findSearchPlace(input.value);
+    if (known && known.id === last) return;
     const result = goToPlace(win, input.value);
+    last = result.place?.id ?? null;
     note.hidden = !result.error;
     note.textContent = result.error ?? '';
     if (result.place) input.value = result.place.name;
   };
+  input.addEventListener('focus', () => {
+    last = null;
+  });
   input.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;
     event.preventDefault(); // Enter must not submit the briefing form with stale coordinates
@@ -63,6 +73,7 @@ export function bindPlaceSearch({ win, doc, input, list, note }) {
   // Choosing an entry from the list fires `input` with no typing behind it.
   input.addEventListener('input', (event) => {
     const typing = event.inputType && event.inputType !== 'insertReplacementText';
+    if (typing) last = null;
     if (!typing && findSearchPlace(input.value)) run();
     else if (note.hidden === false) note.hidden = true;
   });

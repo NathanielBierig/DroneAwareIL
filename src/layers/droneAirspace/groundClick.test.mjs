@@ -125,8 +125,8 @@ test('place search: markSpot draws the reticle without a click, and bad input is
 test('place search: flyToSpot asks the camera for a straight-down flight over the spot, and refuses bad input', () => {
   const flights = [];
   const camera = { flyTo: (...args) => flights.push(args) };
-  const viewer = { scene: { pick: () => null }, camera };
-  bindFakeDraw(viewer);
+  const viewer = { scene: { pick: () => null } };
+  bindFakeDraw(viewer, { camera });
   const layer = createDroneAirspaceLayer({
     source: { getSnapshot: async () => [] },
     overlayHost: { setEntries() {}, setVisible() {}, clearSource() {}, hitTest: () => null },
@@ -134,10 +134,12 @@ test('place search: flyToSpot asks the camera for a straight-down flight over th
     picking: { resolvePickId: () => 'x', isOwnedByOtherLayer: () => false, clickCard: () => null },
   });
   layer.init(viewer);
-  const flown = layer.flyToSpot({ lat: 31.78, lon: 35.22 });
-  if (!flown) return; // this fake viewer has no camera port to fly: the real one is checked live
+  assert.equal(layer.flyToSpot({ lat: 31.78, lon: 35.22 }), true);
+  assert.equal(flights.length, 1, 'the camera was asked to fly');
   assert.deepEqual(flights[0][0], { lon: 35.22, lat: 31.78, height: 40000 });
+  assert.equal(flights[0][1].orientation, undefined, 'default orientation: straight down');
   assert.equal(layer.flyToSpot({ lat: 'x', lon: 1 }), false);
+  assert.equal(flights.length, 1, 'bad input flies nowhere');
 });
 
 test('without the option, clicks behave as before', () => {

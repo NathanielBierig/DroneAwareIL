@@ -77,6 +77,26 @@ test('choosing from the list (an input event with no typing) goes at once; typin
   assert.deepEqual(seen.map(([name]) => name), ['go', 'brief']);
 });
 
+test('Enter, then the box losing focus with the same value, briefs once (not twice)', () => {
+  const { seen, input } = setup();
+  input.value = 'Haifa';
+  key(input, 'Enter');
+  input.dispatchEvent(new Event('change')); // what blur does after a changed value
+  assert.deepEqual(seen.map(([name]) => name), ['go', 'brief']);
+});
+
+test('the same place again after clicking back into the box, or after editing it, goes again', () => {
+  const { seen, input } = setup();
+  input.value = 'Haifa';
+  key(input, 'Enter');
+  input.dispatchEvent(new Event('focus'));
+  input.dispatchEvent(new Event('change'));
+  assert.equal(seen.length, 4, 'refocused: a new search');
+  input.dispatchEvent(Object.assign(new Event('input'), { inputType: 'insertText' }));
+  input.dispatchEvent(new Event('change'));
+  assert.equal(seen.length, 6, 'edited: a new search');
+});
+
 test('leaving the box after typing a place goes there; an empty box does nothing', () => {
   const { seen, input, note } = setup();
   input.value = '';
