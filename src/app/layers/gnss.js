@@ -66,13 +66,15 @@ const loadAggregates = async () =>
 export function createApplicationGnssIntegrity(options) {
   const layer = createGnssIntegrityLayer({
     worldNow: worldTimeFor('gnss-integrity'),
-    // The live view is the server's 2 hour window (design note 2026-11-29).
-    windowMs: GNSS_LIVE_WINDOW_MS,
     replay: GNSS_REPLAY,
     loadAggregates,
     // The September 2023 baseline, fetched only when "Unusual for this area" is switched on.
     loadBaseline: getBaseline,
     ...options,
+    // The live view is the server's 2 hour window (design note 2026-11-29).
+    // Set after `options`: the catalog passes `windowMs: undefined`, which
+    // would otherwise silently put the 30 minute default back.
+    windowMs: options?.windowMs ?? GNSS_LIVE_WINDOW_MS,
   });
   // The REPLAY banner on the map page (absent in tests and other pages).
   if (typeof document !== 'undefined')
