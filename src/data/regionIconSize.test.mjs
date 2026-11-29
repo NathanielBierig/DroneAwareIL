@@ -12,8 +12,8 @@ const sizeAt = (distanceM) =>
   FLEET_ICON_SIZE_PX *
   nearFarScalarValueAtDistance(NORMAL_SCALE_BY_DISTANCE, distanceM);
 
-test('at the home view (526 km) a plane icon is about 9 px', () => {
-  const px = sizeAt(526_000);
+test('at the home view (440 km) a plane icon is about 9 px', () => {
+  const px = sizeAt(440_000);
   assert.ok(px >= 8 && px <= 10, `drawn at ${px.toFixed(1)} px`);
 });
 
