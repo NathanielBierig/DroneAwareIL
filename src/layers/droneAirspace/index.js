@@ -50,6 +50,27 @@ export function droneAirspaceColor(typeCode) {
 const withAlpha = ([r, g, b], alpha) => [r, g, b, alpha];
 const ringDegrees = (ring) => ring.map(([lon, lat]) => ({ lon, lat }));
 
+/** Screen size (px) of the click reticle, the same at every zoom. */
+export const CLICK_RETICLE_PX = 56;
+/** The click reticle: a black casing under a cyan ring, ticks and centre dot. */
+export const CLICK_RETICLE_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">' +
+  [
+    // casing first (wider, dark), then the cyan strokes on top
+    ['#05080d', 0.9, 7, 3.2],
+    ['#00e5ff', 1, 3.2, 1.8],
+  ]
+    .map(
+      ([colour, opacity, ringWidth, dotExtra]) =>
+        `<g fill="none" stroke="${colour}" stroke-opacity="${opacity}" stroke-linecap="round">` +
+        `<circle cx="28" cy="28" r="15" stroke-width="${ringWidth}"/>` +
+        `<path d="M28 3v10M28 43v10M3 28h10M43 28h10" stroke-width="${ringWidth}"/>` +
+        `<circle cx="28" cy="28" r="${dotExtra + 1.4}" fill="${colour}" fill-opacity="${opacity}" stroke="none"/>` +
+        '</g>',
+    )
+    .join('') +
+  '</svg>';
+
 /**
  * The draw sets the zones are drawn in start with this; each layer has its
  * own (`drone-airspace:1:fills`, …), so several can share a renderer. Picks
@@ -161,17 +182,21 @@ export function createDroneAirspaceLayer({
     return zoneId && _rowById.has(zoneId) ? zoneId : null; // hidden zones are not drawn, so never picked
   }
 
-  /** A white dot with a red ring where the user last clicked the ground. */
+  /**
+   * Where the user last clicked the ground: a ring, four ticks and a centre
+   * dot (owner decision 2026-11-29, "Eotech style"). A screen-space icon, so it
+   * keeps one size at every zoom. Cyan on a black casing reads on the light
+   * land, the sea and the red and orange zones; red is taken by the zones.
+   */
   function showClickMark({ lat, lon }) {
     _clickMark?.set([
       {
-        id: "drone-airspace-click-mark",
-        pos: { lon, lat, height: 0 },
+        id: 'drone-airspace-click-mark',
+        pos: { lon, lat },
         height: 'clampGround',
-        pixelSize: 16,
-        color: [255, 255, 255, 1],
-        outlineColor: [220, 38, 38, 1],
-        outlineWidth: 4,
+        image: { svg: CLICK_RETICLE_SVG },
+        size: [CLICK_RETICLE_PX, CLICK_RETICLE_PX],
+        pickable: false,
         disableDepthTest: Number.POSITIVE_INFINITY,
       },
     ]);
@@ -401,7 +426,11 @@ export function createDroneAirspaceLayer({
           height: 'clampGround',
         },
       ]);
-      _clickMark = draw.points({ id: `${prefix}:click-mark`, show: false });
+      _clickMark = draw.icons({
+        id: `${prefix}:click-mark`,
+        pickable: false,
+        show: false,
+      });
       _clickMark.set([]);
       _setIds = new Set([_fills.id, _lines.id]);
       _viewer = viewer;

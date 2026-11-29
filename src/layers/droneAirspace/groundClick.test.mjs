@@ -66,6 +66,44 @@ test('a click over the sky (no ground position) reports nothing', () => {
   assert.equal(seen.length, 0);
 });
 
+test('a ground click draws the ring-and-dot reticle at that spot, one fixed screen size', () => {
+  const viewer = { scene: { pick: () => null } };
+  const { draw } = bindFakeDraw(viewer);
+  let handler = null;
+  const layer = createDroneAirspaceLayer({
+    source: { getSnapshot: async () => [] },
+    overlayHost: {
+      setEntries() {},
+      setVisible() {},
+      clearSource() {},
+      hitTest: () => null,
+    },
+    inputFor: () => ({
+      onClick(fn) {
+        handler = fn;
+        return () => {};
+      },
+    }),
+    picking: {
+      resolvePickId: () => 'x',
+      isOwnedByOtherLayer: () => false,
+      clickCard: () => null,
+    },
+    onGroundClick: () => {},
+  });
+  layer.init(viewer);
+  layer.enable(viewer);
+  handler(event());
+  const set = [...draw.sets.values()].find((s) =>
+    [...s.items.keys()].includes('drone-airspace-click-mark'),
+  );
+  const mark = new Map(set.items).get('drone-airspace-click-mark');
+  assert.ok(Math.abs(mark.pos.lat - 32.1) < 0.001);
+  assert.deepEqual(mark.size, [56, 56]);
+  assert.match(mark.image.svg, /<circle/);
+  assert.equal(mark.pickable, false);
+});
+
 test('without the option, clicks behave as before', () => {
   const { click } = setup();
   assert.doesNotThrow(() => click(event()));
