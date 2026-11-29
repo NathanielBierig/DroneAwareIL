@@ -205,10 +205,13 @@ export function gnssIntegrityProxy({
       const { value, stale, ageMs } = await acquire(anchor, clientKey(req));
       // ageMs is measured on this server's clock, so the browser can date
       // the rows without comparing its clock to ours.
+      // Per-aircraft rows (with ICAO hex ids) stay on the server; the browser
+      // gets cell tallies only.
+      const { rows: _privateRows, ...publicValue } = value;
       json(
         200,
         {
-          ...value,
+          ...publicValue,
           ageMs,
           // Cell tallies of the last 2 hours; no aircraft ids.
           window: windowStore.view(),

@@ -2,6 +2,25 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createAdsbGnssSource } from './source.js';
 
+test('a proxy that sends only the window (no rows) is a valid snapshot', async () => {
+  const id = '841e2e7ffffffff';
+  const source = createAdsbGnssSource({
+    fetchImpl: async () =>
+      Response.json({
+        ageMs: 0,
+        window: {
+          windowMs: 7_200_000,
+          filledMs: 0,
+          filling: true,
+          cells: [{ id, aircraft: 6, degraded: 2 }],
+        },
+      }),
+  });
+  const snapshot = await source.getSnapshot({ latitude: 50, longitude: 20 });
+  assert.deepEqual(snapshot.rows, []);
+  assert.equal(snapshot.window.cells[0].id, id);
+});
+
 test('the source asks the same-origin proxy for the view anchor', async () => {
   const calls = [];
   const source = createAdsbGnssSource({

@@ -78,7 +78,10 @@ export function createAdsbGnssSource({
         signal,
       );
       signal?.throwIfAborted();
-      if (!Array.isArray(payload?.rows))
+      // The proxy sends cell tallies (`window`) and no per-aircraft rows. An
+      // older proxy sends rows only; either is a valid snapshot.
+      const window = validWindow(payload?.window);
+      if (!Array.isArray(payload?.rows) && !window)
         throw new Error(msg('Malformed GNSS integrity snapshot'));
       // The snapshot's age (measured on the proxy's clock) dates every row in
       // the rolling window; an undated snapshot could only be treated as new,
@@ -86,7 +89,7 @@ export function createAdsbGnssSource({
       if (!Number.isFinite(payload.ageMs) || payload.ageMs < 0)
         throw new Error(msg('GNSS integrity snapshot has no observation time'));
       return {
-        rows: payload.rows,
+        rows: Array.isArray(payload.rows) ? payload.rows : [],
         ageMs: payload.ageMs,
         fetchedAt: Number.isFinite(payload.fetchedAt)
           ? payload.fetchedAt
@@ -94,7 +97,7 @@ export function createAdsbGnssSource({
         stale: payload.stale === true,
         // Server-held rolling window (cell tallies, no aircraft ids); null
         // from an older proxy, and the layer then builds its own window.
-        window: validWindow(payload.window),
+        window,
         classifier:
           typeof payload.classifier === 'string' ? payload.classifier : null,
       };

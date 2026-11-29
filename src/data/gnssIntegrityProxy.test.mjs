@@ -91,17 +91,7 @@ for (const hook of ['configureServer', 'configurePreviewServer']) {
       anchor: { lat: 50, lon: 20 },
       radiusNm: 250,
       classifier: 'gev-nic-nacp-v2',
-      rows: [
-        {
-          hex: '4ca7b5',
-          lat: 50.1,
-          lon: 19.9,
-          nic: 0,
-          nacp: 0,
-          gpsLost: false,
-          degraded: true,
-        },
-      ],
+      // No per-aircraft rows leave the server; only the window below.
       // The 2 hour server window: cell tallies only, no aircraft ids.
       window: {
         windowMs: 2 * 60 * 60_000,
@@ -110,7 +100,8 @@ for (const hook of ['configureServer', 'configurePreviewServer']) {
         cells: [{ id: gnssCellKey(50.1, 19.9), aircraft: 1, degraded: 1 }],
       },
     });
-    assert.ok(!JSON.stringify(res.body.window).includes('4ca7b5'));
+    assert.ok(!JSON.stringify(res.body).includes('4ca7b5'), 'no aircraft id');
+    assert.equal('rows' in res.body, false);
     assert.equal(res.headers['Cache-Control'], 'no-store');
   });
 }
@@ -294,7 +285,7 @@ test('a cached anchor keeps serving its last snapshot as stale during a cooldown
   const stale = await request();
   assert.equal(stale.status, 200);
   assert.equal(stale.body.stale, true);
-  assert.equal(stale.body.rows.length, 1);
+  assert.equal(stale.body.window.cells.length, 1);
   assert.equal(calls, 2);
 });
 
