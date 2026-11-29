@@ -42,6 +42,20 @@ test('the Civil Aviation Authority conditions: every official zone names its edi
   }
 });
 
+test('red means official: in Israel and Palestine every red zone comes from the AIP, and OpenAIP-only shapes are orange and say why (owner decision 2026-11-29)', () => {
+  const inCore = rows.filter((r) => ['IL', 'PS'].includes(r.state));
+  for (const r of inCore.filter((x) => x.typeCode === 'C'))
+    assert.match(r.name, /AIP Israel/, `${r.name} is red but not from the AIP`);
+  const demoted = inCore.filter((r) => /OpenAIP/.test(r.name ?? '') && r.typeCode === 'U');
+  assert.equal(demoted.length, geojson.aip.openAipDemotedToUnconfirmed);
+  assert.ok(demoted.length > 0);
+  for (const r of demoted) {
+    assert.match(r.agency, /not an official restriction/);
+    assert.match(r.agency, /not in the current AIP Israel ENR 5\.1/);
+    assert.match(r.agency, /gov\.il\/en\/pages\/electronic-aip/);
+  }
+});
+
 test('hard rule: nothing from the AIP names forces or military activity', () => {
   const text = JSON.stringify(aip).replace(/Civil Aviation|Active/g, '');
   assert.doesNotMatch(text, /IDF|\bAF\b|\bMIL|military|training/i);

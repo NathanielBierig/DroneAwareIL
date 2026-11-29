@@ -97,6 +97,17 @@ if (existsSync(aipMetaPath)) {
     kept += 1;
     return true;
   });
+  // OpenAIP red shapes in Israel and Palestine that the current AIP does not
+  // list are no longer "official": they turn orange (unconfirmed) and say why
+  // (owner decision 2026-11-29). Neighbouring countries are not covered by the
+  // Israeli AIP, so their shapes are left as they were.
+  let demoted = 0;
+  for (const f of collection.features) {
+    if (!isOpenAipRed(f) || !['IL', 'PS'].includes(f.properties.STATE)) continue;
+    f.properties.TYPE_CODE = 'U';
+    f.properties.CONT_AGENT = `Source: OpenAIP (CC BY-NC 4.0), community data, not an official restriction. This area is not in the current AIP Israel ENR 5.1 (edition effective ${meta.effectiveDate}); the official AIP at https://www.gov.il/en/pages/electronic-aip and NOTAM decide. As of ${String(f.properties.CONT_AGENT).match(/As of (\d{4}-\d{2}-\d{2})/)?.[1] ?? 'an earlier date'}.`;
+    demoted += 1;
+  }
   collection.features.push(...aipFeaturesList);
   collection.source = `${collection.source}; AIP Israel ENR 5.1, Civil Aviation Authority of Israel, effective ${meta.effectiveDate}`;
   collection.licence = `${collection.licence}; AIP Israel areas used with the written permission of the Civil Aviation Authority of Israel (2026-11-29); latest official information: https://www.gov.il/en/pages/electronic-aip`;
@@ -106,9 +117,10 @@ if (existsSync(aipMetaPath)) {
     areas: aipFeaturesList.length,
     replacedOpenAip: replaced,
     openAipKept: kept,
+    openAipDemotedToUnconfirmed: demoted,
   };
   console.log(
-    `Merged ${aipFeaturesList.length} AIP Israel areas (edition ${meta.effectiveDate}); replaced ${replaced} OpenAIP shapes, kept ${kept} OpenAIP red shapes with no AIP counterpart; ${before} -> ${collection.features.length} zones`,
+    `Merged ${aipFeaturesList.length} AIP Israel areas (edition ${meta.effectiveDate}); replaced ${replaced} OpenAIP shapes, ${kept} OpenAIP red shapes had no AIP counterpart (${demoted} in Israel and Palestine turned orange); ${before} -> ${collection.features.length} zones`,
   );
 }
 mkdirSync(path.dirname(outPath), { recursive: true });
