@@ -1,5 +1,7 @@
 # Next session brief (paste or run `/continue-drone-map`)
 
+> **UPDATE 2026-11-29: this brief is OLD (fifth to seventh sessions). START with `docs/STATUS.md`, block "HANDOFF 2026-11-29"** (the CAA permission and its rules, what is done, what is left, open owner questions). Before any talk of going public or hosting, read `docs/PUBLIC-RELEASE-CHECKLIST.md`: the CAA must be emailed again first.
+
 You are continuing the Drone Airspace Map project (private portfolio piece, defense-tech resume). Read, in this order: `docs/STATUS.md` (handoff; start with the section "2026-11-24 session (fifth)"), `CLAUDE.md` (hard rules), `docs/superpowers/specs/2026-11-24-simple-map-redesign-design.md` (the owner-approved design, build order 1 to 8), `docs/DECISIONS.md`.
 
 ## The big picture (read this first)

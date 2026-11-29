@@ -1,0 +1,43 @@
+# Public release checklist (DroneAwareIL)
+
+**Trigger:** any plan to make the repo public, host the map where outsiders can open it, deploy it, share a link, show it in a portfolio page or demo to people outside the owner's circle. When the owner says anything like that, Claude raises this file FIRST, before planning the work.
+
+**Rule:** nothing goes public until item 1 is answered in writing. The rest are checked and recorded before the same date.
+
+## 1. Email the Civil Aviation Authority of Israel again (THE BIG ONE)
+- **Why:** on 2026-11-29 the CAA (head of AIS/AIM) allowed free use of the published AIP zones, with the condition to say where the latest official source is, and answered the public-release question with "contact us again when that becomes relevant". The record is in `docs/DECISIONS.md` (two entries of 2026-11-29) and `docs/sources.md`.
+- **Do:** send a new email (Hebrew, short; start from `docs/EMAIL-HEBREW-AIRSPACE-DATA-CONSENT.md`) that says what goes public (the map, how zones are drawn, the wording shown with each official zone, where it is hosted), asks whether the use is still fine and under what wording, and asks about the MAPA GISrael notice below. Keep their reply in the repo notes (summary, no phone numbers or personal email).
+- **Check before sending:** the official zones still show the edition, "snapshot of that one edition", the gov.il AIP link and "Consult NOTAM" (guard: `src/data/zones/aipZones.test.mjs`); the zones are the latest AIRAC edition (`node tools/zones/fetch-aip-areas.mjs --check`).
+- **Record:** date sent, date answered, the answer, in `docs/DECISIONS.md`.
+
+## 2. MAPA GISrael (open since 2026-11-29)
+The eAIP footer and the gov.il AIP page say copying or storing needs MAPA's prior written consent. Mapa never answered the owner's first email. Decide with the CAA's answer whether to write to Mapa again. Record the outcome.
+
+## 3. Open data licences
+- **OpenStreetMap (ODbL):** `src/data/basemap/osmDetail.json` and the search list are derived databases. Public use means the share-alike duty applies and the credit "© OpenStreetMap contributors" must stay linked to openstreetmap.org/copyright. Decide how the derived data is offered under ODbL.
+- **OpenAIP (CC BY-NC 4.0):** non-commercial only, attribution required. Confirm a public portfolio page still counts as non-commercial, or drop OpenAIP-only shapes and neighbour zones.
+- **adsb.lol (ODbL, and a CC0 file in the same history repos):** replay packs and the live feed. The licence conflict is recorded in `docs/sources.md`; settle it before publishing derived replay data.
+- **Natural Earth:** public domain, no duty (the credit is shown anyway).
+
+## 4. Hard rules and owner exceptions that depend on the repo being private
+- `CLAUDE.md`: official restricted areas may be drawn even over military-linked sites ONLY while the repo is private. Revisit before release (names are already dropped; only ids and limits are shown).
+- The dashed "Gaza Strip (unverified)" outline has no citable source of its own; AIP area LLP19 covers Gaza. Decide the wording before release.
+- No military unit names, positions, force movements or real-time operation or strike locations: re-run the scans in `docs/LEFTOVERS-SCAN-2026-11-26.md`; the bundled military-name data and the military tools are still unresolved.
+
+## 5. Safety wording
+"Awareness only, not for flight decisions" visible on the first screen and in every briefing; forecasts labelled; empty data never shown as clear.
+
+## 6. Security and hosting
+- Secrets: `.env` and keys never committed; the OpenAIP key appeared in earlier transcripts, so rotate it; scan git history before the repo goes public.
+- Hosting: upstream calls are cached server-side, never per visitor; an always-on server needs a standalone server entry, a login or access control, and rate limits.
+- Upstream licence: keep the MIT LICENSE and attribution of bilawalsidhu/gods-eye-view.
+
+## Log
+| Item | Done on | By | Note |
+|---|---|---|---|
+| 1 CAA email sent | | | |
+| 1 CAA answered | | | |
+| 2 Mapa decided | | | |
+| 3 licences settled | | | |
+| 4 hard-rule review | | | |
+| 6 secrets and history scan | | | |
