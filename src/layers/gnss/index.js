@@ -236,6 +236,9 @@ export function createGnssIntegrityLayer({
   let _retryAt = 0;
   let _failureCount = 0;
   const _observations = new Map();
+  // How full the server's rolling window is, from its last answer (null when
+  // the source sent none).
+  let _windowState = null;
   // Replay: the chosen recorded day and hour, the packs loaded so far, the day
   // being fetched, the last load failure, and who wants to hear about changes.
   const replayDays = Array.isArray(replay?.days) ? replay.days : [];
@@ -941,7 +944,13 @@ export function createGnssIntegrityLayer({
           // The server already holds the rolling window for every view: use
           // its tallies as they are rather than rebuilding a shorter one here.
           replaceWithCellTallies(_observations, snapshot.window.cells, at);
+          _windowState = {
+            filling: snapshot.window.filling,
+            filledMs: snapshot.window.filledMs,
+            windowMs: snapshot.window.windowMs ?? windowMs,
+          };
         } else {
+          _windowState = null;
           accumulateGnssObservations(_observations, snapshot.rows, at, {
             windowMs,
             observedAt: at - snapshot.ageMs,
@@ -993,6 +1002,7 @@ export function createGnssIntegrityLayer({
       _removeCameraEnd = null;
       _removeCameraChanged = null;
       _observations.clear();
+      _windowState = null;
       _cells = [];
       _signature = null;
       _fills?.dispose();
@@ -1077,10 +1087,16 @@ export function createGnssIntegrityLayer({
           : coverageLine +
             indicatorInfo() +
             ' · ' +
-            t(
-              'Regional sample · 250 nm radius · cells from visited views over {minutes} min',
-              { minutes: formatNumber(provenance.window.minutes) },
-            ) +
+            t('Regional sample · 250 nm radius · last {minutes} min', {
+              minutes: formatNumber(provenance.window.minutes),
+            }) +
+            // A window that is not full yet must not read as a full one.
+            (_windowState?.filling
+              ? ` · ${t('Window still filling: {have} of {total} min', {
+                  have: formatNumber(Math.floor(_windowState.filledMs / 60_000)),
+                  total: formatNumber(Math.round(_windowState.windowMs / 60_000)),
+                })}`
+              : '') +
             (_lastError && _retryAt
               ? ` · ${translateFeedError(_lastError)} · ${
                   _retryAt <= 8640000000000000
