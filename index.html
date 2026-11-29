@@ -60,6 +60,12 @@
     </header>
     <main>
       <form id="controls" class="controls" novalidate>
+              <label class="place-search">
+                <span>Search a place</span>
+                <input id="place-search" type="search" list="place-search-list" placeholder="Type a town or city" autocomplete="off" spellcheck="false" />
+              </label>
+              <datalist id="place-search-list"></datalist>
+              <p id="place-search-note" class="place-search-note" role="status" hidden></p>
               <label>
                 <span>Place</span>
                 <select id="place"></select>

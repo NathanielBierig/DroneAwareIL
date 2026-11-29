@@ -77,6 +77,19 @@
 .replay-banner[hidden] {
   display: none;
 }
+/* The place search: its own full-width row above Place, with the "no such place" note under it. */
+#region-sidebar .controls .place-search {
+  flex: 1 1 100%;
+}
+#region-sidebar .place-search-note {
+  flex: 1 1 100%;
+  margin: -4px 0 0;
+  color: #e3b341;
+  font-size: 13px;
+}
+#region-sidebar .place-search-note[hidden] {
+  display: none;
+}
 /* The click cue: top-left of the map, to the right of the layers button and
  * kept inside the map half. A recorded-day banner takes the top edge instead. */
 .click-hint {

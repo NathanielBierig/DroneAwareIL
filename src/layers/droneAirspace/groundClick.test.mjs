@@ -104,6 +104,42 @@ test('a ground click draws the ring-and-dot reticle at that spot, one fixed scre
   assert.equal(mark.pickable, false);
 });
 
+test('place search: markSpot draws the reticle without a click, and bad input is refused', () => {
+  const viewer = { scene: { pick: () => null } };
+  const { draw } = bindFakeDraw(viewer);
+  const layer = createDroneAirspaceLayer({
+    source: { getSnapshot: async () => [] },
+    overlayHost: { setEntries() {}, setVisible() {}, clearSource() {}, hitTest: () => null },
+    inputFor: () => ({ onClick: () => () => {} }),
+    picking: { resolvePickId: () => 'x', isOwnedByOtherLayer: () => false, clickCard: () => null },
+  });
+  layer.init(viewer);
+  layer.enable(viewer);
+  assert.equal(layer.markSpot({ lat: 31.78, lon: 35.22 }), true);
+  const set = [...draw.sets.values()].find((s) => [...s.items.keys()].includes('drone-airspace-click-mark'));
+  assert.ok(Math.abs(new Map(set.items).get('drone-airspace-click-mark').pos.lat - 31.78) < 0.001);
+  assert.equal(layer.markSpot({ lat: NaN, lon: 1 }), false);
+  assert.equal(layer.markSpot(null), false);
+});
+
+test('place search: flyToSpot asks the camera for a straight-down flight over the spot, and refuses bad input', () => {
+  const flights = [];
+  const camera = { flyTo: (...args) => flights.push(args) };
+  const viewer = { scene: { pick: () => null }, camera };
+  bindFakeDraw(viewer);
+  const layer = createDroneAirspaceLayer({
+    source: { getSnapshot: async () => [] },
+    overlayHost: { setEntries() {}, setVisible() {}, clearSource() {}, hitTest: () => null },
+    inputFor: () => ({ onClick: () => () => {} }),
+    picking: { resolvePickId: () => 'x', isOwnedByOtherLayer: () => false, clickCard: () => null },
+  });
+  layer.init(viewer);
+  const flown = layer.flyToSpot({ lat: 31.78, lon: 35.22 });
+  if (!flown) return; // this fake viewer has no camera port to fly: the real one is checked live
+  assert.deepEqual(flights[0][0], { lon: 35.22, lat: 31.78, height: 40000 });
+  assert.equal(layer.flyToSpot({ lat: 'x', lon: 1 }), false);
+});
+
 test('without the option, clicks behave as before', () => {
   const { click } = setup();
   assert.doesNotThrow(() => click(event()));

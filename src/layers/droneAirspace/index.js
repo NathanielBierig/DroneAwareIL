@@ -50,6 +50,8 @@ export function droneAirspaceColor(typeCode) {
 const withAlpha = ([r, g, b], alpha) => [r, g, b, alpha];
 const ringDegrees = (ring) => ring.map(([lon, lat]) => ({ lon, lat }));
 
+/** Camera height (m) a searched place is shown from: towns, roads and the zones around them read well. */
+export const SPOT_FLY_HEIGHT_M = 40_000;
 /** Screen size (px) of the click reticle, the same at every zoom. */
 export const CLICK_RETICLE_PX = 56;
 /** The click reticle: a black casing under a cyan ring, ticks and centre dot. */
@@ -622,6 +624,26 @@ export function createDroneAirspaceLayer({
           (category) => `${t(CATEGORY_LABELS[category])} ${counts[category]}`,
         ).join(' · '),
       };
+    },
+
+    /** Draw the click reticle at a spot, as if it had been clicked (the sidebar's place search). */
+    markSpot(spot) {
+      if (!_clickMark) return false;
+      if (!Number.isFinite(spot?.lat) || !Number.isFinite(spot?.lon)) return false;
+      showClickMark(spot);
+      return true;
+    },
+
+    /**
+     * Fly the camera over a spot, looking straight down (the default
+     * orientation). The region camera lock still holds, so a spot outside the
+     * region cannot pull the view out of it.
+     */
+    flyToSpot(spot, heightM = SPOT_FLY_HEIGHT_M) {
+      const camera = _viewer ? findCamera(_viewer) : null;
+      if (!camera || !Number.isFinite(spot?.lat) || !Number.isFinite(spot?.lon)) return false;
+      camera.flyTo({ lon: spot.lon, lat: spot.lat, height: heightM }, { durationS: 1.4 });
+      return true;
     },
 
     getStats() {

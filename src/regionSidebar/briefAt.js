@@ -3,6 +3,12 @@
 // itself decides what has no data (for example far from any weather station).
 
 export const BRIEF_AT_EVENT = 'region:brief-at';
+/**
+ * A place picked in the search box: the map draws the click reticle there and
+ * flies over it. The briefing itself is asked for with BRIEF_AT_EVENT, as for a
+ * click on the map.
+ */
+export const GO_TO_EVENT = 'region:go-to';
 
 /**
  * @param {{place: HTMLSelectElement, lat: HTMLInputElement, lon: HTMLInputElement,

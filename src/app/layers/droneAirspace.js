@@ -1,11 +1,11 @@
 import { createDroneAirspaceLayer } from '../../layers/droneAirspace/index.js';
 import * as picking from '../../data/pickRegistry.js';
 import * as overlays from '../../overlays/worldOverlay.js';
-import { BRIEF_AT_EVENT } from '../../regionSidebar/briefAt.js';
+import { BRIEF_AT_EVENT, GO_TO_EVENT } from '../../regionSidebar/briefAt.js';
 
 /** Wire FAA special-use airspace into the application catalog. */
 export function createApplicationDroneAirspace(options) {
-  return createDroneAirspaceLayer({
+  const layer = createDroneAirspaceLayer({
     overlayHost: {
       setEntries: overlays.setOverlayEntries,
       setVisible: overlays.setOverlaySourceVisible,
@@ -20,4 +20,10 @@ export function createApplicationDroneAirspace(options) {
       ),
     ...options,
   });
+  // A place picked in the sidebar search: reticle there, then fly over it.
+  globalThis.window?.addEventListener(GO_TO_EVENT, (event) => {
+    layer.markSpot(event.detail);
+    layer.flyToSpot(event.detail);
+  });
+  return layer;
 }

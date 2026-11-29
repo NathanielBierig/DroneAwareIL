@@ -7,6 +7,7 @@ import {
   hideHintOnFirstClick,
   scrollResultAfterMapClick,
 } from './briefAt.js';
+import { bindPlaceSearch } from './placeSearch.js';
 import { scopeBriefingCss } from './scopeCss.js';
 import { COLLAPSED_CLASS, startsCollapsed, toggleCollapsed } from './collapse.js';
 
@@ -19,6 +20,15 @@ if (sidebar) {
   // The form code starts itself when #controls exists.
   import('../briefing/page.js');
   scrollResultAfterMapClick(window, () => document.getElementById('result'));
+  const searchInput = document.getElementById('place-search');
+  if (searchInput)
+    bindPlaceSearch({
+      win: window,
+      doc: document,
+      input: searchInput,
+      list: document.getElementById('place-search-list'),
+      note: document.getElementById('place-search-note'),
+    });
   hideHintOnFirstClick(
     window,
     document.getElementById('click-hint'),

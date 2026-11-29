@@ -1,0 +1,69 @@
+// The sidebar's place search: type a town or pick one from the list, and the
+// map goes there like a click would (reticle, fly-over, briefing).
+import { SEARCH_PLACES, findSearchPlace } from '../briefing/searchPlaces.js';
+import { BRIEF_AT_EVENT, GO_TO_EVENT } from './briefAt.js';
+
+/** Fill a <datalist> with the searchable places. */
+export function fillPlaceList(datalist, doc) {
+  datalist.replaceChildren(
+    ...SEARCH_PLACES.map((place) => {
+      const option = doc.createElement('option');
+      option.value = place.name;
+      return option;
+    }),
+  );
+}
+
+/**
+ * Go to the place a text means. The map is told first (reticle and fly-over),
+ * then the briefing, the same as a click on the map.
+ * @param {EventTarget} win window-like event target
+ * @param {string} text
+ * @returns {{place: object}|{error: string}}
+ */
+export function goToPlace(win, text) {
+  const place = findSearchPlace(text);
+  if (!place) {
+    const typed = String(text ?? '').trim();
+    return {
+      error: typed
+        ? `No place called "${typed}" in the list. Pick one from the list, or click the map.`
+        : 'Type a town or city, or click the map.',
+    };
+  }
+  const detail = { lat: place.lat, lon: place.lon, name: place.name };
+  win.dispatchEvent(new CustomEvent(GO_TO_EVENT, { detail }));
+  win.dispatchEvent(new CustomEvent(BRIEF_AT_EVENT, { detail: { lat: place.lat, lon: place.lon } }));
+  return { place };
+}
+
+/**
+ * Wire the search box. Picking from the list, pressing Enter, or leaving the
+ * box after typing a name all go there; a text that is not a place says so
+ * under the box and goes nowhere.
+ * @param {{win: EventTarget, doc: Document, input: HTMLInputElement,
+ *   list: HTMLDataListElement, note: HTMLElement}} els
+ */
+export function bindPlaceSearch({ win, doc, input, list, note }) {
+  fillPlaceList(list, doc);
+  const run = () => {
+    const result = goToPlace(win, input.value);
+    note.hidden = !result.error;
+    note.textContent = result.error ?? '';
+    if (result.place) input.value = result.place.name;
+  };
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault(); // Enter must not submit the briefing form with stale coordinates
+    run();
+  });
+  input.addEventListener('change', () => {
+    if (input.value.trim()) run();
+  });
+  // Choosing an entry from the list fires `input` with no typing behind it.
+  input.addEventListener('input', (event) => {
+    const typing = event.inputType && event.inputType !== 'insertReplacementText';
+    if (!typing && findSearchPlace(input.value)) run();
+    else if (note.hidden === false) note.hidden = true;
+  });
+}
