@@ -51,26 +51,26 @@ async function drawn({ rows, coverageBbox, createCanvas = fakeCanvas }) {
 const cellItem = ({ items, layer }, lat, lon) =>
   items.get(`${layer.id}:${gnssCellKey(lat, lon)}`);
 
-test('a cell with no aircraft is a faint hairline outline with no fill: drawn, never filled, not the same as clear (next to a coloured cell)', async () => {
+test('a cell with no aircraft is not drawn: the key says "not the same as clear", the map shows no grey hex', async () => {
   const result = await drawn({
     rows: [...aircraftAt(32, 35, 6), ...aircraftAt(30, 35, 6, 6)],
     coverageBbox: REGION_BBOX,
   });
   const observed = gnssCellKey(32, 35);
   const empty = regionCells().find((id) => id !== observed);
-  const item = result.items.get(`${result.layer.id}:${empty}`);
-  assert.equal(item.fill, null, 'no fill, so the map underneath stays readable');
-  assert.ok(item.outline, 'it has a faint outline, so empty is still drawn');
+  assert.equal(result.items.get(`${result.layer.id}:${empty}`), undefined);
+  assert.match(
+    result.layer.getRowControls().info,
+    /Not the same as clear|have enough aircraft/,
+  );
 });
 
-test('a thin, clean sample is a hairline outline with no fill, never a green or clear-looking cell (next to a coloured cell)', async () => {
+test('a thin, clean sample is not drawn, never a green or clear-looking cell, even next to a coloured cell', async () => {
   const result = await drawn({
     rows: [...aircraftAt(32, 35, 2), ...aircraftAt(30, 35, 6, 6)],
     coverageBbox: REGION_BBOX,
   });
-  const item = cellItem(result, 32, 35);
-  assert.equal(item.fill, null);
-  assert.ok(item.outline, 'thin evidence keeps an outline');
+  assert.equal(cellItem(result, 32, 35), undefined);
 });
 
 test('a full, normal sample has no fill: observed and nothing alarming', async () => {
@@ -139,12 +139,12 @@ test('grey hairline cells are hidden when no cell on the map is coloured', async
   assert.ok(cellItem(result, 32, 35), 'the observed clean cell itself is still drawn');
 });
 
-test('grey hairline cells come back once one cell is coloured', async () => {
+test('grey hexes stay hidden even when one cell is coloured (owner decision 2026-11-29)', async () => {
   // 8 aircraft, 5 degraded: percent 100*(5-1)/8 = 50, high.
   const result = await drawn({ rows: aircraftAt(32, 35, 8, 5), coverageBbox: REGION_BBOX });
   const coloured = gnssCellKey(32, 35);
   const empty = regionCells().find((id) => id !== coloured);
   assert.ok(cellItem(result, 32, 35).fill, 'the high cell is filled violet');
-  const hairline = result.items.get(`${result.layer.id}:${empty}`);
-  assert.ok(hairline?.outline, 'with a coloured cell present, empty cells draw as hairlines');
+  assert.equal(result.items.get(`${result.layer.id}:${empty}`), undefined);
+  assert.equal(result.items.size, 1, 'only the cell with data is drawn');
 });

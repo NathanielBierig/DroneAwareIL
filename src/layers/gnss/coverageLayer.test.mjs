@@ -117,34 +117,35 @@ test('without a coverage bbox only observed cells are drawn, as upstream does', 
   assert.equal(items.size, 1);
 });
 
-test('with a coverage bbox and a coloured cell every region cell is drawn', async () => {
+test('with a coverage bbox only cells with enough data are drawn, not every region cell (owner decision 2026-11-29)', async () => {
   const { items } = await drawn({
     rows: [...aircraftAt(32, 35, 6), ...aircraftAt(30, 35, 6, 6)],
     coverageBbox: REGION_BBOX,
   });
-  assert.equal(items.size, regionCells().length);
+  assert.equal(items.size, 2);
+  assert.ok(items.size < regionCells().length);
 });
 
-test('a cell with no aircraft is drawn as a faint hairline, never filled (owner note 2026-11-25), next to a coloured cell', async () => {
+test('a cell with no aircraft is not drawn at all, even next to a coloured cell', async () => {
   const { items, layer } = await drawn({
     rows: [...aircraftAt(32, 35, 6), ...aircraftAt(30, 35, 6, 6)],
     coverageBbox: REGION_BBOX,
   });
   const observed = gnssCellKey(32, 35);
   const empty = regionCells().find((id) => id !== observed);
-  const item = items.get(`${layer.id}:${empty}`);
-  assert.equal(item.fill, null);
-  assert.ok(item.outline, 'drawn, so empty is not blank');
+  assert.equal(items.get(`${layer.id}:${empty}`), undefined);
 });
 
-test('a cell with too few clean aircraft is a grey hairline, never green and never filled, next to a coloured cell', async () => {
+test('a cell with too few clean aircraft is not drawn, and the key still counts it as not clear', async () => {
   const { items, layer } = await drawn({
     rows: [...aircraftAt(32, 35, 2), ...aircraftAt(30, 35, 6, 6)],
     coverageBbox: REGION_BBOX,
   });
-  const item = items.get(`${layer.id}:${gnssCellKey(32, 35)}`);
-  assert.equal(item.fill, null);
-  assert.ok(item.outline, 'thin evidence keeps an outline');
+  assert.equal(items.get(`${layer.id}:${gnssCellKey(32, 35)}`), undefined);
+  const thin = layer
+    .getRowControls()
+    .legend.find((entry) => /too thin to call clear/.test(entry.label));
+  assert.ok(thin.count >= 1, 'the key says how many hexes are too thin');
 });
 
 test('a cell with a full sample keeps its level colour', async () => {

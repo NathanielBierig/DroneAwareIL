@@ -114,7 +114,7 @@ test('choosing a day pauses live, draws that hour and says recorded, not live', 
   await layer.update({});
   assert.equal(calls(), before, 'the live feed is not asked while replaying');
   const drawn = items();
-  assert.equal(drawn.size, regionCells().length);
+  assert.ok(drawn.size > 0 && drawn.size < regionCells().length, 'only cells with data');
   assert.ok(drawn.get(`${layer.id}:${busy}`).fill, 'a high cell is filled');
   assert.equal(drawn.get(`${layer.id}:${quiet}`).fill, null, 'normal is a hairline');
   assert.match(layer.getRowControls().info, /Recorded data, not live/);

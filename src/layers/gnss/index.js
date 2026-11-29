@@ -427,14 +427,14 @@ export function createGnssIntegrityLayer({
     _signature = signature;
     if (view) {
       const kinds = view.map((entry) => lookKind(entry, byId.get(entry.id)));
-      // Owner decision 2026-11-29: the grey hairlines (thin and empty cells)
-      // only show while at least one cell is coloured. A map that reads clean
-      // or empty everywhere draws none; the key explains "no coverage".
-      const anyColour = kinds.some((kind) => kind === 'high' || kind === 'medium');
+      // Owner decision 2026-11-29: no grey hexes on the map. Thin and empty
+      // cells are never drawn; hexes appear only where there is enough data.
+      // "Not enough data" is explained in the key (counts and the line "Not
+      // the same as clear"), so an undrawn area is never read as clear.
       const drawn = [];
       view.forEach((entry, index) => {
         const kind = kinds[index];
-        if (!anyColour && (kind === 'sparse' || kind === 'no-data')) return;
+        if (kind === 'sparse' || kind === 'no-data') return;
         const cell = byId.get(entry.id);
         const ring = gnssCellRing(cell ?? coverageCellShape(entry.id));
         const positions = [];
