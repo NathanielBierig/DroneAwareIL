@@ -95,8 +95,13 @@ export const MODEL_HEADING_OFFSET_DEG = 180;
 /** A model's colour where it draws its mesh's own (`aircraftModelBlend`). */
 export const MODEL_WHITE = rgba('#FFFFFF');
 
-/** An ordinary fleet contact's tint. */
-export const FLEET_TINT = rgba('#FFFFFF');
+/**
+ * An ordinary fleet contact's tint. Bright yellow (owner decision 2026-11-29):
+ * white vanished on the light land fill. Not blue, orange or red, which the
+ * zones, weather and emergencies already use. The sprite is white, so the tint
+ * is the fill colour; the dark outline comes from the sprite stroke.
+ */
+export const FLEET_TINT = rgba('#FFD60A');
 
 export const COCKPIT_CONTACT_SIZE_PX = 6;
 
