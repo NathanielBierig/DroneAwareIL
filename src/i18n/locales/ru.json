@@ -4521,7 +4521,7 @@
   "No labels or position clusters for this recorded day. Not the same as clear.": "Для этого записанного дня нет меток и скоплений позиций. Это не то же самое, что чисто.",
   "Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.": "Скопления позиций нельзя проверить по данным в реальном времени: в источнике нет высоты. Это не то же самое, что чисто.",
   "No cluster of 5 or more aircraft in the data we hold. Not a clearance.": "Нет скоплений из 5 и более воздушных судов в имеющихся у нас данных. Это не разрешение.",
-  "Unusual for this area is judged on recorded days only: the live window is 30 minutes.": "«Необычно для этой области» оценивается только по записанным дням: окно реального времени составляет 30 минут.",
+  "Unusual for this area is judged on recorded days only: the live window is 2 hours.": "«Необычно для этой области» оценивается только по записанным дням: окно реального времени составляет 2 часа.",
   "Loading the baseline…": "Загрузка базовой линии…",
   "The baseline could not be loaded. No hex is judged unusual or usual.": "Не удалось загрузить базовую линию. Ни один шестиугольник не оценивается как необычный или обычный.",
   "Unusual for this area: {count} hexes outlined, {baseline}. Day level, so it does not change with the hour. The baseline is itself an interfered period, so this can hide a chronic problem.": "Необычно для этой области: {count} шестиугольников обведено, {baseline}. По дням, поэтому не меняется с часом. Сама базовая линия относится к периоду с помехами, поэтому это может скрыть хроническую проблему.",

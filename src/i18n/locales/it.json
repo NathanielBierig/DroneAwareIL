@@ -4417,7 +4417,7 @@
   "No labels or position clusters for this recorded day. Not the same as clear.": "Nessuna etichetta né gruppo di posizioni per questo giorno registrato. Non equivale a libero.",
   "Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.": "I gruppi di posizioni non si possono verificare con i dati in diretta: il feed non ha la quota. Non equivale a libero.",
   "No cluster of 5 or more aircraft in the data we hold. Not a clearance.": "Nessun gruppo di 5 o più aeromobili nei dati di cui disponiamo. Non è un via libera.",
-  "Unusual for this area is judged on recorded days only: the live window is 30 minutes.": "«Insolito per questa area» è valutato solo sui giorni registrati: la finestra in diretta è di 30 minuti.",
+  "Unusual for this area is judged on recorded days only: the live window is 2 hours.": "«Insolito per questa area» è valutato solo sui giorni registrati: la finestra in diretta è di 2 ore.",
   "Loading the baseline…": "Caricamento della base di riferimento…",
   "The baseline could not be loaded. No hex is judged unusual or usual.": "Impossibile caricare la base di riferimento. Nessun esagono è giudicato insolito o abituale.",
   "Unusual for this area: {count} hexes outlined, {baseline}. Day level, so it does not change with the hour. The baseline is itself an interfered period, so this can hide a chronic problem.": "Insolito per questa area: {count} esagoni evidenziati, {baseline}. A livello di giorno, quindi non cambia con l’ora. La base di riferimento è essa stessa un periodo con interferenze, quindi può nascondere un problema cronico.",

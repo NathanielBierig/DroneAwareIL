@@ -4729,7 +4729,7 @@
   "No labels or position clusters for this recorded day. Not the same as clear.": "لا توجد تصنيفات ولا تجمّعات مواقع لهذا اليوم المسجّل. هذا لا يعني أن الوضع سليم.",
   "Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.": "لا يمكن فحص تجمّعات المواقع في البيانات الحية: المصدر لا يتضمن الارتفاع. هذا لا يعني أن الوضع سليم.",
   "No cluster of 5 or more aircraft in the data we hold. Not a clearance.": "لا يوجد تجمّع من 5 طائرات أو أكثر في البيانات المتوفرة لدينا. ليس إذنًا بالسلامة.",
-  "Unusual for this area is judged on recorded days only: the live window is 30 minutes.": "يُقيَّم «غير معتاد لهذه المنطقة» في الأيام المسجّلة فقط: النافذة الحية مدتها 30 دقيقة.",
+  "Unusual for this area is judged on recorded days only: the live window is 2 hours.": "يُقيَّم «غير معتاد لهذه المنطقة» في الأيام المسجّلة فقط: النافذة الحية مدتها ساعتان.",
   "Loading the baseline…": "جارٍ تحميل خط الأساس…",
   "The baseline could not be loaded. No hex is judged unusual or usual.": "تعذّر تحميل خط الأساس. لا يُحكم على أي سداسي بأنه غير معتاد أو معتاد.",
   "Unusual for this area: {count} hexes outlined, {baseline}. Day level, so it does not change with the hour. The baseline is itself an interfered period, so this can hide a chronic problem.": "غير معتاد لهذه المنطقة: {count} سداسيات محاطة بإطار، {baseline}. على مستوى اليوم، فلا يتغير مع الساعة. خط الأساس نفسه فترة تداخل، لذا قد يخفي هذا مشكلة مزمنة.",

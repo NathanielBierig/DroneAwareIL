@@ -4417,7 +4417,7 @@
   "No labels or position clusters for this recorded day. Not the same as clear.": "אין תוויות או צברי מיקום ליום המוקלט הזה. זה לא אותו דבר כמו תקין.",
   "Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.": "לא ניתן לבדוק צברי מיקום בנתונים חיים: במקור אין גובה. זה לא אותו דבר כמו תקין.",
   "No cluster of 5 or more aircraft in the data we hold. Not a clearance.": "אין צביר של 5 כלי טיס או יותר בנתונים שיש לנו. זה אינו אישור.",
-  "Unusual for this area is judged on recorded days only: the live window is 30 minutes.": "\"חריג לאזור הזה\" נבחן רק בימים מוקלטים: החלון החי הוא 30 דקות.",
+  "Unusual for this area is judged on recorded days only: the live window is 2 hours.": "\"חריג לאזור הזה\" נבחן רק בימים מוקלטים: החלון החי הוא שעתיים.",
   "Loading the baseline…": "טוען את בסיס ההשוואה…",
   "The baseline could not be loaded. No hex is judged unusual or usual.": "לא ניתן היה לטעון את בסיס ההשוואה. אף משושה אינו נבחן כחריג או כרגיל.",
   "Unusual for this area: {count} hexes outlined, {baseline}. Day level, so it does not change with the hour. The baseline is itself an interfered period, so this can hide a chronic problem.": "חריג לאזור הזה: {count} משושים מסומנים במסגרת, {baseline}. ברמת היום, ולכן אינו משתנה עם השעה. בסיס ההשוואה עצמו הוא תקופה עם הפרעות, ולכן הדבר עלול להסתיר בעיה כרונית.",

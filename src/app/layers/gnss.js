@@ -2,6 +2,7 @@ import { createGnssIntegrityLayer } from '../../layers/gnss/index.js';
 import { worldTimeFor } from '../../time/worldClock.js';
 import { bindReplayBanner } from '../../ui/replayBanner.js';
 import { getBaseline } from '../../layers/gnss/baseline.js';
+import { GNSS_LIVE_WINDOW_MS } from '../../layers/gnss/records.js';
 import { importJson } from '../../layers/gnss/jsonModule.js';
 import replayIndex from '../../data/gnss-replay/index.json' with { type: 'json' };
 
@@ -65,6 +66,8 @@ const loadAggregates = async () =>
 export function createApplicationGnssIntegrity(options) {
   const layer = createGnssIntegrityLayer({
     worldNow: worldTimeFor('gnss-integrity'),
+    // The live view is the server's 2 hour window (design note 2026-11-29).
+    windowMs: GNSS_LIVE_WINDOW_MS,
     replay: GNSS_REPLAY,
     loadAggregates,
     // The September 2023 baseline, fetched only when "Unusual for this area" is switched on.

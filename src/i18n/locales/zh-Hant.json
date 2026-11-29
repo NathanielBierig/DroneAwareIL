@@ -4209,7 +4209,7 @@
   "No labels or position clusters for this recorded day. Not the same as clear.": "這個錄製日沒有標籤或位置聚集。這不等於正常。",
   "Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.": "實時數據無法檢查位置聚集：數據源沒有高度。這不等於正常。",
   "No cluster of 5 or more aircraft in the data we hold. Not a clearance.": "在我們持有的數據中沒有 5 架或以上航空器的聚集。不代表放行。",
-  "Unusual for this area is judged on recorded days only: the live window is 30 minutes.": "“對該區域異常”僅按錄製日判斷：實時窗口為 30 分鐘。",
+  "Unusual for this area is judged on recorded days only: the live window is 2 hours.": "“對該區域異常”僅按錄製日判斷：實時窗口為 2 小時。",
   "Loading the baseline…": "正在加載基線…",
   "The baseline could not be loaded. No hex is judged unusual or usual.": "無法加載基線。沒有任何六邊形被判定為異常或正常。",
   "Unusual for this area: {count} hexes outlined, {baseline}. Day level, so it does not change with the hour. The baseline is itself an interfered period, so this can hide a chronic problem.": "對該區域異常：{count} 個六邊形已描邊，{baseline}。按天計算，因此不隨小時變化。基線本身是受干擾的時期，因此這可能掩蓋長期問題。",

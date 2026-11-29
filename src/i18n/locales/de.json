@@ -4313,7 +4313,7 @@
   "No labels or position clusters for this recorded day. Not the same as clear.": "Keine Einstufungen oder Positions-Cluster für diesen aufgezeichneten Tag. Nicht dasselbe wie unauffällig.",
   "Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.": "Positions-Cluster lassen sich mit Live-Daten nicht prüfen: Der Feed hat keine Höhenangabe. Nicht dasselbe wie unauffällig.",
   "No cluster of 5 or more aircraft in the data we hold. Not a clearance.": "Kein Cluster von 5 oder mehr Luftfahrzeugen in den Daten, die wir haben. Keine Freigabe.",
-  "Unusual for this area is judged on recorded days only: the live window is 30 minutes.": "Ungewöhnlich für dieses Gebiet wird nur an aufgezeichneten Tagen beurteilt: Das Live-Fenster umfasst 30 Minuten.",
+  "Unusual for this area is judged on recorded days only: the live window is 2 hours.": "Ungewöhnlich für dieses Gebiet wird nur an aufgezeichneten Tagen beurteilt: Das Live-Fenster umfasst 2 Stunden.",
   "Loading the baseline…": "Vergleichsbasis wird geladen …",
   "The baseline could not be loaded. No hex is judged unusual or usual.": "Die Vergleichsbasis konnte nicht geladen werden. Kein Hexagon wird als ungewöhnlich oder üblich beurteilt.",
   "Unusual for this area: {count} hexes outlined, {baseline}. Day level, so it does not change with the hour. The baseline is itself an interfered period, so this can hide a chronic problem.": "Ungewöhnlich für dieses Gebiet: {count} Hexagone umrandet, {baseline}. Auf Tagesebene, ändert sich also nicht mit der Stunde. Die Vergleichsbasis ist selbst ein gestörter Zeitraum, daher kann dies ein dauerhaftes Problem verbergen.",

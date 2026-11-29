@@ -12,6 +12,7 @@ import {
   gnssCellRing,
   gnssProvenance,
   pruneGnssObservations,
+  replaceWithCellTallies,
 } from './records.js';
 export * from './records.js';
 export { createAdsbGnssSource } from './source.js';
@@ -745,7 +746,7 @@ export function createGnssIntegrityLayer({
       if (!_replay)
         lines.push(
           t(
-            'Unusual for this area is judged on recorded days only: the live window is 30 minutes.',
+            'Unusual for this area is judged on recorded days only: the live window is 2 hours.',
           ),
         );
       else if (_baselineState === 'loading')
@@ -936,10 +937,16 @@ export function createGnssIntegrityLayer({
         // replay keeps its original age instead of restarting the window.
         // The proxy reports that age, so client and server clocks never mix.
         const at = now();
-        accumulateGnssObservations(_observations, snapshot.rows, at, {
-          windowMs,
-          observedAt: at - snapshot.ageMs,
-        });
+        if (snapshot.window) {
+          // The server already holds the rolling window for every view: use
+          // its tallies as they are rather than rebuilding a shorter one here.
+          replaceWithCellTallies(_observations, snapshot.window.cells, at);
+        } else {
+          accumulateGnssObservations(_observations, snapshot.rows, at, {
+            windowMs,
+            observedAt: at - snapshot.ageMs,
+          });
+        }
         _cells = binGnssCells(_observations);
         render();
         _stale = snapshot.stale === true;

@@ -16,6 +16,25 @@ function retryDelay(raw, nowMs) {
     : null;
 }
 
+function validWindow(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.cells)) return null;
+  const cells = raw.cells.filter(
+    (c) =>
+      typeof c?.id === 'string' &&
+      Number.isInteger(c.aircraft) &&
+      c.aircraft > 0 &&
+      Number.isInteger(c.degraded) &&
+      c.degraded >= 0 &&
+      c.degraded <= c.aircraft,
+  );
+  return {
+    windowMs: Number.isFinite(raw.windowMs) ? raw.windowMs : null,
+    filledMs: Number.isFinite(raw.filledMs) ? raw.filledMs : 0,
+    filling: raw.filling === true,
+    cells,
+  };
+}
+
 /** Request integrity facts around a view anchor through the same-origin adsb.lol proxy. */
 export function createAdsbGnssSource({
   fetchImpl = (...args) => globalThis.fetch(...args),
@@ -73,6 +92,9 @@ export function createAdsbGnssSource({
           ? payload.fetchedAt
           : null,
         stale: payload.stale === true,
+        // Server-held rolling window (cell tallies, no aircraft ids); null
+        // from an older proxy, and the layer then builds its own window.
+        window: validWindow(payload.window),
         classifier:
           typeof payload.classifier === 'string' ? payload.classifier : null,
       };

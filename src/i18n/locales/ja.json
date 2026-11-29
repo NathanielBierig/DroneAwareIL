@@ -4209,7 +4209,7 @@
   "No labels or position clusters for this recorded day. Not the same as clear.": "この記録日にはラベルも位置クラスターもありません。問題なしという意味ではありません。",
   "Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.": "ライブデータでは位置クラスターを確認できません。フィードに高度がありません。問題なしという意味ではありません。",
   "No cluster of 5 or more aircraft in the data we hold. Not a clearance.": "手元のデータに5機以上のクラスターはありません。安全の保証ではありません。",
-  "Unusual for this area is judged on recorded days only: the live window is 30 minutes.": "「この地域としては異常」は記録日のみで判定します。ライブの窓は30分です。",
+  "Unusual for this area is judged on recorded days only: the live window is 2 hours.": "「この地域としては異常」は記録日のみで判定します。ライブの窓は2時間です。",
   "Loading the baseline…": "基準を読み込み中…",
   "The baseline could not be loaded. No hex is judged unusual or usual.": "基準を読み込めませんでした。どの六角形も異常とも通常とも判定されません。",
   "Unusual for this area: {count} hexes outlined, {baseline}. Day level, so it does not change with the hour. The baseline is itself an interfered period, so this can hide a chronic problem.": "この地域としては異常：{count}個の六角形を枠で表示、{baseline}。日単位のため、時間によって変わりません。基準自体が干渉のあった期間なので、慢性的な問題を隠す可能性があります。",

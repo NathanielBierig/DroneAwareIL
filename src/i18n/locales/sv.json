@@ -4313,7 +4313,7 @@
   "No labels or position clusters for this recorded day. Not the same as clear.": "Inga etiketter eller positionskluster för den här inspelade dagen. Inte detsamma som fritt.",
   "Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.": "Positionskluster kan inte kontrolleras på livedata: flödet saknar höjd. Inte detsamma som fritt.",
   "No cluster of 5 or more aircraft in the data we hold. Not a clearance.": "Inget kluster med 5 eller fler luftfartyg i de data vi har. Ingen frisignal.",
-  "Unusual for this area is judged on recorded days only: the live window is 30 minutes.": "”Ovanligt för det här området” bedöms bara på inspelade dagar: livefönstret är 30 minuter.",
+  "Unusual for this area is judged on recorded days only: the live window is 2 hours.": "”Ovanligt för det här området” bedöms bara på inspelade dagar: livefönstret är 2 timmar.",
   "Loading the baseline…": "Läser in referensen …",
   "The baseline could not be loaded. No hex is judged unusual or usual.": "Referensen kunde inte läsas in. Ingen hexagon bedöms som ovanlig eller vanlig.",
   "Unusual for this area: {count} hexes outlined, {baseline}. Day level, so it does not change with the hour. The baseline is itself an interfered period, so this can hide a chronic problem.": "Ovanligt för det här området: {count} hexagoner inringade, {baseline}. På dagsnivå, så det ändras inte med timmen. Referensen är själv en störd period, så detta kan dölja ett kroniskt problem.",

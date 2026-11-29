@@ -4,6 +4,7 @@ import {
   normalizeGnssAircraft,
 } from '../../src/layers/gnss/records.js';
 import { adsbLolFallbackAnchor } from './aircraft/opensky.js';
+import { createGnssWindowStore } from './gnssWindowStore.js';
 import { coalesceProxyRequest, readResponseJsonCapped } from './common/http.js';
 import { makeRateLimiter, clientKey } from './common/rate-limit.js';
 
@@ -60,6 +61,9 @@ export function gnssIntegrityProxy({
 } = {}) {
   const cache = new Map();
   const inFlight = new Map();
+  // One shared rolling window for every view: each fresh upstream read is
+  // folded in once, so the window fills from server time, not from a tab.
+  const windowStore = createGnssWindowStore({ now });
   const allow = makeRateLimiter({ windowMs: 60_000, max: 30, globalMax: 600 });
   let cooldownUntil = 0;
   let cooldownStatus = 429;
@@ -156,6 +160,7 @@ export function gnssIntegrityProxy({
             local: true,
           });
         const value = await load(anchor);
+        windowStore.add(value.rows, value.fetchedAt);
         const entry = {
           value,
           savedAt: monotonicNow(),
@@ -200,7 +205,17 @@ export function gnssIntegrityProxy({
       const { value, stale, ageMs } = await acquire(anchor, clientKey(req));
       // ageMs is measured on this server's clock, so the browser can date
       // the rows without comparing its clock to ours.
-      json(200, { ...value, ageMs, ...(stale ? { stale: true } : {}) }, stale);
+      json(
+        200,
+        {
+          ...value,
+          ageMs,
+          // Cell tallies of the last 2 hours; no aircraft ids.
+          window: windowStore.view(),
+          ...(stale ? { stale: true } : {}),
+        },
+        stale,
+      );
     } catch (error) {
       if (error.status === 429) {
         // Tell the browser how long the shared upstream cooldown has left.

@@ -43,6 +43,36 @@ async function drawn({ rows, coverageBbox }) {
   return { items, layer };
 }
 
+test('a server window draws its cells even when the latest rows are empty', async () => {
+  const viewer = {};
+  const { draw, unbind } = bindFakeDraw(viewer);
+  const id = gnssCellKey(32, 35);
+  const layer = createGnssIntegrityLayer({
+    source: {
+      getSnapshot: async () => ({
+        rows: [],
+        ageMs: 0,
+        stale: false,
+        window: {
+          windowMs: 2 * 60 * 60_000,
+          filledMs: 0,
+          filling: true,
+          cells: [{ id, aircraft: 8, degraded: 5 }],
+        },
+      }),
+    },
+    viewAnchor: () => anchor,
+  });
+  layer.init(viewer);
+  layer.enable();
+  await layer.update(viewer);
+  const items = new Map([...draw.sets.values()][0].items);
+  layer.disable();
+  unbind();
+  assert.equal(items.size, 1, 'the 2 hour tallies are drawn');
+  assert.ok(items.has(`${layer.id}:${id}`));
+});
+
 test('without a coverage bbox only observed cells are drawn, as upstream does', async () => {
   const { items } = await drawn({ rows: aircraftAt(32, 35, 6) });
   assert.equal(items.size, 1);

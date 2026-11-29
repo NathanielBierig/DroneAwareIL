@@ -11,6 +11,7 @@ import {
   GNSS_PROVENANCE,
   GNSS_WINDOW_MS,
   gnssCellKey,
+  replaceWithCellTallies,
   gnssCellRing,
   gnssIntegrityLevel,
   gnssProvenance,
@@ -203,6 +204,18 @@ test('pentagon and polar cells give closed rings', () => {
       .filter((_, index) => index % 2 === 0)
       .forEach((value) => assert.ok(Math.abs(value - polar.lon) <= 180));
   }
+});
+
+test('server cell tallies rebuild into the same cells the layer draws', () => {
+  const store = new Map([['stale|x', { cell: 'x', seenAt: 0, degradedAt: null }]]);
+  const id = gnssCellKey(32.0, 34.8);
+  replaceWithCellTallies(store, [{ id, aircraft: 10, degraded: 3 }], 1000);
+  assert.equal(store.size, 10, 'the old store is replaced, not merged');
+  const [cell] = binGnssCells(store);
+  assert.equal(cell.id, id);
+  assert.equal(cell.aircraft, 10);
+  assert.equal(cell.degraded, 3);
+  assert.equal(cell.level, 'high', '100 * (3 - 1) / 10 = 20 percent');
 });
 
 test('integrity level follows the gpsjam.org published cell formula and bands', () => {

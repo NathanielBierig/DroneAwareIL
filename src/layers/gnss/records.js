@@ -267,6 +267,28 @@ export function pruneGnssObservations(
 }
 
 /**
+ * Rebuild an observation store from server cell tallies (no aircraft ids), so
+ * `binGnssCells` can draw them. Each tallied aircraft becomes one entry dated
+ * `atMs`; the first `degraded` of them carry degraded evidence.
+ *
+ * @param {Map} store Emptied and refilled.
+ * @param {{id: string, aircraft: number, degraded: number}[]} cells
+ * @param {number} atMs
+ */
+export function replaceWithCellTallies(store, cells, atMs) {
+  store.clear();
+  for (const { id, aircraft, degraded } of cells) {
+    for (let i = 0; i < aircraft; i += 1)
+      store.set(`#${i}|${id}`, {
+        cell: id,
+        seenAt: atMs,
+        degradedAt: i < degraded ? atMs : null,
+      });
+  }
+  return store;
+}
+
+/**
  * Navigation-integrity level of a cell, using gpsjam.org's published cell
  * formula and bands: the first degraded aircraft is discounted to limit false
  * positives, then under 2% is low, 2–10% medium and over 10% high. Medium and
