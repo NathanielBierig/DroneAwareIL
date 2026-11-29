@@ -74,7 +74,10 @@ export function createApplicationGnssIntegrity(options) {
     // The live view is the server's 2 hour window (design note 2026-11-29).
     // Set after `options`: the catalog passes `windowMs: undefined`, which
     // would otherwise silently put the 30 minute default back.
-    windowMs: options?.windowMs ?? GNSS_LIVE_WINDOW_MS,
+    windowMs:
+      Number.isFinite(options?.windowMs) && options.windowMs > 0
+        ? options.windowMs
+        : GNSS_LIVE_WINDOW_MS,
   });
   // The REPLAY banner on the map page (absent in tests and other pages).
   if (typeof document !== 'undefined')

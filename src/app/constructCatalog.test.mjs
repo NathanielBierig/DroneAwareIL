@@ -225,10 +225,13 @@ test('a GNSS integrity source can set the layer evidence window', (t) => {
   const shows = (layer, minutes) => {
     assert.equal(layer.provenance.window.minutes, minutes);
     const { info } = layer.getRowControls();
-    assert.match(info, new RegExp(`visited views over ${minutes} min`));
+    // The line used to say "cells from visited views over N min"; the window
+    // is now the server's, so it reads "last N min" (2026-11-29).
+    assert.match(info, new RegExp(`last ${minutes} min`));
   };
   shows(gnssLayer({ windowMs: 65 * 60_000 }), 65);
-  shows(gnssLayer({}), 30);
+  // The application's default live window is the server's 2 hours.
+  shows(gnssLayer({}), 120);
   for (const windowMs of [
     undefined,
     null,
@@ -240,7 +243,7 @@ test('a GNSS integrity source can set the layer evidence window', (t) => {
   ])
     assert.equal(
       gnssLayer({ windowMs }).provenance.window.minutes,
-      30,
+      120,
       `${String(windowMs)} falls back to the default`,
     );
 });
