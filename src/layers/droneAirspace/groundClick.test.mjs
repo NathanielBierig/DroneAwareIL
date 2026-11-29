@@ -124,7 +124,12 @@ test('place search: markSpot draws the reticle without a click, and bad input is
 
 test('place search: flyToSpot asks the camera for a straight-down flight over the spot, and refuses bad input', () => {
   const flights = [];
-  const camera = { flyTo: (...args) => flights.push(args) };
+  const camera = {
+    flyTo: (...args) => flights.push(args),
+    // The layer also reads the camera height and listens for moves.
+    pose: () => ({ height: 100_000, lat: 31.4, lon: 34.9, frameIsIdentity: true }),
+    on: () => () => {},
+  };
   const viewer = { scene: { pick: () => null } };
   bindFakeDraw(viewer, { camera });
   const layer = createDroneAirspaceLayer({
