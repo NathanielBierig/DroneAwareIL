@@ -29,6 +29,64 @@ const tileOf = (lon, lat, level, size = 512) => {
   return { x: Math.floor(w.x / size), y: Math.floor(w.y / size), level, size };
 };
 
+const osmDetail = JSON.parse(
+  readFileSync(new URL('../../data/basemap/osmDetail.json', import.meta.url), 'utf8'),
+);
+const withOsm = { ...data, osm: osmDetail };
+
+test('OSM roads: motorways and trunks from level 6, primary roads only from level 9, in their own colours', () => {
+  const colours = (level) => {
+    const ctx = fakeCtx();
+    drawOutlineTile(ctx, tileOf(34.78, 32.08, level), withOsm);
+    return calls(ctx, 'stroke').map((c) => c.strokeStyle);
+  };
+  assert.ok(!colours(5).includes(OUTLINE_STYLE.osmMain), 'nothing from OSM before level 6');
+  assert.ok(colours(7).includes(OUTLINE_STYLE.osmMain));
+  assert.ok(!colours(7).includes(OUTLINE_STYLE.osmPrimary));
+  assert.ok(colours(10).includes(OUTLINE_STYLE.osmPrimary));
+});
+
+test('with OSM detail the coarse Natural Earth highways stop after level 8, so no ghost lines double the OSM ones', () => {
+  const at = (level) => {
+    const ctx = fakeCtx();
+    drawOutlineTile(ctx, tileOf(34.78, 32.08, level), withOsm);
+    return calls(ctx, 'stroke').map((c) => c.strokeStyle);
+  };
+  assert.ok(at(8).includes(OUTLINE_STYLE.road));
+  assert.ok(!at(9).includes(OUTLINE_STYLE.road));
+  const plain = fakeCtx();
+  drawOutlineTile(plain, tileOf(34.78, 32.08, 9), data);
+  assert.ok(calls(plain, 'stroke').some((c) => c.strokeStyle === OUTLINE_STYLE.road), 'without OSM they stay');
+});
+
+test('OSM lines far from a tile are skipped before they are traced', () => {
+  const pathCalls = (ctx) => calls(ctx, 'lineTo').length + calls(ctx, 'moveTo').length;
+  const tile = tileOf(34.78, 32.08, 11);
+  const without = fakeCtx();
+  drawOutlineTile(without, tile, { ...data, highways: [] });
+  const withRoads = fakeCtx();
+  drawOutlineTile(withRoads, tile, withOsm);
+  const all = [...withOsm.osm.roads.main, ...withOsm.osm.roads.primary].reduce((n, l) => n + l.length, 0);
+  const traced = pathCalls(withRoads) - pathCalls(without);
+  assert.ok(traced > 0, 'the roads that cross this tile are drawn');
+  assert.ok(traced < all / 10, `a level-11 tile traced ${traced} of ${all} OSM road points`);
+});
+
+test('towns and villages are labelled from their own zoom, cities stay boldest', () => {
+  const places = [
+    { name: 'Villageton', kind: 'village', lat: 32.08, lon: 34.78, minZoom: 10 },
+    { name: 'Townsville', kind: 'town', lat: 32.08, lon: 34.78, minZoom: 8 },
+  ];
+  const labelled = (level) => {
+    const ctx = fakeCtx();
+    drawOutlineTile(ctx, tileOf(34.78, 32.08, level), { ...data, places, osm: { roads: { main: [], primary: [] }, places: [] } });
+    return calls(ctx, 'fillText').map((c) => c.a[0]);
+  };
+  assert.deepEqual(labelled(7), []);
+  assert.deepEqual(labelled(9), ['Townsville']);
+  assert.deepEqual(labelled(10), ['Villageton', 'Townsville']);
+});
+
 test('a tile nowhere near the region is the plain "no map here" grey and nothing else', () => {
   const ctx = fakeCtx();
   drawOutlineTile(ctx, tileOf(-150, 20, 5), data);

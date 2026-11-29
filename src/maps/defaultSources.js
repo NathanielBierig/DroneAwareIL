@@ -79,7 +79,10 @@ export function createDefaultMapSources({
             }
           : descriptor.id === 'outline'
             ? {
-                credit: 'Made with Natural Earth',
+                // Natural Earth (public domain) plus the OpenStreetMap towns and
+                // roads (ODbL: the credit is required, with its licence link).
+                credit:
+                  'Made with Natural Earth · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>',
                 tileFailureFallback: {
                   id: 'osm',
                   threshold: 2,

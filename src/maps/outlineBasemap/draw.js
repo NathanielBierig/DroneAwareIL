@@ -24,10 +24,20 @@ export const OUTLINE_STYLE = Object.freeze({
   city: '#1c2128',
   halo: '#ffffff',
   country: '#9aa3ab',
+  /** OpenStreetMap roads: a little darker than the Natural Earth highways, so they read, still under zones and GNSS cells. */
+  osmMain: '#b3a06f',
+  osmPrimary: '#d0c4a8',
+  town: '#2b323b',
+  village: '#4a525c',
 });
 
 /** Country names are for orientation: gone once you are zoomed in. */
 const COUNTRY_MAX_LEVEL = 8;
+/** With OpenStreetMap detail loaded, the coarse Natural Earth highways stop here (they would show as ghost lines beside the OSM ones). */
+const NE_HIGHWAY_MAX_LEVEL = 8;
+/** OpenStreetMap motorways and trunks from this level, primary roads from the next tier. */
+const OSM_MAIN_MIN_LEVEL = 6;
+const OSM_PRIMARY_MIN_LEVEL = 9;
 /** A label is skipped when its dot is farther than this many pixels outside the tile. */
 const LABEL_REACH = 130;
 
@@ -66,7 +76,7 @@ export function drawOutlineTile(ctx, tile, data, style = OUTLINE_STYLE) {
     ctx.fill('evenodd');
 
     // Older data files have no highways list.
-    if (data.highways?.length) {
+    if (data.highways?.length && (!data.osm || level <= NE_HIGHWAY_MAX_LEVEL)) {
       ctx.setLineDash([]);
       ctx.lineWidth = 1;
       ctx.lineJoin = 'round';
@@ -74,6 +84,13 @@ export function drawOutlineTile(ctx, tile, data, style = OUTLINE_STYLE) {
       ctx.beginPath();
       for (const line of data.highways) tracePath(ctx, line, project, false);
       ctx.stroke();
+    }
+
+    if (data.osm) {
+      if (level >= OSM_PRIMARY_MIN_LEVEL)
+        strokeLines(ctx, data.osm.roads.primary, project, size, style.osmPrimary, 1);
+      if (level >= OSM_MAIN_MIN_LEVEL)
+        strokeLines(ctx, data.osm.roads.main, project, size, style.osmMain, 1.5);
     }
 
     ctx.setLineDash([3, 2]);
@@ -92,7 +109,51 @@ export function drawOutlineTile(ctx, tile, data, style = OUTLINE_STYLE) {
     ctx.restore();
   }
 
-  drawLabels(ctx, data.places, project, level, size, style);
+  drawLabels(ctx, data.osm ? [...data.places, ...data.osm.places] : data.places, project, level, size, style);
+}
+
+/** Each list of lines' bounding boxes, worked out once: `[west, south, east, north]` per line, flat. */
+const boxCache = new WeakMap();
+function boxesOf(lines) {
+  let boxes = boxCache.get(lines);
+  if (!boxes) {
+    boxes = new Float64Array(lines.length * 4);
+    lines.forEach((line, i) => {
+      let w = 999, s = 99, e = -999, n = -99;
+      for (const [lon, lat] of line) {
+        if (lon < w) w = lon;
+        if (lon > e) e = lon;
+        if (lat < s) s = lat;
+        if (lat > n) n = lat;
+      }
+      boxes.set([w, s, e, n], i * 4);
+    });
+    boxCache.set(lines, boxes);
+  }
+  return boxes;
+}
+
+/**
+ * Stroke only the lines whose box reaches this tile. There are thousands of
+ * OpenStreetMap lines and every tile asks for them, so the rest are skipped
+ * before they are projected.
+ */
+function strokeLines(ctx, lines, project, size, colour, width) {
+  if (!lines.length) return;
+  const boxes = boxesOf(lines);
+  const pad = 4;
+  ctx.setLineDash([]);
+  ctx.lineWidth = width;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = colour;
+  ctx.beginPath();
+  for (let i = 0; i < lines.length; i++) {
+    const a = project([boxes[i * 4], boxes[i * 4 + 3]]); // west, north: top-left
+    const b = project([boxes[i * 4 + 2], boxes[i * 4 + 1]]); // east, south: bottom-right
+    if (b.x < -pad || a.x > size + pad || b.y < -pad || a.y > size + pad) continue;
+    tracePath(ctx, lines[i], project, false);
+  }
+  ctx.stroke();
 }
 
 /** Add one ring or line to the current path. */
@@ -113,18 +174,22 @@ function drawLabels(ctx, places, project, level, size, style) {
     const p = project([place.lon, place.lat]);
     if (p.x < -reach || p.x > size + reach || p.y < -reach || p.y > size + reach)
       continue;
-    if (place.kind === 'city') {
+    if (place.kind === 'city' || place.kind === 'town' || place.kind === 'village') {
+      // Cities are the boldest; towns and villages (OpenStreetMap) a size down,
+      // but the label box stays what select.js assumed when it spaced them.
+      const colour =
+        place.kind === 'village' ? style.village : place.kind === 'town' ? style.town : style.city;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
-      ctx.fillStyle = style.city;
+      ctx.arc(p.x, p.y, place.kind === 'village' ? 2 : 3, 0, Math.PI * 2);
+      ctx.fillStyle = colour;
       ctx.fill();
-      ctx.font = `600 ${12}px system-ui, "Segoe UI", sans-serif`;
+      ctx.font = `${place.kind === 'city' ? 600 : 500} ${12}px system-ui, "Segoe UI", sans-serif`;
       ctx.textAlign = 'left';
       ctx.lineJoin = 'round';
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = style.halo;
       ctx.strokeText(place.name, p.x + 7, p.y + 4);
-      ctx.fillStyle = style.city;
+      ctx.fillStyle = colour;
       ctx.fillText(place.name, p.x + 7, p.y + 4);
     } else {
       ctx.font = `400 ${12}px system-ui, "Segoe UI", sans-serif`;

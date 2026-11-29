@@ -1,6 +1,84 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pickCities, pickHighways } from './select.js';
+import {
+  osmLabelName,
+  pickCities,
+  pickHighways,
+  pickOsmPlaces,
+  pickOsmRoads,
+} from './select.js';
+
+test('OSM label names: English first, Latin script only, military-sounding names dropped', () => {
+  assert.equal(osmLabelName({ name: 'חיפה', name_en: 'Haifa' }), 'Haifa');
+  assert.equal(osmLabelName({ name: 'חיפה', int_name: 'Hefa' }), 'Hefa');
+  assert.equal(osmLabelName({ name: 'Beit Shemesh' }), 'Beit Shemesh');
+  assert.equal(osmLabelName({ name: 'חיפה' }), null, 'Hebrew alone gets no label');
+  assert.equal(osmLabelName({ name: 'الخليل' }), null, 'Arabic alone gets no label');
+  assert.equal(osmLabelName({ name: 'Army Base 7', name_en: 'Army Base 7' }), null);
+  assert.equal(osmLabelName({ name: 'Fort Village' }), null);
+  assert.equal(osmLabelName({}), null);
+});
+
+test('OSM roads come in two tiers, are cut to the window, thinned and rounded', () => {
+  const rect = { south: 29, north: 34, west: 33, east: 37 };
+  const out = pickOsmRoads(
+    [
+      { highway: 'motorway', points: [[34.0, 32.0], [34.00001, 32.00001], [34.5, 32.5], [35.0, 33.0]] },
+      { highway: 'trunk', points: [[34.0, 31.0], [34.2, 31.2]] },
+      { highway: 'primary', points: [[35.0, 31.0], [35.2, 31.4]] },
+      { highway: 'secondary', points: [[35.0, 31.0], [35.2, 31.4]] },
+      { highway: 'primary', points: [[-100, 40], [-99, 41]] },
+    ],
+    rect,
+  );
+  assert.equal(out.main.length, 2, 'motorway and trunk are one tier');
+  assert.equal(out.primary.length, 1, 'secondary roads and far-away roads are dropped');
+  assert.ok(out.main[0].length <= 3, 'a nearly collinear point is thinned away');
+  for (const [lon, lat] of out.main[0]) {
+    assert.equal(lon, Math.round(lon * 1000) / 1000);
+    assert.equal(lat, Math.round(lat * 1000) / 1000);
+  }
+});
+
+test('OSM places: tiers start at 6, 8 and 10, and a label that would touch another waits for a higher zoom', () => {
+  const rows = [
+    { place: 'city', name_en: 'Bigtown', lat: 32.0, lon: 34.8, population: '300000' },
+    { place: 'town', name_en: 'Midtown', lat: 31.5, lon: 35.0, population: '20000' },
+    { place: 'village', name_en: 'Hamlet', lat: 31.0, lon: 35.1 },
+    // 0.02 degrees from Bigtown: about 2 km, so the two labels touch until far in.
+    { place: 'village', name_en: 'Neighbour', lat: 32.0, lon: 34.82 },
+  ];
+  const out = Object.fromEntries(pickOsmPlaces(rows, []).map((p) => [p.name, p]));
+  assert.equal(out.Bigtown.minZoom, 6);
+  assert.equal(out.Midtown.minZoom, 8);
+  assert.equal(out.Hamlet.minZoom, 10);
+  assert.ok(out.Neighbour.minZoom > 10, 'pushed to a zoom where it clears Bigtown');
+});
+
+test('OSM places: an existing label wins, the same place is not doubled, unlabellable rows are skipped', () => {
+  const existing = [{ name: 'Tel Aviv', kind: 'city', lat: 32.0853, lon: 34.7818, minZoom: 5 }];
+  const out = pickOsmPlaces(
+    [
+      { place: 'city', name_en: 'Tel Aviv-Yafo', lat: 32.08, lon: 34.78 },
+      { place: 'town', name: 'חיפה', lat: 32.7, lon: 35.0 },
+      { place: 'hamlet', name_en: 'Small', lat: 31.2, lon: 35.0 },
+      { place: 'village', name_en: 'Army Base Village', lat: 31.3, lon: 35.0 },
+    ],
+    existing,
+  );
+  assert.deepEqual(out, []);
+});
+
+test('OSM places: a place that never finds room is dropped, and the result is deterministic', () => {
+  const rows = [
+    { place: 'town', name_en: 'AAAAAAAAAAAAAAAAAAAA', lat: 32, lon: 35, population: '9' },
+    { place: 'town', name_en: 'BBBBBBBBBBBBBBBBBBBB', lat: 32.0000001, lon: 35.0000001, population: '5' },
+  ];
+  const first = pickOsmPlaces(rows, []);
+  assert.deepEqual(pickOsmPlaces([...rows].reverse(), []), first);
+  assert.equal(first.length, 1, 'a same-spot duplicate cannot clear it even at zoom 13');
+  assert.equal(first[0].name, 'AAAAAAAAAAAAAAAAAAAA', 'the larger place is placed first');
+});
 
 const box = { south: 28, north: 36, west: 31, east: 39 };
 const line = (type, coords) => ({

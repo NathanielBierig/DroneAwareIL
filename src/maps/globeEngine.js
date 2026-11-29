@@ -15,7 +15,8 @@
 import { findFrame, findGlobe, rendererOf } from '../render/rendererOf.js';
 import { ESRI_IMAGERY_CREDIT, ESRI_TILES } from './attribution.js';
 import { KEYLESS_TERRAIN_URL } from './keylessTerrain.js';
-import outlineData from '../data/basemap/outlineBasemap.json' with { type: 'json' };
+import baseOutlineData from '../data/basemap/outlineBasemap.json' with { type: 'json' };
+import osmDetail from '../data/basemap/osmDetail.json' with { type: 'json' };
 import { drawOutlineTile } from './outlineBasemap/draw.js';
 
 /**
@@ -24,6 +25,19 @@ import { drawOutlineTile } from './outlineBasemap/draw.js';
  * text and lines are drawn at a fixed pixel size (see `outlineBasemap/draw.js`).
  */
 const OUTLINE_TILE_SIZE = 512;
+/**
+ * Natural Earth (land, borders, coarse highways and names) plus OpenStreetMap
+ * towns and main roads over Israel and Palestine (`osmDetail.json`, ODbL).
+ * Both credits are shown.
+ */
+const outlineData = Object.freeze({
+  ...baseOutlineData,
+  meta: Object.freeze({
+    ...baseOutlineData.meta,
+    credit: `${baseOutlineData.meta.credit} · ${osmDetail.meta.credit}`,
+  }),
+  osm: osmDetail,
+});
 const OUTLINE_MAX_LEVEL = 18;
 
 /** Esri World Imagery's deepest level (its tile info lists levels 0–23). */

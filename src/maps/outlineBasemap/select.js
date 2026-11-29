@@ -5,7 +5,7 @@
  * and tested on small fixtures. Roads: major highways only. Places: main civil
  * cities, never anything with a military name.
  */
-import { simplifyLine, splitLineByRect } from './geometry.js';
+import { simplifyLine, splitLineByRect, worldPixel } from './geometry.js';
 
 const round3 = (p) => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000];
 
@@ -32,7 +32,7 @@ const RENAME = Object.freeze({
   Icel: 'Mersin',
 });
 
-const MILITARY = /\b(base|kirya|brigade|unit|battalion|idf|air ?field|garrison|barracks|fort)\b/i;
+export const MILITARY = /\b(base|kirya|brigade|unit|battalion|idf|air ?field|garrison|barracks|fort)\b/i;
 
 const inside = (r, lon, lat) => lon >= r.west && lon <= r.east && lat >= r.south && lat <= r.north;
 
@@ -98,4 +98,110 @@ export function pickCities(features, extent, existing, near = extent) {
     kept.push(row);
   }
   return kept.map(({ name, kind, lat, lon, minZoom }) => ({ name, kind, lat, lon, minZoom }));
+}
+
+// ---------------------------------------------------------------------------
+// OpenStreetMap detail (towns and main roads), built from the Geofabrik extract
+// by tools/basemap/extract-osm-detail.py + build-osm-detail.mjs.
+// ---------------------------------------------------------------------------
+
+/** About 90 m for motorways and trunks, 130 m for primary roads: they only need to read as lines. */
+const OSM_ROAD_TOLERANCE = Object.freeze({ main: 0.0008, primary: 0.0012 });
+
+/** Latin letters, digits, spaces and common name punctuation. Hebrew, Arabic and the like are not drawn. */
+const LATIN_NAME = /^[\p{Script=Latin}\p{N}\s\-'’.,()/]+$/u;
+
+/**
+ * The label for an OpenStreetMap place: name:en, else int_name, else the plain
+ * name when it is already in Latin letters. Null when none qualifies or the
+ * name sounds military, so such a place gets no label at all.
+ */
+export function osmLabelName(row) {
+  for (const candidate of [row.name_en, row.int_name, row.name]) {
+    const text = typeof candidate === 'string' ? candidate.trim() : '';
+    if (!text || !LATIN_NAME.test(text)) continue;
+    return MILITARY.test(text) ? null : text;
+  }
+  return null;
+}
+
+/**
+ * Motorways, trunks and primary roads as clipped, simplified polylines, in two
+ * tiers: `main` (motorway and trunk, drawn from zoom 6) and `primary` (zoom 9).
+ * @param {{highway: string, points: number[][]}[]} rows Raw OSM ways, `[lon, lat]` points.
+ * @param {{west: number, east: number, south: number, north: number}} rect Keep lines near this window.
+ * @returns {{main: number[][][], primary: number[][][]}}
+ */
+export function pickOsmRoads(rows, rect) {
+  const out = { main: [], primary: [] };
+  for (const row of rows) {
+    const tier = row.highway === 'primary' ? 'primary' : ['motorway', 'trunk'].includes(row.highway) ? 'main' : null;
+    if (!tier || !Array.isArray(row.points)) continue;
+    for (const run of splitLineByRect(row.points, rect)) {
+      const line = [];
+      for (const p of simplifyLine(run, OSM_ROAD_TOLERANCE[tier]).map(round3)) {
+        const last = line[line.length - 1];
+        if (!last || last[0] !== p[0] || last[1] !== p[1]) line.push(p);
+      }
+      if (line.length >= 2) out[tier].push(line);
+    }
+  }
+  return out;
+}
+
+const OSM_BASE_ZOOM = Object.freeze({ city: 6, town: 8, village: 10 });
+const OSM_MAX_ZOOM = 13;
+const OSM_RANK = Object.freeze({ city: 0, town: 1, village: 2 });
+const TILE_PX = 512;
+
+/** The pixel box a label covers at a zoom level, as the tile drawer paints it (dot, then text 7 px right). */
+function labelBox(label, level) {
+  const p = worldPixel(label.lon, label.lat, level, TILE_PX);
+  const width = 7 + 6.6 * label.name.length;
+  return { left: p.x - 4, right: p.x + width + 2, top: p.y - 9, bottom: p.y + 7 };
+}
+
+const overlap = (a, b, gap) =>
+  a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;
+
+/**
+ * Towns and villages to label, from raw OSM place nodes. A place gets the first
+ * zoom level, from its tier's own start (city 6, town 8, village 10), at which
+ * its label does not touch a label already placed; a place that never finds
+ * room by zoom 13 is dropped. Existing labels (the hand-made and Natural Earth
+ * ones) keep their levels and are never moved; an OSM place within 0.06 degrees
+ * of one is the same place and is skipped.
+ * @param {{place: string, name?: string, name_en?: string, int_name?: string, population?: string, lat: number, lon: number}[]} rows
+ * @param {{name: string, kind: string, lat: number, lon: number, minZoom: number}[]} existing
+ * @returns {{name: string, kind: string, lat: number, lon: number, minZoom: number}[]}
+ */
+export function pickOsmPlaces(rows, existing) {
+  const placed = existing.filter((e) => e.kind !== 'country');
+  const candidates = [];
+  for (const row of rows) {
+    const kind = row.place;
+    if (!(kind in OSM_BASE_ZOOM)) continue;
+    if (!Number.isFinite(row.lat) || !Number.isFinite(row.lon)) continue;
+    const name = osmLabelName(row);
+    if (!name) continue;
+    if (placed.some((e) => e.name === name || apart(e, row) < 0.06)) continue;
+    candidates.push({ name, kind, lat: row.lat, lon: row.lon, pop: Number.parseInt(row.population, 10) || 0 });
+  }
+  candidates.sort(
+    (a, b) => OSM_RANK[a.kind] - OSM_RANK[b.kind] || b.pop - a.pop || a.name.localeCompare(b.name),
+  );
+  const kept = [];
+  for (const c of candidates) {
+    if (kept.some((k) => k.name === c.name && apart(k, c) < 0.1)) continue;
+    for (let level = OSM_BASE_ZOOM[c.kind]; level <= OSM_MAX_ZOOM; level += 1) {
+      const box = labelBox(c, level);
+      const clash = [...placed, ...kept].some(
+        (other) => other.minZoom <= level && overlap(box, labelBox(other, level), 4),
+      );
+      if (clash) continue;
+      kept.push({ name: c.name, kind: c.kind, lat: c.lat, lon: c.lon, minZoom: level });
+      break;
+    }
+  }
+  return kept;
 }
