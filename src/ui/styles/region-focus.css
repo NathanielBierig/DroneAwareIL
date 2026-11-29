@@ -77,6 +77,49 @@
 .replay-banner[hidden] {
   display: none;
 }
+/* The click cue: top-left of the map, to the right of the layers button and
+ * kept inside the map half. A recorded-day banner takes the top edge instead. */
+.click-hint {
+  position: fixed;
+  top: 14px;
+  left: 112px;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Percentages here resolve against the map pane, not the whole window. */
+  max-width: min(420px, calc(100% - 132px));
+  padding: 8px 8px 8px 12px;
+  border: 1px solid #00e5ff;
+  border-radius: 6px;
+  background: rgba(8, 12, 20, 0.92);
+  color: #e6edf3;
+  font: 13px/1.35 system-ui, sans-serif;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.click-hint strong {
+  color: #00e5ff;
+}
+.click-hint[hidden],
+body:has(#replay-banner:not([hidden])) .click-hint {
+  display: none;
+}
+.click-hint button {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #9fb0c3;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.click-hint button:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
 /* The world time bar (Real-time, LIVE) is the app's clock; during a recorded
  * day the key card's hour slider is the only time control, so the bar would
  * only say "live" over replayed data. */

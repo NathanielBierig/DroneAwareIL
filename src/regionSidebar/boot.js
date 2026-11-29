@@ -4,6 +4,7 @@ import briefingCss from '../briefing/briefing.css?raw';
 import {
   BRIEF_AT_EVENT,
   applyBriefAt,
+  hideHintOnFirstClick,
   scrollResultAfterMapClick,
 } from './briefAt.js';
 import { scopeBriefingCss } from './scopeCss.js';
@@ -18,6 +19,11 @@ if (sidebar) {
   // The form code starts itself when #controls exists.
   import('../briefing/page.js');
   scrollResultAfterMapClick(window, () => document.getElementById('result'));
+  hideHintOnFirstClick(
+    window,
+    document.getElementById('click-hint'),
+    document.getElementById('click-hint-close'),
+  );
   // A click on the map briefs that spot.
   window.addEventListener(BRIEF_AT_EVENT, (event) =>
     applyBriefAt(

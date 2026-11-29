@@ -1,6 +1,32 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BRIEF_AT_EVENT, applyBriefAt } from './briefAt.js';
+import {
+  BRIEF_AT_EVENT,
+  applyBriefAt,
+  hideHintOnFirstClick,
+} from './briefAt.js';
+
+test('the click hint hides on the first map click, and not before', () => {
+  const win = new EventTarget();
+  const hint = { hidden: false };
+  hideHintOnFirstClick(win, hint);
+  assert.equal(hint.hidden, false, 'visible until someone clicks');
+  win.dispatchEvent(new CustomEvent(BRIEF_AT_EVENT, { detail: { lat: 1, lon: 2 } }));
+  assert.equal(hint.hidden, true);
+});
+
+test('the click hint also hides from its close button', () => {
+  const win = new EventTarget();
+  const hint = { hidden: false };
+  const close = new EventTarget();
+  hideHintOnFirstClick(win, hint, close);
+  close.dispatchEvent(new Event('click'));
+  assert.equal(hint.hidden, true);
+});
+
+test('a missing hint element is harmless', () => {
+  assert.doesNotThrow(() => hideHintOnFirstClick(new EventTarget(), null));
+});
 
 const fakeForm = () => {
   const log = [];

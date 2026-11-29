@@ -19,6 +19,24 @@ export function applyBriefAt(els, spot) {
   els.form.requestSubmit();
 }
 
+/**
+ * Show the "click anywhere" hint until the first map click or its close
+ * button. Hidden through the `hidden` attribute, so a stylesheet cannot
+ * accidentally keep it on screen.
+ * @param {EventTarget} win window-like event target
+ * @param {{hidden: boolean, querySelector?: Function}|null} hint
+ * @param {{addEventListener: Function}|null} [closeButton]
+ */
+export function hideHintOnFirstClick(win, hint, closeButton = null) {
+  if (!hint) return;
+  const hide = () => {
+    hint.hidden = true;
+    win.removeEventListener(BRIEF_AT_EVENT, hide);
+  };
+  win.addEventListener(BRIEF_AT_EVENT, hide);
+  closeButton?.addEventListener('click', hide);
+}
+
 export const BRIEF_RENDERED_EVENT = 'briefing:rendered';
 
 /**
