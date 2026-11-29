@@ -48,17 +48,17 @@ test('without a coverage bbox only observed cells are drawn, as upstream does', 
   assert.equal(items.size, 1);
 });
 
-test('with a coverage bbox every region cell is drawn', async () => {
+test('with a coverage bbox and a coloured cell every region cell is drawn', async () => {
   const { items } = await drawn({
-    rows: aircraftAt(32, 35, 6),
+    rows: [...aircraftAt(32, 35, 6), ...aircraftAt(30, 35, 6, 6)],
     coverageBbox: REGION_BBOX,
   });
   assert.equal(items.size, regionCells().length);
 });
 
-test('a cell with no aircraft is drawn as a faint hairline, never filled (owner note 2026-11-25)', async () => {
+test('a cell with no aircraft is drawn as a faint hairline, never filled (owner note 2026-11-25), next to a coloured cell', async () => {
   const { items, layer } = await drawn({
-    rows: aircraftAt(32, 35, 6),
+    rows: [...aircraftAt(32, 35, 6), ...aircraftAt(30, 35, 6, 6)],
     coverageBbox: REGION_BBOX,
   });
   const observed = gnssCellKey(32, 35);
@@ -68,9 +68,9 @@ test('a cell with no aircraft is drawn as a faint hairline, never filled (owner 
   assert.ok(item.outline, 'drawn, so empty is not blank');
 });
 
-test('a cell with too few clean aircraft is a grey hairline, never green and never filled', async () => {
+test('a cell with too few clean aircraft is a grey hairline, never green and never filled, next to a coloured cell', async () => {
   const { items, layer } = await drawn({
-    rows: aircraftAt(32, 35, 2),
+    rows: [...aircraftAt(32, 35, 2), ...aircraftAt(30, 35, 6, 6)],
     coverageBbox: REGION_BBOX,
   });
   const item = items.get(`${layer.id}:${gnssCellKey(32, 35)}`);

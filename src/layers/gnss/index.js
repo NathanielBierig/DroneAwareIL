@@ -422,22 +422,29 @@ export function createGnssIntegrityLayer({
     if (signature === _signature) return;
     _signature = signature;
     if (view) {
-      _fills.set(
-        view.map((entry) => {
-          const cell = byId.get(entry.id);
-          const ring = gnssCellRing(cell ?? coverageCellShape(entry.id));
-          const positions = [];
-          for (let i = 0; i < ring.length; i += 2)
-            positions.push({ lon: ring[i], lat: ring[i + 1] });
-          return {
-            id: `${layer.id}:${entry.id}`,
-            geometry: { kind: 'polygon', rings: [positions] },
-            // Violet, with patterns for the blanks (look.js).
-            ...look.style(lookKind(entry, cell)),
-            height: 'clampGround',
-          };
-        }),
-      );
+      const kinds = view.map((entry) => lookKind(entry, byId.get(entry.id)));
+      // Owner decision 2026-11-29: the grey hairlines (thin and empty cells)
+      // only show while at least one cell is coloured. A map that reads clean
+      // or empty everywhere draws none; the key explains "no coverage".
+      const anyColour = kinds.some((kind) => kind === 'high' || kind === 'medium');
+      const drawn = [];
+      view.forEach((entry, index) => {
+        const kind = kinds[index];
+        if (!anyColour && (kind === 'sparse' || kind === 'no-data')) return;
+        const cell = byId.get(entry.id);
+        const ring = gnssCellRing(cell ?? coverageCellShape(entry.id));
+        const positions = [];
+        for (let i = 0; i < ring.length; i += 2)
+          positions.push({ lon: ring[i], lat: ring[i + 1] });
+        drawn.push({
+          id: `${layer.id}:${entry.id}`,
+          geometry: { kind: 'polygon', rings: [positions] },
+          // Violet, with patterns for the blanks (look.js).
+          ...look.style(kind),
+          height: 'clampGround',
+        });
+      });
+      _fills.set(drawn);
       return;
     }
     _fills.set(

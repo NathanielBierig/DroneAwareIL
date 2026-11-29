@@ -124,7 +124,11 @@ test('choosing a day pauses live, draws that hour and says recorded, not live', 
 test('a replayed hour with too few aircraft is sparse, an empty hour is no data, never clear', async () => {
   const { layer, items, end } = setup();
   await layer.setReplay({ day: '2025-06-13', hour: 9 });
-  assert.equal(items().get(`${layer.id}:${busy}`).fill, null);
+  assert.equal(
+    items().get(`${layer.id}:${busy}`),
+    undefined,
+    'a thin hex is not drawn while nothing on the map is coloured',
+  );
   const coverage = layer.getRowControls().info;
   assert.match(coverage, /0 of \d+ hexes have enough aircraft/);
   await layer.setReplay({ day: '2025-06-13', hour: 3 });
@@ -174,7 +178,11 @@ test('the hour slider appears in replay and moves the hour through params', asyn
   assert.deepEqual(slider.params(9), { replayHour: 9 });
   assert.equal(layer.setParams(slider.params(9)), true);
   assert.deepEqual(layer.getReplayState(), { day: '2025-06-13', hour: 9 });
-  assert.equal(items().get(`${layer.id}:${busy}`).fill, null);
+  assert.equal(
+    items().get(`${layer.id}:${busy}`),
+    undefined,
+    'a thin hex is not drawn while nothing on the map is coloured',
+  );
   end();
 });
 

@@ -51,8 +51,11 @@ async function drawn({ rows, coverageBbox, createCanvas = fakeCanvas }) {
 const cellItem = ({ items, layer }, lat, lon) =>
   items.get(`${layer.id}:${gnssCellKey(lat, lon)}`);
 
-test('a cell with no aircraft is a faint hairline outline with no fill: drawn, never filled, not the same as clear', async () => {
-  const result = await drawn({ rows: aircraftAt(32, 35, 6), coverageBbox: REGION_BBOX });
+test('a cell with no aircraft is a faint hairline outline with no fill: drawn, never filled, not the same as clear (next to a coloured cell)', async () => {
+  const result = await drawn({
+    rows: [...aircraftAt(32, 35, 6), ...aircraftAt(30, 35, 6, 6)],
+    coverageBbox: REGION_BBOX,
+  });
   const observed = gnssCellKey(32, 35);
   const empty = regionCells().find((id) => id !== observed);
   const item = result.items.get(`${result.layer.id}:${empty}`);
@@ -60,8 +63,11 @@ test('a cell with no aircraft is a faint hairline outline with no fill: drawn, n
   assert.ok(item.outline, 'it has a faint outline, so empty is still drawn');
 });
 
-test('a thin, clean sample is a hairline outline with no fill, never a green or clear-looking cell', async () => {
-  const result = await drawn({ rows: aircraftAt(32, 35, 2), coverageBbox: REGION_BBOX });
+test('a thin, clean sample is a hairline outline with no fill, never a green or clear-looking cell (next to a coloured cell)', async () => {
+  const result = await drawn({
+    rows: [...aircraftAt(32, 35, 2), ...aircraftAt(30, 35, 6, 6)],
+    coverageBbox: REGION_BBOX,
+  });
   const item = cellItem(result, 32, 35);
   assert.equal(item.fill, null);
   assert.ok(item.outline, 'thin evidence keeps an outline');
@@ -118,4 +124,27 @@ test('every legend entry names its pattern so the legend can show it', async () 
   const { layer } = await drawn({ rows: aircraftAt(32, 35, 6), coverageBbox: REGION_BBOX });
   const patterns = layer.getRowControls().legend.map((entry) => entry.pattern ?? 'solid');
   assert.deepEqual(patterns, ['solid', 'dots', 'none', 'none', 'none']);
+});
+
+test('grey hairline cells are hidden when no cell on the map is coloured', async () => {
+  // 6 clean aircraft: one observed normal cell, nothing violet anywhere.
+  const result = await drawn({ rows: aircraftAt(32, 35, 6), coverageBbox: REGION_BBOX });
+  const observed = gnssCellKey(32, 35);
+  const empty = regionCells().find((id) => id !== observed);
+  assert.equal(
+    result.items.get(`${result.layer.id}:${empty}`),
+    undefined,
+    'a no-data hairline is not drawn while the whole map reads clean or empty',
+  );
+  assert.ok(cellItem(result, 32, 35), 'the observed clean cell itself is still drawn');
+});
+
+test('grey hairline cells come back once one cell is coloured', async () => {
+  // 8 aircraft, 5 degraded: percent 100*(5-1)/8 = 50, high.
+  const result = await drawn({ rows: aircraftAt(32, 35, 8, 5), coverageBbox: REGION_BBOX });
+  const coloured = gnssCellKey(32, 35);
+  const empty = regionCells().find((id) => id !== coloured);
+  assert.ok(cellItem(result, 32, 35).fill, 'the high cell is filled violet');
+  const hairline = result.items.get(`${result.layer.id}:${empty}`);
+  assert.ok(hairline?.outline, 'with a coloured cell present, empty cells draw as hairlines');
 });
