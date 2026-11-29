@@ -80,7 +80,13 @@ test('the committed zone file loads: civil airport buffers only, all unconfirmed
   // everything else stays unconfirmed. The source line must say which.
   assert.ok(res.body.rows.every((r) => r.typeCode === 'U' || r.typeCode === 'C'));
   for (const r of res.body.rows) {
-    if (r.typeCode === 'C') {
+    if (r.typeCode === 'C' && /AIP Israel/.test(r.agency)) {
+      // Official areas from AIP Israel ENR 5.1 (2026-11-29): the Civil Aviation
+      // Authority asked that the map says where the latest official source is.
+      assert.match(r.agency, /effective \d{4}-\d{2}-\d{2}/);
+      assert.match(r.agency, /most up-to-date information is in the official AIP/);
+      assert.match(r.agency, /Consult NOTAM/);
+    } else if (r.typeCode === 'C') {
       assert.match(r.agency, /counted as an official restriction by the project owner/);
       assert.match(r.agency, /community-maintained/, 'the source line discloses the community origin');
     } else {
