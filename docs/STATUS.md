@@ -2,6 +2,13 @@
 
 Last updated: 2026-11-29, end of the tenth session (desktop app). START with the block "HANDOFF 2026-11-29" right below; the tenth-session section after it has the detail. The 2026-11-27 owner visual review further down is DONE. The machine clock says JST but is really UTC+2 (Israel time).
 
+## UPDATE 2026-12-02: cleanup batch 1 (partial)
+
+- Done and committed (not pushed): upstream promo screenshots removed; shipwrecks layer removed (token `01` stays reserved).
+- Deferred: **news** (wired into the context rail, mobile layout, key setup, data credits and `.env.example`, so it needs its own pass). **Military names file** (the installations loader imports it and is built at boot) and the two military MCP tools: both tools already refuse (`src/tools/militaryBlock.test.mjs`), and removing `military_awareness` moves the voice schema pins. Do these with the military trio.
+- `docs/LEFTOVERS-SCAN-2026-11-26.md` predates the military tool block; check the code before trusting a row.
+- Checks: full tests 20 failures, same files as the 2026-11-29 runs; build passed; `check:boundaries` and `format:check` as before. App not opened in a browser.
+
 ## Read this first
 - **START HERE (2026-11-29): the "HANDOFF 2026-11-29" block below**, then the tenth-session section, then (history) the ninth-session section and the eighth-session section, which still holds some owner questions (A, B, E, F, G are still open; GNSS questions 1 to 5 were answered in the ninth). `docs/DECISIONS-NEEDED.md` is the older 2026-11-25 list.
 - **What this is:** a private, drone-focused OSINT map of Israel and its borders. Core idea: GNSS interference indicators from ADS-B, tested against documented events. Around it: weather (METAR, TAF, wind), a Go/No-Go briefing, and zone overlays on the God's Eye View map. Rules are in `CLAUDE.md` (no military positions, empty is not clear, forecasts labelled, repo private).
