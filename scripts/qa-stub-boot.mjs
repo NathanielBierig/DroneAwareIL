@@ -50,7 +50,6 @@ export const STUB_BOOT_LAYERS = Object.freeze([
   'satellites',
   'local-firms',
   'wildlife-sightings',
-  'shipwrecks',
   'news',
 ]);
 
