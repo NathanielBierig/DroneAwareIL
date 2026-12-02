@@ -32,7 +32,7 @@ Polish roadmap: military-not-shown notice, US-only rain radar, zone floors again
 
 **Checks:** full tests had 20 failures, same files as the 2026-11-29 runs (last full run before the notice; its own sidebar test passes). Build passed on that run. `check:boundaries` and `format:check` were already failing.
 
-**Military aircraft:** owner asked about showing non-IAF military aircraft. Civil aircraft already show; Claude advises against foreign military too, for the same reason. Not decided. Nothing built.
+**Military aircraft:** owner asked whether to show US military aircraft while keeping Israeli ones hidden (they say many already fly overhead in public view; not checked). Claude advises against; legality not established; add to the censor question. Not decided. Nothing built.
 
 **Seen, not fixed:** in a narrow window the map credits draw over the side panel's heading. Starting narrow also leaves the panel collapsed after widening. Two 502 errors in the browser console on load, cause not checked.
 
