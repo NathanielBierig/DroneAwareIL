@@ -839,14 +839,14 @@ test('on phones the News panel shows in the Context sheet only, like Weather', (
     new URL('./styles/mobile-shell.css', import.meta.url),
     'utf8',
   );
-  // Hidden by id: the rail's own `#news-panel:not(.collapsed)` rule outranks
+  // Hidden by id: the rail's own `#weather-panel:not(.collapsed)` rule outranks
   // the generic `#right-context-rail > *` hiding rule.
   assert.match(
     css,
-    /body\.mobile-shell #right-context-rail > #news-panel,\n[^{}]*\{\s*display: none;/,
+    /body\.mobile-shell #right-context-rail > #weather-panel,\n[^{}]*\{\s*display: none;/,
   );
   assert.match(
     css,
-    /body\.mobile-shell\[data-mobile-sheet='context'\]\s+#right-context-rail\s+> #news-panel:not\(\[hidden\]\),/,
+    /body\.mobile-shell\[data-mobile-sheet='context'\]\s+#right-context-rail\s+> #weather-panel:not\(\[hidden\]\),/,
   );
 });

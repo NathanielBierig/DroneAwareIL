@@ -37,8 +37,6 @@ const COCKPIT_REFUSALS = Object.freeze({
   // «View coverage» button); the cyclone layer flies to the selected storm.
   weather: msg('Exit cockpit to view weather coverage'),
   cyclone: msg('Exit cockpit to fly to a cyclone'),
-  // The News panel's cards and the news layer's hotspots fly to the event.
-  news: msg('Exit cockpit to fly to a news report'),
   // A covered city's marker on Bike Share flies down into the city.
   'bike share': msg('Exit cockpit to fly to a bike share city'),
   // Voice track_entity (TRACKABLE_FAMILIES kinds in gevActions.js) and

@@ -113,9 +113,6 @@ test('a ghost button, the tones and the size alone carry no style', () => {
 });
 
 test('UiChip, UiEmpty, UiBadge and UiSegmented wear Core’s skins', () => {
-  shares('.ui-chip', '.news-chip');
-  shares('.ui-chip--selected', '.news-chip--official');
-  shares('.ui-empty', '.news-readout__empty');
   assert.match(ruleWith('.ui-empty__hint').body, /display:\s*block/);
   shares('.ui-badge', '.gev-status-badge');
   shares('.ui-badge[hidden]', '.gev-status-badge[hidden]');
@@ -216,10 +213,10 @@ test('UiCheckbox owns the centred row the checkbox-only labels drew', () => {
 test('the kit’s skins load before the feature stylesheets that restyle them', () => {
   const at = (selector) => css.indexOf(selector);
   for (const [kit, feature] of [
-    ['.ui-chip,', '.gev-voice-card-chip {'],
-    ['.ui-empty,', '.scene-shot-empty {'],
-    ['.ui-empty,', '.recent-imagery-readout .ri-strip-empty {'],
-    ['.ui-empty,', '#space-mission-panel-host .space-mission-roster-empty {'],
+    ['.ui-chip {', '.gev-voice-card-chip {'],
+    ['.ui-empty {', '.scene-shot-empty {'],
+    ['.ui-empty {', '.recent-imagery-readout .ri-strip-empty {'],
+    ['.ui-empty {', '#space-mission-panel-host .space-mission-roster-empty {'],
     ['.ui-button--icon,', '#command-dock .panel-collapse-btn'],
     ['.ui-close-button,', '.data-toggle-chip {'],
     ['.ui-close-button,', '.geo-import-action {'],

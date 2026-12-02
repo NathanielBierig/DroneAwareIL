@@ -1,7 +1,6 @@
 import { resolveCatalogSources } from './sourceComposition.js';
 import { createWeatherClock } from '../layers/weather/clock.js';
 import { worldClock } from '../time/worldClock.js';
-import { NEWS_LAYER_ID } from '../layers/news/model.js';
 import { createWeatherLayer } from '../layers/weather/index.js';
 import { createApplicationCyclones } from './layers/cyclones.js';
 import { createWindLayer } from '../layers/wind/index.js';
@@ -36,7 +35,6 @@ import { createApplicationFirePerimeters } from './layers/perimeters.js';
 import { createApplicationGnssIntegrity } from './layers/gnss.js';
 import { createApplicationGhostMaps } from './layers/ghostMaps.js';
 import { createApplicationDroneAirspace } from './layers/droneAirspace.js';
-import { createApplicationNews } from './layers/news.js';
 import { createApplicationWildlifeSightings } from './layers/wildlifeSightings.js';
 import { createApplicationCables } from './layers/submarineCables.js';
 import { createOsmOverlayLayers } from '../data/osmOverlays.js';
@@ -76,7 +74,6 @@ export function createApplicationCatalog({
   signal,
   metadata = APPLICATION_LAYER_METADATA,
   vesselOptions,
-  newsOptions,
   resolveAsset,
   streetLevelProviders,
   placement = null,
@@ -163,13 +160,6 @@ export function createApplicationCatalog({
         createApplicationGhostMaps({ source: sources['s2-ghostmaps'] }),
         createApplicationDroneAirspace({
           source: sources['drone-airspace'],
-        }),
-        // Ages, the window and the counts read the world clock: a host that
-        // follows it for the layer shows the news at the time on the timeline.
-        createApplicationNews({
-          now: worldClock.timeFor(NEWS_LAYER_ID),
-          ...newsOptions,
-          source: sources.news,
         }),
         createApplicationWildlifeSightings({
           source: sources['wildlife-sightings'],

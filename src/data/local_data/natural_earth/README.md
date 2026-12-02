@@ -5,7 +5,7 @@ Offline polygons with no network dependency. The voice-annotation resolver
 Alps" resolves to the real range geometry; area annotations read the
 countries, states and provinces (`src/data/adminBoundaries.js`); the News
 layer reads the countries and the disputed areas
-(`server/providers/news/areas.js`); and Data Library imagery draws its
+and Data Library imagery draws its
 coverage outlines from the countries (`src/library/outlines.js`).
 
 | File | Source dataset | Features |
@@ -113,7 +113,7 @@ Result: 945,843 bytes; 260 features, 2,088 parts, 122,788 vertices.
 ## Disputed areas (`disputed_areas.json`)
 
 The News layer's areas that no one country's name may stand for
-(`server/providers/news/areas.js`): a place inside one is named with the
+a place inside one is named with the
 area ("Crimea"), and Local there reads no country's outlets.
 
 **Source:** `geojson/ne_10m_admin_0_disputed_areas.geojson` at the same pinned

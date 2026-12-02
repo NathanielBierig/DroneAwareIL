@@ -41,8 +41,6 @@ const SURFACES = {
   'views/SceneChromeView.vue': [2, 0, 0],
   'views/DisplayControlsView.vue': [1, 0, 0],
   'views/IntelHudView.vue': [1, 0, 1],
-  // The card's face and the selected card's clear chip.
-  'news/NewsCard.vue': [2, 0, 0],
   'rail/RailCard.vue': [1, 0, 0],
   'layerPanel/LayerRows.vue': [1, 0, 0],
   'credits/CreditsView.vue': [1, 1, 0],
@@ -73,14 +71,10 @@ test('the small surfaces hand-write no Material glyph; each is a UiIcon', () => 
   }
 });
 
-test('the only inline SVG glyphs are the locale picker’s and a News category’s', () => {
+test('the only inline SVG glyphs are the locale picker’s', () => {
   for (const file of Object.keys(SURFACES)) {
     const expected =
-      file === 'views/panels/LocalePicker.vue'
-        ? 3
-        : file === 'news/NewsCard.vue'
-          ? 1
-          : 0;
+      file === 'views/panels/LocalePicker.vue' ? 3 : 0;
     assert.equal(template(file).match(/<svg\b/g)?.length ?? 0, expected, file);
   }
 });
@@ -91,7 +85,6 @@ test('buttons whose owner patches synchronously redraw their contents with it', 
   // its view.
   // How many of each file's first buttons the owner redraws and reads.
   for (const [file, count] of [
-    ['news/NewsCard.vue', 1],
     ['rail/RailCard.vue', 1],
     ['credits/CreditsView.vue', 1],
     ['views/panels/OmnibarGuide.vue', 3],

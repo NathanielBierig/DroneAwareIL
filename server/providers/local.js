@@ -33,7 +33,6 @@ import { aviationWeatherProxy } from './aviationWeather.js';
 import { openMeteoWindProxy } from './openMeteoWind.js';
 import { ghostMapsProxy } from './ghostMaps.js';
 import { regionZonesProxy } from './regionZones.js';
-import { newsProxy } from './news.js';
 import { inaturalistProxy } from './inaturalist/observations.js';
 import { acartiaProxy } from './acartia.js';
 import { cycloneProxy } from './cyclones.js';
@@ -94,7 +93,6 @@ function localProviderPlugins({
     libraryProxy(),
     ghostMapsProxy(),
     regionZonesProxy(),
-    newsProxy(),
     inaturalistProxy(),
     acartiaProxy(),
     keySetupEndpoint(),
