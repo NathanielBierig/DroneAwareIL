@@ -26,3 +26,16 @@ The owner wants to follow the code: before each change say what and why, show th
 
 ## 5. Also open
 Polish roadmap: military-not-shown notice, US-only rain radar, zone floors against planned altitude, loading speed, missing towns, next cleanup batch, 20 known test failures.
+
+## Handoff: where things stand (end of 2026-12-02)
+**Done today:** removed promo screenshots, the shipwrecks layer and the news layer; Gaza shows from AIP area LLP19 only; zone card explains the zone, its shorthand and its source; a map click opens a collapsed side panel; side panel says "Military aircraft are not shown".
+
+**Checks:** full tests had 20 failures, same files as the 2026-11-29 runs (last full run before the notice; its own sidebar test passes). Build passed on that run. `check:boundaries` and `format:check` were already failing.
+
+**Military aircraft:** owner asked about showing non-IAF military aircraft. Civil aircraft already show; Claude advises against foreign military too, for the same reason. Not decided. Nothing built.
+
+**Seen, not fixed:** in a narrow window the map credits draw over the side panel's heading. Starting narrow also leaves the panel collapsed after widening. Two 502 errors in the browser console on load, cause not checked.
+
+**Still deferred from cleanup:** military names file and military tools (remove with the military trio).
+
+**Start tomorrow:** `npm run dev`, section 1 (emails), then reproduce the click problems.

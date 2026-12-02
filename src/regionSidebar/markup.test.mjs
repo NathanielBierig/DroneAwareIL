@@ -48,3 +48,7 @@ test('the aircraft chips in the sidebar match the briefing page', () => {
 test('the page title is not the upstream name', () => {
   assert.doesNotMatch(index, /<title>God's Eye View<\/title>/);
 });
+
+test('the sidebar says military aircraft are missing', () => {
+  assert.match(sidebar, /Military aircraft are not shown\. An empty sky is not a clear sky\./);
+});
