@@ -138,13 +138,40 @@ function altitudeText(zone) {
   return 'altitude limits not given';
 }
 
+/** One plain sentence saying what kind of zone this is. */
+export function zoneMeaning(zone) {
+  if (zone.typeCode === 'C') {
+    if (/^Prohibited/i.test(zone.name)) return 'Prohibited area: flying here is not allowed.';
+    if (/^Restricted/i.test(zone.name))
+      return 'Restricted area: flying here is allowed only under conditions set by the authority.';
+    return 'An officially published restriction.';
+  }
+  if (zone.category === 'airport')
+    return 'A ring we drew around a civil airport as a warning. It is not an official boundary.';
+  if (zone.category === 'control')
+    return 'Controlled airspace, usually around an airfield. Permission may be needed. Not confirmed by us.';
+  return 'A zone from community data. Not confirmed by an official source, so check before flying.';
+}
+
+/** What the aviation shorthand in the limits means, only for the terms present. */
+function altitudeHelp(text) {
+  const terms = [
+    [/\bSFC\b|\bGND\b/, 'SFC = ground level'],
+    [/\bFL ?999\b/, 'FL999 = no practical upper limit'],
+    [/\bFL ?(?!999)\d/, 'FL = flight level, in hundreds of feet'],
+    [/\bMSL\b|\bAMSL\b/, 'MSL = above sea level, not above ground'],
+  ];
+  const found = terms.filter(([pattern]) => pattern.test(text)).map(([, meaning]) => meaning);
+  return found.length ? ` (${found.join('; ')})` : '';
+}
+
 function zoneItem(zone) {
   const where = zone.inside
     ? 'You are inside this zone.'
     : `About ${(zone.distanceM / 1000).toFixed(1)} km from this zone.`;
   const official = zone.typeCode === 'C';
   const active = zone.timesOfUse ? ` Active: ${zone.timesOfUse}.` : '';
-  return `<li class="zone-item"><p><strong>${esc(zone.name)}</strong> <span class="tag">${official ? 'Official restriction' : 'Unconfirmed'}</span></p><p>${esc(where)} Limits: ${esc(altitudeText(zone))}.${esc(active)}</p>${zone.source ? `<p class="evidence">${esc(zone.source)}</p>` : ''}</li>`;
+  return `<li class="zone-item"><p><strong>${esc(zone.name)}</strong> <span class="tag">${official ? 'Official restriction' : 'Unconfirmed'}</span></p><p>${esc(zoneMeaning(zone))}</p><p>${esc(where)} Limits: ${esc(altitudeText(zone))}${esc(altitudeHelp(altitudeText(zone)))}.${esc(active)}</p>${zone.source ? `<p class="evidence">Where this comes from: ${esc(zone.source.replace(/^Source: /, ''))}</p>` : ''}</li>`;
 }
 
 /**
@@ -180,7 +207,7 @@ export function zoneSectionHtml(info) {
         '<p>Zone data is unavailable right now. Nothing can be said about zones here.</p>';
       break;
     case 'none':
-      body = `<p>No zone drawn here in our data${info.asOf ? ` (as of ${esc(info.asOf)})` : ''}. Our data is community data and incomplete, so this is not the same as clear.</p>`;
+      body = `<p>No zone drawn here in our data${info.asOf ? ` (as of ${esc(info.asOf)})` : ''}. Our zone data is incomplete, so this is not the same as clear.</p>`;
       break;
     default:
       body = `<ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`;

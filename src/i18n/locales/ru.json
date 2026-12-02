@@ -4326,7 +4326,6 @@
   "Other airspace": "Прочее воздушное пространство",
   "Show or hide {category}": "Показать или скрыть: {category}",
   "No zone data (outside Israel, Gaza and the West Bank)": "Нет данных о зонах (за пределами Израиля, Газы и Западного берега)",
-  "Gaza Strip (unverified)": "Сектор Газа (не подтверждено)",
   "GNSS coverage: {observed} of {total} hexes have enough aircraft": "Покрытие GNSS: в {observed} из {total} шестиугольников достаточно воздушных судов",
   "REPLAY": "ЗАПИСЬ",
   "Recorded data, not live. Source: adsb.lol history (ODbL).": "Записанные данные, не в реальном времени. Источник: архив adsb.lol (ODbL).",

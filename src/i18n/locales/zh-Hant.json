@@ -4035,7 +4035,6 @@
   "Other airspace": "其他空域",
   "Show or hide {category}": "顯示或隱藏{category}",
   "No zone data (outside Israel, Gaza and the West Bank)": "無區域數據（以色列、加沙和約旦河西岸以外）",
-  "Gaza Strip (unverified)": "加沙地帶(未經證實)",
   "GNSS coverage: {observed} of {total} hexes have enough aircraft": "GNSS 覆蓋：{total} 個六邊形中有 {observed} 個飛機數量足夠",
   "REPLAY": "回放",
   "Recorded data, not live. Source: adsb.lol history (ODbL).": "錄製數據,非實時。來源:adsb.lol 歷史記錄(ODbL)。",

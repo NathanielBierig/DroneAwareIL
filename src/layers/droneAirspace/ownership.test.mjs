@@ -460,19 +460,8 @@ test('a zone hidden by zoom is also dropped from the click card list', async () 
   assert.equal(h.layer.getAnalystRecords().length, 1, 'analyst records still know every zone');
 });
 
-test('the Gaza Strip is outlined red and dashed, with its own legend row saying unverified', async () => {
+test('Gaza has no hand-drawn outline: only sourced zones are shown there', async () => {
   const h = harness({ getSnapshot: async () => [] });
-  const gaza = liveSet(h.draw, ':gaza');
-  assert.ok(gaza, 'a set for the Gaza outline');
-  assert.equal(gaza.show, true, 'drawn while the layer is on');
-  assert.equal(gaza.spec.pickable, false);
-  const [line] = gaza.items.values();
-  assert.equal(line.style.kind, 'dash');
-  assert.equal(line.mode, 'draped');
-  assert.deepEqual(line.style.color.slice(0, 3), cssColor(droneAirspaceAccent('C')).slice(0, 3), 'red, like restricted zones');
-  const row = h.layer.getRowControls().legend.find((entry) => /Gaza/.test(entry.label));
-  assert.ok(row, 'legend row for Gaza');
-  assert.match(row.label, /unverified/i);
-  h.layer.disable();
-  assert.equal(liveSet(h.draw, ':gaza').show, false, 'hidden with the layer');
+  assert.equal(liveSet(h.draw, ':gaza'), undefined);
+  assert.ok(!h.layer.getRowControls().legend.some((entry) => /Gaza Strip/.test(entry.label)));
 });

@@ -34,8 +34,13 @@ if (sidebar) {
     document.getElementById('click-hint'),
     document.getElementById('click-hint-close'),
   );
-  // A click on the map briefs that spot.
-  window.addEventListener(BRIEF_AT_EVENT, (event) =>
+  // A click on the map opens the sidebar if it is tucked away, and briefs
+  // that spot.
+  window.addEventListener(BRIEF_AT_EVENT, (event) => {
+    document.body.classList.remove(COLLAPSED_CLASS);
+    document
+      .getElementById('region-sidebar-toggle')
+      ?.setAttribute('aria-expanded', 'true');
     applyBriefAt(
       {
         place: document.getElementById('place'),
@@ -44,8 +49,8 @@ if (sidebar) {
         form: document.getElementById('controls'),
       },
       event.detail,
-    ),
-  );
+    );
+  });
   // The collapse button. A phone starts with the sidebar tucked away.
   const toggle = document.getElementById('region-sidebar-toggle');
   if (startsCollapsed(window.innerWidth))

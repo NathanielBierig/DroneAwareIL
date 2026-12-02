@@ -188,3 +188,14 @@ test('only airport buffers listed: the airport wording is kept', () => {
   const html = zoneSectionHtml(zoneInfoAround([buffer], 30.05, 31.25, { asOf: '2026-11-23' }));
   assert.match(html, /indicative airport buffers/i);
 });
+
+test('a listed zone says in plain words what it is and where it comes from', () => {
+  const official = row({ name: 'Prohibited area LLP19 (AIP Israel)', typeCode: 'C', category: 'restricted', lowerAltitude: 'SFC', upperAltitude: 'FL999', agency: 'Source: AIP Israel ENR 5.1' });
+  const html = zoneSectionHtml(zoneInfoAround([official], 32.1, 34.8));
+  assert.match(html, /flying here is not allowed/);
+  assert.match(html, /SFC = ground level/);
+  assert.match(html, /FL999 = no practical upper limit/);
+  assert.match(html, /Where this comes from: AIP Israel ENR 5\.1/);
+  const community = zoneSectionHtml(zoneInfoAround([row()], 32.1, 34.8));
+  assert.match(community, /Not confirmed/);
+});

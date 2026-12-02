@@ -2,6 +2,12 @@
 
 Last updated: 2026-11-29, end of the tenth session (desktop app). START with the block "HANDOFF 2026-11-29" right below; the tenth-session section after it has the detail. The 2026-11-27 owner visual review further down is DONE. The machine clock says JST but is really UTC+2 (Israel time).
 
+## UPDATE 2026-12-02 (later): news removed, Gaza on AIP, clearer zone card
+
+- Committed, not pushed. News layer removed. Gaza outline removed (LLP19 shows it). Zone card says what a zone is, explains SFC/FL999 and where the data comes from. A map click now opens a collapsed sidebar.
+- REMEMBER: Mapa email still to do (release checklist item 2). Private hosting is allowed; public is not yet.
+- Open: owner wants a review of the hard rules in CLAUDE.md.
+
 ## UPDATE 2026-12-02: cleanup batch 1 (partial)
 
 - Done and committed (not pushed): upstream promo screenshots removed; shipwrecks layer removed (token `01` stays reserved).

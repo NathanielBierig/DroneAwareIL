@@ -11,6 +11,7 @@
 - **Record:** date sent, date answered, the answer, in `docs/DECISIONS.md`.
 
 ## 2. MAPA GISrael (open since 2026-11-29)
+Owner decision 2026-12-02: do this later, but it must not be forgotten. Private, access-controlled hosting may be set up first; anything outsiders can open still waits for items 1 and 2.
 The eAIP footer and the gov.il AIP page say copying or storing needs MAPA's prior written consent. Mapa never answered the owner's first email. Decide with the CAA's answer whether to write to Mapa again. Record the outcome.
 
 ## 3. Open data licences
@@ -21,7 +22,7 @@ The eAIP footer and the gov.il AIP page say copying or storing needs MAPA's prio
 
 ## 4. Hard rules and owner exceptions that depend on the repo being private
 - `CLAUDE.md`: official restricted areas may be drawn even over military-linked sites ONLY while the repo is private. Revisit before release (names are already dropped; only ids and limits are shown).
-- The dashed "Gaza Strip (unverified)" outline has no citable source of its own; AIP area LLP19 covers Gaza. Decide the wording before release.
+- Gaza: decided 2026-12-02, shown by AIP area LLP19 only (it covers about 93% of the Natural Earth outline of the Strip; the rest is likely a boundary-drawing difference, not checked).
 - No military unit names, positions, force movements or real-time operation or strike locations: re-run the scans in `docs/LEFTOVERS-SCAN-2026-11-26.md`; the bundled military-name data and the military tools are still unresolved.
 
 ## 5. Safety wording

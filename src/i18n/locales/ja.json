@@ -4035,7 +4035,6 @@
   "Other airspace": "その他の空域",
   "Show or hide {category}": "{category} を表示または非表示",
   "No zone data (outside Israel, Gaza and the West Bank)": "ゾーンデータなし（イスラエル、ガザ、ヨルダン川西岸以外）",
-  "Gaza Strip (unverified)": "ガザ地区(未検証)",
   "GNSS coverage: {observed} of {total} hexes have enough aircraft": "GNSSカバレッジ: {total}個の六角形のうち{observed}個に十分な航空機があります",
   "REPLAY": "リプレイ",
   "Recorded data, not live. Source: adsb.lol history (ODbL).": "録画データであり、ライブではありません。出典:adsb.lol 履歴(ODbL)。",
