@@ -53,3 +53,13 @@ Core idea: GNSS interference analysis. Depth on ONE analytic layer beats many la
 
 ## Communication
 Big picture first, then technical detail. Short messages, one question at a time. Plain language. Be direct: stress-test ideas and tell me when something is weak. No em dashes.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for this repo (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
