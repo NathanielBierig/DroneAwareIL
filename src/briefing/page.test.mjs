@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { briefPlace } from './page.js';
+import { gnssCellKey } from '../layers/gnss/records.js';
 
 const NOW = Date.now();
 const HOUR = 3_600_000;
@@ -13,9 +14,18 @@ const metarRows = [
     ceilingFt: null, flightCategory: 'VFR',
   },
 ];
-const gnssRows = Array.from({ length: 12 }, (_, i) => ({
-  hex: `ac${i}`, lat: 32.05, lon: 34.8, degraded: false,
-}));
+// The /api/gnss-integrity answer as the server sends it: cell tallies, no aircraft ids.
+const gnssAnswer = (cells) => ({
+  fetchedAt: NOW - 1000,
+  ageMs: 1000,
+  anchor: { lat: 32, lon: 35 },
+  radiusNm: 250,
+  classifier: 'gev-nic-nacp-v2',
+  window: { windowMs: 7_200_000, filledMs: 7_200_000, filling: false, cells },
+});
+const gnssFeed = gnssAnswer([
+  { id: gnssCellKey(32.0853, 34.7818), aircraft: 12, degraded: 0 },
+]);
 const windRows = (speed) => [
   {
     icao: 'LLBG', lat: 32.011, lon: 34.887,
@@ -61,7 +71,7 @@ const target = { lat: 32.0853, lon: 34.7818, altitudeM: 100, place: 'Tel Aviv' }
 
 test('the page asks for all five feeds, and shows a labelled forecast', async () => {
   const asked = stubFetch({
-    '/api/gnss-integrity': { rows: gnssRows, ageMs: 1000 },
+    '/api/gnss-integrity': gnssFeed,
     '/api/aviation-weather/metar': { rows: metarRows },
     '/api/aviation-weather/taf': { rows: [] },
     '/api/open-meteo/wind': { rows: windRows(18) },
@@ -77,7 +87,7 @@ test('the page asks for all five feeds, and shows a labelled forecast', async ()
 
 test('when both forecast feeds fail the briefing still renders and says no forecast is included', async () => {
   stubFetch({
-    '/api/gnss-integrity': { rows: gnssRows, ageMs: 1000 },
+    '/api/gnss-integrity': gnssFeed,
     '/api/aviation-weather/metar': { rows: metarRows },
   });
   const html = await briefPlace(target);
@@ -88,7 +98,7 @@ test('when both forecast feeds fail the briefing still renders and says no forec
 
 test('the briefing lists the zone the spot is inside, with limits and source', async () => {
   stubFetch({
-    '/api/gnss-integrity': { rows: gnssRows, ageMs: 1000 },
+    '/api/gnss-integrity': gnssFeed,
     '/api/aviation-weather/metar': { rows: metarRows },
     '/api/drone-airspace': zoneFeed,
   });
@@ -100,7 +110,7 @@ test('the briefing lists the zone the spot is inside, with limits and source', a
 
 test('a failed zone feed reads as unavailable, never as no zones', async () => {
   stubFetch({
-    '/api/gnss-integrity': { rows: gnssRows, ageMs: 1000 },
+    '/api/gnss-integrity': gnssFeed,
     '/api/aviation-weather/metar': { rows: metarRows },
   });
   const html = await briefPlace(target);
@@ -110,7 +120,7 @@ test('a failed zone feed reads as unavailable, never as no zones', async () => {
 
 test('a spot outside Israel says no zone data', async () => {
   stubFetch({
-    '/api/gnss-integrity': { rows: gnssRows, ageMs: 1000 },
+    '/api/gnss-integrity': gnssFeed,
     '/api/aviation-weather/metar': { rows: metarRows },
     '/api/drone-airspace': zoneFeed,
   });
@@ -120,7 +130,7 @@ test('a spot outside Israel says no zone data', async () => {
 
 test('the briefing shows the published advisories for a spot in the core area', async () => {
   stubFetch({
-    '/api/gnss-integrity': { rows: gnssRows, ageMs: 1000 },
+    '/api/gnss-integrity': gnssFeed,
     '/api/aviation-weather/metar': { rows: metarRows },
     '/api/drone-airspace': zoneFeed,
   });
@@ -136,10 +146,52 @@ test('the briefing shows the published advisories for a spot in the core area', 
 
 test('the advisories also show for a spot outside the core area', async () => {
   stubFetch({
-    '/api/gnss-integrity': { rows: gnssRows, ageMs: 1000 },
+    '/api/gnss-integrity': gnssFeed,
     '/api/aviation-weather/metar': { rows: metarRows },
     '/api/drone-airspace': zoneFeed,
   });
   const html = await briefPlace({ ...target, lat: 33.8938, lon: 35.5018, place: 'Selected coordinates' });
   assert.match(html, /Published advisories/);
 });
+
+test('the GNSS reading is the hex at the spot, from the cell tallies the map draws', async () => {
+  stubFetch({
+    '/api/gnss-integrity': gnssAnswer([
+      { id: gnssCellKey(target.lat, target.lon), aircraft: 12, degraded: 0 },
+      // The next hex north is high; it must not leak into this spot.
+      { id: gnssCellKey(target.lat + 0.3, target.lon), aircraft: 10, degraded: 8 },
+    ]),
+    '/api/aviation-weather/metar': { rows: metarRows },
+  });
+  const html = await briefPlace(target);
+  assert.match(html, /12 aircraft, 0 with low accuracy/);
+  assert.doesNotMatch(html, /No aircraft reported navigation accuracy/);
+  assert.doesNotMatch(html, /GNSS feed is unavailable/);
+});
+
+test('a high hex at the spot reads as high', async () => {
+  stubFetch({
+    '/api/gnss-integrity': gnssAnswer([
+      { id: gnssCellKey(target.lat, target.lon), aircraft: 20, degraded: 9 },
+    ]),
+    '/api/aviation-weather/metar': { rows: metarRows },
+  });
+  const html = await briefPlace(target);
+  assert.match(html, /20 aircraft, 9 with low accuracy, score 40\.0%/);
+});
+
+for (const [what, answer] of [
+  ['a failed GNSS feed', undefined],
+  ['an empty GNSS window', gnssAnswer([])],
+  ['an answer with no window', { ageMs: 1000 }],
+])
+  test(`${what} reads as unavailable, never as clear`, async () => {
+    stubFetch({
+      '/api/gnss-integrity': answer,
+      '/api/aviation-weather/metar': { rows: metarRows },
+    });
+    const html = await briefPlace(target);
+    assert.match(html, /The GNSS feed is unavailable/);
+    assert.match(html, /GNSS interference indicators:<\/strong> The GNSS feed is unavailable/);
+    assert.doesNotMatch(html, /No indicators in the data we hold|Not enough aircraft/);
+  });

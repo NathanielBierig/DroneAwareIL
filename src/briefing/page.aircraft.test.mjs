@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { briefPlace } from './page.js';
+import { gnssCellKey } from '../layers/gnss/records.js';
 
 const NOW = Date.now();
 const SM = 1609.344;
@@ -11,13 +12,24 @@ const metarRows = [
     ceilingFt: null, flightCategory: 'VFR',
   },
 ];
-const gnssRows = Array.from({ length: 12 }, (_, i) => ({ hex: `ac${i}`, lat: 32.05, lon: 34.8, degraded: false }));
+// The /api/gnss-integrity answer as the server sends it: cell tallies, no aircraft ids.
+const gnssAnswer = (cells) => ({
+  fetchedAt: NOW - 1000,
+  ageMs: 1000,
+  anchor: { lat: 32, lon: 35 },
+  radiusNm: 250,
+  classifier: 'gev-nic-nacp-v2',
+  window: { windowMs: 7_200_000, filledMs: 7_200_000, filling: false, cells },
+});
+const gnssFeed = gnssAnswer([
+  { id: gnssCellKey(32.0853, 34.7818), aircraft: 12, degraded: 0 },
+]);
 
 function stubFetch() {
   globalThis.fetch = async (url) => {
     const u = String(url);
     const body = u.includes('gnss-integrity')
-      ? { rows: gnssRows, ageMs: 1000 }
+      ? gnssFeed
       : u.includes('/metar')
         ? { rows: metarRows }
         : null;

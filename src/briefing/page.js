@@ -33,8 +33,8 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
     ]);
   const gnss =
     gnssResult.status === 'fulfilled'
-      ? gnssAround(gnssResult.value.rows, lat, lon, {
-          ageMs: gnssResult.value.ageMs,
+      ? gnssAround(gnssResult.value?.window?.cells, lat, lon, {
+          ageMs: gnssResult.value?.ageMs,
         })
       : null;
   const weather =

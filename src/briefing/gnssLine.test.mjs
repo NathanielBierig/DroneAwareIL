@@ -33,6 +33,13 @@ test('few aircraft, none seen or a failed feed is not enough data, never clear',
     assert.equal(gnssIndicatorLine(g).label, 'not-enough-data');
 });
 
+test('a failed feed says the feed is unavailable, not that there are too few aircraft', () => {
+  const line = gnssIndicatorLine(null);
+  assert.equal(line.text, 'The GNSS feed is unavailable. Not the same as clear.');
+  assert.match(gnssIndicatorHtml(null), /The GNSS feed is unavailable/);
+  assert.match(gnssIndicatorLine(around(0, 0, 'no-data')).text, /^Not enough aircraft/);
+});
+
 test('the html names the tone as text, escapes, and says awareness only', () => {
   const html = gnssIndicatorHtml(around(30, 12));
   assert.match(html, /GNSS interference indicators/);

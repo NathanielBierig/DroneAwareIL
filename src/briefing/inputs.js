@@ -1,6 +1,6 @@
 // Turn live feed responses into the inputs the briefing engine takes.
 // Portable: no browser or Node globals.
-import { gridDisk, latLngToCell } from 'h3-js';
+import { latLngToCell } from 'h3-js';
 import {
   GNSS_H3_RESOLUTION,
   gnssIntegrityLevel,
@@ -20,26 +20,26 @@ function distanceKm(lat1, lon1, lat2, lon2) {
 }
 
 /**
- * Aircraft reporting navigation accuracy in and around a location: its H3 cell
- * (resolution 4, about 22 km edge) and the ring of neighbours. Each aircraft
- * counts once. Silence is `no-data`, never "clear".
+ * Navigation accuracy at a location, read from the same server cell tallies
+ * the map draws: the one H3 cell (resolution 4, about 22 km edge) holding the
+ * spot. Tallies carry no aircraft ids, so neighbouring cells cannot be merged
+ * without counting an aircraft twice. A cell list that is missing or empty
+ * is `null` (the source is unavailable); a spot with no cell is `no-data`.
+ * Neither is ever "clear".
  *
- * @param {{hex: string, lat: number, lon: number, degraded: boolean}[]} rows
- *   `rows` of the /api/gnss-integrity response.
+ * @param {{id: string, aircraft: number, degraded: number}[]} cells
+ *   `window.cells` of the /api/gnss-integrity response.
  * @param {{ageMs?: number}} meta `ageMs` of that response.
  */
-export function gnssAround(rows, lat, lon, { ageMs } = {}) {
-  const cells = new Set(
-    gridDisk(latLngToCell(lat, lon, GNSS_H3_RESOLUTION), 1),
-  );
-  const seen = new Map();
-  for (const row of rows ?? []) {
-    if (!cells.has(latLngToCell(row.lat, row.lon, GNSS_H3_RESOLUTION)))
-      continue;
-    seen.set(row.hex, (seen.get(row.hex) ?? false) || row.degraded === true);
-  }
-  const aircraft = seen.size;
-  const degraded = [...seen.values()].filter(Boolean).length;
+export function gnssAround(cells, lat, lon, { ageMs } = {}) {
+  if (!Array.isArray(cells) || cells.length === 0) return null;
+  const id = latLngToCell(lat, lon, GNSS_H3_RESOLUTION);
+  const cell = cells.find((c) => c?.id === id);
+  const aircraft =
+    Number.isFinite(cell?.aircraft) && cell.aircraft > 0 ? cell.aircraft : 0;
+  const degraded = Number.isFinite(cell?.degraded)
+    ? Math.min(aircraft, Math.max(0, cell.degraded))
+    : 0;
   const age = Number.isFinite(ageMs) ? ageMs : NaN;
   if (aircraft === 0)
     return {
