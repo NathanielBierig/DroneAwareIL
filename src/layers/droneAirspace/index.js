@@ -33,12 +33,12 @@ export { createDroneAirspaceSource } from './source.js';
 export * from './cards.js';
 
 /**
- * Accent for a zone row: red for restricted or prohibited areas (the "do not
- * fly" tier, owner decision 2026-11-24: OpenAIP is official enough for red),
- * otherwise by TYPE_CODE (orange: caution, buffers, control zones).
+ * Accent for a zone row, by TYPE_CODE only: red for an official area (AIP
+ * Israel), orange for everything else. Since 2026-11-29 the owner no longer
+ * counts OpenAIP as official, so an OpenAIP restricted area is orange.
  */
 export function zoneAccent(row) {
-  return droneAirspaceAccent(row.category === 'restricted' ? 'C' : row.typeCode);
+  return droneAirspaceAccent(row.typeCode);
 }
 
 /** Fill/line colour for a zone by TYPE_CODE, as a renderer colour `[r, g, b, a]`. */
