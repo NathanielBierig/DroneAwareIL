@@ -58,7 +58,7 @@ body.cockpit-mode #world-timeline {
   padding: 0 8px;
   border: 1px solid rgba(123, 189, 211, 0.28);
   border-radius: 8px;
-  background: rgba(0, 212, 255, 0.08);
+  background: rgba(79, 140, 255, 0.08);
   color: var(--text-primary);
   font: inherit;
   cursor: pointer;
@@ -66,12 +66,12 @@ body.cockpit-mode #world-timeline {
 
 #world-timeline .world-timeline-play:hover,
 #world-timeline .world-timeline-live:hover {
-  background: rgba(0, 212, 255, 0.18);
+  background: rgba(79, 140, 255, 0.18);
 }
 
 #world-timeline .world-timeline-live.is-live {
-  border-color: rgba(0, 212, 255, 0.6);
-  background: rgba(0, 212, 255, 0.2);
+  border-color: rgba(79, 140, 255, 0.6);
+  background: rgba(79, 140, 255, 0.2);
   color: var(--accent);
   cursor: default;
 }
@@ -95,7 +95,7 @@ body.cockpit-mode #world-timeline {
   bottom: calc(100% + 6px);
   left: calc(var(--inset) + (100% - var(--inset)) * var(--at));
   padding: 2px 8px;
-  border: 1px solid rgba(0, 212, 255, 0.4);
+  border: 1px solid rgba(79, 140, 255, 0.4);
   border-radius: 6px;
   background: var(--glass-bg);
   color: var(--text-primary);
@@ -190,7 +190,7 @@ body.cockpit-mode #world-timeline {
   height: 12px;
   margin-left: -1px;
   border-radius: 1px;
-  background: rgba(0, 212, 255, 0.75);
+  background: rgba(79, 140, 255, 0.75);
   transform: translateY(-50%);
   pointer-events: none;
 }
@@ -209,7 +209,7 @@ body.cockpit-mode #world-timeline {
   left: calc(100% * var(--at));
   z-index: 1;
   padding: 2px 8px;
-  border: 1px solid rgba(0, 212, 255, 0.4);
+  border: 1px solid rgba(79, 140, 255, 0.4);
   border-radius: 6px;
   background: var(--glass-bg);
   color: var(--text-primary);
@@ -279,7 +279,7 @@ body.cockpit-mode #world-timeline {
   border: 2px solid var(--accent);
   border-radius: 50%;
   background: #031018;
-  box-shadow: 0 0 8px rgba(0, 212, 255, 0.6);
+  box-shadow: 0 0 8px rgba(79, 140, 255, 0.6);
   appearance: none;
 }
 

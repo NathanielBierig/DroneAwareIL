@@ -208,7 +208,7 @@
 .first-run-mode[data-first-run-mode='god'] {
   background: rgba(25, 151, 178, 0.14);
   border-color: rgba(48, 194, 224, 0.62);
-  box-shadow: 0 0 1.4rem rgba(0, 212, 255, 0.08);
+  box-shadow: 0 0 1.4rem rgba(79, 140, 255, 0.08);
 }
 
 .first-run-mode[data-first-run-mode='analyst'] {
