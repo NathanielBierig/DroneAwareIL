@@ -361,9 +361,12 @@ export function createDroneAirspaceLayer({
         clampTo: 'both',
         show: false,
       });
+      // The merged outlines never take a pick either: a click on an edge
+      // goes to the zone fill under it.
       _lines = draw.lines({
         id: `${prefix}:lines`,
         clampTo: 'both',
+        pickable: false,
         show: false,
       });
       // The merged red and orange shapes: what is seen. They never take a
@@ -388,10 +391,13 @@ export function createDroneAirspaceLayer({
         });
       }
       // The grey "no zone data" area (everything in the region outside the
-      // covered area): fill only, drawn with the layer, never picked.
+      // covered area): fill only, drawn with the layer, never picked. It
+      // covers the sea and the border areas, so a pickable fill here would
+      // swallow clicks on the zones drawn there (issue 6).
       _noData = draw.shapes({
         id: `${prefix}:nodata`,
         clampTo: 'both',
+        pickable: false,
         show: false,
       });
       _noData.set([
@@ -413,7 +419,7 @@ export function createDroneAirspaceLayer({
         show: false,
       });
       _clickMark.set([]);
-      _setIds = new Set([_fills.id, _lines.id]);
+      _setIds = new Set([_fills.id]);
       _viewer = viewer;
       _count = 0;
       _lastUpdate = null;
