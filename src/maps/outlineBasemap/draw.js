@@ -1,7 +1,7 @@
 /**
  * @module maps/outlineBasemap/draw
- * @description Paints one web-mercator map tile of the outline base map: grey
- * outside the data, white sea, pale land, thin highways, dashed borders, a solid coastline,
+ * @description Paints one web-mercator map tile of the outline base map: black
+ * outside the data, near-black sea and land, thin highways, dashed borders, a solid coastline,
  * and a few city and country names. Pure drawing against the small canvas
  * API below (`ctx`), so it is tested with a recording fake and used by the
  * Cesium imagery provider with a real canvas.
@@ -14,21 +14,23 @@ import { tilePixel } from './geometry.js';
 
 export const OUTLINE_STYLE = Object.freeze({
   /** Beyond the data: honest "no map here", not sea. */
-  outside: '#e6e8eb',
-  sea: '#ffffff',
-  land: '#eceae4',
-  /** Highways: thin and pale, so zones and GNSS cells stay readable over them. */
-  road: '#c4b9a0',
-  border: '#b9b5aa',
-  coast: '#8d93a0',
-  city: '#1c2128',
-  halo: '#ffffff',
-  country: '#9aa3ab',
-  /** OpenStreetMap roads: a little darker than the Natural Earth highways, so they read, still under zones and GNSS cells. */
-  osmMain: '#b3a06f',
-  osmPrimary: '#d0c4a8',
-  town: '#2b323b',
-  village: '#4a525c',
+  // Dark palette (owner, 2026-12-10): black-and-blue theme, near-black land
+  // and sea with light labels, so the red and orange zones carry the colour.
+  outside: '#000000',
+  sea: '#070a10',
+  land: '#141518',
+  /** Highways: thin and dim, so zones and GNSS cells stay readable over them. */
+  road: '#2e3036',
+  border: '#4a4d55',
+  coast: '#3d4452',
+  city: '#ececee',
+  halo: '#000000',
+  country: '#6b7079',
+  /** OpenStreetMap roads: a little brighter than the Natural Earth highways, so they read, still under zones and GNSS cells. */
+  osmMain: '#454951',
+  osmPrimary: '#33363d',
+  town: '#c9ccd2',
+  village: '#8f939b',
 });
 
 /** Country names are for orientation: gone once you are zoomed in. */
