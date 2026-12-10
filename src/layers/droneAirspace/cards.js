@@ -92,5 +92,9 @@ export function buildDroneAirspaceCard(row) {
     gapPx: 15,
     verticalOnly: true,
     placement: 'above',
+    // The user clicked this zone, so its card stays readable anywhere on
+    // screen: the default keyhole fade left cards of zones near the edge
+    // (most zones at sea) almost invisible (issue 6).
+    edgeFade: 'none',
   };
 }

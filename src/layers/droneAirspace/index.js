@@ -142,6 +142,12 @@ export function createDroneAirspaceLayer({
   let _rowListener = null;
   let _selectedId = null;
   let _selectedCardId = null;
+  /**
+   * Where the selected zone was clicked, in degrees: the card sits there, so
+   * a big zone whose centre is off screen still shows its card. Null means
+   * the zone's own centre.
+   */
+  let _selectedAt = null;
   /** @type {Map<string, {stableId: string, anchor: {lon: number, lat: number}}>} */
   const _rowById = new Map();
 
@@ -153,6 +159,7 @@ export function createDroneAirspaceLayer({
     if (!row) {
       _selectedId = null;
       _selectedCardId = null;
+      _selectedAt = null;
       overlayHost.setEntries(
         DRONE_AIRSPACE_OVERLAY_SOURCE_ID,
         [],
@@ -160,9 +167,10 @@ export function createDroneAirspaceLayer({
       );
       return;
     }
+    const anchor = _selectedAt ?? row.anchor;
     const card = {
       ...buildDroneAirspaceCard(row),
-      position: fromDegrees(row.anchor.lon, row.anchor.lat),
+      position: fromDegrees(anchor.lon, anchor.lat),
     };
     _selectedCardId = card.id;
     overlayHost.setEntries(
@@ -202,6 +210,12 @@ export function createDroneAirspaceLayer({
     ]);
   }
 
+  /** Where a click landed on the ground, in degrees; null over the sky. */
+  function groundOf(event) {
+    const ground = event.ground?.();
+    return ground ? toLonLatH(ground) : null;
+  }
+
   /**
    * Tell the app where a click landed, in degrees, so the conditions sidebar
    * can brief that place. Only clicks that are not another layer's object get
@@ -209,8 +223,7 @@ export function createDroneAirspaceLayer({
    */
   function reportGround(event) {
     if (!onGroundClick) return;
-    const ground = event.ground?.();
-    const at = ground ? toLonLatH(ground) : null;
+    const at = groundOf(event);
     if (at) {
       showClickMark(at);
       onGroundClick({ lat: at.lat, lon: at.lon });
@@ -234,6 +247,8 @@ export function createDroneAirspaceLayer({
       const zoneId = picked ? pickedZoneId(event.drawHit) : null;
       if (zoneId) {
         _selectedId = zoneId;
+        const at = groundOf(event);
+        _selectedAt = at ? { lon: at.lon, lat: at.lat } : null;
         publishSelectedCard();
         reportGround(event);
         return;
@@ -258,6 +273,7 @@ export function createDroneAirspaceLayer({
   function clearSelection() {
     _selectedId = null;
     _selectedCardId = null;
+    _selectedAt = null;
     if (overlayHost) {
       overlayHost.clearSource(DRONE_AIRSPACE_OVERLAY_SOURCE_ID);
       overlayHost.setVisible?.(DRONE_AIRSPACE_OVERLAY_SOURCE_ID, false);
