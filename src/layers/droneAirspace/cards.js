@@ -80,7 +80,7 @@ export function buildDroneAirspaceCard(row) {
   details.push(t('Informational only · not for flight planning'));
 
   const type = row.type ? t(row.type) : 'SUA';
-  const title = `${type.toUpperCase()} · ${row.name || t('Unnamed zone')}`;
+  const title = `${type} · ${row.name || t('Unnamed zone')}`;
   return {
     id: `drone-airspace-card:${row.stableId}`,
     selected: true,

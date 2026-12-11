@@ -865,10 +865,7 @@ button:hover {
   color: var(--muted);
   font-size: 0.88rem;
   letter-spacing: 0;
-  text-transform: lowercase;
-}
-.tile-label::first-letter {
-  text-transform: uppercase;
+  text-transform: none;
 }
 .tile-detail {
   grid-area: detail;
@@ -924,4 +921,20 @@ button:hover {
 }
 .page-head {
   border-bottom-color: var(--line);
+}
+.tile-detail {
+  font-weight: 500;
+}
+@media (max-width: 560px) {
+  .tile {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'label word'
+      'detail detail'
+      'limit limit';
+    row-gap: 2px;
+  }
+  .tile-detail {
+    text-align: left;
+  }
 }

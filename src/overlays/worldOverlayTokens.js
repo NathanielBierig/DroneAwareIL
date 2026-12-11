@@ -7,37 +7,38 @@
  */
 
 /** Shared visual tokens used by every world-overlay source. */
-// Map-card fonts: JetBrains Mono has no Arabic or Hebrew glyphs and the
-// generic monospace fallback is a fixed-pitch Arabic face that stretches every
-// word; Arabic falls through to Noto Sans Arabic, Hebrew to Noto Sans Hebrew
-// (both loaded with the page fonts).
+// Map-card fonts: Geist has no Arabic or Hebrew glyphs; Arabic falls through
+// to Noto Sans Arabic, Hebrew to Noto Sans Hebrew (both loaded with the page
+// fonts), never to a fixed-pitch face that stretches every word.
 export const WORLD_OVERLAY_STYLE = Object.freeze({
-  background: 'rgba(4, 12, 16, 0.82)',
-  selectedBackground: 'rgba(5, 18, 24, 0.94)',
-  border: 'rgba(190, 232, 242, 0.18)',
-  selectedBorder: 'rgba(107, 232, 255, 0.72)',
-  title: 'rgba(232, 240, 244, 0.96)',
-  detail: 'rgba(147, 161, 173, 0.92)',
-  leader: 'rgba(147, 213, 228, 0.58)',
-  accent: '#6be8ff',
+  // Calm theme (owner, 2026-12-10): near-black plate, off-white text, one blue
+  // accent, Geist instead of code type. Plate alpha stays CARD_PLATE_ALPHA.
+  background: 'rgba(10, 10, 12, 0.82)',
+  selectedBackground: 'rgba(14, 14, 17, 0.94)',
+  border: 'rgba(255, 255, 255, 0.12)',
+  selectedBorder: 'rgba(79, 140, 255, 0.72)',
+  title: 'rgba(245, 245, 245, 0.96)',
+  detail: 'rgba(170, 170, 180, 0.92)',
+  leader: 'rgba(160, 185, 230, 0.5)',
+  accent: '#4f8cff',
   fontLabel:
-    '500 10px "JetBrains Mono", "Noto Sans Arabic", "Noto Sans Hebrew", monospace',
+    '500 11px "Geist", "Noto Sans Arabic", "Noto Sans Hebrew", sans-serif',
   fontTrack:
-    '600 10px "JetBrains Mono", "Noto Sans Arabic", "Noto Sans Hebrew", monospace',
+    '600 11px "Geist", "Noto Sans Arabic", "Noto Sans Hebrew", sans-serif',
   fontTitle:
-    '600 12px "JetBrains Mono", "Noto Sans Arabic", "Noto Sans Hebrew", monospace',
+    '600 12.5px "Geist", "Noto Sans Arabic", "Noto Sans Hebrew", sans-serif',
   fontDetail:
-    '500 10.5px "JetBrains Mono", "Noto Sans Arabic", "Noto Sans Hebrew", monospace',
+    '400 11px "Geist", "Noto Sans Arabic", "Noto Sans Hebrew", sans-serif',
   fontSelected:
-    '600 13px "JetBrains Mono", "Noto Sans Arabic", "Noto Sans Hebrew", monospace',
+    '600 13.5px "Geist", "Noto Sans Arabic", "Noto Sans Hebrew", sans-serif',
   fontTrackedTitle:
-    '600 13px "JetBrains Mono", "Noto Sans Arabic", "Noto Sans Hebrew", monospace',
+    '600 13.5px "Geist", "Noto Sans Arabic", "Noto Sans Hebrew", sans-serif',
   fontTrackedDetail:
-    '500 11px "JetBrains Mono", "Noto Sans Arabic", "Noto Sans Hebrew", monospace',
-  radius: 4,
+    '400 11.5px "Geist", "Noto Sans Arabic", "Noto Sans Hebrew", sans-serif',
+  radius: 8,
   anchorDotRadius: 3.2,
   anchorDotStrokeWidth: 1,
-  anchorDotStroke: 'rgba(4, 12, 16, 0.96)',
+  anchorDotStroke: 'rgba(0, 0, 0, 0.96)',
   leaderWidth: 1.35,
 });
 

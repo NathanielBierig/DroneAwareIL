@@ -1,0 +1,124 @@
+/*
+ * Calm theme for the map chrome (owner, 2026-12-10, design doc
+ * docs/superpowers/specs/2026-12-10-ui-restyle-design.md). Loaded last so it
+ * wins over the upstream HUD look: sentence-case labels instead of tiny
+ * letter-spaced capitals, readable sizes, pill chips, quiet glass panels.
+ * Colour meaning (red official, orange unconfirmed, the severity colours)
+ * is not touched here.
+ */
+
+/* Labels: no shouting capitals, no wide tracking. */
+.data-layer-group-heading,
+.data-toggle-segmented-label,
+.gev-segment,
+.data-toggle-segment,
+.world-timeline-live,
+.gev-flap-text {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+/* These carry upper-case text in the markup itself: lower it, then capitalise
+   the first letter, so "DATA LAYERS" reads "Data layers". */
+.ui-panel__title,
+.panel-title,
+.ui-rail__label {
+  text-transform: lowercase !important;
+  letter-spacing: 0 !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+}
+.ui-panel__title::first-letter,
+.panel-title::first-letter,
+.ui-rail__label::first-letter {
+  text-transform: uppercase;
+}
+
+.data-layer-group-heading {
+  margin-top: 6px;
+  color: var(--text-dim) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+}
+.data-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.data-toggle-segmented-label {
+  font-size: 11px !important;
+  color: var(--text-secondary) !important;
+}
+.data-toggle-controls-info,
+.data-toggle-legend-item,
+.data-toggle-legend-item span {
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+}
+
+/* Chips: pills, filled when on. */
+.data-toggle-chip {
+  min-height: 24px !important;
+  padding: 3px 10px !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  box-shadow: none !important;
+}
+.data-toggle-chip:hover {
+  border-color: var(--glass-border-hover) !important;
+  color: var(--text-primary) !important;
+}
+.data-toggle-chip.chip-active,
+.data-toggle-chip.active {
+  border-color: transparent !important;
+  background: var(--accent-dim) !important;
+  color: #cfe0ff !important;
+}
+.gev-segment.data-toggle-segment {
+  font-size: 10.5px !important;
+}
+
+/* The click cue: quiet glass, no outline. */
+.click-hint {
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--text-secondary);
+  font: 13px/1.4 var(--font-sans);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.click-hint strong {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.click-hint button {
+  color: var(--text-dim);
+}
+
+/* Phone: the conditions sheet sits above the bottom tab bar (58px) instead of
+   behind it, and while it is open the world time bar steps aside so it does
+   not cover the verdict. The map credits stay visible (licence). */
+@media (max-width: 700px) {
+  #region-sidebar {
+    bottom: calc(58px + 10px + env(safe-area-inset-bottom, 0px));
+    max-height: 52vh;
+    z-index: 160;
+  }
+  #region-sidebar-toggle {
+    bottom: calc(52vh + 58px + 18px + env(safe-area-inset-bottom, 0px));
+    z-index: 161;
+  }
+  body.region-sidebar-collapsed #region-sidebar-toggle {
+    bottom: calc(58px + 10px + env(safe-area-inset-bottom, 0px));
+  }
+  body:not(.region-sidebar-collapsed) #world-timeline {
+    display: none;
+  }
+}
