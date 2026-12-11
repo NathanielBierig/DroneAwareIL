@@ -171,3 +171,14 @@
     bottom: calc(52vh + 58px + 18px + 36px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+/* Upstream panels this project does not use (owner, 2026-12-11): the phone
+   tab bar drops Cameras (CCTV) and More (the Visual effects sheet), the same
+   set the desktop rail already leaves out. Hidden, not removed, so upstream
+   code and its tests stay intact. */
+.mobile-shell [data-mobile-sheet='cameras'],
+.mobile-shell [data-mobile-sheet='more'],
+[data-mobile-sheet='cameras'],
+[data-mobile-sheet='more'] {
+  display: none !important;
+}
