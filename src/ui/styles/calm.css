@@ -122,3 +122,52 @@
     display: none;
   }
 }
+
+/* Loading screen: a plain wordmark and a thin spinner instead of the glowing
+   eye logo and spaced capitals. */
+.loader-logo {
+  display: none !important;
+}
+.loader-content::before {
+  content: '';
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: 0 auto 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-top-color: var(--accent);
+  animation: calm-spin 0.9s linear infinite;
+}
+@keyframes calm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader-content::before {
+    animation: none;
+  }
+}
+.loader-content h2 {
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+.loader-status {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+/* Phone, sheet open: the map credits move up to sit just above the sheet and
+   its toggle tab, so they stay readable (OpenStreetMap licence) without
+   covering the verdict. */
+@media (max-width: 700px) {
+  body.mobile-shell:not(.region-sidebar-collapsed):not(.ui-clean-view):not(.recording-mode) #cesium-credits {
+    bottom: calc(52vh + 58px + 18px + 36px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
