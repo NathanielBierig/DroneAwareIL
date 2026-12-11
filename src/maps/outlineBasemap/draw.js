@@ -29,6 +29,8 @@ export const OUTLINE_STYLE = Object.freeze({
   /** OpenStreetMap roads: a little brighter than the Natural Earth highways, so they read, still under zones and GNSS cells. */
   osmMain: '#454951',
   osmPrimary: '#33363d',
+  /** Secondary roads (zoomed in only): dimmer still, a hint of the street grid. */
+  osmSecondary: '#26282d',
   town: '#c9ccd2',
   village: '#8f939b',
 });
@@ -40,6 +42,8 @@ const NE_HIGHWAY_MAX_LEVEL = 8;
 /** OpenStreetMap motorways and trunks from this level, primary roads from the next tier. */
 const OSM_MAIN_MIN_LEVEL = 6;
 const OSM_PRIMARY_MIN_LEVEL = 9;
+/** Secondary roads only once zoomed in to town scale (owner, 2026-12-11). */
+const OSM_SECONDARY_MIN_LEVEL = 11;
 /** A label is skipped when its dot is farther than this many pixels outside the tile. */
 const LABEL_REACH = 130;
 
@@ -89,6 +93,8 @@ export function drawOutlineTile(ctx, tile, data, style = OUTLINE_STYLE) {
     }
 
     if (data.osm) {
+      if (level >= OSM_SECONDARY_MIN_LEVEL && data.osm.roads.secondary)
+        strokeLines(ctx, data.osm.roads.secondary, project, size, style.osmSecondary, 0.8);
       if (level >= OSM_PRIMARY_MIN_LEVEL)
         strokeLines(ctx, data.osm.roads.primary, project, size, style.osmPrimary, 1);
       if (level >= OSM_MAIN_MIN_LEVEL)

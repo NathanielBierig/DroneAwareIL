@@ -46,6 +46,24 @@ test('OSM roads: motorways and trunks from level 6, primary roads only from leve
   assert.ok(colours(10).includes(OUTLINE_STYLE.osmPrimary));
 });
 
+test('OSM secondary roads only from level 11, in their own colour (owner, 2026-12-11)', () => {
+  const detail = {
+    ...withOsm,
+    osm: { ...withOsm.osm, roads: { ...withOsm.osm.roads, secondary: [[[34.7, 32.0], [34.9, 32.2]]] } },
+  };
+  const colours = (level) => {
+    const ctx = fakeCtx();
+    drawOutlineTile(ctx, tileOf(34.78, 32.08, level), detail);
+    return calls(ctx, 'stroke').map((c) => c.strokeStyle);
+  };
+  assert.ok(!colours(10).includes(OUTLINE_STYLE.osmSecondary), 'not at level 10');
+  assert.ok(colours(11).includes(OUTLINE_STYLE.osmSecondary), 'from level 11');
+  assert.ok(OUTLINE_STYLE.osmSecondary, 'its own colour');
+  // A file built before secondary roads existed still draws.
+  const ctx = fakeCtx();
+  drawOutlineTile(ctx, tileOf(34.78, 32.08, 12), withOsm);
+});
+
 test('with OSM detail the coarse Natural Earth highways stop after level 8, so no ghost lines double the OSM ones', () => {
   const at = (level) => {
     const ctx = fakeCtx();

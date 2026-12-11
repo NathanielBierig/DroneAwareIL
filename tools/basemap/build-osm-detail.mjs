@@ -33,12 +33,12 @@ const roads = pickOsmRoads(rawRoads, rect);
 
 const out = {
   meta: {
-    source: 'OpenStreetMap place nodes and motorway, trunk and primary roads, Geofabrik extract of Israel and Palestine',
+    source: 'OpenStreetMap place nodes and motorway, trunk, primary and secondary roads, Geofabrik extract of Israel and Palestine',
     license: 'ODbL 1.0',
     credit: '© OpenStreetMap contributors',
     termsUrl: 'https://www.openstreetmap.org/copyright',
     extract: 'israel-and-palestine-261128.osm.pbf (2026-11-28)',
-    asOf: '2026-11-29',
+    asOf: '2026-12-11',
     coverage: 'Israel, the West Bank and Gaza only; neighbouring countries stay Natural Earth',
     generatedBy: 'tools/basemap/extract-osm-detail.py + tools/basemap/build-osm-detail.mjs',
   },
@@ -52,7 +52,8 @@ const points = (lines) => lines.reduce((n, l) => n + l.length, 0);
 const byKind = places.reduce((n, p) => ((n[p.kind] = (n[p.kind] ?? 0) + 1), n), {});
 console.log(
   `wrote ${path.relative(root, target)}: ${(bytes / 1024).toFixed(0)} KB (budget ${BUDGET_BYTES / 1024} KB); ` +
-    `main roads ${roads.main.length} lines / ${points(roads.main)} points, primary ${roads.primary.length} lines / ${points(roads.primary)} points; ` +
+    `main roads ${roads.main.length} lines / ${points(roads.main)} points, primary ${roads.primary.length} lines / ${points(roads.primary)} points, ` +
+    `secondary ${roads.secondary.length} lines / ${points(roads.secondary)} points; ` +
     `places ${JSON.stringify(byKind)} of ${rawPlaces.length} raw`,
 );
 if (bytes > BUDGET_BYTES) {
