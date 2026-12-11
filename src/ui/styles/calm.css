@@ -115,8 +115,9 @@
     bottom: calc(52vh + 58px + 18px + env(safe-area-inset-bottom, 0px));
     z-index: 161;
   }
+  /* Collapsed: the tab sits above the world time bar (about 96px tall), not on it. */
   body.region-sidebar-collapsed #region-sidebar-toggle {
-    bottom: calc(58px + 10px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(58px + 10px + 104px + env(safe-area-inset-bottom, 0px));
   }
   body:not(.region-sidebar-collapsed) #world-timeline {
     display: none;
