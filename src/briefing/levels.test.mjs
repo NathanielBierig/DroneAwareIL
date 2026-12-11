@@ -154,8 +154,8 @@ test('stale weather is NO DATA for the weather tiles, not the old numbers', () =
 });
 
 test('above 180 m the wind tile says it is the ground reading', () => {
-  assert.equal(tiles({ altitudeM: 120 }).wind.label, 'WIND');
-  assert.equal(tiles({ altitudeM: 1000 }).wind.label, 'WIND AT GROUND');
+  assert.equal(tiles({ altitudeM: 120 }).wind.label, 'Wind');
+  assert.equal(tiles({ altitudeM: 1000 }).wind.label, 'Wind at ground');
 });
 
 const HOUR = 3_600_000;
@@ -181,8 +181,8 @@ test('a forecast tile gives the wind at the planned altitude, from the nearest l
     outlook: outlookWith({ 10: 4, 799: 16, 1519: 30 }),
   }).windAloft;
   assert.equal(t.word, 'HIGH');
-  assert.match(t.label, /799 M/);
-  assert.match(t.label, /FORECAST/);
+  assert.match(t.label, /799 m/);
+  assert.match(t.label, /forecast/);
   assert.equal(t.detail, '16 kt');
 });
 
