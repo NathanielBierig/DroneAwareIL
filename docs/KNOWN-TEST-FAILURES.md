@@ -13,6 +13,8 @@ Total 16. Gate for our work: no NEW failures versus this list. Fixed on the way:
 
 Flaky under full-suite load (passes alone, with and without our changes): `src/tools/mcpPanelKey.test.mjs` "concurrent malformed-file repairs return the same persisted key".
 
+Also flaky under full-suite load (added 2026-12-11): `src/data/analystEngine.test.mjs` "ranking 250k rows stays within a budget and yields to the page". It asserts the ranking takes under 400 ms; in the full run of 2026-12-10 it took 700 ms while other suites loaded the machine. Run alone it passes (69/69) on both `main` (2081f3363) and `ticket/ui-restyle`.
+
 ## Added 2026-11-29: four more that already fail on `b4633880c`, the commit this session started from
 Found by the full-suite run of 2026-11-29 (log `C:/dev/data/test-run-2026-11-29.log`) and checked by running each file on that commit in a throwaway worktree. They come from earlier sessions' changes (the military block, the Bhote Koshi removal, the camera lock / region work), not from the GNSS window, base map, search or AIP work.
 
