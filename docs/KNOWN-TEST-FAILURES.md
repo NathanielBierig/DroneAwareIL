@@ -7,7 +7,6 @@ Measured 2026-11-22 on Node 26.13.1, Windows 11, on clean upstream `HEAD` (stash
 | `src/queries/heights.test.mjs` | 1 | not investigated |
 | `src/render/cesium/internals.test.mjs` | 1 | not investigated (source-scan test, probably path separators) |
 | `src/render/contract/contract.test.mjs` | 4 | not investigated |
-| `src/render/unboundCamera.test.mjs` | 10 | not investigated |
 
 Total 16. Gate for our work: no NEW failures versus this list. Fixed on the way: `src/data/inputOwnership.test.mjs` (path separators), and `npm test` itself (command line too long on Windows; now batched, and it runs every batch).
 
@@ -26,3 +25,6 @@ Found by the full-suite run of 2026-11-29 (log `C:/dev/data/test-run-2026-11-29.
 | `src/render/cesium/draw.test.mjs` | the GNSS layer draws its cells as ground fills that stay out of the pick pass | expects a ground primitive; none is drawn (cause not investigated, fails on the baseline too) |
 
 Gate stays: no NEW failures versus this list and the table above (now 20 known, plus the `mcpPanelKey` flake).
+
+## Fixed 2026-12-11: `src/render/unboundCamera.test.mjs` (10 tests)
+Cause: its import walker built Windows paths (`src\render\...`) with `path.normalize` and compared them with posix constants, and it re-read and re-parsed every source file for every package entry (one test took 66 minutes, the file about 95). Now it uses posix paths and caches reads, parses, resolves and walks: 10/10 pass in about 7 seconds. A deliberately broken copy (wrong factory paths) still fails 4 tests, so the checks still bite. Known failures are now 10, plus the two load flakes.
