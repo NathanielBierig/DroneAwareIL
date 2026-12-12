@@ -41,6 +41,12 @@ export function gnssAround(cells, lat, lon, { ageMs } = {}) {
     ? Math.min(aircraft, Math.max(0, cell.degraded))
     : 0;
   const age = Number.isFinite(ageMs) ? ageMs : NaN;
+  // When interference indicators were last seen here (server ticket 9), so
+  // the briefing gives the same last-seen time as the map's hex card.
+  const ages = {
+    flaggedAgoMs: Number.isFinite(cell?.flaggedAgoMs) ? cell.flaggedAgoMs : null,
+    observedAgoMs: Number.isFinite(cell?.observedAgoMs) ? cell.observedAgoMs : null,
+  };
   if (aircraft === 0)
     return {
       coverage: 'no-data',
@@ -49,6 +55,7 @@ export function gnssAround(cells, lat, lon, { ageMs } = {}) {
       percent: 0,
       level: null,
       ageMs: age,
+      ...ages,
     };
   const { percent, level } = gnssIntegrityLevel(aircraft, degraded);
   return {
@@ -59,6 +66,7 @@ export function gnssAround(cells, lat, lon, { ageMs } = {}) {
     percent,
     level,
     ageMs: age,
+    ...ages,
   };
 }
 

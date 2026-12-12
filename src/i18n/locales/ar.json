@@ -4577,5 +4577,6 @@
   "Interference indicators in the last {hours} h": "مؤشرات تداخل خلال آخر {hours} ساعة",
   "Indicators earlier in 24 h, no aircraft since": "مؤشرات في وقت سابق خلال 24 ساعة، ولا طائرات منذ ذلك",
   "Indicators earlier in 24 h, newer reports looked normal": "مؤشرات في وقت سابق خلال 24 ساعة، والتقارير الأحدث بدت طبيعية",
-  "Aircraft seen, no indicators in 24 h": "رُصدت طائرات، ولا مؤشرات خلال 24 ساعة"
+  "Aircraft seen, no indicators in 24 h": "رُصدت طائرات، ولا مؤشرات خلال 24 ساعة",
+  "Indicators last seen {ago}": "آخر رصد للمؤشرات {ago}"
 }

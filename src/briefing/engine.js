@@ -3,6 +3,7 @@
 // can see exactly why. It is awareness, not advice: see AWARENESS_NOTICE.
 
 import { profileById } from './profiles.js';
+import { agoText } from '../layers/gnss/explain.js';
 
 /** Required wording wherever a briefing or forecast appears. */
 export const AWARENESS_NOTICE = 'Awareness only, not for flight decisions.';
@@ -81,7 +82,12 @@ function gnssReasons(gnss, profile) {
       },
     ];
   }
-  const evidence = `${gnss.aircraft} aircraft, ${gnss.degraded} with low accuracy, score ${gnss.percent.toFixed(1)}%, ${feedAge(gnss.ageMs)}`;
+  // The last-seen time is evidence only: the level below still decides the
+  // severity (issue #17 is about whether recency should).
+  const lastSeen = Number.isFinite(gnss.flaggedAgoMs)
+    ? `, indicators last seen ${agoText(gnss.flaggedAgoMs)}`
+    : '';
+  const evidence = `${gnss.aircraft} aircraft, ${gnss.degraded} with low accuracy, score ${gnss.percent.toFixed(1)}%${lastSeen}, ${feedAge(gnss.ageMs)}`;
   if (gnss.level === 'high')
     return [
       {

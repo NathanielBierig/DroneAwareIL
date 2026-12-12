@@ -129,3 +129,16 @@ test('one feed failing still gives an outlook from the other', () => {
   assert.equal(o.wind, null);
   assert.equal(o.taf.icao, 'LLBG');
 });
+
+test("the server's ages pass through, so the briefing can say when indicators were last seen", () => {
+  const r = gnssAround(
+    [{ id: gnssCellKey(32, 35), aircraft: 200, degraded: 3, flaggedAgoMs: 3_600_000, observedAgoMs: 0 }],
+    32,
+    35,
+    { ageMs: 1000 },
+  );
+  assert.equal(r.flaggedAgoMs, 3_600_000);
+  assert.equal(r.observedAgoMs, 0);
+  const none = gnssAround([cell(32, 35, 6)], 32, 35, { ageMs: 1000 });
+  assert.equal(none.flaggedAgoMs, null);
+});

@@ -4189,5 +4189,6 @@
   "Interference indicators in the last {hours} h": "Störungsindikatoren in den letzten {hours} h",
   "Indicators earlier in 24 h, no aircraft since": "Indikatoren früher in 24 h, seitdem keine Luftfahrzeuge",
   "Indicators earlier in 24 h, newer reports looked normal": "Indikatoren früher in 24 h, neuere Meldungen sahen normal aus",
-  "Aircraft seen, no indicators in 24 h": "Luftfahrzeuge gesehen, keine Indikatoren in 24 h"
+  "Aircraft seen, no indicators in 24 h": "Luftfahrzeuge gesehen, keine Indikatoren in 24 h",
+  "Indicators last seen {ago}": "Indikatoren zuletzt gesehen {ago}"
 }

@@ -4092,5 +4092,6 @@
   "Interference indicators in the last {hours} h": "最近 {hours} 小時內的干擾指標",
   "Indicators earlier in 24 h, no aircraft since": "24 小時內較早出現指標，此後沒有飛機",
   "Indicators earlier in 24 h, newer reports looked normal": "24 小時內較早出現指標，之後的報告看起來正常",
-  "Aircraft seen, no indicators in 24 h": "觀測到飛機，24 小時內無指標"
+  "Aircraft seen, no indicators in 24 h": "觀測到飛機，24 小時內無指標",
+  "Indicators last seen {ago}": "指標最近一次出現：{ago}"
 }

@@ -4383,5 +4383,6 @@
   "Interference indicators in the last {hours} h": "Признаки помех за последние {hours} ч",
   "Indicators earlier in 24 h, no aircraft since": "Признаки ранее за 24 ч, с тех пор нет воздушных судов",
   "Indicators earlier in 24 h, newer reports looked normal": "Признаки ранее за 24 ч, более новые сообщения выглядели нормально",
-  "Aircraft seen, no indicators in 24 h": "Воздушные суда были, признаков за 24 ч нет"
+  "Aircraft seen, no indicators in 24 h": "Воздушные суда были, признаков за 24 ч нет",
+  "Indicators last seen {ago}": "Признаки последний раз отмечены {ago}"
 }
