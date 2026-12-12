@@ -4092,5 +4092,6 @@
   "Interference indicators in the last {hours} h": "直近{hours}時間の干渉指標",
   "Indicators earlier in 24 h, no aircraft since": "24時間内のそれ以前に指標あり、その後航空機なし",
   "Indicators earlier in 24 h, newer reports looked normal": "24時間内のそれ以前に指標あり、その後の報告は正常に見えた",
-  "Aircraft seen, no indicators in 24 h": "航空機を確認、24時間で指標なし"
+  "Aircraft seen, no indicators in 24 h": "航空機を確認、24時間で指標なし",
+  "Indicators last seen {ago}": "指標の最終確認: {ago}"
 }

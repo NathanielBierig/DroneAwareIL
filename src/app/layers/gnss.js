@@ -1,4 +1,6 @@
 import { createGnssIntegrityLayer } from '../../layers/gnss/index.js';
+import * as picking from '../../data/pickRegistry.js';
+import * as overlays from '../../overlays/worldOverlay.js';
 import { worldTimeFor } from '../../time/worldClock.js';
 import { bindReplayBanner } from '../../ui/replayBanner.js';
 import { getBaseline } from '../../layers/gnss/baseline.js';
@@ -70,6 +72,13 @@ export function createApplicationGnssIntegrity(options) {
     loadAggregates,
     // The September 2023 baseline, fetched only when "Unusual for this area" is switched on.
     loadBaseline: getBaseline,
+    // A click on a purple hex shows a card explaining it (ticket 11).
+    overlayHost: {
+      setEntries: overlays.setOverlayEntries,
+      setVisible: overlays.setOverlaySourceVisible,
+      clearSource: overlays.clearOverlaySource,
+    },
+    picking,
     ...options,
     // The live view is the server's 24 hour window (ticket 9, 2026-12-10).
     // Set after `options`: the catalog passes `windowMs: undefined`, which

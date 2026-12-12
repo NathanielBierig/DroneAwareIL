@@ -7,6 +7,7 @@ import { cellPercent } from '../layers/gnss/indicators.js';
 import { V1_FLAG_PERCENT } from '../layers/gnss/classifyV2.js';
 import { classifyArea } from '../layers/gnss/labels.js';
 import { escapeHtml } from './render.js';
+import { explainGnssHex, hexRecencyKind } from '../layers/gnss/explain.js';
 
 const LIVE_NOTE =
   'Position clusters cannot be checked on live data (the feed has no altitude). Not the same as clear.';
@@ -23,10 +24,25 @@ export function gnssIndicatorLine(gnss) {
     accuracyFlag: percent !== null && percent >= V1_FLAG_PERCENT,
     cluster: { maxAircraft: 0, hours: 0 },
   });
+  // Flagged in the last 24 h: the same look name and last-seen time as the
+  // map's hex card (ticket 11). The 24 h level can be diluted to "none" by a
+  // busy hex; the look and time are not, so they replace that wording here.
+  // Text only: the go/no-go level is unchanged (issue #17).
+  const hex = gnss
+    ? explainGnssHex({ kind: hexRecencyKind(gnss), flaggedAgoMs: gnss.flaggedAgoMs })
+    : null;
+  let text = gnss ? area.text : UNAVAILABLE_TEXT;
+  if (hex)
+    text =
+      area.label === 'none-in-held-data' || area.label === 'not-enough-data'
+        ? `${hex.title}. ${hex.lastSeen}.`
+        : `${area.text} ${hex.lastSeen}.`;
   return {
     label: area.label,
     tone: area.tone,
-    text: gnss ? area.text : UNAVAILABLE_TEXT,
+    look: hex?.title ?? null,
+    lastSeen: hex?.lastSeen ?? null,
+    text,
     note: LIVE_NOTE,
     disclaimer: 'Awareness only, not for flight decisions.',
   };
