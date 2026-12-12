@@ -71,7 +71,7 @@ export function createApplicationGnssIntegrity(options) {
     // The September 2023 baseline, fetched only when "Unusual for this area" is switched on.
     loadBaseline: getBaseline,
     ...options,
-    // The live view is the server's 2 hour window (design note 2026-11-29).
+    // The live view is the server's 24 hour window (ticket 9, 2026-12-10).
     // Set after `options`: the catalog passes `windowMs: undefined`, which
     // would otherwise silently put the 30 minute default back.
     windowMs:

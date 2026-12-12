@@ -1,43 +1,79 @@
 import { createHash, randomBytes } from 'node:crypto';
 import {
   GNSS_LIVE_WINDOW_MS,
-  accumulateGnssObservations,
-  binGnssCells,
-  pruneGnssObservations,
+  GNSS_WINDOW_MS,
+  gnssCellKey,
+  gnssIntegrityLevel,
 } from '../../src/layers/gnss/records.js';
 
+/** Length of one tally bucket. */
+export const GNSS_HISTORY_BUCKET_MS = 60 * 60_000;
+
 /**
- * Server-side rolling window of GNSS observations (step (a) of the live
- * window design note, 2026-11-29).
+ * Server-side 24-hour GNSS history, kept as per-hex summaries (owner decision
+ * 2026-12-10, ticket 9).
  *
- * It is a thin wrapper around the layer's own pure functions, so the rule
- * that counts aircraft is the same one the browser used: each aircraft counts
- * once per cell per window, and degraded evidence ages separately.
+ * For each H3 cell the store keeps one tally per hour: how many aircraft were
+ * seen there, how many of them reported degraded integrity, and when the last
+ * report and the last degraded report arrived. No aircraft identifier is kept
+ * in the summaries, so they can be saved and reloaded as they are.
  *
- * Aircraft ids are replaced by a salted hash before they enter the store. The
- * salt is random per process and never leaves it, so a stored key cannot be
- * turned back into an ICAO hex, and a restart forgets everything.
+ * Inside an hour each aircraft counts once per cell (once degraded, degraded
+ * for that hour). To know that, the store holds salted aircraft keys for an
+ * hour only while late snapshots can still land in it, then drops them. An
+ * aircraft that stays in one cell across two hours counts once in each.
+ *
+ * "Flagged" means an hour whose tally reaches medium or high on
+ * `gnssIntegrityLevel` (the gpsjam bands, which already discount one
+ * aircraft), not a single degraded aircraft. A cell's last flagged time is
+ * the last degraded report inside a flagged hour.
+ *
+ * History is pruned by bucket start: an hour that started more than
+ * `windowMs` ago is dropped, so nothing older than 24 hours is kept and the
+ * oldest hour is dropped whole (the history spans 23 to 24 hours).
  *
  * @param {{
  *   windowMs?: number,
  *   now?: () => number,
- *   maxEntries?: number,
  *   salt?: string,
+ *   lateMs?: number,
  * }} [options]
  */
 export function createGnssWindowStore({
   windowMs = GNSS_LIVE_WINDOW_MS,
   now = () => Date.now(),
-  // Safety bound: one entry per aircraft per cell inside the window.
-  maxEntries = 50_000,
   salt = randomBytes(16).toString('hex'),
+  // How old a snapshot may be when it arrives; the proxy rejects older ones.
+  lateMs = GNSS_WINDOW_MS,
 } = {}) {
-  const store = new Map();
+  /**
+   * Plain, saveable summaries: cell id -> hour start -> tally.
+   * @type {Map<string, Map<number, {aircraft: number, degraded: number, lastSeenAt: number, lastDegradedAt: number|null}>>}
+   */
+  const cells = new Map();
+  /**
+   * Short-lived dedupe keys, never returned: hour start -> "cell|key" -> degraded.
+   * @type {Map<number, Map<string, boolean>>}
+   */
+  const open = new Map();
   /** First time evidence entered the store; null until then. */
   let startedAt = null;
 
   const hide = (hex) =>
     createHash('sha256').update(`${salt}|${hex}`).digest('hex').slice(0, 16);
+  const hourOf = (ms) =>
+    Math.floor(ms / GNSS_HISTORY_BUCKET_MS) * GNSS_HISTORY_BUCKET_MS;
+  const isClosed = (hour, at) =>
+    at >= hour + GNSS_HISTORY_BUCKET_MS + lateMs;
+
+  function prune(at) {
+    for (const [id, hours] of cells) {
+      for (const hour of hours.keys())
+        if (at - hour > windowMs) hours.delete(hour);
+      if (hours.size === 0) cells.delete(id);
+    }
+    for (const hour of open.keys()) if (isClosed(hour, at)) open.delete(hour);
+  }
 
   return {
     windowMs,
@@ -51,38 +87,86 @@ export function createGnssWindowStore({
     add(rows, observedAt) {
       const at = now();
       if (startedAt === null) startedAt = at;
-      const hidden = (rows || []).map((row) => ({ ...row, hex: hide(row.hex) }));
-      accumulateGnssObservations(store, hidden, at, { windowMs, observedAt });
-      // Over the bound: drop the oldest sightings first.
-      if (store.size > maxEntries) {
-        const oldest = [...store.entries()]
-          .sort((a, b) => a[1].seenAt - b[1].seenAt)
-          .slice(0, store.size - maxEntries);
-        for (const [key] of oldest) store.delete(key);
+      prune(at);
+      const seenAt = Math.min(Number.isFinite(observedAt) ? observedAt : at, at);
+      const hour = hourOf(seenAt);
+      // Too old for the window, or its hour's dedupe keys are already gone.
+      if (at - hour > windowMs || isClosed(hour, at)) return;
+      let keys = open.get(hour);
+      if (!keys) open.set(hour, (keys = new Map()));
+      for (const row of rows || []) {
+        if (!Number.isFinite(row?.lat) || !Number.isFinite(row?.lon)) continue;
+        const cell = gnssCellKey(row.lat, row.lon);
+        let hours = cells.get(cell);
+        if (!hours) cells.set(cell, (hours = new Map()));
+        let tally = hours.get(hour);
+        if (!tally)
+          hours.set(
+            hour,
+            (tally = { aircraft: 0, degraded: 0, lastSeenAt: seenAt, lastDegradedAt: null }),
+          );
+        const key = `${cell}|${hide(row.hex)}`;
+        const was = keys.get(key);
+        if (was === undefined) tally.aircraft += 1;
+        if (row.degraded && was !== true) tally.degraded += 1;
+        keys.set(key, was === true || row.degraded === true);
+        tally.lastSeenAt = Math.max(tally.lastSeenAt, seenAt);
+        if (row.degraded)
+          tally.lastDegradedAt = Math.max(tally.lastDegradedAt ?? seenAt, seenAt);
       }
     },
 
     /**
-     * What the browser needs: cell tallies for the last window, how long the
-     * store has been collecting, and whether it has had a full window yet.
-     * Prunes first, so nothing older than the window is ever returned.
+     * What the browser needs: per-cell totals for the last 24 hours, how long
+     * ago each cell was last flagged and last observed (measured on this
+     * server's clock, so the browser never compares clocks), and how long the
+     * store has been collecting. Prunes first. No aircraft identifier and no
+     * exact report time is returned.
      */
     view() {
       const at = now();
-      pruneGnssObservations(store, at, { windowMs });
+      prune(at);
       const filledMs = startedAt === null ? 0 : Math.max(0, at - startedAt);
+      const out = [];
+      for (const [id, hours] of cells) {
+        let aircraft = 0;
+        let degraded = 0;
+        let lastSeenAt = -Infinity;
+        let lastFlaggedAt = -Infinity;
+        for (const tally of hours.values()) {
+          aircraft += tally.aircraft;
+          degraded += tally.degraded;
+          lastSeenAt = Math.max(lastSeenAt, tally.lastSeenAt);
+          if (
+            tally.lastDegradedAt != null &&
+            gnssIntegrityLevel(tally.aircraft, tally.degraded).level !== 'low'
+          )
+            lastFlaggedAt = Math.max(lastFlaggedAt, tally.lastDegradedAt);
+        }
+        if (aircraft === 0) continue;
+        out.push({
+          id,
+          aircraft,
+          degraded,
+          flaggedAgoMs: Number.isFinite(lastFlaggedAt)
+            ? Math.max(0, at - lastFlaggedAt)
+            : null,
+          observedAgoMs: Math.max(0, at - lastSeenAt),
+        });
+      }
       return {
         windowMs,
         filledMs: Math.min(filledMs, windowMs),
         filling: filledMs < windowMs,
-        cells: binGnssCells(store).map((cell) => ({
-          id: cell.id,
-          aircraft: cell.aircraft,
-          degraded: cell.degraded,
-        })),
+        cells: out.sort((a, b) => a.id.localeCompare(b.id)),
       };
     },
 
-    size: () => store.size,
+    /** Number of hourly tallies held (the store's size). */
+    size: () => {
+      let n = 0;
+      for (const hours of cells.values()) n += hours.size;
+      return n;
+    },
   };
 }

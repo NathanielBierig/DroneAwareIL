@@ -92,12 +92,21 @@ for (const hook of ['configureServer', 'configurePreviewServer']) {
       radiusNm: 250,
       classifier: 'gev-nic-nacp-v2',
       // No per-aircraft rows leave the server; only the window below.
-      // The 2 hour server window: cell tallies only, no aircraft ids.
+      // The 24 hour server window: cell tallies only, no aircraft ids.
+      // One degraded aircraft alone is not a flagged hour.
       window: {
-        windowMs: 2 * 60 * 60_000,
+        windowMs: 24 * 60 * 60_000,
         filledMs: 0,
         filling: true,
-        cells: [{ id: gnssCellKey(50.1, 19.9), aircraft: 1, degraded: 1 }],
+        cells: [
+          {
+            id: gnssCellKey(50.1, 19.9),
+            aircraft: 1,
+            degraded: 1,
+            flaggedAgoMs: null,
+            observedAgoMs: 0,
+          },
+        ],
       },
     });
     assert.ok(!JSON.stringify(res.body).includes('4ca7b5'), 'no aircraft id');

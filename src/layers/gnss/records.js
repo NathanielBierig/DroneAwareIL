@@ -38,11 +38,12 @@ export const GNSS_H3_RESOLUTION = 4;
 /** Rolling window over which aircraft seen in a cell are counted. */
 export const GNSS_WINDOW_MS = 30 * 60_000;
 /**
- * Window of the server-held live store (design note 2026-11-29). Separate from
+ * Window of the server-held live store: 24 hours (ticket 9, owner decision
+ * 2026-12-10; was 2 hours from the 2026-11-29 design note). Separate from
  * GNSS_WINDOW_MS on purpose: that one still limits how old an upstream
  * snapshot may be, which must stay short.
  */
-export const GNSS_LIVE_WINDOW_MS = 2 * 60 * 60_000;
+export const GNSS_LIVE_WINDOW_MS = 24 * 60 * 60_000;
 /** gpsjam.org band edges, in percent of aircraft (after discounting one). */
 export const GNSS_MEDIUM_PERCENT = 2;
 export const GNSS_HIGH_PERCENT = 10;
