@@ -21,7 +21,13 @@ import {
   coverageCells,
   coverageSummary,
 } from './coverage.js';
-import { GNSS_VIOLET, createGnssLook, lookKind } from './look.js';
+import {
+  GNSS_RECENT_MS,
+  GNSS_VIOLET,
+  createGnssLook,
+  lookKind,
+  recencyKind,
+} from './look.js';
 import { hexColor } from '../../render/color.js';
 import {
   TONE_COLORS,
@@ -56,6 +62,36 @@ const LEVEL_SWATCH = Object.freeze({
   high: GNSS_VIOLET.high,
 });
 const LEVEL_PATTERN = Object.freeze({ low: 'none', medium: 'dots', high: 'solid' });
+/**
+ * The live key, one row a recency look (look.js). Missing data is never
+ * worded as clear: those rows are the coverage rows.
+ */
+const RECENCY_LEGEND = Object.freeze([
+  {
+    kind: 'recent',
+    color: GNSS_VIOLET.high,
+    pattern: 'solid',
+    label: msg('Interference indicators in the last {hours} h'),
+  },
+  {
+    kind: 'earlier-unseen',
+    color: GNSS_VIOLET.medium,
+    pattern: 'hatch',
+    label: msg('Indicators earlier in 24 h, no aircraft since'),
+  },
+  {
+    kind: 'earlier-cleared',
+    color: GNSS_VIOLET.faint,
+    pattern: 'none',
+    label: msg('Indicators earlier in 24 h, newer reports looked normal'),
+  },
+  {
+    kind: 'normal',
+    color: GNSS_VIOLET.normal,
+    pattern: 'none',
+    label: msg('Aircraft seen, no indicators in 24 h'),
+  },
+]);
 const LEVEL_LABELS = Object.freeze({
   low: msg('Low-accuracy score < 2%'),
   medium: msg('Low-accuracy score 2–10%'),
@@ -196,6 +232,9 @@ export function createGnssIntegrityLayer({
   // Loads the September 2023 reference baseline: `async () => Map<cell, number[]>`
   // (baseline.js). Only asked for when the "unusual" switch is turned on.
   loadBaseline = null,
+  // Flagged this recently (or less) draws solid purple live; older is
+  // striped or a faint outline (look.js). A positive duration in ms.
+  recentMs: requestedRecentMs,
 } = {}) {
   if (typeof source?.getSnapshot !== 'function')
     throw new TypeError('GNSS integrity layer requires a snapshot source');
@@ -205,6 +244,10 @@ export function createGnssIntegrityLayer({
     Number.isFinite(requestedWindowMs) && requestedWindowMs > 0
       ? requestedWindowMs
       : GNSS_WINDOW_MS;
+  const recentMs =
+    Number.isFinite(requestedRecentMs) && requestedRecentMs > 0
+      ? requestedRecentMs
+      : GNSS_RECENT_MS;
   let _viewer = null;
   let _fills = null;
   let _markers = null;
@@ -239,6 +282,10 @@ export function createGnssIntegrityLayer({
   // How full the server's rolling window is, from its last answer (null when
   // the source sent none).
   let _windowState = null;
+  // How long ago each hex was last flagged and last seen, from the server's
+  // last answer, and when that answer came (null without a server window).
+  let _ages = null;
+  let _agesAt = 0;
   // Replay: the chosen recorded day and hour, the packs loaded so far, the day
   // being fetched, the last load failure, and who wants to hear about changes.
   const replayDays = Array.isArray(replay?.days) ? replay.days : [];
@@ -325,9 +372,46 @@ export function createGnssIntegrityLayer({
     return coverageBbox ? coverageCells(_cells, { bbox: coverageBbox }) : null;
   }
 
-  /** Cells drawn grey for thin evidence: sparse and reading low. */
+  /** Live with the server's ages: the recency looks. Otherwise the level looks. */
+  const recencyMode = () => Boolean(_ages) && !_replay;
+
+  /** The look of one hex; `entry` is its coverage entry, if any. */
+  function kindOf(entry, cell) {
+    if (!recencyMode()) return lookKind(entry, cell);
+    const id = cell?.id ?? entry?.id;
+    const age = _ages.get(id);
+    // The ages were measured when the answer came; they grow since then.
+    const since = Math.max(0, now() - _agesAt);
+    return recencyKind(
+      entry,
+      cell,
+      age && {
+        flaggedAgoMs: age.flaggedAgoMs == null ? null : age.flaggedAgoMs + since,
+        observedAgoMs: age.observedAgoMs + since,
+      },
+      recentMs,
+    );
+  }
+
+  /** Purple looks live: any hex flagged in the window, however long ago. */
+  const PURPLE_KINDS = new Set(['recent', 'earlier-unseen', 'earlier-cleared']);
+
+  /**
+   * Live, the region count follows the map: observed hexes drawn purple,
+   * not the 24-hour level (one flagged hour can be diluted over a day).
+   */
+  function flaggedObservedCount() {
+    const observed = new Set(
+      (_view?.cells ?? []).filter((c) => c.percent != null).map((c) => c.cell),
+    );
+    return _cells.filter(
+      (cell) => observed.has(cell.id) && PURPLE_KINDS.has(kindOf(undefined, cell)),
+    ).length;
+  }
+
+  /** Cells not drawn for thin evidence: sparse and nothing to show. */
   const isSparseLow = (entry, cell) =>
-    entry.state === 'sparse' && cell?.level === 'low';
+    entry.state === 'sparse' && kindOf(entry, cell) === 'sparse';
 
   /** The indicator view of what is on screen: a recorded day, or the live window. */
   function computeView() {
@@ -417,16 +501,19 @@ export function createGnssIntegrityLayer({
     syncOverlays();
     const view = coverageView();
     const byId = new Map(_cells.map((cell) => [cell.id, cell]));
-    // Only the id, band and coverage state change what is drawn; counts alone do not.
+    const kinds = view
+      ? view.map((entry) => kindOf(entry, byId.get(entry.id)))
+      : _cells.map((cell) => kindOf(undefined, cell));
+    // Only the id, look and coverage state change what is drawn; counts alone
+    // do not. The look includes recency, so a hex ageing past 3 h redraws.
     const signature = JSON.stringify(
       view
-        ? view.map(({ id, state }) => [id, state, byId.get(id)?.level])
-        : _cells.map(({ id, level }) => [id, level]),
+        ? view.map(({ id, state }, index) => [id, state, kinds[index]])
+        : _cells.map(({ id }, index) => [id, kinds[index]]),
     );
     if (signature === _signature) return;
     _signature = signature;
     if (view) {
-      const kinds = view.map((entry) => lookKind(entry, byId.get(entry.id)));
       // Owner decision 2026-11-29: no grey hexes on the map. Thin and empty
       // cells are never drawn; hexes appear only where there is enough data.
       // "Not enough data" is explained in the key (counts and the line "Not
@@ -452,7 +539,7 @@ export function createGnssIntegrityLayer({
       return;
     }
     _fills.set(
-      _cells.map((cell) => {
+      _cells.map((cell, index) => {
         const ring = gnssCellRing(cell);
         const positions = [];
         for (let i = 0; i < ring.length; i += 2)
@@ -461,7 +548,7 @@ export function createGnssIntegrityLayer({
           id: `${layer.id}:${cell.id}`,
           // H3 edges are great-circle arcs, as a polygon's edges are drawn.
           geometry: { kind: 'polygon', rings: [positions] },
-          ...look.style(lookKind(undefined, cell)),
+          ...look.style(kinds[index]),
           height: 'clampGround',
         };
       }),
@@ -717,7 +804,7 @@ export function createGnssIntegrityLayer({
       else
         parts.push(
           t(REGION_COUNT_MESSAGE, {
-            count: formatNumber(r.lowAccuracy),
+            count: formatNumber(recencyMode() ? flaggedObservedCount() : r.lowAccuracy),
             observed: formatNumber(r.observed),
           }),
         );
@@ -944,6 +1031,16 @@ export function createGnssIntegrityLayer({
           // The server already holds the rolling window for every view: use
           // its tallies as they are rather than rebuilding a shorter one here.
           replaceWithCellTallies(_observations, snapshot.window.cells, at);
+          _ages = new Map(
+            snapshot.window.cells.map(({ id, flaggedAgoMs, observedAgoMs }) => [
+              id,
+              {
+                flaggedAgoMs: Number.isFinite(flaggedAgoMs) ? flaggedAgoMs : null,
+                observedAgoMs: Number.isFinite(observedAgoMs) ? observedAgoMs : 0,
+              },
+            ]),
+          );
+          _agesAt = at;
           _windowState = {
             filling: snapshot.window.filling,
             filledMs: snapshot.window.filledMs,
@@ -951,6 +1048,7 @@ export function createGnssIntegrityLayer({
           };
         } else {
           _windowState = null;
+          _ages = null;
           accumulateGnssObservations(_observations, snapshot.rows, at, {
             windowMs,
             observedAt: at - snapshot.ageMs,
@@ -1003,6 +1101,7 @@ export function createGnssIntegrityLayer({
       _removeCameraChanged = null;
       _observations.clear();
       _windowState = null;
+      _ages = null;
       _cells = [];
       _signature = null;
       _fills?.dispose();
@@ -1024,6 +1123,24 @@ export function createGnssIntegrityLayer({
     },
 
     getRowControls() {
+      function recencyLegend(view, byId) {
+        const kinds = view
+          ? view.map((entry) => kindOf(entry, byId.get(entry.id)))
+          : _cells.map((cell) => kindOf(undefined, cell));
+        return RECENCY_LEGEND.map((row, index) => ({
+          label: t(row.label, { hours: formatNumber(recentMs / 3_600_000) }),
+          color: row.color,
+          pattern: row.pattern,
+          count: kinds.filter((kind) => kind === row.kind).length,
+          ...(index === 0
+            ? {
+                blurb: t(
+                  'Low-accuracy score = 100 × max(0, bad − 1) / total: one aircraft is discounted, so this is not the raw share. Navigation-integrity anomalies are not a detection of jamming or spoofing.',
+                ),
+              }
+            : {}),
+        }));
+      }
       const view = coverageView();
       const byId = new Map(_cells.map((cell) => [cell.id, cell]));
       const greyCellIds = new Set(
@@ -1120,7 +1237,8 @@ export function createGnssIntegrityLayer({
               'Updates automatically after pan or zoom and once a minute. The public feed covers a 250-nautical-mile circle around the view centre; zooming out does not make it a worldwide snapshot. Blank areas had no aircraft reporting navigation accuracy in the window.',
             ),
         legend: [
-          ...['high', 'medium', 'low'].map((level, index) => ({
+          ...(recencyMode() ? recencyLegend(view, byId) : []),
+          ...(recencyMode() ? [] : ['high', 'medium', 'low']).map((level, index) => ({
             label: t(LEVEL_LABELS[level]),
             // Violet for the interference indicators; patterns tell medium
             // (dots) and normal (no fill, outline only) apart from high.

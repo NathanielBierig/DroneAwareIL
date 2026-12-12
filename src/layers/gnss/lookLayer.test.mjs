@@ -148,3 +148,121 @@ test('grey hexes stay hidden even when one cell is coloured (owner decision 2026
   assert.equal(result.items.get(`${result.layer.id}:${empty}`), undefined);
   assert.equal(result.items.size, 1, 'only the cell with data is drawn');
 });
+
+// ---- Live recency looks (ticket 10): the server window carries ages ----
+
+const HOUR = 60 * 60 * 1000;
+
+/** One hex of each recency look, at well-separated places in the region. */
+const recencyCells = () => [
+  { id: gnssCellKey(32, 35), aircraft: 12, degraded: 6, flaggedAgoMs: 1 * HOUR, observedAgoMs: 0 },
+  { id: gnssCellKey(31, 35), aircraft: 12, degraded: 6, flaggedAgoMs: 6 * HOUR, observedAgoMs: 6 * HOUR },
+  { id: gnssCellKey(30, 35), aircraft: 12, degraded: 6, flaggedAgoMs: 6 * HOUR, observedAgoMs: 60_000 },
+  { id: gnssCellKey(33, 35.5), aircraft: 12, degraded: 0, flaggedAgoMs: null, observedAgoMs: 0 },
+  { id: gnssCellKey(29.5, 34.9), aircraft: 2, degraded: 0, flaggedAgoMs: null, observedAgoMs: 0 },
+];
+
+async function liveLayer({ cells = recencyCells(), clock, recentMs } = {}) {
+  const viewer = {};
+  const { draw, unbind } = bindFakeDraw(viewer);
+  const layer = createGnssIntegrityLayer({
+    source: {
+      getSnapshot: async () => ({
+        rows: [],
+        ageMs: 0,
+        stale: false,
+        window: { windowMs: 24 * HOUR, filledMs: 24 * HOUR, filling: false, cells },
+      }),
+    },
+    viewAnchor: () => anchor,
+    createCanvas: fakeCanvas,
+    coverageBbox: REGION_BBOX,
+    ...(clock ? { now: clock } : {}),
+    ...(recentMs ? { recentMs } : {}),
+  });
+  layer.init(viewer);
+  layer.enable();
+  await layer.update(viewer);
+  const items = () => new Map([...draw.sets.values()][0].items);
+  return { layer, items, done: () => (layer.disable(), unbind()) };
+}
+
+const at = (items, layer, lat, lon) => items.get(`${layer.id}:${gnssCellKey(lat, lon)}`);
+
+test('live: the five recency looks are all distinct, and too few aircraft is not drawn', async () => {
+  const { layer, items, done } = await liveLayer();
+  const map = items();
+  const recent = at(map, layer, 32, 35);
+  const unseen = at(map, layer, 31, 35);
+  const cleared = at(map, layer, 30, 35);
+  const normal = at(map, layer, 33, 35.5);
+  done();
+  assert.deepEqual(recent.fill, hexColor(GNSS_VIOLET.high, 0.55));
+  assert.match(unseen.fill.image.key, /stripes/);
+  assert.equal(cleared.fill, null);
+  assert.equal(normal.fill, null);
+  assert.notDeepEqual(cleared.outline, normal.outline);
+  assert.equal(at(map, layer, 29.5, 34.9), undefined, 'two aircraft: nothing, not clear');
+  assert.equal(map.size, 4);
+});
+
+test('live: the key explains each look with a count, and never calls missing data clear', async () => {
+  const { layer, done } = await liveLayer();
+  const legend = layer.getRowControls().legend;
+  done();
+  const rows = legend.map((entry) => [entry.label.replace(/ \d+$/, ''), entry.pattern, entry.count]);
+  assert.deepEqual(rows.slice(0, 4), [
+    ['Interference indicators in the last 3 h', 'solid', 1],
+    ['Indicators earlier in 24 h, no aircraft since', 'hatch', 1],
+    ['Indicators earlier in 24 h, newer reports looked normal', 'none', 1],
+    ['Aircraft seen, no indicators in 24 h', 'none', 1],
+  ]);
+  assert.ok(!legend.some((entry) => /Low-accuracy score [<>]/.test(entry.label)), 'no level rows live');
+  const thin = legend.find((entry) => /too thin to call clear/.test(entry.label));
+  assert.ok(thin && thin.count >= 1, 'the thin hex is counted as too thin, not clear');
+  for (const entry of legend)
+    if (/clear/i.test(entry.label)) assert.match(entry.label, /(not the same as|too thin to call) clear/);
+});
+
+test('live: a hex ages from solid to striped when a later answer is past 3 hours, and redraws', async () => {
+  const cell = { id: gnssCellKey(32, 35), aircraft: 12, degraded: 6, flaggedAgoMs: 2 * HOUR, observedAgoMs: 2 * HOUR };
+  const cells = [cell];
+  const { layer, items, done } = await liveLayer({ cells });
+  assert.deepEqual(at(items(), layer, 32, 35).fill, hexColor(GNSS_VIOLET.high, 0.55), 'solid at 2 h');
+  // Same counts, two hours on: only the look changes, and that alone redraws.
+  cell.flaggedAgoMs = 4 * HOUR;
+  cell.observedAgoMs = 4 * HOUR;
+  await layer.update({});
+  const later = at(items(), layer, 32, 35);
+  done();
+  assert.match(later.fill.image.key, /stripes/);
+});
+
+test('live: the recent window is tunable on the layer', async () => {
+  const { layer, items, done } = await liveLayer({ recentMs: 12 * HOUR });
+  const map = items();
+  const legend = layer.getRowControls().legend;
+  done();
+  assert.deepEqual(at(map, layer, 31, 35).fill, hexColor(GNSS_VIOLET.high, 0.55));
+  assert.match(legend[0].label, /last 12 h/);
+});
+
+test('live: a short episode on a busy hex is solid and counted, though its 24-hour level is low', async () => {
+  const cells = [{ id: gnssCellKey(32, 35), aircraft: 200, degraded: 3, flaggedAgoMs: 1 * HOUR, observedAgoMs: 0 }];
+  const { layer, items, done } = await liveLayer({ cells });
+  const item = at(items(), layer, 32, 35);
+  const info = layer.getRowControls().info;
+  done();
+  assert.deepEqual(item.fill, hexColor(GNSS_VIOLET.high, 0.55));
+  assert.match(info, /^GNSS coverage: 1 of \d+ hexes have enough aircraft · 1 of 1 observed hexes/);
+});
+
+test('live: a hex never flagged in any hour shows no purple and is not counted, even at a 24-hour medium', async () => {
+  const cells = [{ id: gnssCellKey(32, 35), aircraft: 20, degraded: 2, flaggedAgoMs: null, observedAgoMs: 0 }];
+  const { layer, items, done } = await liveLayer({ cells });
+  const item = at(items(), layer, 32, 35);
+  const info = layer.getRowControls().info;
+  done();
+  assert.equal(item.fill, null);
+  assert.match(info, / · 0 of 1 observed hexes/);
+});
