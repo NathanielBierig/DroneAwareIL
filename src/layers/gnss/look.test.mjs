@@ -3,9 +3,11 @@ import test from 'node:test';
 import { hexColor } from '../../render/color.js';
 import {
   GNSS_LOOK_KINDS,
+  GNSS_RECENT_MS,
   GNSS_VIOLET,
   createGnssLook,
   lookKind,
+  recencyKind,
 } from './look.js';
 
 /** A canvas whose 2D context records what was drawn. */
@@ -75,8 +77,67 @@ test('lookKind: without coverage (upstream mode) a cell is judged by its level a
   assert.equal(lookKind(undefined, { level: 'low' }), 'normal');
 });
 
-test('the five kinds are exactly the ones the legend explains', () => {
-  assert.deepEqual([...GNSS_LOOK_KINDS], ['high', 'medium', 'normal', 'sparse', 'no-data']);
+test('the kinds are exactly the ones the legends explain (level looks, then recency looks)', () => {
+  assert.deepEqual([...GNSS_LOOK_KINDS], [
+    'high', 'medium', 'normal', 'sparse', 'no-data',
+    'recent', 'earlier-unseen', 'earlier-cleared',
+  ]);
+});
+
+const H = 60 * 60 * 1000;
+const seen = { state: 'observed' };
+const cell = { id: 'x', level: 'low' };
+
+test('recencyKind: the recent window is 3 hours by default', () => {
+  assert.equal(GNSS_RECENT_MS, 3 * H);
+});
+
+test('recencyKind: flagged in the last 3 hours is solid, right up to the edge', () => {
+  assert.equal(recencyKind(seen, cell, { flaggedAgoMs: 0, observedAgoMs: 0 }), 'recent');
+  assert.equal(recencyKind(seen, cell, { flaggedAgoMs: 3 * H, observedAgoMs: 0 }), 'recent');
+});
+
+test('recencyKind: flagged earlier with no aircraft since is striped; >= tolerates clamping', () => {
+  assert.equal(recencyKind(seen, cell, { flaggedAgoMs: 5 * H, observedAgoMs: 5 * H }), 'earlier-unseen');
+  assert.equal(recencyKind(seen, cell, { flaggedAgoMs: 5 * H, observedAgoMs: 5 * H + 1 }), 'earlier-unseen');
+});
+
+test('recencyKind: flagged earlier and newer reports looked fine is the faint outline', () => {
+  assert.equal(recencyKind(seen, cell, { flaggedAgoMs: 5 * H, observedAgoMs: 60_000 }), 'earlier-cleared');
+});
+
+test('recencyKind: never flagged shows data with no purple, whatever the 24-hour level', () => {
+  assert.equal(recencyKind(seen, cell, { flaggedAgoMs: null, observedAgoMs: 0 }), 'normal');
+  assert.equal(recencyKind(seen, { level: 'medium' }, { flaggedAgoMs: null, observedAgoMs: 0 }), 'normal');
+});
+
+test('recencyKind: too few aircraft and nothing flagged is nothing, never normal', () => {
+  assert.equal(recencyKind({ state: 'sparse' }, cell, { flaggedAgoMs: null, observedAgoMs: 0 }), 'sparse');
+  assert.equal(recencyKind({ state: 'no-data' }, null, undefined), 'no-data');
+  assert.equal(recencyKind(seen, null, undefined), 'no-data');
+});
+
+test('recencyKind: the recent window is tunable', () => {
+  const age = { flaggedAgoMs: 2 * H, observedAgoMs: 0 };
+  assert.equal(recencyKind(seen, cell, age, 1 * H), 'earlier-cleared');
+  assert.equal(recencyKind(seen, cell, age, 6 * H), 'recent');
+});
+
+test('the four drawn recency looks are told apart by fill, pattern and outline', () => {
+  const { createCanvas } = fakeCanvasFactory();
+  const look = createGnssLook({ createCanvas });
+  const recent = look.style('recent');
+  const unseen = look.style('earlier-unseen');
+  const cleared = look.style('earlier-cleared');
+  const normal = look.style('normal');
+  assert.deepEqual(recent.fill, hexColor(GNSS_VIOLET.high, 0.55));
+  assert.match(unseen.fill.image.key, /stripes/);
+  assert.equal(cleared.fill, null);
+  assert.equal(normal.fill, null);
+  assert.deepEqual(cleared.outline.slice(0, 3), hexColor(GNSS_VIOLET.faint).slice(0, 3));
+  assert.ok(cleared.outlineWidth > normal.outlineWidth, 'the faint outline is wider than slate');
+  const calls = unseen.fill.image.canvas.ctx.log.map((c) => c.m);
+  assert.ok(calls.includes('lineTo') && calls.includes('stroke'), 'stripes are drawn lines');
 });
 
 test('high is a solid violet fill and medium is dots; sparse and no-data are faint hairline outlines, no fill', () => {
@@ -121,7 +182,9 @@ test('the one pattern (dots) is drawn once and reused: the same key and canvas e
   look.style('sparse');
   look.style('no-data');
   look.style('high');
-  assert.equal(made.length, 1, 'only the dots pattern is a canvas');
+  look.style('recent');
+  look.style('earlier-cleared');
+  assert.equal(made.length, 1, 'only the dots pattern is a canvas here');
 });
 
 test('the dots pattern is really drawn: circles filled', () => {

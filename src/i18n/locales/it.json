@@ -4282,5 +4282,9 @@
   "Unusual for this area": "Insolito per questa area",
   "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "Evidenzia con un contorno gli esagoni molto peggiori del solito per quell’esagono, {baseline}. Mostrato accanto al livello assoluto, mai al suo posto.",
   "{count} of {observed} observed hexes with low-accuracy indicators. Not a clearance: the feed barely sees low altitudes.": "{count} di {observed} esagoni osservati con indicatori di bassa precisione. Non è un via libera: il feed vede appena le basse quote.",
-  "Largest reported-position cluster: {count} aircraft on {hours} hours. This shows where false positions point, not where a transmitter is.": "Maggiore gruppo di posizioni segnalate: {count} velivoli in {hours} ore. Mostra dove puntano le posizioni false, non dove si trova un trasmettitore."
+  "Largest reported-position cluster: {count} aircraft on {hours} hours. This shows where false positions point, not where a transmitter is.": "Maggiore gruppo di posizioni segnalate: {count} velivoli in {hours} ore. Mostra dove puntano le posizioni false, non dove si trova un trasmettitore.",
+  "Interference indicators in the last {hours} h": "Indicatori di interferenza nelle ultime {hours} h",
+  "Indicators earlier in 24 h, no aircraft since": "Indicatori prima nelle 24 h, nessun aeromobile da allora",
+  "Indicators earlier in 24 h, newer reports looked normal": "Indicatori prima nelle 24 h, i rapporti più recenti sembravano normali",
+  "Aircraft seen, no indicators in 24 h": "Aeromobili visti, nessun indicatore in 24 h"
 }

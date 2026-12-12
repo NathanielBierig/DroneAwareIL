@@ -4088,5 +4088,9 @@
   "Unusual for this area": "この地域としては異常",
   "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "その六角形としての通常よりかなり悪い六角形を枠で囲みます。{baseline}。絶対レベルの横に表示し、代わりにはしません。",
   "{count} of {observed} observed hexes with low-accuracy indicators. Not a clearance: the feed barely sees low altitudes.": "観測された{observed}個のヘックスのうち{count}個に低精度の指標があります。安全の確認ではありません。このフィードは低高度をほとんど捉えられません。",
-  "Largest reported-position cluster: {count} aircraft on {hours} hours. This shows where false positions point, not where a transmitter is.": "報告位置が集中した最大のクラスター:{hours}時間にわたり航空機{count}機。偽の位置が向かう先を示すもので、送信機の場所ではありません。"
+  "Largest reported-position cluster: {count} aircraft on {hours} hours. This shows where false positions point, not where a transmitter is.": "報告位置が集中した最大のクラスター:{hours}時間にわたり航空機{count}機。偽の位置が向かう先を示すもので、送信機の場所ではありません。",
+  "Interference indicators in the last {hours} h": "直近{hours}時間の干渉指標",
+  "Indicators earlier in 24 h, no aircraft since": "24時間内のそれ以前に指標あり、その後航空機なし",
+  "Indicators earlier in 24 h, newer reports looked normal": "24時間内のそれ以前に指標あり、その後の報告は正常に見えた",
+  "Aircraft seen, no indicators in 24 h": "航空機を確認、24時間で指標なし"
 }

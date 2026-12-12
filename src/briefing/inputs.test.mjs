@@ -1,74 +1,74 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { gnssAround, nearestMetar, outlookAround } from './inputs.js';
+import {
+  binGnssCells,
+  gnssCellKey,
+  replaceWithCellTallies,
+} from '../layers/gnss/records.js';
 
-const ac = (hex, lat, lon, degraded = false) => ({
-  hex,
-  lat,
-  lon,
-  nic: degraded ? 0 : 8,
-  nacp: degraded ? 0 : 9,
-  gpsLost: false,
+// The /api/gnss-integrity answer: cell tallies only, no aircraft ids.
+const cell = (lat, lon, aircraft, degraded = 0) => ({
+  id: gnssCellKey(lat, lon),
+  aircraft,
   degraded,
 });
 
-/** n aircraft near (lat, lon), the first `bad` degraded. */
-const group = (prefix, lat, lon, n, bad = 0) =>
-  Array.from({ length: n }, (_, i) => ac(`${prefix}${i}`, lat, lon, i < bad));
-
-test('no aircraft is no-data with zero counts', () => {
-  const r = gnssAround([], 32, 35, { ageMs: 1000 });
+test('no cell at the spot is no-data with zero counts', () => {
+  const r = gnssAround([cell(38, 35, 10)], 32, 35, { ageMs: 1000 });
   assert.equal(r.coverage, 'no-data');
   assert.equal(r.aircraft, 0);
   assert.equal(r.level, null);
 });
 
+test('a missing or empty cell list is unavailable (null), never no-data', () => {
+  for (const cells of [undefined, null, 'x', {}, []])
+    assert.equal(gnssAround(cells, 32, 35, { ageMs: 1000 }), null);
+});
+
 test('five or more aircraft is observed', () => {
-  const r = gnssAround(group('a', 32, 35, 6), 32, 35, { ageMs: 1000 });
+  const r = gnssAround([cell(32, 35, 6)], 32, 35, { ageMs: 1000 });
   assert.equal(r.coverage, 'observed');
   assert.equal(r.aircraft, 6);
   assert.equal(r.level, 'low');
 });
 
 test('one to four aircraft is sparse', () => {
-  const r = gnssAround(group('a', 32, 35, 3), 32, 35, { ageMs: 1000 });
+  const r = gnssAround([cell(32, 35, 3)], 32, 35, { ageMs: 1000 });
   assert.equal(r.coverage, 'sparse');
 });
 
 test('the score is the gpsjam formula with one degraded aircraft discounted', () => {
-  const r = gnssAround(group('a', 32, 35, 10, 4), 32, 35, { ageMs: 1000 });
+  const r = gnssAround([cell(32, 35, 10, 4)], 32, 35, { ageMs: 1000 });
   assert.equal(r.degraded, 4);
   assert.equal(r.percent, 30);
   assert.equal(r.level, 'high');
 });
 
 test('one degraded aircraft among many is low, not medium', () => {
-  const r = gnssAround(group('a', 32, 35, 20, 1), 32, 35, { ageMs: 1000 });
+  const r = gnssAround([cell(32, 35, 20, 1)], 32, 35, { ageMs: 1000 });
   assert.equal(r.percent, 0);
   assert.equal(r.level, 'low');
 });
 
-test('aircraft in the neighbouring cell count, far ones do not', () => {
-  // About 0.3 degrees north is the next cell at resolution 4; 6 degrees is far.
-  const near = group('n', 32.25, 35, 4);
-  const far = group('f', 38, 35, 10);
-  const r = gnssAround([...group('a', 32, 35, 2), ...near, ...far], 32, 35, { ageMs: 0 });
-  assert.equal(r.aircraft, 6);
-});
-
-test('an aircraft listed twice counts once', () => {
-  const rows = [ac('dup', 32, 35), ac('dup', 32, 35, true), ...group('a', 32, 35, 4)];
-  const r = gnssAround(rows, 32, 35, { ageMs: 0 });
-  assert.equal(r.aircraft, 5);
-  assert.equal(r.degraded, 1);
+test('only the hex at the spot counts, as on the map: a high neighbour does not', () => {
+  // About 0.3 degrees north is the next cell at resolution 4.
+  const cells = [cell(32, 35, 20, 1), cell(32.25, 35, 10, 8)];
+  assert.notEqual(cells[0].id, cells[1].id);
+  const r = gnssAround(cells, 32, 35, { ageMs: 0 });
+  assert.equal(r.aircraft, 20);
+  assert.equal(r.level, 'low');
+  // And the level is the one the map draws for that hex.
+  const drawn = binGnssCells(replaceWithCellTallies(new Map(), cells, 0));
+  assert.equal(drawn.find((c) => c.id === cells[0].id).level, r.level);
 });
 
 test('the feed age is passed through', () => {
-  assert.equal(gnssAround(group('a', 32, 35, 5), 32, 35, { ageMs: 42_000 }).ageMs, 42_000);
+  assert.equal(gnssAround([cell(32, 35, 5)], 32, 35, { ageMs: 42_000 }).ageMs, 42_000);
 });
 
 test('a missing ageMs is treated as unknown, not zero', () => {
-  assert.ok(Number.isNaN(gnssAround(group('a', 32, 35, 5), 32, 35, {}).ageMs));
+  assert.ok(Number.isNaN(gnssAround([cell(32, 35, 5)], 32, 35, {}).ageMs));
 });
 
 const station = (icao, lat, lon, over = {}) => ({

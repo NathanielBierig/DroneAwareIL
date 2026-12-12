@@ -5,7 +5,7 @@
  *
  *   high    solid deep violet            (observed, many degraded reports)
  *   medium  violet dots                  (observed, some degraded reports)
- *   normal  no fill, a faint outline     (observed, nothing alarming)
+ *   normal  no fill, a slate outline     (observed, nothing alarming)
  *   sparse  hairline outline, no fill    (a few aircraft: too thin to call clear)
  *   no-data fainter hairline, no fill    (no aircraft seen: NOT the same as clear)
  *
@@ -15,6 +15,17 @@
  * (CLAUDE.md). Violet is used by nothing else on the map (zones are red and
  * orange), and dots versus solid carry medium versus high without colour.
  * Wording stays "interference indicators": ADS-B reports accuracy, not cause.
+ *
+ * Live, the server sends how long ago each hex was last flagged and last seen
+ * (ticket 9), and the hex shows how recent the interference is instead:
+ *
+ *   recent           solid violet           (flagged in the last 3 hours, tunable)
+ *   earlier-unseen   violet stripes         (flagged earlier, no aircraft since)
+ *   earlier-cleared  faint violet outline   (flagged earlier, newer reports fine)
+ *   normal           slate outline          (aircraft seen, nothing flagged)
+ *   sparse, no-data  not drawn              (too few aircraft: NOT clear)
+ *
+ * Replay of a recorded day has no such ages and keeps the level looks above.
  *
  * Pure: it decides colours and draws small pattern tiles. The layer
  * (`index.js`) turns a kind into a shape's fill and outline.
@@ -28,7 +39,12 @@ export const GNSS_VIOLET = Object.freeze({
   normal: '#94a3b8',
   sparse: '#8b949e',
   noData: '#6e7681',
+  /** Outline of a hex flagged earlier whose newer reports looked fine. */
+  faint: '#a78bfa',
 });
+
+/** Flagged this recently (or less) draws solid. Tunable per layer. */
+export const GNSS_RECENT_MS = 3 * 60 * 60 * 1000;
 
 export const GNSS_LOOK_KINDS = Object.freeze([
   'high',
@@ -36,6 +52,9 @@ export const GNSS_LOOK_KINDS = Object.freeze([
   'normal',
   'sparse',
   'no-data',
+  'recent',
+  'earlier-unseen',
+  'earlier-cleared',
 ]);
 
 /** Fill opacity of the solid kinds and the flat-colour fallback. */
@@ -62,18 +81,54 @@ export function lookKind(entry, cell) {
   return 'normal';
 }
 
+/**
+ * Which look a cell gets live, from how long ago it was flagged and seen.
+ * The look follows the flagged time, not the 24-hour level: one flagged hour
+ * can be diluted to low over a day, and that hour still matters.
+ * @param {{state?: 'observed'|'sparse'|'no-data'}|undefined} entry Coverage entry; undefined without coverage.
+ * @param {object|null|undefined} cell The binned cell, if any aircraft were seen.
+ * @param {{flaggedAgoMs: number|null, observedAgoMs: number}|undefined} age From the server.
+ * @param {number} [recentMs]
+ * @returns {'recent'|'earlier-unseen'|'earlier-cleared'|'normal'|'sparse'|'no-data'}
+ */
+export function recencyKind(entry, cell, age, recentMs = GNSS_RECENT_MS) {
+  if (!cell || entry?.state === 'no-data') return 'no-data';
+  const flagged = age?.flaggedAgoMs;
+  if (!Number.isFinite(flagged))
+    return entry?.state === 'sparse' ? 'sparse' : 'normal';
+  if (flagged <= recentMs) return 'recent';
+  // The server clamps both ages on its own, so "no report since" is >=, not ===.
+  const observed = age.observedAgoMs;
+  return Number.isFinite(observed) && observed < flagged
+    ? 'earlier-cleared'
+    : 'earlier-unseen';
+}
+
 const rgba = (hex, alpha) => {
   const [r, g, b] = hexColor(hex).map((v) => Math.round(v * 255));
   return `rgba(${r},${g},${b},${alpha})`;
 };
 
-/** The one patterned kind (medium: dots) and its colour. */
+/** The patterned kinds (medium: dots; earlier, no aircraft since: stripes). */
 const PATTERNS = Object.freeze({
   medium: { name: 'dots', color: GNSS_VIOLET.medium, alpha: 0.95 },
+  'earlier-unseen': { name: 'stripes', color: GNSS_VIOLET.medium, alpha: 0.9 },
 });
 
-function drawPattern(ctx, { color, alpha }) {
+function drawPattern(ctx, { name, color, alpha }) {
   ctx.clearRect(0, 0, TILE, TILE);
+  if (name === 'stripes') {
+    // Two 45-degree stripes a tile; the wrapped ends make it seamless.
+    ctx.strokeStyle = rgba(color, alpha);
+    ctx.lineWidth = 2.5;
+    for (const offset of [-TILE, -TILE / 2, 0, TILE / 2, TILE]) {
+      ctx.beginPath();
+      ctx.moveTo(offset, TILE);
+      ctx.lineTo(offset + TILE, 0);
+      ctx.stroke();
+    }
+    return;
+  }
   ctx.fillStyle = rgba(color, alpha);
   for (const [x, y] of [[4, 4], [12, 12]]) {
     ctx.beginPath();
@@ -124,16 +179,31 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
     const image = tile(kind);
     return image
       ? { image, repeat: [REPEAT, REPEAT] }
-      : hexColor(PATTERNS[kind].color, SOLID_ALPHA[kind]);
+      : hexColor(PATTERNS[kind].color, SOLID_ALPHA[kind] ?? 0.3);
   };
 
   return {
     /**
      * The shape fields for a kind: `fill`, `outline`, `outlineWidth`.
-     * @param {'high'|'medium'|'normal'|'sparse'|'no-data'} kind
+     * @param {'high'|'medium'|'normal'|'sparse'|'no-data'|'recent'|'earlier-unseen'|'earlier-cleared'} kind
      */
     style(kind) {
       switch (kind) {
+        case 'earlier-unseen':
+          return {
+            fill: patterned('earlier-unseen'),
+            outline: hexColor(GNSS_VIOLET.medium, 0.85),
+            outlineWidth: 1.2,
+          };
+        case 'earlier-cleared':
+          // No fill: newer reports looked fine. A violet outline, wider and
+          // brighter than the slate "nothing flagged" outline.
+          return {
+            fill: null,
+            outline: hexColor(GNSS_VIOLET.faint, 0.75),
+            outlineWidth: 2,
+          };
+        case 'recent':
         case 'high':
           return {
             fill: hexColor(GNSS_VIOLET.high, SOLID_ALPHA.high),
@@ -162,10 +232,12 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
           };
         case 'normal':
         default:
+          // Aircraft seen, nothing flagged: a plain slate outline, bright
+          // enough to read on the dark map (it shows there is data).
           return {
             fill: null,
-            outline: hexColor(GNSS_VIOLET.normal, 0.5),
-            outlineWidth: 1,
+            outline: hexColor(GNSS_VIOLET.normal, 0.85),
+            outlineWidth: 1.2,
           };
       }
     },

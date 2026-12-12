@@ -213,7 +213,8 @@ export function gnssIntegrityProxy({
         {
           ...publicValue,
           ageMs,
-          // Cell tallies of the last 2 hours; no aircraft ids.
+          // Cell tallies of the last 24 hours with how long ago each was
+          // last flagged and observed; no aircraft ids.
           window: windowStore.view(),
           ...(stale ? { stale: true } : {}),
         },

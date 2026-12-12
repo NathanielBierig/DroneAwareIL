@@ -11,6 +11,8 @@ import { escapeHtml } from './render.js';
 const LIVE_NOTE =
   'Position clusters cannot be checked on live data (the feed has no altitude). Not the same as clear.';
 
+const UNAVAILABLE_TEXT = 'The GNSS feed is unavailable. Not the same as clear.';
+
 /**
  * @param {{coverage: string, aircraft: number, degraded: number}|null} gnss from `gnssAround`; null when the feed failed
  */
@@ -24,7 +26,7 @@ export function gnssIndicatorLine(gnss) {
   return {
     label: area.label,
     tone: area.tone,
-    text: area.text,
+    text: gnss ? area.text : UNAVAILABLE_TEXT,
     note: LIVE_NOTE,
     disclaimer: 'Awareness only, not for flight decisions.',
   };
