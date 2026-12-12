@@ -1,0 +1,46 @@
+/* Results page (results.html). Builds on the calm black-and-blue theme in
+   briefing.css: quiet cards, Geist Mono for the numbers, muted captions. */
+.results .lead {
+  color: var(--muted);
+}
+.results .figure,
+.results .limits {
+  margin-block: 14px;
+  padding: 20px 22px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.results .big {
+  margin: 0;
+  color: var(--text);
+  font: 500 clamp(1.9rem, 5vw, 2.4rem) / 1.1 var(--mono);
+  letter-spacing: -0.03em;
+}
+.results .figure h2 {
+  margin: 6px 0 10px;
+}
+.results .figure p:not(.big):not(.limit) {
+  margin: 0;
+}
+.results .limit {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+.results .limits h2 {
+  margin: 0 0 6px;
+}
+.results .limits ul {
+  margin: 0;
+  padding-left: 1.1em;
+  color: var(--muted);
+}
+.results .limits li + li {
+  margin-top: 4px;
+}
+.results code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
