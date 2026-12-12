@@ -94,7 +94,7 @@
     rgba(1, 9, 13, 0.92),
     rgba(4, 24, 30, 0.72)
   );
-  box-shadow: inset 0 0 18px rgba(0, 212, 255, 0.045);
+  box-shadow: inset 0 0 18px rgba(79, 140, 255, 0.045);
 }
 .radio-tuner[hidden] {
   display: none;
@@ -836,7 +836,7 @@ html:not([lang='en'])
   color: var(--accent);
   border-color: var(--accent);
   background: var(--accent-dim);
-  box-shadow: 0 0 10px rgba(0, 212, 255, 0.15);
+  box-shadow: 0 0 10px rgba(79, 140, 255, 0.15);
 }
 
 .data-toggle-btn.active.feed-stale,

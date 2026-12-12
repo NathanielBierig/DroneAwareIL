@@ -113,11 +113,11 @@ test('missing model values are no data, never calm', () => {
 test('tiles: wind and gusts show the model estimate with a clear label; visibility and ceiling stay NO DATA', () => {
   const t = tiles(brief());
   assert.equal(t.wind.word, 'HIGH');
-  assert.match(t.wind.label, /MODEL ESTIMATE/);
+  assert.match(t.wind.label, /model estimate/);
   assert.match(t.wind.detail, /15 kt/);
   assert.match(t.wind.detail, /model estimate/i);
   assert.equal(t.gust.word, 'HIGH');
-  assert.match(t.gust.label, /MODEL ESTIMATE/);
+  assert.match(t.gust.label, /model estimate/);
   assert.match(t.gust.detail, /18 kt/);
   assert.equal(t.visibility.word, 'NO DATA');
   assert.equal(t.ceiling.word, 'NO DATA');
@@ -125,6 +125,6 @@ test('tiles: wind and gusts show the model estimate with a clear label; visibili
 
 test('the observed wind tile is unchanged when a station is near', () => {
   const t = tiles(brief({ weather: nearMetar }));
-  assert.equal(t.wind.label, 'WIND');
+  assert.equal(t.wind.label, 'Wind');
   assert.doesNotMatch(t.wind.detail, /model/i);
 });

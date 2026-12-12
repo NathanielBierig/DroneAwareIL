@@ -6,12 +6,12 @@
 .cockpit-orbital {
   --orbital-line: color-mix(
     in srgb,
-    var(--cockpit-accent, #00dcff) 42%,
+    var(--cockpit-accent, #4f8cff) 42%,
     transparent
   );
   --orbital-faint: color-mix(
     in srgb,
-    var(--cockpit-accent, #00dcff) 18%,
+    var(--cockpit-accent, #4f8cff) 18%,
     transparent
   );
   --orbital-reticle-size: min(38vmin, 320px);
@@ -107,7 +107,7 @@
   position: absolute;
   top: -26px;
   left: 50%;
-  color: var(--cockpit-accent, #00dcff);
+  color: var(--cockpit-accent, #4f8cff);
   font-weight: 700;
   transform: translateX(-50%);
 }
@@ -118,14 +118,14 @@
   left: 50%;
   width: 1px;
   height: 7px;
-  background: var(--cockpit-accent, #00dcff);
+  background: var(--cockpit-accent, #4f8cff);
 }
 .cockpit-orbital-reticle-lock .cockpit-orbital-bracket {
-  border-color: var(--cockpit-accent, #00dcff);
+  border-color: var(--cockpit-accent, #4f8cff);
   animation: cockpit-orbital-lock 220ms ease-out;
 }
 .cockpit-orbital-reticle-lock .cockpit-orbital-cross {
-  --orbital-line: var(--cockpit-accent, #00dcff);
+  --orbital-line: var(--cockpit-accent, #4f8cff);
 }
 @keyframes cockpit-orbital-lock {
   0% {
@@ -161,7 +161,7 @@
   margin: 0;
 }
 .cockpit-orbital-kicker {
-  color: var(--cockpit-accent, #00dcff);
+  color: var(--cockpit-accent, #4f8cff);
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -211,7 +211,7 @@
   padding: 1px 4px;
   border: 1px solid var(--orbital-line);
   border-radius: 2px;
-  color: var(--cockpit-accent, #00dcff);
+  color: var(--cockpit-accent, #4f8cff);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -260,7 +260,7 @@
 .cockpit-orbital-tle-toggle[aria-expanded='true'],
 .cockpit-orbital-tle-toggle:hover,
 .cockpit-orbital-tle-toggle:focus-visible {
-  border-color: var(--cockpit-accent, #00dcff);
+  border-color: var(--cockpit-accent, #4f8cff);
   color: #fff;
   outline: none;
 }
@@ -301,7 +301,7 @@
 }
 .cockpit-orbital-over span {
   flex: none;
-  color: var(--cockpit-accent, #00dcff);
+  color: var(--cockpit-accent, #4f8cff);
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -338,7 +338,7 @@
   padding: 1px 5px;
   border: 1px solid var(--orbital-line);
   border-radius: 2px;
-  color: var(--cockpit-accent, #00dcff);
+  color: var(--cockpit-accent, #4f8cff);
   font-weight: 700;
 }
 
@@ -384,7 +384,7 @@
 }
 .cockpit-orbital-zoom-button:hover:not(:disabled),
 .cockpit-orbital-zoom-button:focus-visible {
-  border-color: var(--cockpit-accent, #00dcff);
+  border-color: var(--cockpit-accent, #4f8cff);
   color: #fff;
   outline: none;
 }
@@ -394,7 +394,7 @@
 }
 .cockpit-orbital-zoom {
   min-width: 64px;
-  color: var(--cockpit-accent, #00dcff);
+  color: var(--cockpit-accent, #4f8cff);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-align: center;
@@ -460,7 +460,7 @@
   border-top: 1px solid var(--orbital-faint);
 }
 .cockpit-orbital-look-readout {
-  color: var(--cockpit-accent, #00dcff);
+  color: var(--cockpit-accent, #4f8cff);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -478,7 +478,7 @@
 }
 .cockpit-orbital-nadir:hover,
 .cockpit-orbital-nadir:focus-visible {
-  border-color: var(--cockpit-accent, #00dcff);
+  border-color: var(--cockpit-accent, #4f8cff);
   color: #fff;
   outline: none;
 }
@@ -535,13 +535,13 @@ body.cockpit-orbit #view-switcher button {
   border-inline: 1px dashed var(--orbital-line);
   background: color-mix(
     in srgb,
-    var(--cockpit-accent, #00dcff) 6%,
+    var(--cockpit-accent, #4f8cff) 6%,
     transparent
   );
   transform: translateX(-50%);
 }
 .cockpit-orbital-sensor-swath {
-  color: var(--cockpit-accent, #00dcff);
+  color: var(--cockpit-accent, #4f8cff);
 }
 .cockpit-orbital-sensor-step {
   padding: 3px 8px;
@@ -557,7 +557,7 @@ body.cockpit-orbit #view-switcher button {
 }
 .cockpit-orbital-sensor-step:hover,
 .cockpit-orbital-sensor-step:focus-visible {
-  border-color: var(--cockpit-accent, #00dcff);
+  border-color: var(--cockpit-accent, #4f8cff);
   color: #fff;
   outline: none;
 }

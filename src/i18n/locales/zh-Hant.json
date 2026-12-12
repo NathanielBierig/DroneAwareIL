@@ -4088,5 +4088,9 @@
   "Unusual for this area": "對該區域異常",
   "Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.": "為比該六邊形通常水平差得多的六邊形描邊，{baseline}。顯示在絕對水平旁邊，絕不取代它。",
   "{count} of {observed} observed hexes with low-accuracy indicators. Not a clearance: the feed barely sees low altitudes.": "在 {observed} 個已觀測六邊形中,有 {count} 個帶有低精度指標。這不代表安全放行:該數據源幾乎看不到低空。",
-  "Largest reported-position cluster: {count} aircraft on {hours} hours. This shows where false positions point, not where a transmitter is.": "最大的報告位置聚集:{count} 架航空器,跨 {hours} 個小時。這顯示的是虛假位置指向何處,而不是發射機所在位置。"
+  "Largest reported-position cluster: {count} aircraft on {hours} hours. This shows where false positions point, not where a transmitter is.": "最大的報告位置聚集:{count} 架航空器,跨 {hours} 個小時。這顯示的是虛假位置指向何處,而不是發射機所在位置。",
+  "Interference indicators in the last {hours} h": "最近 {hours} 小時內的干擾指標",
+  "Indicators earlier in 24 h, no aircraft since": "24 小時內較早出現指標，此後沒有飛機",
+  "Indicators earlier in 24 h, newer reports looked normal": "24 小時內較早出現指標，之後的報告看起來正常",
+  "Aircraft seen, no indicators in 24 h": "觀測到飛機，24 小時內無指標"
 }

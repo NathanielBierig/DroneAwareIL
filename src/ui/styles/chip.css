@@ -13,7 +13,7 @@
 
 /* A selected chip takes the accent of the read-only badge (status-badge.css). */
 .ui-chip--selected {
-  border-color: rgba(0, 212, 255, 0.32);
-  background: rgba(0, 212, 255, 0.09);
+  border-color: rgba(79, 140, 255, 0.32);
+  background: rgba(79, 140, 255, 0.09);
   color: #9defff;
 }

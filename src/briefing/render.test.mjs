@@ -187,11 +187,11 @@ test('the page shows one tile per condition: big word, small number', () => {
   assert.match(html, /<span class="tile-word">MEDIUM<\/span>/);
   assert.match(html, /<span class="tile-detail">8 kt<\/span>/);
   for (const label of [
-    'WIND',
-    'GUSTS',
-    'VISIBILITY',
-    'CLOUD CEILING',
-    'GNSS INTERFERENCE',
+    'Wind',
+    'Gusts',
+    'Visibility',
+    'Cloud ceiling',
+    'GNSS interference',
   ])
     assert.ok(html.includes(label), label);
   // The word carries the severity as a class AND as text, never colour alone.
