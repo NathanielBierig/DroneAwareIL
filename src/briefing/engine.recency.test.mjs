@@ -64,7 +64,7 @@ test('flagged earlier with normal reports since is ok and says when it was flagg
   const r = gnssReason(b);
   assert.equal(r.id, 'gnss-earlier-cleared');
   assert.equal(r.severity, 'ok');
-  assert.match(r.text, /5 h ago/);
+  assert.match(r.text, /5h ago/);
   assert.equal(b.verdict, 'GO');
 });
 
@@ -83,12 +83,12 @@ test('thin and never flagged stays a caution', () => {
 test('the 24 h totals are evidence, labelled as such', () => {
   const r = gnssReason(run({ look: 'recent', flaggedAgoMs: H }));
   assert.match(r.evidence, /over 24 hours/);
-  assert.match(r.evidence, /flagged 1 h ago/);
+  assert.match(r.evidence, /indicators last seen 60m ago/);
 });
 
 test('recent flags under an hour say minutes', () => {
   const r = gnssReason(run({ look: 'recent', flaggedAgoMs: 20 * 60_000 }));
-  assert.match(r.text, /20 min ago/);
+  assert.match(r.text, /20m ago/);
 });
 
 test('unknown recency falls back to the 24 h rules and says so', () => {

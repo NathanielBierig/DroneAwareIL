@@ -1,8 +1,9 @@
 /**
  * Hard rule (CLAUDE.md): no military unit names, positions or movements.
- * The layer seam blocks the military layers; these tests pin the same block
- * on every tool entry point (MCP and voice share one catalog), while the tool
- * schemas stay unchanged.
+ * The layer seam blocks the military layers. The two military tools were
+ * removed from the catalog; these tests pin that they are gone from every
+ * tool entry point (MCP and voice share one catalog) and that the aircraft
+ * tools still refuse their military flag.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -61,37 +62,18 @@ test('the refusal text is the fixed sentence', () => {
   assert.equal(MILITARY_REFUSAL, REFUSAL);
 });
 
-test('find_military_installations refuses and reads nothing', async () => {
-  const { calls, catalog } = build();
-  const result = await catalog.call('find_military_installations', { area });
-  assert.equal(result.summary, REFUSAL);
-  assert.equal(result.data.refused, true);
-  assert.deepEqual(calls, []);
-  assert.doesNotMatch(JSON.stringify(result), /Secret Unit Base/);
-});
+const REMOVED = ['find_military_installations', 'military_awareness'];
 
-test('military_awareness refuses and reads nothing', async () => {
-  const { calls, catalog } = build();
-  const result = await catalog.call('military_awareness', {
-    location: { lat: 31.5, lon: 34.8 },
-  });
-  assert.equal(result.summary, REFUSAL);
-  assert.equal(result.data.refused, true);
-  assert.equal(result.data.sections, undefined);
-  assert.deepEqual(calls, []);
-});
-
-test('the voice surface refuses the same way', async () => {
-  const { calls, catalog } = build();
+test('the military tools are not in the catalog or the voice surface', () => {
+  const { catalog } = build();
   const voice = catalogForSurface(catalog, 'voice');
-  const result = await voice.call('military_awareness', {
-    location: { lat: 31.5, lon: 34.8 },
-  });
-  assert.equal(result.summary, REFUSAL);
-  assert.deepEqual(calls, []);
+  for (const name of REMOVED) {
+    assert.equal(catalog.get(name), undefined, `${name} is gone`);
+    assert.ok(!voice.list().some((tool) => tool.name === name), name);
+  }
 });
 
-test('the MCP server refuses without an error and keeps both tools listed', async () => {
+test('the MCP server lists neither tool and calls read nothing', async () => {
   const { calls, catalog } = build();
   const server = createMcpServer({ catalog, name: 'test', version: '1.0.0' });
   const listed = await server.handle({
@@ -100,18 +82,14 @@ test('the MCP server refuses without an error and keeps both tools listed', asyn
     method: 'tools/list',
   });
   const names = listed.result.tools.map((tool) => tool.name);
-  assert.ok(names.includes('find_military_installations'));
-  assert.ok(names.includes('military_awareness'));
-  const { result } = await server.handle({
+  for (const name of REMOVED) assert.ok(!names.includes(name), name);
+  const response = await server.handle({
     jsonrpc: '2.0',
     id: 2,
     method: 'tools/call',
-    params: {
-      name: 'find_military_installations',
-      arguments: { area },
-    },
+    params: { name: 'find_military_installations', arguments: { area } },
   });
-  assert.match(result.content[0].text, /Military unit data is disabled/);
+  assert.doesNotMatch(JSON.stringify(response), /Secret Unit Base/);
   assert.deepEqual(calls, []);
 });
 
@@ -143,10 +121,4 @@ test('find_aircraft never queries the military feed', async () => {
     calls.filter((call) => call.startsWith('military.')),
     [],
   );
-});
-
-test('tool schemas are unchanged: both tools stay in the catalog', () => {
-  const { catalog } = build();
-  for (const name of ['find_military_installations', 'military_awareness'])
-    assert.ok(catalog.get(name), `${name} stays listed`);
 });

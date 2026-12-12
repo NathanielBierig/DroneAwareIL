@@ -7,6 +7,7 @@ import { cellPercent } from '../layers/gnss/indicators.js';
 import { V1_FLAG_PERCENT } from '../layers/gnss/classifyV2.js';
 import { classifyArea } from '../layers/gnss/labels.js';
 import { escapeHtml } from './render.js';
+import { explainGnssHex } from '../layers/gnss/explain.js';
 
 const LIVE_NOTE =
   'Position clusters cannot be checked on live data (the feed has no altitude). Not the same as clear.';
@@ -39,10 +40,27 @@ export function gnssIndicatorLine(gnss) {
     ...(gnss?.look ? fromLook(gnss.look) : fromShare(gnss)),
     cluster: { maxAircraft: 0, hours: 0 },
   });
+  // Flagged in the last 24 h: the same look name and last-seen time as the
+  // map's hex card (ticket 11). The look is the one `gnssAround` took from the
+  // map's recencyKind (issue 17), never worked out a second time here. Only
+  // when the 24 h share is high too does the line say many aircraft reported
+  // low accuracy; otherwise it names the look, as the map card does.
+  const hex = gnss?.look
+    ? explainGnssHex({ kind: gnss.look, flaggedAgoMs: gnss.flaggedAgoMs })
+    : null;
+  let text = gnss ? area.text : UNAVAILABLE_TEXT;
+  if (hex) {
+    const seen = hex.lastSeen ? ` ${hex.lastSeen}.` : '';
+    text = fromShare(gnss).accuracyFlag
+      ? `${area.text}${seen}`
+      : `${hex.title}.${seen}`;
+  }
   return {
     label: area.label,
     tone: area.tone,
-    text: gnss ? area.text : UNAVAILABLE_TEXT,
+    look: hex?.title ?? null,
+    lastSeen: hex?.lastSeen ?? null,
+    text,
     note: LIVE_NOTE,
     disclaimer: 'Awareness only, not for flight decisions.',
   };

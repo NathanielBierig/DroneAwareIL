@@ -192,11 +192,16 @@ export function zoneSectionHtml(info) {
       const lead = info.zones.length
         ? '<p>No zone data for this area: our zone data covers Israel, Gaza and the West Bank.</p>'
         : '<p>No zone data for this area. Our zone data covers Israel, Gaza and the West Bank, so this tells you nothing about restrictions here.</p>';
+      // An official AIP area can reach out here (at sea, for example), so do
+      // not call every listed zone community data.
+      const anyOfficial = info.zones.some((z) => z.typeCode === 'C');
       const list = info.zones.length
         ? `<p>${
             onlyAirports
               ? 'Only indicative airport buffers are drawn here; nothing is known about other restrictions.'
-              : 'Some community zones are drawn here, but zone data outside Israel, Gaza and the West Bank is incomplete; nothing is known about other restrictions.'
+              : anyOfficial
+                ? 'An official AIP area reaches out here and is listed below, but zone data outside Israel, Gaza and the West Bank is incomplete; nothing is known about other restrictions.'
+                : 'Some community zones are drawn here, but zone data outside Israel, Gaza and the West Bank is incomplete; nothing is known about other restrictions.'
           }</p><ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`
         : '';
       body = lead + list;

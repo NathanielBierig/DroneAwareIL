@@ -199,3 +199,26 @@ test('a listed zone says in plain words what it is and where it comes from', () 
   const community = zoneSectionHtml(zoneInfoAround([row()], 32.1, 34.8));
   assert.match(community, /Not confirmed/);
 });
+
+test('an official AIP area at sea is not called community data (issue 6)', () => {
+  // LLR01 lies off Haifa, outside the land coverage area.
+  const llr01 = row({
+    stableId: 'aip:LLR01',
+    name: 'Restricted area LLR01 (AIP Israel)',
+    typeCode: 'C',
+    category: 'restricted',
+    agency: 'Source: AIP Israel ENR 5.1, Civil Aviation Authority of Israel, AIRAC AMDT 002/2026, effective 2026-11-26. This is a snapshot of that one edition. The most up-to-date information is in the official AIP at https://www.gov.il/en/pages/electronic-aip . Consult NOTAM.',
+    polygons: [[[[34.4, 32.7], [34.7, 32.7], [34.7, 32.9], [34.4, 32.9], [34.4, 32.7]]]],
+  });
+  const info = zoneInfoAround([llr01], 32.8, 34.58);
+  assert.equal(info.status, 'no-data', 'still no data, never clear');
+  const html = zoneSectionHtml(info);
+  assert.doesNotMatch(html, /Some community zones are drawn here/);
+  assert.match(html, /official AIP area/i);
+  assert.match(html, /nothing is known about other restrictions/i);
+  assert.match(html, /Restricted area LLR01/);
+  assert.match(html, /Official restriction/);
+  assert.match(html, /snapshot/);
+  assert.match(html, /https:\/\/www\.gov\.il\/en\/pages\/electronic-aip/);
+  assert.match(html, /Consult NOTAM/);
+});

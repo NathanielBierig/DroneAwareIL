@@ -204,7 +204,7 @@ test('GNSS tile: flagged within 3 h is FLAGGED and a caution, even at a low 24 h
   const t = tiles({ gnss: live('recent', H) }).gnss;
   assert.equal(t.word, 'FLAGGED');
   assert.equal(t.severity, 'caution');
-  assert.match(t.detail, /flagged 1 h ago/);
+  assert.match(t.detail, /flagged 60m ago/);
 });
 
 test('GNSS tile: a high 24 h level with a recent flag is still a caution (option B)', () => {
@@ -216,14 +216,14 @@ test('GNSS tile: flagged earlier, no aircraft since, is a caution and never clea
   const t = tiles({ gnss: live('earlier-unseen', 5 * H) }).gnss;
   assert.equal(t.word, 'NO DATA SINCE');
   assert.equal(t.severity, 'caution');
-  assert.match(t.detail, /flagged 5 h ago/);
+  assert.match(t.detail, /flagged 5h ago/);
 });
 
 test('GNSS tile: flagged earlier, normal since, is EARLIER and ok', () => {
   const t = tiles({ gnss: live('earlier-cleared', 5 * H) }).gnss;
   assert.equal(t.word, 'EARLIER');
   assert.equal(t.severity, 'ok');
-  assert.match(t.detail, /flagged 5 h ago/);
+  assert.match(t.detail, /flagged 5h ago/);
 });
 
 test('GNSS tile: never flagged is LOW even at a medium 24 h level; thin is THIN DATA', () => {

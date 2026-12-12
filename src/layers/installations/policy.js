@@ -7,6 +7,9 @@ export const CAMERA_CHANGED_THRESHOLD = 0.01;
 
 export const MAX_RENDERED = 700;
 
+export const MILITARY_POINT_CAP = 512;
+export const MILITARY_LABEL_CAP = 24;
+
 export const GOOGLE_MILITARY_PLACE_TYPES = new Set(['military_base']);
 
 export const COLOR_BY_CLASS = {

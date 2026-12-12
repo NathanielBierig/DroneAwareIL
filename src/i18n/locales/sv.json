@@ -4189,5 +4189,6 @@
   "Interference indicators in the last {hours} h": "Störningsindikatorer de senaste {hours} h",
   "Indicators earlier in 24 h, no aircraft since": "Indikatorer tidigare under 24 h, inga luftfartyg sedan dess",
   "Indicators earlier in 24 h, newer reports looked normal": "Indikatorer tidigare under 24 h, nyare rapporter såg normala ut",
-  "Aircraft seen, no indicators in 24 h": "Luftfartyg sedda, inga indikatorer på 24 h"
+  "Aircraft seen, no indicators in 24 h": "Luftfartyg sedda, inga indikatorer på 24 h",
+  "Indicators last seen {ago}": "Indikatorer senast sedda {ago}"
 }

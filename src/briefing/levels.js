@@ -3,6 +3,7 @@
 // is LOW for a large UAV is HIGH for an FPV drone). A missing reading is
 // NO DATA, never LOW or GOOD. Pure: no DOM.
 import { BRIEFING_RULES } from './engine.js';
+import { agoText } from '../layers/gnss/explain.js';
 
 // i18n-ignore: the briefing is a standalone English-only page (no i18n runtime).
 // prettier-ignore
@@ -12,11 +13,8 @@ const FT_PER_M = 3.280839895;
 const NO_DATA = { word: 'NO DATA', severity: 'no-data' };
 const num = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
-/** "20 min ago" under an hour, else "5 h ago" (as in the reason text). */
-const ago = (ms) =>
-  ms < 3_600_000
-    ? `${Math.max(0, Math.round(ms / 60_000))} min ago`
-    : `${Math.round(ms / 3_600_000)} h ago`;
+/** Same time wording as the map's hex card and the reason: "20m ago", "5h ago". */
+const ago = (ms) => agoText(ms);
 
 // The live map's recency look (issue 17). Severity is the GNSS reason's, so the
 // tile and the verdict can never disagree.

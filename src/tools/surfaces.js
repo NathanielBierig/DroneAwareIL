@@ -75,7 +75,7 @@ export function toolsForSurface(tools, surface, overrides = {}) {
 /**
  * A view of a composed catalog that lists and calls only the tools a surface
  * offers. Tools that combine others still reach the whole catalog, so a
- * composite such as military_awareness keeps its sections on every surface.
+ * composite such as situation_brief keeps its sections on every surface.
  */
 export function catalogForSurface(catalog, surface, overrides = {}) {
   const offered = new Set(

@@ -196,3 +196,18 @@ test('the look is exactly what the map function gives, at the 3 h edge too', () 
     );
   }
 });
+
+test("the server's ages pass through, so the briefing can say when indicators were last seen", () => {
+  const r = gnssAround(
+    [{ id: gnssCellKey(32, 35), aircraft: 200, degraded: 3, flaggedAgoMs: 3_600_000, observedAgoMs: 0 }],
+    32,
+    35,
+    { ageMs: 1000 },
+  );
+  assert.equal(r.flaggedAgoMs, 3_600_000);
+  assert.equal(r.observedAgoMs, 0);
+  const none = gnssAround([cell(32, 35, 6)], 32, 35, { ageMs: 1000 });
+  // No field in the answer: unknown (issue 17), not a time and not "never flagged".
+  assert.ok(!Number.isFinite(none.flaggedAgoMs));
+  assert.equal(none.look, null);
+});

@@ -117,7 +117,7 @@ test('each zone polygon draws as one clamped fill with its draped boundary', asy
   const outlineIds = [...h.lines().items.keys()];
   assert.ok(outlineIds.length >= 1, 'merged outline missing');
   assert.ok(
-    outlineIds.every((id) => id.startsWith('drone-airspace:merged:orange:')),
+    outlineIds.every((id) => id.startsWith('drone-airspace:merged:')),
     `outlines are merged per tier: ${outlineIds}`,
   );
   assert.equal(h.fills().show, true);
@@ -128,6 +128,11 @@ test('each zone polygon draws as one clamped fill with its draped boundary', asy
   const [shown] = h.merged().items.values();
   assert.equal(shown.fill[3], 0.06, 'the merged shape carries the visible fill');
   assert.equal(h.merged().spec.pickable, false, 'merged shapes are never picked');
+  assert.equal(
+    h.lines().spec.pickable,
+    false,
+    'merged outlines are never picked: a click on an edge goes to the zone under it',
+  );
   const [line] = h.lines().items.values();
   assert.equal(line.mode, 'draped');
   assert.equal(line.widthPx, 1.5);
@@ -343,8 +348,8 @@ test('a boundary change alone redraws the zone; identical geometry does not', as
 test('legend chips hide and show a category and tell the panel to refresh', async () => {
   const h = harness({
     getSnapshot: async () => [
-      { ...row, stableId: 'a', category: 'airport' },
-      { ...row, stableId: 'b', category: 'control' },
+      { ...row, stableId: 'a', typeCode: 'U', category: 'airport' },
+      { ...row, stableId: 'b', typeCode: 'U', category: 'control' },
     ],
   });
   await h.layer.update(h.viewer);
@@ -383,6 +388,11 @@ test('a grey no-data fill is drawn with the layer, hidden with it, and never pic
   const item = [...noData.items.values()][0];
   assert.equal(item.geometry.rings.length >= 2, true, 'region with a hole');
   assert.ok(item.fill[3] <= 0.5, 'light fill');
+  assert.equal(
+    noData.spec.pickable,
+    false,
+    'the grey fill never takes a click from a zone at sea or over the border',
+  );
   h.layer.disable();
   assert.equal(noData.show, false);
   const legend = h.layer.getRowControls().legend.map((l) => l.label);
@@ -400,9 +410,9 @@ const squareRing = (lon, lat, size = 0.02) => [
 test('overlapping zones of one tier draw as one outline, red and orange stay apart', async () => {
   const h = harness({
     getSnapshot: async () => [
-      { ...row, stableId: 'a', category: 'control', polygons: [[squareRing(34, 31)]] },
-      { ...row, stableId: 'b', category: 'other', polygons: [[squareRing(34.01, 31)]] },
-      { ...row, stableId: 'r', category: 'restricted', polygons: [[squareRing(35, 32)]] },
+      { ...row, stableId: 'a', typeCode: 'U', category: 'control', polygons: [[squareRing(34, 31)]] },
+      { ...row, stableId: 'b', typeCode: 'U', category: 'other', polygons: [[squareRing(34.01, 31)]] },
+      { ...row, stableId: 'r', typeCode: 'C', category: 'restricted', polygons: [[squareRing(35, 32)]] },
     ],
   });
   await h.layer.update(h.viewer);

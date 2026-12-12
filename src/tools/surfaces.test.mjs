@@ -35,7 +35,8 @@ test('each surface offers the tools the table does not turn off', () => {
     assert.ok(!mcp.includes(name), name);
   const voice = names(toolsForSurface(coreTools, 'voice'));
   assert.ok(voice.includes('get_weather'));
-  assert.ok(voice.includes('military_awareness'));
+  assert.ok(voice.includes('situation_brief'));
+  assert.ok(!voice.includes('military_awareness'));
   assert.ok(!voice.includes('aircraft_in_area'));
 });
 

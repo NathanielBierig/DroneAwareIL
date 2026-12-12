@@ -500,3 +500,14 @@ test('a plan above 180 m says the current wind report is a surface report', () =
   assert.match(b.notices.join(' '), /surface/i);
   assert.doesNotMatch(run({ altitudeM: 120 }).notices.join(' '), /surface/i);
 });
+
+test('ticket 11: the GNSS evidence gives when indicators were last seen, without changing the severity', () => {
+  const gnss = { coverage: 'observed', aircraft: 200, degraded: 3, percent: 1, level: 'low', ageMs: 1000, flaggedAgoMs: 3_600_000, observedAgoMs: 0 };
+  const b = assessBriefing({ now: 0, altitudeM: 120, gnss, weather: null, outlook: null });
+  const r = b.reasons.find((x) => x.component === 'gnss');
+  assert.equal(r.id, 'gnss-low');
+  assert.equal(r.severity, 'ok');
+  assert.match(r.evidence, /indicators last seen 60m ago/);
+  const quiet = assessBriefing({ now: 0, altitudeM: 120, gnss: { ...gnss, flaggedAgoMs: null }, weather: null, outlook: null });
+  assert.doesNotMatch(quiet.reasons.find((x) => x.component === 'gnss').evidence, /last seen/);
+});

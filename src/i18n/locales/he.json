@@ -4286,5 +4286,6 @@
   "Interference indicators in the last {hours} h": "מדדי הפרעה ב-{hours} השעות האחרונות",
   "Indicators earlier in 24 h, no aircraft since": "מדדים מוקדם יותר ב-24 השעות, ללא כלי טיס מאז",
   "Indicators earlier in 24 h, newer reports looked normal": "מדדים מוקדם יותר ב-24 השעות, דיווחים חדשים יותר נראו תקינים",
-  "Aircraft seen, no indicators in 24 h": "נראו כלי טיס, ללא מדדים ב-24 השעות"
+  "Aircraft seen, no indicators in 24 h": "נראו כלי טיס, ללא מדדים ב-24 השעות",
+  "Indicators last seen {ago}": "מדדים נראו לאחרונה {ago}"
 }

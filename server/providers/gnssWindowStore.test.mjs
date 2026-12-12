@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import { gnssCellKey } from '../../src/layers/gnss/records.js';
 import { createGnssWindowStore } from './gnssWindowStore.js';
+import { gnssHistoryFileFromEnv } from './gnssHistoryFile.js';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -166,4 +170,161 @@ test('a busy full day is kept whole, with no size limit cutting it short', () =>
   );
   assert.ok(view.cells.some((cell) => cell.id === firstCell));
   assert.ok(store.size() <= cells * 24);
+});
+
+// Ticket 13: history saved to disk survives a restart.
+
+function tempFile() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gnss-history-'));
+  test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return path.join(dir, 'sub', 'gnss-history.json');
+}
+
+const saved = (clock, historyFile, salt, warn = () => {}) =>
+  createGnssWindowStore({ now: clock.now, salt, historyFile, warn });
+
+test('history survives a restart', () => {
+  const clock = clocked();
+  const file = tempFile();
+  const before = saved(clock, file, 'one');
+  before.add([at('aaaaaa'), at('bbbbbb', true)], clock.now());
+  clock.advance(2 * HOUR);
+  before.add([at('cccccc')], clock.now());
+  const expected = before.view();
+  const after = saved(clock, file, 'two');
+  assert.deepEqual(after.view(), expected);
+  assert.equal(after.view().cells[0].aircraft, 3);
+  assert.equal(after.view().filling, true);
+  assert.equal(after.view().filledMs, 2 * HOUR);
+});
+
+test('an aircraft seen before and after a restart in one hour counts once', () => {
+  const clock = clocked();
+  const file = tempFile();
+  const before = saved(clock, file, 'one');
+  before.add([at('aaaaaa', true), at('bbbbbb')], clock.now());
+  clock.advance(5 * MIN);
+  const after = saved(clock, file, 'two');
+  after.add([at('aaaaaa', true)], clock.now());
+  let cell = after.view().cells[0];
+  assert.equal(cell.aircraft, 2);
+  assert.equal(cell.degraded, 1);
+  // New aircraft beyond the carried count still show.
+  after.add([at('cccccc'), at('dddddd'), at('eeeeee')], clock.now());
+  cell = after.view().cells[0];
+  assert.equal(cell.aircraft, 4);
+  assert.equal(cell.observedAgoMs, 0);
+  // A later hour counts normally.
+  clock.advance(HOUR);
+  after.add([at('aaaaaa')], clock.now());
+  assert.equal(after.view().cells[0].aircraft, 5);
+});
+
+test('stale hours are pruned on load', () => {
+  const clock = clocked();
+  const file = tempFile();
+  const before = saved(clock, file, 'one');
+  before.add([at('aaaaaa')], clock.now());
+  clock.advance(5 * HOUR);
+  before.add([at('bbbbbb')], clock.now());
+  clock.advance(20 * HOUR);
+  const after = saved(clock, file, 'two');
+  assert.equal(after.size(), 1);
+  assert.equal(after.view().cells[0].aircraft, 1);
+  clock.advance(5 * HOUR);
+  assert.equal(saved(clock, file, 'three').size(), 0);
+  assert.equal(saved(clock, file, 'three').view().filledMs, 0);
+});
+
+test('a missing file is a quiet empty start', () => {
+  const clock = clocked();
+  const warnings = [];
+  const store = saved(clock, tempFile(), 's', (m) => warnings.push(m));
+  assert.equal(store.size(), 0);
+  assert.equal(store.view().filledMs, 0);
+  assert.deepEqual(warnings, []);
+});
+
+test('a broken or wrong-shape file is an empty start with a warning', () => {
+  const clock = clocked();
+  const file = tempFile();
+  const good = saved(clock, file, 'one');
+  good.add([at('aaaaaa')], clock.now());
+  const valid = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const bad = [
+    '{not json',
+    '[]',
+    JSON.stringify({ ...valid, version: 99 }),
+    JSON.stringify({ ...valid, tallies: [{ ...valid.tallies[0], cell: 'x' }] }),
+    JSON.stringify({ ...valid, tallies: [{ ...valid.tallies[0], degraded: 5 }] }),
+    JSON.stringify({ ...valid, tallies: [{ ...valid.tallies[0], aircraft: -1 }] }),
+  ];
+  for (const text of bad) {
+    fs.writeFileSync(file, text);
+    const warnings = [];
+    const store = saved(clock, file, 's', (m) => warnings.push(m));
+    assert.equal(store.size(), 0, text);
+    assert.equal(warnings.length, 1, text);
+  }
+});
+
+test('no aircraft id, salt or dedupe key is written to disk', () => {
+  const clock = clocked();
+  const file = tempFile();
+  const store = saved(clock, file, 'secret-salt');
+  store.add([at('abc123'), at('def456', true)], clock.now());
+  const text = fs.readFileSync(file, 'utf8');
+  for (const word of ['abc123', 'def456', 'secret-salt', 'hex']) assert.ok(!text.includes(word), word);
+  const data = JSON.parse(text);
+  assert.deepEqual(Object.keys(data).sort(), ['savedAt', 'startedAt', 'tallies', 'version']);
+  for (const t of data.tallies)
+    assert.deepEqual(Object.keys(t).sort(), [
+      'aircraft', 'cell', 'degraded', 'hour', 'lastDegradedAt', 'lastSeenAt',
+    ]);
+});
+
+test('saves at most once a minute, and save() flushes', () => {
+  const clock = clocked();
+  const file = tempFile();
+  const store = saved(clock, file, 's');
+  store.add([at('aaaaaa')], clock.now());
+  clock.advance(30_000);
+  store.add([at('bbbbbb')], clock.now());
+  const read = () => JSON.parse(fs.readFileSync(file, 'utf8')).tallies[0].aircraft;
+  assert.equal(read(), 1);
+  assert.equal(store.save(), true);
+  assert.equal(read(), 2);
+  // Nothing new since: no write.
+  assert.equal(store.save(), false);
+});
+
+test('a start and shutdown with no new evidence writes no file', () => {
+  const clock = clocked();
+  const file = tempFile();
+  assert.equal(saved(clock, file, 's').save(), false);
+  assert.equal(fs.existsSync(file), false);
+});
+
+test('without a history file nothing is written', () => {
+  const clock = clocked();
+  const store = fresh(clock);
+  store.add([at('aaaaaa')], clock.now());
+  assert.equal(store.save(), false);
+});
+
+test('the save path comes from GEV_GNSS_HISTORY_FILE', () => {
+  const root = path.resolve('/srv/app');
+  assert.equal(
+    gnssHistoryFileFromEnv({}, root),
+    path.join(root, '.gev-cache', 'gnss-history.json'),
+  );
+  assert.equal(gnssHistoryFileFromEnv({ GEV_GNSS_HISTORY_FILE: ' off ' }, root), null);
+  assert.equal(
+    gnssHistoryFileFromEnv({ GEV_GNSS_HISTORY_FILE: '/data/g.json' }, root),
+    path.resolve(root, '/data/g.json'),
+  );
+  assert.equal(
+    gnssHistoryFileFromEnv({ GEV_GNSS_HISTORY_FILE: 'x/g.json' }, root),
+    path.join(root, 'x', 'g.json'),
+  );
 });

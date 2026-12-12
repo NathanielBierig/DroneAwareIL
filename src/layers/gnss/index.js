@@ -1,4 +1,4 @@
-import { rayEllipsoid, toLonLatH } from '../../geo/ellipsoid.js';
+import { fromDegrees, rayEllipsoid, toLonLatH } from '../../geo/ellipsoid.js';
 import { rectangleCenter } from '../../geo/rectangle.js';
 import { toDegrees, toRadians } from '../../geo/vector.js';
 import { drawOf, findCamera } from '../../render/rendererOf.js';
@@ -29,6 +29,8 @@ import {
   recencyKind,
 } from './look.js';
 import { hexColor } from '../../render/color.js';
+import { inputFor as defaultInputFor } from '../../input/dispatcher.js';
+import { explainGnssHex } from './explain.js';
 import {
   TONE_COLORS,
   UNUSUAL_ACCENT,
@@ -53,6 +55,13 @@ import {
  * own (`gnss-integrity:1`, …), so several can share a renderer.
  */
 export const GNSS_SET_PREFIX = 'gnss-integrity';
+/** World-overlay source of the card a click on a purple hex shows (ticket 11). */
+export const GNSS_HEX_CARD_SOURCE_ID = 'gnss-hex';
+const HEX_CARD_HOST_OPTIONS = Object.freeze({
+  cohortLimit: 1,
+  collisionCapacity: 1,
+  moving: false,
+});
 let instances = 0;
 
 /** Legend swatch colour and pattern of each level (see look.js). */
@@ -235,6 +244,12 @@ export function createGnssIntegrityLayer({
   // Flagged this recently (or less) draws solid purple live; older is
   // striped or a faint outline (look.js). A positive duration in ms.
   recentMs: requestedRecentMs,
+  // A click on a purple hex shows a card explaining it (ticket 11). The
+  // world-overlay host and the shared pick registry, as for the zone layer;
+  // without them the layer listens to no clicks.
+  overlayHost = null,
+  inputFor = defaultInputFor,
+  picking = null,
 } = {}) {
   if (typeof source?.getSnapshot !== 'function')
     throw new TypeError('GNSS integrity layer requires a snapshot source');
@@ -286,6 +301,10 @@ export function createGnssIntegrityLayer({
   // last answer, and when that answer came (null without a server window).
   let _ages = null;
   let _agesAt = 0;
+  // The look of each hex as last drawn, so a click explains what is on screen.
+  let _drawnKinds = new Map();
+  let _clickSubscription = null;
+  let _hexCardShown = false;
   // Replay: the chosen recorded day and hour, the packs loaded so far, the day
   // being fetched, the last load failure, and who wants to hear about changes.
   const replayDays = Array.isArray(replay?.days) ? replay.days : [];
@@ -504,6 +523,9 @@ export function createGnssIntegrityLayer({
     const kinds = view
       ? view.map((entry) => kindOf(entry, byId.get(entry.id)))
       : _cells.map((cell) => kindOf(undefined, cell));
+    _drawnKinds = new Map(
+      (view ?? _cells).map((item, index) => [item.id, kinds[index]]),
+    );
     // Only the id, look and coverage state change what is drawn; counts alone
     // do not. The look includes recency, so a hex ageing past 3 h redraws.
     const signature = JSON.stringify(
@@ -908,6 +930,79 @@ export function createGnssIntegrityLayer({
     return rows;
   }
 
+  // ---- Click on a purple hex: a card that explains it (ticket 11) ----
+  // The hexes stay unpickable (zones under them must stay clickable), so the
+  // hex is found from where the click met the ground, and only a hex drawn
+  // purple answers. The listener is not a pick claim: the zone layer still
+  // gets the same click and briefs the spot.
+  const canExplain = () => Boolean(overlayHost && inputFor && picking);
+
+  function showHexCard(card) {
+    if (!card && !_hexCardShown) return;
+    _hexCardShown = Boolean(card);
+    overlayHost.setEntries(
+      GNSS_HEX_CARD_SOURCE_ID,
+      card ? [card] : [],
+      HEX_CARD_HOST_OPTIONS,
+    );
+  }
+
+  /** The card for the purple hex at a point, or null. */
+  function hexCardAt(lat, lon) {
+    const id = gnssCellKey(lat, lon);
+    const kind = _drawnKinds.get(id);
+    const age = recencyMode() ? _ages.get(id) : null;
+    const since = Math.max(0, now() - _agesAt);
+    const words = explainGnssHex(
+      {
+        kind,
+        flaggedAgoMs:
+          age && Number.isFinite(age.flaggedAgoMs) ? age.flaggedAgoMs + since : null,
+        recorded: _replay ? replayLabel(_replay.day, _replay.hour) : null,
+        recentMs,
+      },
+      t,
+    );
+    if (!words) return null;
+    return {
+      id: `gnss-hex-card:${id}`,
+      selected: true,
+      interactive: false,
+      title: words.title,
+      details: [words.lastSeen, words.note].filter(Boolean),
+      accent: kind === 'earlier-cleared' ? GNSS_VIOLET.faint : GNSS_VIOLET.high,
+      priority: Number.MAX_SAFE_INTEGER,
+      gapPx: 15,
+      verticalOnly: true,
+      // Below the spot: a zone card for the same click sits above it.
+      placement: 'below',
+      // The user clicked this hex: readable anywhere on screen, not faded
+      // towards the edges (the same choice as the zone card, ticket 6).
+      edgeFade: 'none',
+      position: fromDegrees(lon, lat),
+    };
+  }
+
+  function onMapClick(event) {
+    if (!_enabled) return;
+    // A card or label painted on top takes the click (as for the zones).
+    if (picking.clickCard?.(event)) return;
+    const ground = event.ground?.();
+    const at = ground ? toLonLatH(ground) : null;
+    showHexCard(at ? hexCardAt(at.lat, at.lon) : null);
+  }
+
+  function listenForClicks() {
+    if (!canExplain() || _clickSubscription || !_viewer) return;
+    _clickSubscription = inputFor(_viewer).onClick(onMapClick);
+  }
+
+  function stopListening() {
+    _clickSubscription?.();
+    _clickSubscription = null;
+    if (canExplain()) showHexCard(null);
+  }
+
   const layer = {
     id: 'gnss-integrity',
     name: 'GNSS Integrity',
@@ -947,6 +1042,7 @@ export function createGnssIntegrityLayer({
         show: false,
       });
       _viewer = viewer;
+      if (_enabled) listenForClicks();
       const camera = findCamera(viewer);
       _removeCameraEnd = camera?.on('moveEnd', scheduleCameraRefresh) ?? null;
       _removeCameraChanged =
@@ -955,6 +1051,7 @@ export function createGnssIntegrityLayer({
 
     enable() {
       _enabled = true;
+      listenForClicks();
       // Cells left from before a long disable must not reappear past the window.
       if (_fills) {
         expire();
@@ -976,6 +1073,7 @@ export function createGnssIntegrityLayer({
       _request?.abort();
       _request = null;
       _enabled = false;
+      stopListening();
       if (_fills) _fills.show = false;
       if (_markers) _markers.show = false;
       if (_unusual) _unusual.show = false;

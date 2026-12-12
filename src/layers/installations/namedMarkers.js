@@ -1,8 +1,4 @@
 import { installationClassLabel, installationTitle } from './classLabel.js';
-import {
-  MILITARY_LABEL_CAP,
-  MILITARY_POINT_CAP,
-} from '../../data/militaryNames.js';
 import { fromDegrees } from '../../geo/index.js';
 import { horizonFrom } from '../../geo/horizon.js';
 import {
@@ -16,6 +12,8 @@ import {
   CAMERA_CHANGED_THRESHOLD,
   LAYER_ID,
   COLOR_BY_CLASS,
+  MILITARY_LABEL_CAP,
+  MILITARY_POINT_CAP,
 } from './policy.js';
 import { createInfrastructureOverlayEntry } from '../../data/infrastructureOverlayEntry.js';
 

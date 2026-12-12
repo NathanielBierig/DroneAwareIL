@@ -7,6 +7,11 @@ import { localMcpPlugin } from '../mcp/plugin.js';
 import { apiNotFoundPlugin } from './api-not-found.js';
 import { conformanceReferencesPlugin } from './conformance-references.js';
 import { googleTokenUnavailablePlugin } from './google-token-unavailable.js';
+import {
+  isHostedMode,
+  resolveSitePassword,
+  sitePasswordPlugin,
+} from './site-password.js';
 import { standaloneVoiceTools } from './voiceTools.js';
 import { unwatchedRuntimeDirsPlugin } from './unwatched-cache.js';
 
@@ -21,9 +26,16 @@ export function standaloneConfig(
   for (const [key, value] of Object.entries(loaded)) {
     if (process.env[key] === undefined) process.env[key] = value;
   }
+  // After the .env copy, so a password set there counts. Throws in hosted
+  // mode without a password, which stops the server from starting.
+  const sitePassword = resolveSitePassword(process.env);
   const tools = standaloneVoiceTools();
   return createBrowserViteConfig({
     plugins: [
+      sitePasswordPlugin({
+        password: sitePassword,
+        hosted: isHostedMode(process.env),
+      }),
       ...localProviderPlugins({
         realtime: { tools },
         gemini: { tools },

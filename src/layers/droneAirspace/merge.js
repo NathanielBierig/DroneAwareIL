@@ -6,9 +6,14 @@
 // A named import: the browser gets martinez's ESM build (no default export),
 // Node its UMD build (which also has `union` by name).
 import { union as martinezUnion } from 'martinez-polygon-clipping';
+import { droneAirspaceAccent } from './cards.js';
 
-/** Red = the "do not fly" tier (restricted), orange = everything else. */
-export const tierOf = (row) => (row.category === 'restricted' ? 'red' : 'orange');
+/**
+ * Red = an official area, orange = everything else: the same rule as each
+ * zone's own colour (by TYPE_CODE), so the outline and the fill agree.
+ */
+export const tierOf = (row) =>
+  droneAirspaceAccent(row.typeCode) === droneAirspaceAccent('C') ? 'red' : 'orange';
 
 /** A Polygon is [ring, ...]; a MultiPolygon is [[ring, ...], ...]. */
 const asMulti = (geometry) =>

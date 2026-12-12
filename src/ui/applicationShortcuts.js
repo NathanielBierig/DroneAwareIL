@@ -1,21 +1,16 @@
-const STYLE_KEYS = Object.freeze({
-  1: 'normal',
-  2: 'retro',
-  3: 'surveillance',
-  4: 'thermal',
-  5: 'anime',
-  6: 'noir',
-});
-
 /**
- * Bind the application's existing bubbling keyboard shortcuts.
+ * Bind the application's bubbling keyboard shortcuts.
+ * This map keeps only the shortcuts for features it shows: F opens and closes
+ * the layer key, and Escape closes the place search. The upstream keys for
+ * features it hides (1 to 6 visual styles, H HUD, O globe orbit, V clean view,
+ * D detection boxes, C CCTV) were removed (issue 4).
  * Capture-phase surfaces keep first refusal. The caller owns each action and
  * persistence; form controls keep native typing except for Escape, and a key
  * held with Cmd, Ctrl or Alt is left to the browser.
  * @param {object} options
  * @param {Document} options.documentRef Keyboard event target.
  * @param {HTMLElement} options.searchInput Additional editing target.
- * @param {object} options.actions Existing application operations.
+ * @param {{dismissSearch: Function, toggleLayers: Function}} options.actions
  * @returns {{destroy: Function}} Synchronous, idempotent listener cleanup.
  */
 export function bindApplicationShortcuts({
@@ -28,23 +23,16 @@ export function bindApplicationShortcuts({
       event.target?.matches?.('select, input, textarea') ||
       event.target === searchInput;
     if (isFormControl && event.key !== 'Escape') return;
-    // Cmd+C, Ctrl+F, Cmd+1 and the like belong to the browser and the system.
-    // Shift is not a chord here: Shift+C is still C.
+    // Ctrl+F and the like belong to the browser and the system.
+    // Shift is not a chord here: Shift+F is still F.
     if (
       (event.metaKey || event.ctrlKey || event.altKey) &&
       event.key !== 'Escape'
     )
       return;
 
-    if (STYLE_KEYS[event.key]) actions.setStyle(STYLE_KEYS[event.key]);
     if (event.key === 'Escape') actions.dismissSearch();
-    const key = event.key.toLowerCase();
-    if (key === 'h') actions.toggleHud();
-    if (key === 'o') actions.toggleOrbit();
-    if (key === 'v') actions.toggleCleanView();
-    if (key === 'f') actions.toggleLayers();
-    if (key === 'd') actions.cycleDetection();
-    if (key === 'c') actions.toggleCctv();
+    if (event.key.toLowerCase() === 'f') actions.toggleLayers();
   };
   documentRef.addEventListener('keydown', onKeyDown);
   return {

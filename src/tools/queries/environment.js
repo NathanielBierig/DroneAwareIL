@@ -4,7 +4,6 @@
  */
 
 import { suggestView } from '../views.js';
-import { militaryRefusal } from '../militaryBlock.js';
 import { defineTool, ToolError } from '../catalog.js';
 import {
   AREA_SCHEMA,
@@ -17,7 +16,6 @@ import {
 import { LIMIT_SCHEMA, capRows, countNoun, isoTime } from '../results.js';
 
 const MAX_TERRAIN_POINTS = 20;
-const MAX_SITE_BOX_DEGREES = 10;
 const FEATURE_KINDS = {
   administrative_areas: 'getAdministrativeAreas',
   named_places: 'getEnclosingAreas',
@@ -369,26 +367,6 @@ export const getTerrainHeight = defineTool({
           : `Ground elevation at ${countNoun(rows.length, 'point')}.`,
       data: { points: rows },
     };
-  },
-});
-
-export const findMilitaryInstallations = defineTool({
-  name: 'find_military_installations',
-  title: 'Military installations',
-  description:
-    'Military installations mapped in OpenStreetMap within an area of at ' +
-    `most ${MAX_SITE_BOX_DEGREES}° on each side, nearest the center first.`,
-  inputSchema: {
-    type: 'object',
-    properties: { area: AREA_SCHEMA, limit: LIMIT_SCHEMA },
-    required: ['area'],
-    additionalProperties: false,
-  },
-  requires: ['installations'],
-  // Hard rule: no military unit data. Same refusal as the blocked layers,
-  // with the schema left as it was (src/tools/militaryBlock.js).
-  async run() {
-    return militaryRefusal();
   },
 });
 

@@ -12,12 +12,22 @@ const square = (x, y, size = 2) => [
     [x, y],
   ],
 ];
-const row = (stableId, category, polygons) => ({ stableId, category, polygons });
+// Red is only for official areas (typeCode C); every other row is unofficial (U).
+const row = (stableId, category, polygons) => ({
+  stableId,
+  category,
+  typeCode: category === 'restricted' ? 'C' : 'U',
+  polygons,
+});
 
-test('red is the restricted category, everything else is orange', () => {
-  assert.equal(tierOf({ category: 'restricted' }), 'red');
-  for (const category of ['airport', 'control', 'other'])
-    assert.equal(tierOf({ category }), 'orange');
+test('red is an official area, everything else is orange', () => {
+  assert.equal(tierOf({ typeCode: 'C', category: 'restricted' }), 'red');
+  for (const category of ['airport', 'control', 'other', 'restricted'])
+    assert.equal(tierOf({ typeCode: 'U', category }), 'orange');
+});
+
+test('an unofficial restricted area (OpenAIP) is orange, never red', () => {
+  assert.equal(tierOf({ typeCode: 'U', category: 'restricted' }), 'orange');
 });
 
 test('two overlapping orange zones become one shape', () => {

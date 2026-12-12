@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How well the GNSS indicator is tested</title>
+    <meta
+      name="description"
+      content="How well the GNSS interference indicator has been tested, and the limits of those tests."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/briefing/briefing.css" />
+    <link rel="stylesheet" href="/src/briefing/results.css" />
+  </head>
+  <body>
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Drone airspace awareness</p>
+        <h1>How well the GNSS indicator is tested</h1>
+      </div>
+      <a class="back" href="/#v=2&lat=31.400&lon=34.900&alt=440000&pitch=-90&heading=0&sc=0&map=outline&l=8.f.3.k.v&lo=f.e.1_k.o.n&ui=d.c.0">Open the map</a>
+    </header>
+
+    <main class="results">
+      <p class="lead">
+        The map flags an area when many aircraft over it report low navigation
+        accuracy. We tested that rule on past days, using recorded flight data
+        from September and October 2023. Here is what it found, and what it
+        does not show.
+      </p>
+
+      <p class="notice">
+        These numbers measure the older daily rule: one area on one whole day.
+        The map's newer 24-hour looks have not been validated.
+      </p>
+
+      <section class="figure">
+        <p class="big">74.2%</p>
+        <h2>Flagged on days with a documented event</h2>
+        <p>
+          92 of 124 area-days were flagged on two days with published reports
+          of GNSS problems over Israel (16 and 25 October 2023).
+          95% CI 65.8% to 81.1%.
+        </p>
+        <p class="limit">
+          Limit: the reports cover a whole flight region on a whole day, so this
+          checks the method at that level. It is not validation of any single
+          hex on the map.
+        </p>
+      </section>
+
+      <section class="figure">
+        <p class="big">1 of 2,368</p>
+        <h2>Flagged in a control region far from Israel</h2>
+        <p>
+          Central Europe, on the same days.
+          Rate 0.0%, 95% CI 0.0% to 0.2%.
+        </p>
+        <p class="limit">
+          Limit: old transponders and faulty avionics also report low accuracy.
+          This measures that background in Europe, not over Israel.
+        </p>
+      </section>
+
+      <section class="figure">
+        <p class="big">53.3%</p>
+        <h2>Flagged over Israel on days with no documented event</h2>
+        <p>
+          487 of 914 area-days across 11 days in September 2023.
+          95% CI 50.0% to 56.5%.
+        </p>
+        <p class="limit">
+          Limit: this is not a negative control. Interference over the region
+          was reported before October 2023, so no day is assumed clean. These
+          flags may be real ongoing interference or false alarms; the test
+          cannot tell which. Over Israel, a flag alone is weak evidence of a
+          specific event.
+        </p>
+      </section>
+
+      <section class="limits">
+        <h2>Other limits</h2>
+        <ul>
+          <li>
+            Areas on neighbouring days are not independent, so the intervals
+            are optimistic.
+          </li>
+          <li>
+            The indicator shows low reported accuracy, not its cause. It does
+            not prove jamming or spoofing.
+          </li>
+          <li>
+            Other maps built on the same aircraft data agreeing with it is not
+            extra evidence.
+          </li>
+        </ul>
+        <p>
+          Full write-up: <code>docs/VALIDATION.md</code> in the repository,
+          generated 2026-11-22.
+        </p>
+      </section>
+    </main>
+
+    <footer class="page-foot">
+      <p>Awareness only, not for flight decisions.</p>
+    </footer>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 # GNSS interference drone map: design (MVP)
 
 Status: APPROVED in advance by the owner on 2026-11-22 ("I pre-approve the design doc if it matches the MVP scope, the ground-truth rules, the original-work list and ROADMAP.md. Build through the phases."). Go/no-go test: GO, see `2026-11-22-gnss-go-no-go-report.md`.
-Plan of record: `docs/ROADMAP.md` (phases, exit criteria, fallbacks, autonomy rules).
+Plan of record: `docs/archive/ROADMAP.md` (phases, exit criteria, fallbacks, autonomy rules).
 
 ## Intent and why
 A private defense-tech portfolio piece: a drone-focused OSINT map of Israel, Gaza and a margin (south Lebanon, southern Syria, eastern Mediterranean) whose depth is ONE analytic layer: GNSS interference indicators derived from ADS-B NIC/NACp. Upstream (`gods-eye-view`) already draws a live, unvalidated, GPSJam-style cell map. The original work is what upstream lacks: history, validation against documented events, independent checks, confounder control, a jamming vs spoofing distinction, and a Go/No-Go briefing built on the result.
@@ -40,7 +40,7 @@ Source localization, natural-language agent via MCP, historical replay UI, local
 - **C. Record the live feed ourselves.** No big downloads, but cannot reach the documented 2023 events and takes days to accumulate. Kept only as a way to extend coverage later.
 
 ## Decisions as made (owner, 2026-11-22)
-MVP scope (not full Tier 1 and 2). adsb.lol archive for Day A, not OpenSky/Denver. Ground truth: event and FIR level only. Run autonomously under the policy in `docs/ROADMAP.md`; commits auto-push to origin.
+MVP scope (not full Tier 1 and 2). adsb.lol archive for Day A, not OpenSky/Denver. Ground truth: event and FIR level only. Run autonomously under the policy in `docs/archive/ROADMAP.md`; commits auto-push to origin.
 
 ## Calls I made (owner can overrule)
 - MLAT-positioned points are excluded from the classifier in our pipeline: they report NIC 0 by default and added 30 false-positive control cells in the go/no-go (upstream includes them as a GPS-loss signal; revisit when the MLAT independent check lands).

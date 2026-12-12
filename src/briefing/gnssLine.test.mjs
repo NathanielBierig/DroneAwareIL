@@ -3,6 +3,7 @@ import test from 'node:test';
 import { gnssIndicatorLine, gnssIndicatorHtml } from './gnssLine.js';
 import { renderBriefing } from './render.js';
 import { assessBriefing } from './engine.js';
+import { recencyKind } from '../layers/gnss/look.js';
 
 const around = (aircraft, degraded, coverage = 'observed') => ({
   coverage,
@@ -67,4 +68,51 @@ test('a hex never flagged is "no indicators in held data", even at a high 24 h s
 
 test('a thin hex never flagged is not enough data', () => {
   assert.equal(gnssIndicatorLine({ ...around(3, 0, 'sparse'), look: 'sparse' }).label, 'not-enough-data');
+});
+
+// ---- Ticket 11: the briefing says what the map's purple hex says ----
+
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+// As `gnssAround` gives it: the look comes from the map's recencyKind.
+const flagged = (aircraft, degraded, flaggedAgoMs, observedAgoMs = 0) => ({
+  ...around(aircraft, degraded),
+  flaggedAgoMs,
+  observedAgoMs,
+  look: recencyKind({ state: 'observed' }, {}, { flaggedAgoMs, observedAgoMs }),
+});
+
+test('a hex flagged recently: same look name and last-seen time as the map card', () => {
+  const line = gnssIndicatorLine(flagged(30, 12, 45 * MIN));
+  assert.match(line.text, /^Jamming-like indicators/);
+  assert.match(line.text, /Indicators last seen 45m ago\.$/);
+  assert.equal(line.lastSeen, 'Indicators last seen 45m ago');
+  assert.equal(line.look, 'Interference indicators in the last 3 h');
+});
+
+test('a short episode diluted over 24 h does not read "no indicators": it gives the look and last-seen time', () => {
+  // 200 aircraft, 3 degraded: the 24 h level is low, but the map draws it purple.
+  const line = gnssIndicatorLine(flagged(200, 3, HOUR));
+  assert.doesNotMatch(line.text, /No indicators/);
+  assert.equal(line.text, 'Interference indicators in the last 3 h. Indicators last seen 60m ago.');
+});
+
+test('an earlier episode names the striped or outlined look, and never a cause', () => {
+  const unseen = gnssIndicatorLine(flagged(200, 3, 6 * HOUR, 6 * HOUR));
+  const cleared = gnssIndicatorLine(flagged(200, 3, 6 * HOUR, MIN));
+  assert.match(unseen.text, /^Indicators earlier in 24 h, no aircraft since\. Indicators last seen 6h ago\.$/);
+  assert.match(cleared.text, /^Indicators earlier in 24 h, newer reports looked normal\. Indicators last seen 6h ago\.$/);
+  for (const line of [unseen, cleared])
+    assert.doesNotMatch(line.text, /jamming detected|is jamming|spoof|transmitter|confirmed/i);
+});
+
+test('nothing flagged in 24 h keeps the old wording, with no last-seen time', () => {
+  const line = gnssIndicatorLine(flagged(30, 1, null));
+  assert.equal(line.label, 'none-in-held-data');
+  assert.equal(line.lastSeen, null);
+  assert.match(line.text, /not a clearance/);
+});
+
+test('the html carries the last-seen sentence', () => {
+  assert.match(gnssIndicatorHtml(flagged(200, 3, HOUR)), /Indicators last seen 60m ago\./);
 });

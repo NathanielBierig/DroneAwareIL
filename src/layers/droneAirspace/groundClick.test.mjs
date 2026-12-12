@@ -151,3 +151,67 @@ test('without the option, clicks behave as before', () => {
   const { click } = setup();
   assert.doesNotThrow(() => click(event()));
 });
+
+test('a zone card is anchored where the zone was clicked, so a big zone whose centre is off screen still shows it (issue 6)', async () => {
+  const viewer = { scene: { pick: () => null } };
+  const { draw } = bindFakeDraw(viewer);
+  let handler = null;
+  const published = [];
+  // A big zone: its centre (31.5, 35.0) is far from the click (31.1, 34.6).
+  const big = [
+    [34.5, 31.0],
+    [35.5, 31.0],
+    [35.5, 32.0],
+    [34.5, 32.0],
+    [34.5, 31.0],
+  ];
+  const layer = createDroneAirspaceLayer({
+    source: {
+      getSnapshot: async () => [
+        {
+          stableId: 'aip:LLR90',
+          name: 'Restricted area LLR90 (AIP Israel)',
+          typeCode: 'C',
+          type: 'Official restriction',
+          category: 'restricted',
+          agency: 'Source: AIP Israel ENR 5.1',
+          polygons: [[big]],
+        },
+      ],
+    },
+    overlayHost: {
+      setEntries: (_source, entries) => published.push(entries),
+      setVisible() {},
+      clearSource() {},
+      hitTest: () => null,
+    },
+    inputFor: () => ({
+      onClick(fn) {
+        handler = fn;
+        return () => {};
+      },
+    }),
+    picking: {
+      resolvePickId: () => 'x',
+      isOwnedByOtherLayer: () => false,
+      clickCard: () => null,
+    },
+  });
+  layer.init(viewer);
+  layer.enable(viewer);
+  await layer.update(viewer);
+  const fills = [...draw.sets.values()].find((s) => s.spec.id.endsWith(':fills'));
+  const hit = { set: fills.spec.id, id: 'drone-airspace:aip:LLR90:0', surface: false };
+  handler(event({ topHit: hit, drawHit: hit, ground: () => fromDegrees(34.6, 31.1, 0) }));
+  const card = published.at(-1)[0];
+  assert.equal(card.id, 'drone-airspace-card:aip:LLR90');
+  const at = fromDegrees(34.6, 31.1, 0);
+  assert.ok(
+    Math.hypot(card.position.x - at.x, card.position.y - at.y, card.position.z - at.z) < 1,
+    'the card sits at the click, not at the zone centre',
+  );
+  // A later refresh keeps the card where it was clicked.
+  await layer.update(viewer);
+  const again = published.at(-1)[0];
+  assert.ok(Math.hypot(again.position.x - at.x, again.position.y - at.y, again.position.z - at.z) < 1);
+});

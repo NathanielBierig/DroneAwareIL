@@ -1,4 +1,4 @@
-import { militaryOsmKey } from '../../data/militaryNames.js';
+import { militaryOsmKey } from '../../sources/militaryTileGeometry.js';
 import { isUnavailableCapability } from '../../sources/capability.js';
 import { msg } from '../../i18n/index.js';
 /** Keep named point coverage until its matching polygon takes over. */

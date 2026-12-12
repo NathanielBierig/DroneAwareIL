@@ -3,6 +3,7 @@
 // can see exactly why. It is awareness, not advice: see AWARENESS_NOTICE.
 
 import { profileById } from './profiles.js';
+import { agoText } from '../layers/gnss/explain.js';
 
 /** Required wording wherever a briefing or forecast appears. */
 export const AWARENESS_NOTICE = 'Awareness only, not for flight decisions.';
@@ -81,8 +82,14 @@ function gnssReasons(gnss, profile) {
       },
     ];
   }
+  // With the map's recency look, it decides the severity (issue 17, option B).
   if (gnss.look) return recencyReasons(gnss);
-  const evidence = `${gnss.aircraft} aircraft, ${gnss.degraded} with low accuracy, score ${gnss.percent.toFixed(1)}%, recency unknown, ${feedAge(gnss.ageMs)}`;
+  // Without a look: the 24 h level decides, and the last-seen time (ticket 11)
+  // is evidence only.
+  const lastSeen = Number.isFinite(gnss.flaggedAgoMs)
+    ? `indicators last seen ${agoText(gnss.flaggedAgoMs)}`
+    : 'recency unknown';
+  const evidence = `${gnss.aircraft} aircraft, ${gnss.degraded} with low accuracy, score ${gnss.percent.toFixed(1)}%, ${lastSeen}, ${feedAge(gnss.ageMs)}`;
   if (gnss.level === 'high')
     return [
       {
@@ -128,9 +135,8 @@ function gnssReasons(gnss, profile) {
   ];
 }
 
-/** "20 min ago" under an hour, else "5 h ago". */
-const ago = (ms) =>
-  ms < 3_600_000 ? `${minutes(ms)} min ago` : `${Math.round(ms / 3_600_000)} h ago`;
+// Same time wording as the map's hex card (ticket 11): "20m ago", "5h ago".
+const ago = (ms) => agoText(ms);
 
 /**
  * GNSS reasons from the live map's recency look (issue 17, option B), so the
@@ -142,7 +148,7 @@ const ago = (ms) =>
 function recencyReasons(gnss) {
   const R = BRIEFING_RULES.gnss;
   const flagged = Number.isFinite(gnss.flaggedAgoMs)
-    ? `flagged ${ago(gnss.flaggedAgoMs)}`
+    ? `indicators last seen ${ago(gnss.flaggedAgoMs)}`
     : 'no hour flagged in 24 hours';
   const evidence = `${flagged}; over 24 hours ${gnss.aircraft} aircraft, ${gnss.degraded} with low accuracy, score ${gnss.percent.toFixed(1)}%; ${feedAge(gnss.ageMs)}`;
   const reason = (id, severity, text) => [
