@@ -261,7 +261,12 @@ body.mobile-shell .side-cards {
 }
 body.ui-clean-view .side-replay-button,
 body.recording-mode .side-replay-button,
-body.cockpit-mode .side-replay-button {
+body.cockpit-mode .side-replay-button,
+body.ui-clean-view .side-replay-menu,
+body.recording-mode .side-replay-menu,
+body.cockpit-mode .side-replay-menu,
+body.ui-clean-view .side-cards,
+body.recording-mode .side-cards {
   display: none;
 }
 
