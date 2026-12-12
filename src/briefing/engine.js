@@ -4,9 +4,10 @@
 
 import { profileById } from './profiles.js';
 import { agoText } from '../layers/gnss/explain.js';
+import { msg, t } from '../i18n/index.js';
 
 /** Required wording wherever a briefing or forecast appears. */
-export const AWARENESS_NOTICE = 'Awareness only, not for flight decisions.';
+export const AWARENESS_NOTICE = msg('Awareness only, not for flight decisions.');
 
 /**
  * The thresholds, published so the page can list them. These are this
@@ -44,8 +45,13 @@ const RANK = { ok: 0, 'no-data': 1, caution: 2, 'no-go': 3 };
 const minutes = (ms) => Math.max(0, Math.round(ms / 60_000));
 /** Feed age for evidence text; an unknown age is said to be unknown, never zero. */
 const feedAge = (ms) =>
-  Number.isFinite(ms) ? `feed ${minutes(ms)} min old` : 'feed age unknown';
+  Number.isFinite(ms)
+    ? t('feed {minutes} min old', { minutes: minutes(ms) })
+    : t('feed age unknown');
 const kt = (v) => `${Math.round(v)} kt`;
+/** "this class (FPV)" or "a small drone", for the wind reasons. */
+const whoFor = (profile) =>
+  profile ? t('this class ({name})', { name: t(profile.name) }) : t('a small drone');
 
 /** Limits for a class, or the legacy small-drone limits when there is no class. */
 function limitsFor(profile) {
@@ -74,11 +80,11 @@ function gnssReasons(gnss, profile) {
         component: 'gnss',
         severity: 'no-data',
         text: gnss
-          ? 'No aircraft reported navigation accuracy around this location. No data is not the same as clear.'
-          : 'The GNSS feed is unavailable, so interference cannot be assessed. No data is not the same as clear.',
+          ? t('No aircraft reported navigation accuracy around this location. No data is not the same as clear.')
+          : t('The GNSS feed is unavailable, so interference cannot be assessed. No data is not the same as clear.'),
         evidence: gnss
-          ? `0 aircraft seen, ${feedAge(gnss.ageMs)}`
-          : 'GNSS feed unavailable',
+          ? t('0 aircraft seen, {age}', { age: feedAge(gnss.ageMs) })
+          : t('GNSS feed unavailable'),
       },
     ];
   }
@@ -87,9 +93,18 @@ function gnssReasons(gnss, profile) {
   // Without a look: the 24 h level decides, and the last-seen time (ticket 11)
   // is evidence only.
   const lastSeen = Number.isFinite(gnss.flaggedAgoMs)
-    ? `indicators last seen ${agoText(gnss.flaggedAgoMs)}`
-    : 'recency unknown';
-  const evidence = `${gnss.aircraft} aircraft, ${gnss.degraded} with low accuracy, score ${gnss.percent.toFixed(1)}%, ${lastSeen}, ${feedAge(gnss.ageMs)}`;
+    ? t('indicators last seen {ago}', { ago: agoText(gnss.flaggedAgoMs, t) })
+    : t('recency unknown');
+  const evidence = t(
+    '{aircraft} aircraft, {degraded} with low accuracy, score {score}%, {lastSeen}, {age}',
+    {
+      aircraft: gnss.aircraft,
+      degraded: gnss.degraded,
+      score: gnss.percent.toFixed(1),
+      lastSeen,
+      age: feedAge(gnss.ageMs),
+    },
+  );
   if (gnss.level === 'high')
     return [
       {
@@ -97,9 +112,9 @@ function gnssReasons(gnss, profile) {
         component: 'gnss',
         severity: profile?.gnssHigh ?? 'no-go',
         text:
-          'Interference indicators are high around this location: many aircraft report low navigation accuracy. This does not show the cause.' +
+          t('Interference indicators are high around this location: many aircraft report low navigation accuracy. This does not show the cause.') +
           (profile?.gnssHigh === 'caution'
-            ? ` ${profile.name} can fly without GNSS, so this is a caution, not a stop.`
+            ? ` ${t('{name} can fly without GNSS, so this is a caution, not a stop.', { name: t(profile.name) })}`
             : ''),
         evidence,
       },
@@ -110,7 +125,7 @@ function gnssReasons(gnss, profile) {
         id: 'gnss-medium',
         component: 'gnss',
         severity: 'caution',
-        text: 'Interference indicators are raised around this location: some aircraft report low navigation accuracy.',
+        text: t('Interference indicators are raised around this location: some aircraft report low navigation accuracy.'),
         evidence,
       },
     ];
@@ -120,7 +135,7 @@ function gnssReasons(gnss, profile) {
         id: 'gnss-sparse',
         component: 'gnss',
         severity: 'caution',
-        text: `Fewer than ${R.minAircraft} aircraft reported here, too few to call the area clear.`,
+        text: t('Fewer than {min} aircraft reported here, too few to call the area clear.', { min: R.minAircraft }),
         evidence,
       },
     ];
@@ -129,14 +144,14 @@ function gnssReasons(gnss, profile) {
       id: 'gnss-low',
       component: 'gnss',
       severity: 'ok',
-      text: 'Interference indicators are low around this location. This is not a guarantee: aircraft fly higher than a drone.',
+      text: t('Interference indicators are low around this location. This is not a guarantee: aircraft fly higher than a drone.'),
       evidence,
     },
   ];
 }
 
 // Same time wording as the map's hex card (ticket 11): "20m ago", "5h ago".
-const ago = (ms) => agoText(ms);
+const ago = (ms) => agoText(ms, t);
 
 /**
  * GNSS reasons from the live map's recency look (issue 17, option B), so the
@@ -148,9 +163,18 @@ const ago = (ms) => agoText(ms);
 function recencyReasons(gnss) {
   const R = BRIEFING_RULES.gnss;
   const flagged = Number.isFinite(gnss.flaggedAgoMs)
-    ? `indicators last seen ${ago(gnss.flaggedAgoMs)}`
-    : 'no hour flagged in 24 hours';
-  const evidence = `${flagged}; over 24 hours ${gnss.aircraft} aircraft, ${gnss.degraded} with low accuracy, score ${gnss.percent.toFixed(1)}%; ${feedAge(gnss.ageMs)}`;
+    ? t('indicators last seen {ago}', { ago: ago(gnss.flaggedAgoMs) })
+    : t('no hour flagged in 24 hours');
+  const evidence = t(
+    '{flagged}; over 24 hours {aircraft} aircraft, {degraded} with low accuracy, score {score}%; {age}',
+    {
+      flagged,
+      aircraft: gnss.aircraft,
+      degraded: gnss.degraded,
+      score: gnss.percent.toFixed(1),
+      age: feedAge(gnss.ageMs),
+    },
+  );
   const reason = (id, severity, text) => [
     { id, component: 'gnss', severity, text, evidence },
   ];
@@ -159,31 +183,31 @@ function recencyReasons(gnss) {
       return reason(
         'gnss-recent',
         'caution',
-        `Interference indicators were flagged here ${ago(gnss.flaggedAgoMs)}: aircraft reported low navigation accuracy. This does not show the cause.`,
+        t('Interference indicators were flagged here {ago}: aircraft reported low navigation accuracy. This does not show the cause.', { ago: ago(gnss.flaggedAgoMs) }),
       );
     case 'earlier-unseen':
       return reason(
         'gnss-earlier-unseen',
         'caution',
-        `Interference indicators were flagged here ${ago(gnss.flaggedAgoMs)}, with no aircraft since to show whether it stopped. Not the same as clear.`,
+        t('Interference indicators were flagged here {ago}, with no aircraft since to show whether it stopped. Not the same as clear.', { ago: ago(gnss.flaggedAgoMs) }),
       );
     case 'earlier-cleared':
       return reason(
         'gnss-earlier-cleared',
         'ok',
-        `Interference indicators were flagged here ${ago(gnss.flaggedAgoMs)}; aircraft since then reported normal accuracy. This is not a guarantee: aircraft fly higher than a drone.`,
+        t('Interference indicators were flagged here {ago}; aircraft since then reported normal accuracy. This is not a guarantee: aircraft fly higher than a drone.', { ago: ago(gnss.flaggedAgoMs) }),
       );
     case 'sparse':
       return reason(
         'gnss-sparse',
         'caution',
-        `Fewer than ${R.minAircraft} aircraft reported here, too few to call the area clear.`,
+        t('Fewer than {min} aircraft reported here, too few to call the area clear.', { min: R.minAircraft }),
       );
     default:
       return reason(
         'gnss-low',
         'ok',
-        'No interference indicators were flagged here in the last 24 hours. This is not a guarantee: aircraft fly higher than a drone.',
+        t('No interference indicators were flagged here in the last 24 hours. This is not a guarantee: aircraft fly higher than a drone.'),
       );
   }
 }
@@ -196,23 +220,23 @@ function weatherReasons(weather, now, altitudeM, limits, profile) {
         id: 'weather-no-data',
         component: 'weather',
         severity: 'no-data',
-        text: `No weather report from a station within ${W.maxStationKm} km. No report is not clear weather.`,
+        text: t('No weather report from a station within {km} km. No report is not clear weather.', { km: W.maxStationKm }),
         evidence: weather
-          ? `nearest station ${weather.icao} is ${Math.round(weather.distanceKm)} km away`
-          : 'no station reported',
+          ? t('nearest station {icao} is {km} km away', { icao: weather.icao, km: Math.round(weather.distanceKm) })
+          : t('no station reported'),
       },
     ];
   }
   const age = now - weather.observedAt;
-  const where = `${weather.icao}, ${Math.round(weather.distanceKm)} km away`;
+  const where = t('{icao}, {km} km away', { icao: weather.icao, km: Math.round(weather.distanceKm) });
   if (age > W.maxAgeMs) {
     return [
       {
         id: 'weather-stale',
         component: 'weather',
         severity: 'caution',
-        text: 'The latest weather report is more than two hours old, so it may not describe now.',
-        evidence: `${where}, ${minutes(age)} min old`,
+        text: t('The latest weather report is more than two hours old, so it may not describe now.'),
+        evidence: t('{where}, {minutes} min old', { where, minutes: minutes(age) }),
       },
     ];
   }
@@ -221,83 +245,88 @@ function weatherReasons(weather, now, altitudeM, limits, profile) {
   const reasonAt = (id, severity, text, evidence) =>
     out.push({ id, component: 'weather', severity, text, evidence });
 
-  const who = profile ? `this class (${profile.name})` : 'a small drone';
+  const who = whoFor(profile);
   // A missing sustained wind is unknown, never calm. A reported 0 kt is real.
   const windKnown = Number.isFinite(weather.windKt);
   const gustKnown = Number.isFinite(weather.gustKt);
   const wind = windKnown ? weather.windKt : 0;
   const gust = gustKnown ? weather.gustKt : 0;
-  const windText = `wind ${windKnown ? kt(wind) : 'not reported'}${gust ? `, gusts ${kt(gust)}` : ''} at ${where}`;
+  const windValue = windKnown ? kt(wind) : t('not reported');
+  const windText = gust
+    ? t('wind {wind}, gusts {gust} at {where}', { wind: windValue, gust: kt(gust), where })
+    : t('wind {wind} at {where}', { wind: windValue, where });
   if (!windKnown && !gustKnown)
     reasonAt(
       'wind-no-data',
       'no-data',
-      'The report has no wind value. No wind value is not calm air.',
+      t('The report has no wind value. No wind value is not calm air.'),
       windText,
     );
   else if (gust >= limits.gustNoGoKt || wind >= limits.windNoGoKt)
     reasonAt(
       'wind-no-go',
       'no-go',
-      `Wind or gusts are too strong for ${who}.`,
+      t('Wind or gusts are too strong for {who}.', { who }),
       windText,
     );
   else if (gust >= limits.gustCautionKt || wind >= limits.windCautionKt)
     reasonAt(
       'wind-caution',
       'caution',
-      `Wind or gusts are strong for ${who}.`,
+      t('Wind or gusts are strong for {who}.', { who }),
       windText,
     );
   else
-    reasonAt('wind-ok', 'ok', 'Wind is within the limits used here.', windText);
+    reasonAt('wind-ok', 'ok', t('Wind is within the limits used here.'), windText);
 
   if (Number.isFinite(weather.visibilityM)) {
     const sm = weather.visibilityM / SM;
-    const vis = `visibility ${weather.visibilityAtLeast ? 'at least ' : ''}${sm.toFixed(1)} mi at ${where}`;
+    const vis = weather.visibilityAtLeast
+      ? t('visibility at least {miles} mi at {where}', { miles: sm.toFixed(1), where })
+      : t('visibility {miles} mi at {where}', { miles: sm.toFixed(1), where });
     if (sm < R.visibility.noGoSm)
       reasonAt(
         'visibility-no-go',
         'no-go',
-        'Visibility is too low to keep the drone in sight.',
+        t('Visibility is too low to keep the drone in sight.'),
         vis,
       );
     else if (sm < R.visibility.cautionSm)
-      reasonAt('visibility-caution', 'caution', 'Visibility is reduced.', vis);
-    else reasonAt('visibility-ok', 'ok', 'Visibility is good.', vis);
+      reasonAt('visibility-caution', 'caution', t('Visibility is reduced.'), vis);
+    else reasonAt('visibility-ok', 'ok', t('Visibility is good.'), vis);
   }
 
   const altFt = altitudeM * FT_PER_M;
   if (Number.isFinite(weather.ceilingFt)) {
     const margin = weather.ceilingFt - altFt;
-    const ceil = `ceiling ${Math.round(weather.ceilingFt)} ft, plan ${Math.round(altFt)} ft, at ${where}`;
+    const ceil = t('ceiling {ceiling} ft, plan {plan} ft, at {where}', { ceiling: Math.round(weather.ceilingFt), plan: Math.round(altFt), where });
     if (margin < R.ceiling.noGoMarginFt)
       reasonAt(
         'ceiling-no-go',
         'no-go',
-        'The cloud ceiling is too close to the planned altitude.',
+        t('The cloud ceiling is too close to the planned altitude.'),
         ceil,
       );
     else if (margin < R.ceiling.cautionMarginFt)
       reasonAt(
         'ceiling-caution',
         'caution',
-        'The cloud ceiling is close to the planned altitude.',
+        t('The cloud ceiling is close to the planned altitude.'),
         ceil,
       );
     else
       reasonAt(
         'ceiling-ok',
         'ok',
-        'The cloud ceiling leaves room above the planned altitude.',
+        t('The cloud ceiling leaves room above the planned altitude.'),
         ceil,
       );
   } else {
     reasonAt(
       'ceiling-ok',
       'ok',
-      'No broken or overcast layer is reported.',
-      `no ceiling at ${where}`,
+      t('No broken or overcast layer is reported.'),
+      t('no ceiling at {where}', { where }),
     );
   }
 
@@ -305,15 +334,15 @@ function weatherReasons(weather, now, altitudeM, limits, profile) {
     reasonAt(
       'category-no-go',
       'no-go',
-      `Reported flight category is ${weather.flightCategory}.`,
-      `${weather.flightCategory} at ${where}`,
+      t('Reported flight category is {category}.', { category: weather.flightCategory }),
+      t('{category} at {where}', { category: weather.flightCategory, where }),
     );
   else if (weather.flightCategory === 'MVFR')
     reasonAt(
       'category-caution',
       'caution',
-      'Reported flight category is MVFR.',
-      `MVFR at ${where}`,
+      t('Reported flight category is {category}.', { category: 'MVFR' }),
+      t('{category} at {where}', { category: 'MVFR', where }),
     );
   return out;
 }
@@ -388,11 +417,22 @@ function outlookReasons(outlook, now, altitudeM, limits) {
       gustMaxKt = maxGust;
       const speedText =
         maxSpeed !== null
-          ? `up to ${kt(maxSpeed)} at ${band} m`
-          : 'speed not forecast';
+          ? t('up to {speed} at {height} m', { speed: kt(maxSpeed), height: band })
+          : t('speed not forecast');
       const gustText =
-        maxGust !== null ? `, gusts up to ${kt(maxGust)} at 10 m` : '';
-      const evidence = `${speedText}${gustText} in the next ${F.horizonHours} h, model forecast for ${wind.icao}, ${Math.round(wind.distanceKm)} km away`;
+        maxGust !== null
+          ? t(', gusts up to {speed} at 10 m', { speed: kt(maxGust) })
+          : '';
+      const evidence = t(
+        '{speed}{gust} in the next {hours} h, model forecast for {icao}, {km} km away',
+        {
+          speed: speedText,
+          gust: gustText,
+          hours: F.horizonHours,
+          icao: wind.icao,
+          km: Math.round(wind.distanceKm),
+        },
+      );
       if (
         (maxSpeed ?? 0) >= limits.windCautionKt ||
         (maxGust ?? 0) >= limits.gustCautionKt
@@ -400,21 +440,21 @@ function outlookReasons(outlook, now, altitudeM, limits) {
         add(
           'forecast-wind-caution',
           'caution',
-          `Forecast: stronger wind or gusts are expected within ${F.horizonHours} hours.`,
+          t('Forecast: stronger wind or gusts are expected within {hours} hours.', { hours: F.horizonHours }),
           evidence,
         );
       else
         add(
           'forecast-wind-ok',
           'ok',
-          `Forecast: wind stays within the limits used here for the next ${F.horizonHours} hours.`,
+          t('Forecast: wind stays within the limits used here for the next {hours} hours.', { hours: F.horizonHours }),
           evidence,
         );
     }
   }
   if (!windUsed)
     missing.push(
-      `No wind forecast is used for this location (none within ${W.maxStationKm} km, or no usable values).`,
+      t('No wind forecast is used for this location (none within {km} km, or no usable values).', { km: W.maxStationKm }),
     );
 
   // Conditions from the TAF.
@@ -430,7 +470,7 @@ function outlookReasons(outlook, now, altitudeM, limits) {
     const periods = taf.periods.filter((x) => x.to > now && x.from < end);
     if (periods.length) {
       tafUsed = true;
-      const issued = `TAF ${taf.icao}, ${Math.round(taf.distanceKm)} km away`;
+      const issued = t('TAF {icao}, {km} km away', { icao: taf.icao, km: Math.round(taf.distanceKm) });
       const worst = periods
         .filter((x) => x.flightCategory in CATEGORY_RANK)
         .reduce(
@@ -444,8 +484,8 @@ function outlookReasons(outlook, now, altitudeM, limits) {
         add(
           'forecast-category-caution',
           'caution',
-          `Forecast: ${worst} conditions are expected within ${F.horizonHours} hours.`,
-          `${worst} in the next ${F.horizonHours} h, ${issued}`,
+          t('Forecast: {category} conditions are expected within {hours} hours.', { category: worst, hours: F.horizonHours }),
+          t('{category} in the next {hours} h, {issued}', { category: worst, hours: F.horizonHours, issued }),
         );
       const altFt = altitudeM * FT_PER_M;
       const ceilings = periods
@@ -457,22 +497,22 @@ function outlookReasons(outlook, now, altitudeM, limits) {
           add(
             'forecast-ceiling-caution',
             'caution',
-            'Forecast: the cloud ceiling is expected to come close to the planned altitude.',
-            `lowest forecast ceiling ${Math.round(low)} ft, plan ${Math.round(altFt)} ft, ${issued}`,
+            t('Forecast: the cloud ceiling is expected to come close to the planned altitude.'),
+            t('lowest forecast ceiling {ceiling} ft, plan {plan} ft, {issued}', { ceiling: Math.round(low), plan: Math.round(altFt), issued }),
           );
       }
       if (!reasons.some((r) => r.id.startsWith('forecast-c')))
         add(
           'forecast-conditions-ok',
           'ok',
-          `Forecast: no instrument conditions or low ceiling expected within ${F.horizonHours} hours.`,
+          t('Forecast: no instrument conditions or low ceiling expected within {hours} hours.', { hours: F.horizonHours }),
           issued,
         );
     }
   }
   if (!tafUsed)
     missing.push(
-      `No TAF is used for this location (none current within ${W.maxStationKm} km).`,
+      t('No TAF is used for this location (none current within {km} km).', { km: W.maxStationKm }),
     );
   return { reasons, missing, windMaxKt, gustMaxKt, windBandM: band };
 }
@@ -502,8 +542,21 @@ function modelWindNow(outlook, now) {
 
 function modelWindReasons(model, limits, profile) {
   if (!model) return [];
-  const who = profile ? `this class (${profile.name})` : 'a small drone';
-  const evidence = `model wind ${model.windKt === null ? 'not forecast' : kt(model.windKt)}${model.gustKt === null ? '' : `, gusts ${kt(model.gustKt)}`} at 10 m, current hour, model point ${model.icao}, ${Math.round(model.distanceKm)} km away`;
+  const who = whoFor(profile);
+  const modelWindValue = model.windKt === null ? t('not forecast') : kt(model.windKt);
+  const evidence =
+    model.gustKt === null
+      ? t('model wind {wind} at 10 m, current hour, model point {icao}, {km} km away', {
+          wind: modelWindValue,
+          icao: model.icao,
+          km: Math.round(model.distanceKm),
+        })
+      : t('model wind {wind}, gusts {gust} at 10 m, current hour, model point {icao}, {km} km away', {
+          wind: modelWindValue,
+          gust: kt(model.gustKt),
+          icao: model.icao,
+          km: Math.round(model.distanceKm),
+        });
   const strong =
     (model.windKt ?? 0) >= limits.windCautionKt ||
     (model.gustKt ?? 0) >= limits.gustCautionKt;
@@ -513,14 +566,14 @@ function modelWindReasons(model, limits, profile) {
           id: 'wind-model-caution',
           component: 'weather',
           severity: 'caution',
-          text: `Model estimate, not an observation: wind or gusts look strong for ${who}.`,
+          text: t('Model estimate, not an observation: wind or gusts look strong for {who}.', { who }),
           evidence,
         }
       : {
           id: 'wind-model-ok',
           component: 'weather',
           severity: 'ok',
-          text: 'Model estimate, not an observation: wind looks within the limits used here.',
+          text: t('Model estimate, not an observation: wind looks within the limits used here.'),
           evidence,
         },
   ];
@@ -657,19 +710,19 @@ export function assessBriefing({
       AWARENESS_NOTICE,
       ...(outlook
         ? [
-            'Observations are not forecasts. Reasons marked Forecast are predictions and can be wrong; they can raise a verdict to CAUTION but never to NO-GO.',
+            t('Observations are not forecasts. Reasons marked Forecast are predictions and can be wrong; they can raise a verdict to CAUTION but never to NO-GO.'),
             ...forecast.missing,
           ]
-        : ['These are observations, not forecasts. No forecast is included.']),
+        : [t('These are observations, not forecasts. No forecast is included.')]),
       ...(altitudeM > 180
         ? [
-            `The current wind report is a surface (10 m) report. Wind at ${Math.round(altitudeM)} m can be much stronger and is not observed here.`,
+            t('The current wind report is a surface (10 m) report. Wind at {altitude} m can be much stronger and is not observed here.', { altitude: Math.round(altitudeM) }),
           ]
         : []),
-      'GNSS findings are interference indicators taken from aircraft-reported accuracy. They do not show the cause.',
+      t('GNSS findings are interference indicators taken from aircraft-reported accuracy. They do not show the cause.'),
       profile
-        ? `Limits for ${profile.name} are this project's illustrative numbers, derived from published manufacturer ratings. They are not manufacturer or regulatory advice, and they do not know your individual aircraft.`
-        : 'Thresholds are this project’s own illustrative limits for a small drone, not regulatory limits.',
+        ? t("Limits for {name} are this project's illustrative numbers, derived from published manufacturer ratings. They are not manufacturer or regulatory advice, and they do not know your individual aircraft.", { name: t(profile.name) })
+        : t('Thresholds are this project’s own illustrative limits for a small drone, not regulatory limits.'),
     ],
   };
 }

@@ -2,7 +2,8 @@
 // Everything that decides anything lives in engine.js; this file only wires it.
 import { assessBriefing } from './engine.js';
 import { gnssAround, nearestMetar, outlookAround } from './inputs.js';
-import { PLACES, describeSpot, parseCoordinates } from './places.js';
+import { PLACES, describeSpot, parseCoordinates, placeName } from './places.js';
+import { onLocaleChange, t } from '../i18n/index.js';
 import { zoneInfoAround, zoneSectionHtml } from './zoneInfo.js';
 import { advisoriesCheckedOn, advisorySectionHtml, latestAdvisoryHtml } from './advisories.js';
 import { freshnessText } from './sidebarText.js';
@@ -88,12 +89,16 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
 
 function setupForm() {
   const select = $('place');
-  const presets = PLACES.map(
-    (p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`,
-  ).join('');
-  // i18n-ignore: the briefing is a standalone English-only page (no i18n runtime).
-  const other = `<option value="${CUSTOM}">Other coordinates</option>`;
-  select.innerHTML = presets + other;
+  const fillPlaces = () => {
+    const chosen = select.value;
+    const presets = PLACES.map(
+      (p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(placeName(p))}</option>`,
+    ).join('');
+    const other = `<option value="${CUSTOM}">${escapeHtml(t('Other coordinates'))}</option>`;
+    select.innerHTML = presets + other;
+    if (chosen) select.value = chosen;
+  };
+  fillPlaces();
   const custom = [...document.querySelectorAll('.custom')];
   const toggleCustom = () => {
     const on = select.value === CUSTOM;
@@ -126,12 +131,11 @@ function setupForm() {
       target.place = describeSpot(target.lat, target.lon);
     } else {
       const p = PLACES.find((x) => x.id === select.value);
-      target = { lat: p.lat, lon: p.lon, place: p.name };
+      target = { lat: p.lat, lon: p.lon, place: placeName(p) };
     }
     const button = $('go');
     button.disabled = true;
-    // i18n-ignore: standalone English-only page.
-    status.textContent = 'Fetching live data...';
+    status.textContent = t('Fetching live data...');
     try {
       result.innerHTML = await briefPlace({
         ...target,
@@ -144,14 +148,23 @@ function setupForm() {
       bindPinnedVerdict(result);
       globalThis.window?.dispatchEvent(new CustomEvent('briefing:rendered'));
     } catch (error) {
-      // i18n-ignore: standalone English-only page.
-      status.textContent = `The briefing could not be made: ${error.message}`;
+      status.textContent = t('The briefing could not be made: {error}', {
+        error: error.message,
+      });
     } finally {
       button.disabled = false;
     }
   });
   // Brief the first place straight away so the page is never empty.
   $('controls').requestSubmit();
+
+  // A language switch words the place list and the briefing again: the
+  // briefing is markup made once per brief, so it is made again. That brief
+  // fetches through the server's cache, like any other.
+  onLocaleChange(() => {
+    fillPlaces();
+    if ($('result').innerHTML) $('controls').requestSubmit();
+  });
 }
 
 if (typeof document !== 'undefined' && document.getElementById('controls'))

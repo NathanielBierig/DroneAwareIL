@@ -2,13 +2,15 @@
 // map goes there like a click would (reticle, fly-over, briefing).
 import { SEARCH_PLACES, findSearchPlace } from '../briefing/searchPlaces.js';
 import { BRIEF_AT_EVENT, GO_TO_EVENT } from './briefAt.js';
+import { placeName } from '../briefing/places.js';
+import { onLocaleChange, t } from '../i18n/index.js';
 
 /** Fill a <datalist> with the searchable places. */
 export function fillPlaceList(datalist, doc) {
   datalist.replaceChildren(
     ...SEARCH_PLACES.map((place) => {
       const option = doc.createElement('option');
-      option.value = place.name;
+      option.value = placeName(place);
       return option;
     }),
   );
@@ -27,8 +29,8 @@ export function goToPlace(win, text) {
     const typed = String(text ?? '').trim();
     return {
       error: typed
-        ? `No place called "${typed}" in the list. Pick one from the list, or click the map.`
-        : 'Type a town or city, or click the map.',
+        ? t('No place called "{name}" in the list. Pick one from the list, or click the map.', { name: typed })
+        : t('Type a town or city, or click the map.'),
     };
   }
   const detail = { lat: place.lat, lon: place.lon, name: place.name };
@@ -46,6 +48,7 @@ export function goToPlace(win, text) {
  */
 export function bindPlaceSearch({ win, doc, input, list, note }) {
   fillPlaceList(list, doc);
+  onLocaleChange(() => fillPlaceList(list, doc));
   // The place just gone to, until the person edits or re-enters the box. Enter
   // is followed by a `change` when the box loses focus; without this the same
   // search would brief twice (two calls to the rate-limited weather sources).
@@ -57,7 +60,7 @@ export function bindPlaceSearch({ win, doc, input, list, note }) {
     last = result.place?.id ?? null;
     note.hidden = !result.error;
     note.textContent = result.error ?? '';
-    if (result.place) input.value = result.place.name;
+    if (result.place) input.value = placeName(result.place);
   };
   input.addEventListener('focus', () => {
     last = null;

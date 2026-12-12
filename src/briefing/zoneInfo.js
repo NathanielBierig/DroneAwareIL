@@ -11,6 +11,7 @@
 
 import { ZONE_COVERAGE } from '../data/zones/zoneCoverage.js';
 import { zoneSummary } from './sidebarText.js';
+import { t } from '../i18n/index.js';
 
 /** Distance in metres within which a zone counts as "near" the spot. */
 export const NEAR_ZONE_M = 2000;
@@ -133,46 +134,51 @@ const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ESCAPES[c]);
 
 function altitudeText(zone) {
   if (zone.lowerAltitude && zone.upperAltitude)
-    return `${zone.lowerAltitude} to ${zone.upperAltitude}`;
-  if (zone.upperAltitude) return `up to ${zone.upperAltitude}`;
-  if (zone.lowerAltitude) return `from ${zone.lowerAltitude}`;
-  return 'altitude limits not given';
+    return t('{lower} to {upper}', { lower: zone.lowerAltitude, upper: zone.upperAltitude });
+  if (zone.upperAltitude) return t('up to {upper}', { upper: zone.upperAltitude });
+  if (zone.lowerAltitude) return t('from {lower}', { lower: zone.lowerAltitude });
+  return t('altitude limits not given');
 }
 
 /** One plain sentence saying what kind of zone this is. */
 export function zoneMeaning(zone) {
   if (zone.typeCode === 'C') {
-    if (/^Prohibited/i.test(zone.name)) return 'Prohibited area: flying here is not allowed.';
+    if (/^Prohibited/i.test(zone.name)) return t('Prohibited area: flying here is not allowed.');
     if (/^Restricted/i.test(zone.name))
-      return 'Restricted area: flying here is allowed only under conditions set by the authority.';
-    return 'An officially published restriction.';
+      return t('Restricted area: flying here is allowed only under conditions set by the authority.');
+    return t('An officially published restriction.');
   }
   if (zone.category === 'airport')
-    return 'A ring we drew around a civil airport as a warning. It is not an official boundary.';
+    return t('A ring we drew around a civil airport as a warning. It is not an official boundary.');
   if (zone.category === 'control')
-    return 'Controlled airspace, usually around an airfield. Permission may be needed. Not confirmed by us.';
-  return 'A zone from community data. Not confirmed by an official source, so check before flying.';
+    return t('Controlled airspace, usually around an airfield. Permission may be needed. Not confirmed by us.');
+  return t('A zone from community data. Not confirmed by an official source, so check before flying.');
 }
 
 /** What the aviation shorthand in the limits means, only for the terms present. */
 function altitudeHelp(text) {
   const terms = [
-    [/\bSFC\b|\bGND\b/, 'SFC = ground level'],
-    [/\bFL ?999\b/, 'FL999 = no practical upper limit'],
-    [/\bFL ?(?!999)\d/, 'FL = flight level, in hundreds of feet'],
-    [/\bMSL\b|\bAMSL\b/, 'MSL = above sea level, not above ground'],
+    [/\bSFC\b|\bGND\b/, () => t('SFC = ground level')],
+    [/\bFL ?999\b/, () => t('FL999 = no practical upper limit')],
+    [/\bFL ?(?!999)\d/, () => t('FL = flight level, in hundreds of feet')],
+    [/\bMSL\b|\bAMSL\b/, () => t('MSL = above sea level, not above ground')],
   ];
-  const found = terms.filter(([pattern]) => pattern.test(text)).map(([, meaning]) => meaning);
+  const found = terms.filter(([pattern]) => pattern.test(text)).map(([, meaning]) => meaning());
   return found.length ? ` (${found.join('; ')})` : '';
 }
 
 function zoneItem(zone) {
   const where = zone.inside
-    ? 'You are inside this zone.'
-    : `About ${(zone.distanceM / 1000).toFixed(1)} km from this zone.`;
+    ? t('You are inside this zone.')
+    : t('About {km} km from this zone.', { km: (zone.distanceM / 1000).toFixed(1) });
   const official = zone.typeCode === 'C';
-  const active = zone.timesOfUse ? ` Active: ${zone.timesOfUse}.` : '';
-  return `<li class="zone-item"><p><strong>${esc(zone.name)}</strong> <span class="tag">${official ? 'Official restriction' : 'Unconfirmed'}</span></p><p>${esc(zoneMeaning(zone))}</p><p>${esc(where)} Limits: ${esc(altitudeText(zone))}${esc(altitudeHelp(altitudeText(zone)))}.${esc(active)}</p>${zone.source ? `<p class="evidence">Where this comes from: ${esc(zone.source.replace(/^Source: /, ''))}</p>` : ''}</li>`;
+  const active = zone.timesOfUse ? ` ${t('Active: {times}.', { times: zone.timesOfUse })}` : '';
+  const limits = t('Limits: {limits}', {
+    limits: `${altitudeText(zone)}${altitudeHelp(altitudeText(zone))}`,
+  });
+  // The zone name and its source line stay as published (AIP edition, gov.il
+  // link, "Consult NOTAM"), left to right inside a right-to-left page.
+  return `<li class="zone-item"><p><strong dir="auto">${esc(zone.name)}</strong> <span class="tag">${esc(official ? t('Official restriction') : t('Unconfirmed'))}</span></p><p>${esc(zoneMeaning(zone))}</p><p>${esc(where)} ${esc(limits)}.${esc(active)}</p>${zone.source ? `<p class="evidence">${esc(t('Where this comes from:'))} ${esc(zone.source.replace(/^Source: /, ''))}</p>` : ''}</li>`;
 }
 
 /**
@@ -183,6 +189,13 @@ function zoneItem(zone) {
 export const AIP_NOTE =
   'Official areas are from one edition of AIP Israel ENR 5.1 (Civil Aviation Authority of Israel). The most up-to-date information is in the official AIP at https://www.gov.il/en/pages/electronic-aip . Consult NOTAM.';
 
+/** AIP_NOTE in the active locale: the link and "Consult NOTAM" stay as written. */
+export const aipNote = () =>
+  t(
+    'Official areas are from one edition of AIP Israel ENR 5.1 (Civil Aviation Authority of Israel). The most up-to-date information is in the official AIP at {url} . {notam}',
+    { url: 'https://www.gov.il/en/pages/electronic-aip', notam: 'Consult NOTAM.' },
+  );
+
 /** The briefing's drone zones toggle ("Drone zones here"). */
 export function zoneSectionHtml(info) {
   let body;
@@ -191,29 +204,32 @@ export function zoneSectionHtml(info) {
       const onlyAirports =
         info.zones.length > 0 && info.zones.every((z) => z.category === 'airport');
       const lead = info.zones.length
-        ? '<p>No zone data for this area: our zone data covers Israel, Gaza and the West Bank.</p>'
-        : '<p>No zone data for this area. Our zone data covers Israel, Gaza and the West Bank, so this tells you nothing about restrictions here.</p>';
+        ? `<p>${esc(t('No zone data for this area: our zone data covers Israel, Gaza and the West Bank.'))}</p>`
+        : `<p>${esc(t('No zone data for this area. Our zone data covers Israel, Gaza and the West Bank, so this tells you nothing about restrictions here.'))}</p>`;
       // An official AIP area can reach out here (at sea, for example), so do
       // not call every listed zone community data.
       const anyOfficial = info.zones.some((z) => z.typeCode === 'C');
       const list = info.zones.length
-        ? `<p>${
+        ? `<p>${esc(
             onlyAirports
-              ? 'Only indicative airport buffers are drawn here; nothing is known about other restrictions.'
+              ? t('Only indicative airport buffers are drawn here; nothing is known about other restrictions.')
               : anyOfficial
-                ? 'An official AIP area reaches out here and is listed below, but zone data outside Israel, Gaza and the West Bank is incomplete; nothing is known about other restrictions.'
-                : 'Some community zones are drawn here, but zone data outside Israel, Gaza and the West Bank is incomplete; nothing is known about other restrictions.'
-          }</p><ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`
+                ? t('An official AIP area reaches out here and is listed below, but zone data outside Israel, Gaza and the West Bank is incomplete; nothing is known about other restrictions.')
+                : t('Some community zones are drawn here, but zone data outside Israel, Gaza and the West Bank is incomplete; nothing is known about other restrictions.'),
+          )}</p><ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`
         : '';
       body = lead + list;
       break;
     }
     case 'unavailable':
-      body =
-        '<p>Zone data is unavailable right now. Nothing can be said about zones here.</p>';
+      body = `<p>${esc(t('Zone data is unavailable right now. Nothing can be said about zones here.'))}</p>`;
       break;
     case 'none':
-      body = `<p>No zone drawn here in our data${info.asOf ? ` (as of ${esc(info.asOf)})` : ''}. Our zone data is incomplete, so this is not the same as clear.</p>`;
+      body = `<p>${esc(
+        info.asOf
+          ? t('No zone drawn here in our data (as of {date}). Our zone data is incomplete, so this is not the same as clear.', { date: info.asOf })
+          : t('No zone drawn here in our data. Our zone data is incomplete, so this is not the same as clear.'),
+      )}</p>`;
       break;
     default:
       body = `<ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`;
@@ -221,8 +237,8 @@ export function zoneSectionHtml(info) {
   const showsOfficial = info.zones.some((z) => z.typeCode === 'C' && /AIP Israel/.test(z.source ?? ''));
   const note =
     (info.zones.length
-      ? '<p class="evidence">Community and indicative data, not for flight planning. Check the official sources before any flight.</p>'
-      : '') + (showsOfficial ? `<p class="evidence">${esc(AIP_NOTE)}</p>` : '');
+      ? `<p class="evidence">${esc(t('Community and indicative data, not for flight planning. Check the official sources before any flight.'))}</p>`
+      : '') + (showsOfficial ? `<p class="evidence">${esc(aipNote())}</p>` : '');
   // A toggle, closed by default (issue 18). Its title is a plain summary that
   // makes sense while closed and never reads as clear.
   return `<details class="zones fold"><summary><span class="fold-title">${esc(zoneSummary(info))}</span></summary><div class="fold-body">${body}${note}</div></details>`;

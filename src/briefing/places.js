@@ -1,14 +1,19 @@
 import { REGION_BBOX, inRegion } from '../config/region.js';
+import { getLocale, t } from '../i18n/index.js';
+
+/** A place's name in the active locale: Hebrew where one is given. */
+export const placeName = (place) =>
+  getLocale() === 'he' && place.he ? place.he : place.name;
 
 /** Civil cities and towns, as quick choices. Plain place names only. */
 export const PLACES = Object.freeze([
-  { id: 'tel-aviv', name: 'Tel Aviv', lat: 32.0853, lon: 34.7818 },
-  { id: 'haifa', name: 'Haifa', lat: 32.794, lon: 34.9896 },
-  { id: 'jerusalem', name: 'Jerusalem', lat: 31.7683, lon: 35.2137 },
-  { id: 'beer-sheva', name: "Be'er Sheva", lat: 31.253, lon: 34.7915 },
-  { id: 'eilat', name: 'Eilat', lat: 29.5577, lon: 34.9519 },
-  { id: 'tiberias', name: 'Tiberias', lat: 32.7959, lon: 35.5312 },
-  { id: 'nahariya', name: 'Nahariya', lat: 33.0058, lon: 35.0941 },
+  { id: 'tel-aviv', name: 'Tel Aviv', he: 'תל אביב', lat: 32.0853, lon: 34.7818 },
+  { id: 'haifa', name: 'Haifa', he: 'חיפה', lat: 32.794, lon: 34.9896 },
+  { id: 'jerusalem', name: 'Jerusalem', he: 'ירושלים', lat: 31.7683, lon: 35.2137 },
+  { id: 'beer-sheva', name: "Be'er Sheva", he: 'באר שבע', lat: 31.253, lon: 34.7915 },
+  { id: 'eilat', name: 'Eilat', he: 'אילת', lat: 29.5577, lon: 34.9519 },
+  { id: 'tiberias', name: 'Tiberias', he: 'טבריה', lat: 32.7959, lon: 35.5312 },
+  { id: 'nahariya', name: 'Nahariya', he: 'נהריה', lat: 33.0058, lon: 35.0941 },
 ]);
 
 const NUMBER = /^-?\d+(?:\.\d+)?$/;
@@ -23,18 +28,27 @@ export function parseCoordinates(latText, lonText) {
   const b = String(lonText ?? '').trim();
   if (!NUMBER.test(a) || !NUMBER.test(b))
     return {
-      error:
+      error: t(
         'Enter latitude and longitude as decimal numbers, such as 32.0853 and 34.7818.',
+      ),
     };
   const lat = Number(a);
   const lon = Number(b);
   if (Math.abs(lat) > 90 || Math.abs(lon) > 180)
     return {
-      error: 'Latitude must be within 90 and longitude within 180 degrees.',
+      error: t('Latitude must be within 90 and longitude within 180 degrees.'),
     };
   if (!inRegion(lat, lon))
     return {
-      error: `Outside the coverage region (${REGION_BBOX.south} to ${REGION_BBOX.north} N, ${REGION_BBOX.west} to ${REGION_BBOX.east} E). There is no data here.`,
+      error: t(
+        'Outside the coverage region ({south} to {north} N, {west} to {east} E). There is no data here.',
+        {
+          south: REGION_BBOX.south,
+          north: REGION_BBOX.north,
+          west: REGION_BBOX.west,
+          east: REGION_BBOX.east,
+        },
+      ),
     };
   return { lat, lon };
 }
@@ -62,9 +76,8 @@ export function describeSpot(lat, lon) {
     const km = distanceKm(lat, lon, place.lat, place.lon);
     if (!best || km < best.km) best = { place, km };
   }
-  if (!best || best.km > NEAR_PLACE_KM) return 'Selected coordinates';
+  if (!best || best.km > NEAR_PLACE_KM) return t('Selected coordinates');
   const km = Math.round(best.km);
-  return km < 1
-    ? `At ${best.place.name}`
-    : `Near ${best.place.name} (${km} km)`;
+  const name = placeName(best.place);
+  return km < 1 ? t('At {name}', { name }) : t('Near {name} ({km} km)', { name, km });
 }
