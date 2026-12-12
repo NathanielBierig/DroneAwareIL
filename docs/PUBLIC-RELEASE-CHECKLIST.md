@@ -23,7 +23,7 @@ The eAIP footer and the gov.il AIP page say copying or storing needs MAPA's prio
 ## 4. Hard rules and owner exceptions that depend on the repo being private
 - `CLAUDE.md`: official restricted areas may be drawn even over military-linked sites ONLY while the repo is private. Revisit before release (names are already dropped; only ids and limits are shown).
 - Gaza: decided 2026-12-02, shown by AIP area LLP19 only (it covers about 93% of the Natural Earth outline of the Strip; the rest is likely a boundary-drawing difference, not checked).
-- No military unit names, positions, force movements or real-time operation or strike locations: re-run the scans in `docs/LEFTOVERS-SCAN-2026-11-26.md`; the bundled military-name data and the military tools are still unresolved.
+- No military unit names, positions, force movements or real-time operation or strike locations: re-run the scans in `docs/LEFTOVERS-SCAN-2026-11-26.md`. The bundled military-name pack and the two military MCP tools were removed (ticket 5), but the 3.8 MB pack is still in git history (a public repo needs a history rewrite), and the blocked installations layer can still fetch live names from Overpass, OpenFreeMap tiles and Google Places.
 
 ## 5. Safety wording
 "Awareness only, not for flight decisions" visible on the first screen and in every briefing; forecasts labelled; empty data never shown as clear.

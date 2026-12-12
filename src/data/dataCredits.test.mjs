@@ -93,9 +93,10 @@ test('OpenStreetMap has one generic data credit with separate tile and names dis
     DATA_CREDITS.find((entry) => entry.key === 'openfreemap').html,
     /Vector tiles:/,
   );
-  assert.match(
-    DATA_CREDITS.find((entry) => entry.key === 'overture-military-names').html,
-    /Overture Maps Foundation/,
+  assert.equal(
+    DATA_CREDITS.find((entry) => entry.key === 'overture-military-names'),
+    undefined,
+    'the military names pack was removed',
   );
 });
 

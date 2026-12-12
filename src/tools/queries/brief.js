@@ -1,7 +1,6 @@
 /** Composite queries that combine other tools' answers for one area. */
 
 import { suggestView } from '../views.js';
-import { militaryRefusal } from '../militaryBlock.js';
 import {
   feedProvenanceEnvelope,
   hudSummaryMatchesProvenance,
@@ -9,10 +8,9 @@ import {
   provenanceTag,
 } from '../../data/layerSnapshot.js';
 import { defineTool, ToolError } from '../catalog.js';
-import { AREA_SCHEMA, POINT_SCHEMA, areaCenter, resolveArea } from '../area.js';
+import { AREA_SCHEMA, areaCenter, resolveArea } from '../area.js';
 
 const SECTION_LIMIT = 5;
-const AWARENESS_RADIUS_KM = 250;
 
 /** Brief sections: the tool each one calls and the arguments it passes. */
 const SECTIONS = [
@@ -239,29 +237,5 @@ export const getHudCaption = defineTool({
         feedState: feedProvenance.overall,
       },
     };
-  },
-});
-
-export const militaryAwareness = defineTool({
-  name: 'military_awareness',
-  title: 'Military awareness',
-  description:
-    'Military contacts around a location, as the military awareness panel ' +
-    'shows them: military aircraft, other aircraft, ships and mapped ' +
-    `military installations within ${AWARENESS_RADIUS_KM} km by default, ` +
-    'each nearest first. Sections that are unavailable are marked as such.',
-  inputSchema: {
-    type: 'object',
-    properties: {
-      location: POINT_SCHEMA,
-      radius_km: { type: 'number', minimum: 1, maximum: AWARENESS_RADIUS_KM },
-    },
-    required: ['location'],
-    additionalProperties: false,
-  },
-  requires: ['military'],
-  // Hard rule: no military unit data (src/tools/militaryBlock.js).
-  async run() {
-    return militaryRefusal();
   },
 });

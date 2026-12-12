@@ -11,13 +11,8 @@ import {
 } from './queries/aviation.js';
 import { getWeatherMap, getWind } from './queries/atmosphere.js';
 import { findSubmarineCables } from './queries/cables.js';
+import { getHudCaption, situationBrief } from './queries/brief.js';
 import {
-  getHudCaption,
-  militaryAwareness,
-  situationBrief,
-} from './queries/brief.js';
-import {
-  findMilitaryInstallations,
   getCyclones,
   getFirePerimeters,
   getMapFeatures,
@@ -115,10 +110,8 @@ export const coreTools = Object.freeze([
   getCyclones,
   getFirePerimeters,
   getTerrainHeight,
-  findMilitaryInstallations,
   getMapFeatures,
   situationBrief,
-  militaryAwareness,
   getHudCaption,
   showInGodsEyeView,
   panelRequest,

@@ -17,12 +17,9 @@ import {
 } from '../../sources/openFreeMap.js';
 
 const box = { south: 30.1, west: -97.9, north: 30.3, east: -97.6 };
-test('a wide-view pack failure names the unavailable data without an API fallback', async () => {
+test('a wide view is unavailable, never empty, and makes no API request', async () => {
   const source = createInstallationSource({
-    fetchImpl: async () => assert.fail('no API request for bundled names'),
-    loadNames: async () => {
-      throw new Error('asset unavailable');
-    },
+    fetchImpl: async () => assert.fail('no API request for a wide view'),
   });
   await assert.rejects(
     source.getMappedSites({ south: 20, west: -130, north: 60, east: -60 }),
@@ -170,7 +167,7 @@ test('a Contacts window fits the tile cap at z9 from the tropics to the Arctic',
   );
 });
 
-test('too-wide tile views use bundled named points without requesting tiles', async () => {
+test('too-wide tile views are unavailable without requesting tiles', async () => {
   const fetched = [];
   const source = createInstallationSource({
     fetchImpl: async () =>
@@ -183,16 +180,10 @@ test('too-wide tile views use bundled named points without requesting tiles', as
       },
     },
   });
-  const wide = await source.getMappedSites({
-    south: 28,
-    west: -100,
-    north: 32,
-    east: -96,
-  });
-  assert.equal(wide.wide, true);
-  assert.equal(wide.status, 'ready');
-  assert.ok(wide.records.some((r) => r.name === 'Fort Hood'));
-  assert.ok(wide.records.every((r) => r.namedArea));
+  await assert.rejects(
+    source.getMappedSites({ south: 28, west: -100, north: 32, east: -96 }),
+    (error) => error.failureReason === 'names_unavailable',
+  );
   assert.deepEqual(
     fetched,
     [],
