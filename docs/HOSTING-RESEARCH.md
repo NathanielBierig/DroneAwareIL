@@ -50,8 +50,13 @@ Pick GitHub if one presentation day a month is enough; pick Railway to switch on
 
 ## Gaps (work still to do before it can run)
 
-1. **Memory, go or no-go.** Not measured. Check the Node process size under `npm run dev` and `vite preview` with a few GNSS polls before anyone signs up. Over 0.5 GB rules out Railway, Render and Koyeb, leaving Fly.io (larger paid sizes) or Oracle.
-2. **No server-side poller.** The GNSS store fills only while a browser polls (`docs/STATUS.md`). A poller is needed for 24 hours, and on Railway it is also what keeps the service awake.
+1. **Memory: does NOT fit 0.5 GB as the Dockerfile runs it (issue 25, measured 2026-12-13).** Docker's engine would not start on the owner's PC, so the container's own start command (`node scripts/docker-start.mjs`) was run directly on Windows with `GEV_HOSTED=1`, a test password, the poller on and the history file on, for 16 minutes, sampled every 15 s (Windows working set of node plus its esbuild child).
+   - Idle with the poller only: about 240 to 315 MB.
+   - Peak: **about 1,020 MB (node alone), 1,060 MB with esbuild**, when one browser first opened the map: the start path is the Vite dev server, which compiles the app on demand.
+   - Settled after the page load: about 440 to 515 MB, still at the 0.5 GB line.
+   - So on Railway's 0.5 GB the first visit would likely run out of memory. Windows working set is not the same as Linux container memory, so treat these as estimates; a `docker stats` run under `--memory 512m` is still to do.
+   - **Gap: the Dockerfile does not serve the built site.** `scripts/docker-start.mjs` calls Vite's `createServer` (dev mode); nothing runs `vite build` or `vite preview`. A hosted start that builds once and serves `vite preview` (password and providers both attach in preview) should use far less memory; not measured yet (the build itself works: `vite build` took 37 s).
+2. **Server-side poller: done (issue 25).** In hosted mode the server reads adsb.lol at lat 31, lon 35 (the home view) every 65 s through the same cached, rate-limited path as the browser, so the 24-hour store and history file fill with no browser open and the outgoing traffic keeps Railway awake. `GEV_GNSS_POLLER=off` stops it; it is off locally unless set to `on`. A failed read is logged once and retried every minute (seen in the run: the first read timed out, the next succeeded). During a long upstream 429 cooldown there is no outgoing traffic, so Railway could still put the service to sleep.
 3. **History is not saved to disk.** It must be written to the volume and read back on start.
 4. **No password.** None of these hosts puts a password on a container. A basic-auth step in the server is needed.
 5. **Trusted address for Provider Settings.** `scripts/docker-start.mjs` trusts the container's gateway address, so on a host behind a proxy every visitor could look trusted and reach the key settings. Set `GEV_KEY_SETUP_TRUSTED_PEERS=none` on any host, or use a separate hosted entry point (the release checklist already asks for one).

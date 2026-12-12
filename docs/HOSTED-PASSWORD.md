@@ -13,16 +13,18 @@ How it works: `server/standalone/site-password.js` puts a browser password promp
 | `GEV_ALLOWED_HOSTS` | the site's address, e.g. `yourapp.up.railway.app` | Otherwise the server refuses the host's address |
 | `GEV_KEY_SETUP_TRUSTED_PEERS` | `none` | Nobody on the host can reach Provider Settings (hosted mode already defaults to this; setting it makes it explicit) |
 | `GEV_GNSS_HISTORY_FILE` | a path on the volume, e.g. `/data/gnss-history.json` | GNSS history survives a restart |
+| `GEV_GNSS_POLLER` | leave unset (on in hosted mode); `off` to stop it | The server reads the aircraft feed about once a minute by itself, so GNSS history fills with no browser open. That outgoing traffic also keeps Railway from putting the service to sleep. Off on your own computer unless set to `on` |
 
 Never put the password in `.env.example`, a commit, an issue or a chat. If it leaks, change it on the host and restart.
 
 ## Switch on
 
-1. In the host's settings for the service, set the five settings above (on Railway, the service's variables; exact screens to confirm in issue 16).
+1. In the host's settings for the service, set the first five settings above (`GEV_GNSS_POLLER` can stay unset) (on Railway, the service's variables; exact screens to confirm in issue 16).
 2. Start (or redeploy) the service. If the log says `GEV_HOSTED is on but GEV_SITE_PASSWORD is not set`, the password is missing: add it and start again.
 3. Open the site. The browser asks for a user name and password. Type anything as the name and the password.
 4. Check it is locked: open the site in a private window and press Cancel at the prompt. You should see "Password required." and no map.
-5. Leave it running. GNSS history fills from then on; a full 24 hours shows a day later.
+5. Check the log shows `[gnss-poller] on` and, a few seconds later, `[gnss-poller] read ok`. A `read failed` line means the feed could not be read; the server keeps trying every minute.
+6. Leave it running. GNSS history fills from then on, with or without anyone on the page; a full 24 hours shows a day later.
 
 ## Switch off
 
