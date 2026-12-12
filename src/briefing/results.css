@@ -1,0 +1,33 @@
+/* Results page (results.html). Uses the tokens from briefing.css. */
+.results .lead {
+  color: var(--muted);
+}
+.results .warning {
+  padding: 12px 16px;
+  border: 1px solid var(--caution);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+.results .figure,
+.results .limits {
+  margin-block: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.results .big {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--accent);
+}
+.results h2 {
+  margin: 4px 0 8px;
+  font-size: 1.1rem;
+}
+.results .limit {
+  margin-bottom: 0;
+  color: var(--muted);
+}

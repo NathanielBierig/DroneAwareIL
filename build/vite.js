@@ -260,11 +260,13 @@ export function createBrowserViteConfig({
       ),
     },
     build: {
-      // Two pages: the map, and the standalone Go/No-Go briefing.
+      // Three pages: the map, the standalone Go/No-Go briefing, and the
+      // validation results.
       rollupOptions: {
         input: {
           main: `${REPO_ROOT}/index.html`,
           briefing: `${REPO_ROOT}/briefing.html`,
+          results: `${REPO_ROOT}/results.html`,
         },
       },
       chunkSizeWarningLimit: 1500,
