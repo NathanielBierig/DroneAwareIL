@@ -1,9 +1,3 @@
-import { waitForSignal } from '../../sources/requestDeadline.js';
-import {
-  loadMilitaryNames,
-  militaryNamesInView,
-  nameMilitaryFragment,
-} from '../../data/militaryNames.js';
 import { createOpenFreeMapSource } from '../../sources/openFreeMap.js';
 import {
   mergeMilitaryFragments,
@@ -35,7 +29,7 @@ export const MILITARY_TILE_MAX = 16;
 
 /**
  * Pick the finest installation tile zoom that fits the view, or null when even
- * z9 would exceed the tile cap (the caller uses bundled named points).
+ * z9 would exceed the tile cap (the caller reports the view unavailable).
  * @param {{south:number, west:number, north:number, east:number}} box View box.
  * @returns {number|null} Tile zoom.
  */
@@ -90,7 +84,6 @@ export function installationAnchorBox(anchor) {
 export function createInstallationSource({
   fetchImpl = (...args) => globalThis.fetch(...args),
   tileFetchImpl = (...args) => globalThis.fetch(...args),
-  loadNames = loadMilitaryNames,
   mapTiles = createOpenFreeMapSource({
     fetchImpl: tileFetchImpl,
     selectDecoded: ({ military }) => ({ military }),
@@ -98,45 +91,17 @@ export function createInstallationSource({
 } = {}) {
   let overpassUnavailable = false;
   const installationIds = new Map();
-  async function getNamedSites(box, signal, thinned = true) {
-    const names = await waitForSignal(loadNames(), signal).catch((cause) => {
-      signal?.throwIfAborted();
-      throw Object.assign(
-        new Error('Mapped names temporarily unavailable', { cause }),
-        {
-          failureReason: 'names_unavailable',
-        },
-      );
-    });
+  // No bundled names pack: a view too wide for tiles has no source, and
+  // empty is not clear, so it reads as unavailable.
+  async function wideViewUnavailable(signal) {
     signal?.throwIfAborted();
-    // The map keeps one site per display cell; queries can ask for all.
-    const { records, count } = militaryNamesInView(
-      names,
-      box,
-      thinned ? undefined : Infinity,
-      thinned,
-    );
-    return {
-      records,
-      namedInView: count,
-      wide: true,
-      status: 'ready',
-      tileSource: true,
-      saturated: false,
-      droppedCount: 0,
-      source: 'OpenStreetMap',
-    };
+    throw Object.assign(new Error('Mapped names temporarily unavailable'), {
+      failureReason: 'names_unavailable',
+    });
   }
-  async function getTileSites(box, signal, thinned) {
+  async function getTileSites(box, signal) {
     const zoom = installationTileZoom(box);
-    if (zoom === null) return getNamedSites(box, signal, thinned);
-    let names = null;
-    const namesJob = waitForSignal(loadNames(), signal)
-      .then((loaded) => {
-        names = loaded;
-        return loaded;
-      })
-      .catch(() => null);
+    if (zoom === null) return wideViewUnavailable(signal);
     let result;
     try {
       result = await mapTiles.fetchBounds(box, { zoom, signal });
@@ -151,10 +116,8 @@ export function createInstallationSource({
       );
     }
     signal?.throwIfAborted();
-    const snapshot = (names) => {
-      const fragments = result.tiles
-        .flatMap((tile) => tile.military)
-        .map((record) => nameMilitaryFragment(record, names));
+    const snapshot = () => {
+      const fragments = result.tiles.flatMap((tile) => tile.military);
       const retrievedAt = new Date().toISOString();
       return {
         records: mergeMilitaryFragments(
@@ -172,19 +135,14 @@ export function createInstallationSource({
         tileSource: true,
       };
     };
-    const payload = snapshot(names);
-    if (!names)
-      payload.enrichment = namesJob.then((loaded) =>
-        loaded && !signal?.aborted ? snapshot(loaded) : null,
-      );
-    return payload;
+    return snapshot();
   }
   return {
     destroy() {
       mapTiles.clear();
       installationIds.clear();
     },
-    async getMappedSites(box, { exact = false, thinned = true, signal } = {}) {
+    async getMappedSites(box, { exact = false, signal } = {}) {
       const { south, west, north, east } = box || {};
       if (
         ![south, west, north, east].every(Number.isFinite) ||
@@ -200,8 +158,8 @@ export function createInstallationSource({
         throw new TypeError('A bounded installation viewport is required');
       signal?.throwIfAborted();
       if (east < west || north - south > 10 || east - west > 10)
-        return getNamedSites(box, signal, thinned);
-      if (overpassUnavailable) return getTileSites(box, signal, thinned);
+        return wideViewUnavailable(signal);
+      if (overpassUnavailable) return getTileSites(box, signal);
       const query = new URLSearchParams(
         Object.entries({ south, west, north, east }).map(([key, value]) => [
           key,
@@ -216,7 +174,7 @@ export function createInstallationSource({
       signal?.throwIfAborted();
       if (isUnavailableCapability(body)) {
         overpassUnavailable = true;
-        return getTileSites(box, signal, thinned);
+        return getTileSites(box, signal);
       }
       if (!response.ok)
         throw Object.assign(
