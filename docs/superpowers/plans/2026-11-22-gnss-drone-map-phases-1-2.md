@@ -8,7 +8,7 @@
 
 **Tech Stack:** Vanilla JS ES modules, Vue panels, Cesium, h3-js, `node:test` (`*.test.mjs`).
 
-**Spec:** `docs/superpowers/specs/2026-11-22-gnss-drone-map-design.md`. Roadmap: `docs/ROADMAP.md`.
+**Spec:** `docs/superpowers/specs/2026-11-22-gnss-drone-map-design.md`. Roadmap: `docs/archive/ROADMAP.md`.
 
 ## Global Constraints
 
