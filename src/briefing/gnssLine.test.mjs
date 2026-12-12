@@ -54,3 +54,17 @@ test('the briefing page carries the line when given', () => {
   assert.match(html, /gnss-indicators/);
   assert.equal(renderBriefing(brief, { lat: 32, lon: 35 }).includes('gnss-indicators'), false);
 });
+
+// Issue 17: the line follows the map's recency look when the answer has it.
+test('a hex the map draws purple is never "no indicators", even at a low 24 h share', () => {
+  for (const look of ['recent', 'earlier-unseen', 'earlier-cleared'])
+    assert.equal(gnssIndicatorLine({ ...around(200, 3), look }).label, 'jamming-like');
+});
+
+test('a hex never flagged is "no indicators in held data", even at a high 24 h share', () => {
+  assert.equal(gnssIndicatorLine({ ...around(30, 12), look: 'normal' }).label, 'none-in-held-data');
+});
+
+test('a thin hex never flagged is not enough data', () => {
+  assert.equal(gnssIndicatorLine({ ...around(3, 0, 'sparse'), look: 'sparse' }).label, 'not-enough-data');
+});

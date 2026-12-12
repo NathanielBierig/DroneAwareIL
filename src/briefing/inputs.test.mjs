@@ -129,3 +129,70 @@ test('one feed failing still gives an outlook from the other', () => {
   assert.equal(o.wind, null);
   assert.equal(o.taf.icao, 'LLBG');
 });
+
+// Issue 17: the briefing reads each hex the way the live map draws it.
+import { recencyKind, GNSS_RECENT_MS } from '../layers/gnss/look.js';
+import { COVERAGE_MIN_AIRCRAFT } from '../layers/gnss/coverage.js';
+import { BRIEFING_RULES } from './engine.js';
+
+const aged = (lat, lon, aircraft, degraded, flaggedAgoMs, observedAgoMs) => ({
+  ...cell(lat, lon, aircraft, degraded),
+  flaggedAgoMs,
+  observedAgoMs,
+});
+const H = 3_600_000;
+
+test('thin data means the same aircraft count on the map and in the briefing', () => {
+  assert.equal(BRIEFING_RULES.gnss.minAircraft, COVERAGE_MIN_AIRCRAFT);
+});
+
+test('a busy hex flagged an hour ago reads recent, though its 24 h level is low', () => {
+  const r = gnssAround([aged(32, 35, 200, 3, H, 60_000)], 32, 35, { ageMs: 0 });
+  assert.equal(r.level, 'low');
+  assert.equal(r.look, 'recent');
+  assert.equal(r.flaggedAgoMs, H);
+});
+
+test('never flagged reads normal even when the 24 h level is medium', () => {
+  const r = gnssAround([aged(32, 35, 100, 4, null, 60_000)], 32, 35, { ageMs: 0 });
+  assert.equal(r.level, 'medium');
+  assert.equal(r.look, 'normal');
+  assert.equal(r.flaggedAgoMs, null);
+});
+
+test('flagged earlier with no report since reads earlier-unseen', () => {
+  const r = gnssAround([aged(32, 35, 50, 10, 5 * H, 5 * H)], 32, 35, { ageMs: 0 });
+  assert.equal(r.look, 'earlier-unseen');
+});
+
+test('flagged earlier with newer reports reads earlier-cleared', () => {
+  const r = gnssAround([aged(32, 35, 50, 10, 5 * H, 60_000)], 32, 35, { ageMs: 0 });
+  assert.equal(r.look, 'earlier-cleared');
+});
+
+test('a thin hex never flagged reads sparse', () => {
+  const r = gnssAround([aged(32, 35, 3, 0, null, 60_000)], 32, 35, { ageMs: 0 });
+  assert.equal(r.look, 'sparse');
+});
+
+test('no cell at the spot reads no-data', () => {
+  const r = gnssAround([aged(38, 35, 10, 0, null, 0)], 32, 35, { ageMs: 0 });
+  assert.equal(r.look, 'no-data');
+});
+
+test('an answer without the flagged field has unknown recency, never "never flagged"', () => {
+  const r = gnssAround([cell(32, 35, 20, 0)], 32, 35, { ageMs: 0 });
+  assert.equal(r.look, null);
+  assert.equal(r.flaggedAgoMs, undefined);
+});
+
+test('the look is exactly what the map function gives, at the 3 h edge too', () => {
+  for (const flagged of [GNSS_RECENT_MS, GNSS_RECENT_MS + 1]) {
+    const c = aged(32, 35, 40, 5, flagged, 60_000);
+    const r = gnssAround([c], 32, 35, { ageMs: 0 });
+    assert.equal(
+      r.look,
+      recencyKind({ state: 'observed' }, c, { flaggedAgoMs: flagged, observedAgoMs: 60_000 }),
+    );
+  }
+});

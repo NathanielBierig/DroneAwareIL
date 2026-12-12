@@ -12,6 +12,42 @@ const FT_PER_M = 3.280839895;
 const NO_DATA = { word: 'NO DATA', severity: 'no-data' };
 const num = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
+/** "20 min ago" under an hour, else "5 h ago" (as in the reason text). */
+const ago = (ms) =>
+  ms < 3_600_000
+    ? `${Math.max(0, Math.round(ms / 60_000))} min ago`
+    : `${Math.round(ms / 3_600_000)} h ago`;
+
+// The live map's recency look (issue 17). Severity is the GNSS reason's, so the
+// tile and the verdict can never disagree.
+const RECENCY_WORD = {
+  recent: 'FLAGGED',
+  'earlier-unseen': 'NO DATA SINCE',
+  'earlier-cleared': 'EARLIER',
+  sparse: 'THIN DATA',
+  normal: 'LOW',
+};
+
+function recencyTile(g, brief) {
+  const reason = brief.reasons.find((r) => r.component === 'gnss');
+  const when = Number.isFinite(g.flaggedAgoMs)
+    ? `flagged ${ago(g.flaggedAgoMs)}`
+    : 'none flagged in 24 h';
+  const since =
+    g.look === 'earlier-unseen'
+      ? ', no aircraft since'
+      : g.look === 'earlier-cleared'
+        ? ', normal since'
+        : '';
+  return {
+    id: 'gnss',
+    label: L.gnss,
+    word: RECENCY_WORD[g.look] ?? 'LOW',
+    severity: reason?.severity ?? 'caution',
+    detail: `${when}${since}, ${g.aircraft} aircraft in 24 h`,
+  };
+}
+
 function speedTile(id, label, kt, caution, noGo) {
   if (!Number.isFinite(kt))
     return {
@@ -188,6 +224,8 @@ export function conditionTiles(brief) {
       ...NO_DATA,
       detail: 'no aircraft data',
     };
+  } else if (c.gnss.look) {
+    gnss = recencyTile(c.gnss, brief);
   } else {
     const detail = `${num(c.gnss.percent)}% of ${c.gnss.aircraft} aircraft low accuracy`;
     if (c.gnss.level === 'high')

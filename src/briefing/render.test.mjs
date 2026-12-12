@@ -197,3 +197,12 @@ test('the page shows one tile per condition: big word, small number', () => {
   // The word carries the severity as a class AND as text, never colour alone.
   assert.match(html, /class="tile sev-ok"/);
 });
+
+// Issue 17: the published rules say how the live recency reads.
+test('the rules table describes the live recency rule and the older fallback', () => {
+  const brief = assessBriefing({ now: 0, altitudeM: 120, gnss: null, weather: null });
+  const html = renderBriefing(brief, { lat: 32, lon: 35 });
+  assert.match(html, /flagged in the last 3 hours: CAUTION/);
+  assert.match(html, /flagged earlier with no aircraft since: CAUTION/);
+  assert.match(html, /Without recency data/);
+});

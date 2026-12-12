@@ -194,3 +194,41 @@ test('with no forecast at that altitude the forecast tile is NO DATA', () => {
   assert.equal(t.word, 'NO DATA');
   assert.equal(tiles().windAloft.word, 'NO DATA');
 });
+
+// Issue 17: the GNSS tile follows the map's recency look, as the reason does.
+const H = 3_600_000;
+const live = (look, flaggedAgoMs, over = {}) =>
+  gnss({ aircraft: 200, degraded: 3, percent: 1, look, flaggedAgoMs, ...over });
+
+test('GNSS tile: flagged within 3 h is FLAGGED and a caution, even at a low 24 h level', () => {
+  const t = tiles({ gnss: live('recent', H) }).gnss;
+  assert.equal(t.word, 'FLAGGED');
+  assert.equal(t.severity, 'caution');
+  assert.match(t.detail, /flagged 1 h ago/);
+});
+
+test('GNSS tile: a high 24 h level with a recent flag is still a caution (option B)', () => {
+  const t = tiles({ gnss: live('recent', H, { level: 'high', percent: 30 }) }).gnss;
+  assert.equal(t.severity, 'caution');
+});
+
+test('GNSS tile: flagged earlier, no aircraft since, is a caution and never clear', () => {
+  const t = tiles({ gnss: live('earlier-unseen', 5 * H) }).gnss;
+  assert.equal(t.word, 'NO DATA SINCE');
+  assert.equal(t.severity, 'caution');
+  assert.match(t.detail, /flagged 5 h ago/);
+});
+
+test('GNSS tile: flagged earlier, normal since, is EARLIER and ok', () => {
+  const t = tiles({ gnss: live('earlier-cleared', 5 * H) }).gnss;
+  assert.equal(t.word, 'EARLIER');
+  assert.equal(t.severity, 'ok');
+  assert.match(t.detail, /flagged 5 h ago/);
+});
+
+test('GNSS tile: never flagged is LOW even at a medium 24 h level; thin is THIN DATA', () => {
+  assert.equal(tiles({ gnss: live('normal', null, { level: 'medium', percent: 4 }) }).gnss.word, 'LOW');
+  const thin = tiles({ gnss: live('sparse', null, { coverage: 'sparse', aircraft: 3 }) }).gnss;
+  assert.equal(thin.word, 'THIN DATA');
+  assert.equal(thin.severity, 'caution');
+});

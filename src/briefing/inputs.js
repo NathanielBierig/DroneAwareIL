@@ -5,6 +5,7 @@ import {
   GNSS_H3_RESOLUTION,
   gnssIntegrityLevel,
 } from '../layers/gnss/records.js';
+import { recencyKind } from '../layers/gnss/look.js';
 import { BRIEFING_RULES } from './engine.js';
 
 const EARTH_RADIUS_KM = 6371;
@@ -26,6 +27,10 @@ function distanceKm(lat1, lon1, lat2, lon2) {
  * without counting an aircraft twice. A cell list that is missing or empty
  * is `null` (the source is unavailable); a spot with no cell is `no-data`.
  * Neither is ever "clear".
+ *
+ * `look` is the live map's recency look for the same hex (issue 17), from the
+ * map's own function, so the two never disagree. An answer without the
+ * `flaggedAgoMs` field has unknown recency: `look` is null, never "normal".
  *
  * @param {{id: string, aircraft: number, degraded: number}[]} cells
  *   `window.cells` of the /api/gnss-integrity response.
@@ -49,16 +54,35 @@ export function gnssAround(cells, lat, lon, { ageMs } = {}) {
       percent: 0,
       level: null,
       ageMs: age,
+      look: 'no-data',
     };
   const { percent, level } = gnssIntegrityLevel(aircraft, degraded);
+  const coverage =
+    aircraft < BRIEFING_RULES.gnss.minAircraft ? 'sparse' : 'observed';
+  const known = cell && 'flaggedAgoMs' in cell;
+  const flaggedAgoMs = known
+    ? Number.isFinite(cell.flaggedAgoMs)
+      ? cell.flaggedAgoMs
+      : null
+    : undefined;
+  // Ages as the server sent them, which is how the map dates them on arrival.
+  const look = known
+    ? recencyKind({ state: coverage }, cell, {
+        flaggedAgoMs,
+        observedAgoMs: Number.isFinite(cell.observedAgoMs)
+          ? cell.observedAgoMs
+          : 0,
+      })
+    : null;
   return {
-    coverage:
-      aircraft < BRIEFING_RULES.gnss.minAircraft ? 'sparse' : 'observed',
+    coverage,
     aircraft,
     degraded,
     percent,
     level,
     ageMs: age,
+    look,
+    flaggedAgoMs,
   };
 }
 

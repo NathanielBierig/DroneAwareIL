@@ -4,6 +4,7 @@
 import { AWARENESS_NOTICE, BRIEFING_RULES } from './engine.js';
 import { AIRCRAFT_PROFILES } from './profiles.js';
 import { conditionTiles } from './levels.js';
+import { GNSS_RECENT_MS } from '../layers/gnss/look.js';
 
 const ESCAPES = {
   '&': '&amp;',
@@ -35,8 +36,8 @@ function rulesTable() {
   const rows = [
     [
       'GNSS indicators',
-      `medium from ${gnss.mediumPercent}%, high above ${gnss.highPercent}% of aircraft with low accuracy (one aircraft discounted); fewer than ${gnss.minAircraft} aircraft is too thin to call clear`,
-      'high: NO-GO, medium or thin: CAUTION, none seen: no data',
+      `read as the live map draws the hex: flagged when an hour had medium or high low-accuracy reports; fewer than ${gnss.minAircraft} aircraft is too thin to call clear. Without recency data: medium from ${gnss.mediumPercent}%, high above ${gnss.highPercent}% of aircraft over 24 hours (one aircraft discounted)`,
+      `flagged in the last ${GNSS_RECENT_MS / 3_600_000} hours: CAUTION; flagged earlier with no aircraft since: CAUTION; thin: CAUTION; none seen: no data. Without recency data: high: NO-GO, medium: CAUTION`,
     ],
     [
       'Wind',

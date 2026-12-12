@@ -13,14 +13,30 @@ const LIVE_NOTE =
 
 const UNAVAILABLE_TEXT = 'The GNSS feed is unavailable. Not the same as clear.';
 
+// Issue 17: with the live map's recency look, a hex drawn purple (flagged in
+// any hour of the last 24) reads as low-accuracy indicators, and a hex never
+// flagged does not, whatever its 24-hour share.
+const FLAGGED_LOOKS = new Set(['recent', 'earlier-unseen', 'earlier-cleared']);
+const fromLook = (look) => ({
+  enoughAircraft: FLAGGED_LOOKS.has(look) || look === 'normal',
+  accuracyFlag: FLAGGED_LOOKS.has(look),
+});
+
+/** Without a look (older answers): the 24-hour share, as before. */
+function fromShare(gnss) {
+  const percent = gnss ? cellPercent(gnss.aircraft, gnss.degraded) : null;
+  return {
+    enoughAircraft: percent !== null,
+    accuracyFlag: percent !== null && percent >= V1_FLAG_PERCENT,
+  };
+}
+
 /**
  * @param {{coverage: string, aircraft: number, degraded: number}|null} gnss from `gnssAround`; null when the feed failed
  */
 export function gnssIndicatorLine(gnss) {
-  const percent = gnss ? cellPercent(gnss.aircraft, gnss.degraded) : null;
   const area = classifyArea({
-    enoughAircraft: percent !== null,
-    accuracyFlag: percent !== null && percent >= V1_FLAG_PERCENT,
+    ...(gnss?.look ? fromLook(gnss.look) : fromShare(gnss)),
     cluster: { maxAircraft: 0, hours: 0 },
   });
   return {

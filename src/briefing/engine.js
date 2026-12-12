@@ -81,7 +81,8 @@ function gnssReasons(gnss, profile) {
       },
     ];
   }
-  const evidence = `${gnss.aircraft} aircraft, ${gnss.degraded} with low accuracy, score ${gnss.percent.toFixed(1)}%, ${feedAge(gnss.ageMs)}`;
+  if (gnss.look) return recencyReasons(gnss);
+  const evidence = `${gnss.aircraft} aircraft, ${gnss.degraded} with low accuracy, score ${gnss.percent.toFixed(1)}%, recency unknown, ${feedAge(gnss.ageMs)}`;
   if (gnss.level === 'high')
     return [
       {
@@ -125,6 +126,60 @@ function gnssReasons(gnss, profile) {
       evidence,
     },
   ];
+}
+
+/** "20 min ago" under an hour, else "5 h ago". */
+const ago = (ms) =>
+  ms < 3_600_000 ? `${minutes(ms)} min ago` : `${Math.round(ms / 3_600_000)} h ago`;
+
+/**
+ * GNSS reasons from the live map's recency look (issue 17, option B), so the
+ * briefing never contradicts the hex the map draws. The server does not say
+ * whether a flagged hour was medium or high, so a recent flag is a caution,
+ * never a stop. The 24-hour totals are evidence only.
+ * Design: docs/superpowers/specs/2026-12-12-briefing-gnss-recency.md
+ */
+function recencyReasons(gnss) {
+  const R = BRIEFING_RULES.gnss;
+  const flagged = Number.isFinite(gnss.flaggedAgoMs)
+    ? `flagged ${ago(gnss.flaggedAgoMs)}`
+    : 'no hour flagged in 24 hours';
+  const evidence = `${flagged}; over 24 hours ${gnss.aircraft} aircraft, ${gnss.degraded} with low accuracy, score ${gnss.percent.toFixed(1)}%; ${feedAge(gnss.ageMs)}`;
+  const reason = (id, severity, text) => [
+    { id, component: 'gnss', severity, text, evidence },
+  ];
+  switch (gnss.look) {
+    case 'recent':
+      return reason(
+        'gnss-recent',
+        'caution',
+        `Interference indicators were flagged here ${ago(gnss.flaggedAgoMs)}: aircraft reported low navigation accuracy. This does not show the cause.`,
+      );
+    case 'earlier-unseen':
+      return reason(
+        'gnss-earlier-unseen',
+        'caution',
+        `Interference indicators were flagged here ${ago(gnss.flaggedAgoMs)}, with no aircraft since to show whether it stopped. Not the same as clear.`,
+      );
+    case 'earlier-cleared':
+      return reason(
+        'gnss-earlier-cleared',
+        'ok',
+        `Interference indicators were flagged here ${ago(gnss.flaggedAgoMs)}; aircraft since then reported normal accuracy. This is not a guarantee: aircraft fly higher than a drone.`,
+      );
+    case 'sparse':
+      return reason(
+        'gnss-sparse',
+        'caution',
+        `Fewer than ${R.minAircraft} aircraft reported here, too few to call the area clear.`,
+      );
+    default:
+      return reason(
+        'gnss-low',
+        'ok',
+        'No interference indicators were flagged here in the last 24 hours. This is not a guarantee: aircraft fly higher than a drone.',
+      );
+  }
 }
 
 function weatherReasons(weather, now, altitudeM, limits, profile) {
@@ -570,6 +625,8 @@ export function assessBriefing({
               percent: gnss.percent,
               aircraft: gnss.aircraft,
               thin: reasons.some((r) => r.id === 'gnss-sparse'),
+              look: gnss.look ?? null,
+              flaggedAgoMs: gnss.flaggedAgoMs,
             }
           : null,
     },
