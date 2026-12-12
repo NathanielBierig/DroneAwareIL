@@ -58,12 +58,15 @@ export function gnssIntegrityProxy({
   now = () => Date.now(),
   monotonicNow = () => performance.now(),
   warn = (...args) => console.warn(...args),
+  // Absolute path to save the 24-hour history at (ticket 13); null keeps it
+  // in memory only. local.js sets it from GEV_GNSS_HISTORY_FILE.
+  historyFile = null,
 } = {}) {
   const cache = new Map();
   const inFlight = new Map();
   // One shared rolling window for every view: each fresh upstream read is
   // folded in once, so the window fills from server time, not from a tab.
-  const windowStore = createGnssWindowStore({ now });
+  const windowStore = createGnssWindowStore({ now, historyFile, warn });
   const allow = makeRateLimiter({ windowMs: 60_000, max: 30, globalMax: 600 });
   let cooldownUntil = 0;
   let cooldownStatus = 429;
@@ -247,11 +250,14 @@ export function gnssIntegrityProxy({
 
   return {
     name: 'gnss-integrity',
-    configureServer({ middlewares }) {
+    configureServer({ middlewares, httpServer }) {
       middlewares.use('/api/gnss-integrity', handler);
+      // Save the last minute of history on a clean shutdown too.
+      httpServer?.once('close', () => windowStore.save());
     },
-    configurePreviewServer({ middlewares }) {
+    configurePreviewServer({ middlewares, httpServer }) {
       middlewares.use('/api/gnss-integrity', handler);
+      httpServer?.once('close', () => windowStore.save());
     },
   };
 }

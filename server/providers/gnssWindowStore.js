@@ -1,4 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { isValidCell } from 'h3-js';
+import { readGnssHistoryFile, writeGnssHistoryFile } from './gnssHistoryFile.js';
 import {
   GNSS_LIVE_WINDOW_MS,
   GNSS_WINDOW_MS,
@@ -8,6 +10,13 @@ import {
 
 /** Length of one tally bucket. */
 export const GNSS_HISTORY_BUCKET_MS = 60 * 60_000;
+/** Format version of the saved history file. */
+export const GNSS_HISTORY_FILE_VERSION = 1;
+/** Fewest milliseconds between two saves of the history file. */
+const SAVE_EVERY_MS = 60_000;
+
+const isCount = (n) => Number.isInteger(n) && n >= 0;
+const isTime = (n) => Number.isFinite(n) && n > 0;
 
 /**
  * Server-side 24-hour GNSS history, kept as per-hex summaries (owner decision
@@ -32,11 +41,25 @@ export const GNSS_HISTORY_BUCKET_MS = 60 * 60_000;
  * `windowMs` ago is dropped, so nothing older than 24 hours is kept and the
  * oldest hour is dropped whole (the history spans 23 to 24 hours).
  *
+ * With `historyFile` set, the hourly summaries are saved there (at most once
+ * a minute, after new evidence) and read back on start, so a restart keeps
+ * the last 24 hours (ticket 13). Only the summaries and the start time are
+ * written: never the salt or the dedupe keys. A missing or broken file is an
+ * empty start, and hours older than the window are dropped on load.
+ *
+ * The dedupe keys die with the process, so after a restart the store cannot
+ * tell whether an aircraft in a still-open hour was already counted. Such an
+ * hour keeps its loaded counts as a floor and counts afresh beside them; it
+ * reports the larger of the two. That never counts an aircraft twice, and may
+ * undercount an hour that spans a restart.
+ *
  * @param {{
  *   windowMs?: number,
  *   now?: () => number,
  *   salt?: string,
  *   lateMs?: number,
+ *   historyFile?: string|null,
+ *   warn?: (...args: unknown[]) => void,
  * }} [options]
  */
 export function createGnssWindowStore({
@@ -45,10 +68,15 @@ export function createGnssWindowStore({
   salt = randomBytes(16).toString('hex'),
   // How old a snapshot may be when it arrives; the proxy rejects older ones.
   lateMs = GNSS_WINDOW_MS,
+  // Absolute path to save history at; null keeps it in memory only.
+  historyFile = null,
+  warn = (...args) => console.warn(...args),
 } = {}) {
   /**
-   * Plain, saveable summaries: cell id -> hour start -> tally.
-   * @type {Map<string, Map<number, {aircraft: number, degraded: number, lastSeenAt: number, lastDegradedAt: number|null}>>}
+   * Plain, saveable summaries: cell id -> hour start -> tally. `carried`, set
+   * only on an hour still open when it was loaded, holds the counts from
+   * before the restart (see above).
+   * @type {Map<string, Map<number, {aircraft: number, degraded: number, lastSeenAt: number, lastDegradedAt: number|null, carried?: {aircraft: number, degraded: number}}>>}
    */
   const cells = new Map();
   /**
@@ -66,6 +94,12 @@ export function createGnssWindowStore({
   const isClosed = (hour, at) =>
     at >= hour + GNSS_HISTORY_BUCKET_MS + lateMs;
 
+  /** A tally's counts, allowing for counts carried over a restart. */
+  const countsOf = (tally) => ({
+    aircraft: Math.max(tally.aircraft, tally.carried?.aircraft ?? 0),
+    degraded: Math.max(tally.degraded, tally.carried?.degraded ?? 0),
+  });
+
   function prune(at) {
     for (const [id, hours] of cells) {
       for (const hour of hours.keys())
@@ -74,6 +108,105 @@ export function createGnssWindowStore({
     }
     for (const hour of open.keys()) if (isClosed(hour, at)) open.delete(hour);
   }
+
+  /** Plain data to save: summaries and start time, no ids, no salt. */
+  function snapshot() {
+    const tallies = [];
+    for (const [cell, hours] of cells)
+      for (const [hour, tally] of hours)
+        tallies.push({
+          cell,
+          hour,
+          ...countsOf(tally),
+          lastSeenAt: tally.lastSeenAt,
+          lastDegradedAt: tally.lastDegradedAt,
+        });
+    return {
+      version: GNSS_HISTORY_FILE_VERSION,
+      savedAt: now(),
+      startedAt,
+      tallies,
+    };
+  }
+
+  /** Validated tallies from saved data, or null if its shape is wrong. */
+  function readTallies(data, at) {
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      data.version !== GNSS_HISTORY_FILE_VERSION ||
+      !Array.isArray(data.tallies)
+    )
+      return null;
+    const out = [];
+    for (const t of data.tallies) {
+      if (
+        !t ||
+        typeof t.cell !== 'string' ||
+        !isValidCell(t.cell) ||
+        !isTime(t.hour) ||
+        t.hour % GNSS_HISTORY_BUCKET_MS !== 0 ||
+        !isCount(t.aircraft) ||
+        !isCount(t.degraded) ||
+        t.degraded > t.aircraft ||
+        !isTime(t.lastSeenAt) ||
+        !(t.lastDegradedAt === null || isTime(t.lastDegradedAt))
+      )
+        return null;
+      // Stale or future hours are dropped, not treated as a broken file.
+      if (at - t.hour > windowMs || t.hour > at) continue;
+      if (t.aircraft === 0) continue;
+      out.push(t);
+    }
+    return out;
+  }
+
+  function load() {
+    const data = readGnssHistoryFile(historyFile, warn);
+    if (data === null) return;
+    const at = now();
+    const tallies = readTallies(data, at);
+    if (tallies === null) {
+      warn(`[gnss-history] ${historyFile} has an unexpected shape; starting empty`);
+      return;
+    }
+    let earliest = Infinity;
+    for (const t of tallies) {
+      let hours = cells.get(t.cell);
+      if (!hours) cells.set(t.cell, (hours = new Map()));
+      // A clock that went backwards must not leave times in the future.
+      const lastSeenAt = Math.min(t.lastSeenAt, at);
+      const lastDegradedAt =
+        t.lastDegradedAt === null ? null : Math.min(t.lastDegradedAt, at);
+      const counts = { aircraft: t.aircraft, degraded: t.degraded };
+      hours.set(
+        t.hour,
+        isClosed(t.hour, at)
+          ? { ...counts, lastSeenAt, lastDegradedAt }
+          : { aircraft: 0, degraded: 0, lastSeenAt, lastDegradedAt, carried: counts },
+      );
+      earliest = Math.min(earliest, t.hour);
+    }
+    if (tallies.length === 0) return;
+    const saved = data.startedAt;
+    startedAt = Math.max(
+      isTime(saved) && saved <= at ? saved : earliest,
+      at - windowMs,
+    );
+  }
+
+  let lastSavedAt = -Infinity;
+  // Unsaved evidence; a shutdown with nothing new writes nothing.
+  let dirty = false;
+  function save(at = now()) {
+    if (!historyFile || !dirty) return false;
+    prune(at);
+    lastSavedAt = at;
+    dirty = !writeGnssHistoryFile(historyFile, snapshot(), warn);
+    return !dirty;
+  }
+
+  if (historyFile) load();
 
   return {
     windowMs,
@@ -114,7 +247,12 @@ export function createGnssWindowStore({
         if (row.degraded)
           tally.lastDegradedAt = Math.max(tally.lastDegradedAt ?? seenAt, seenAt);
       }
+      dirty = true;
+      if (historyFile && at - lastSavedAt >= SAVE_EVERY_MS) save(at);
     },
+
+    /** Save history now (no-op without `historyFile`). Never throws. */
+    save: () => save(),
 
     /**
      * What the browser needs: per-cell totals for the last 24 hours, how long
@@ -134,12 +272,13 @@ export function createGnssWindowStore({
         let lastSeenAt = -Infinity;
         let lastFlaggedAt = -Infinity;
         for (const tally of hours.values()) {
-          aircraft += tally.aircraft;
-          degraded += tally.degraded;
+          const counts = countsOf(tally);
+          aircraft += counts.aircraft;
+          degraded += counts.degraded;
           lastSeenAt = Math.max(lastSeenAt, tally.lastSeenAt);
           if (
             tally.lastDegradedAt != null &&
-            gnssIntegrityLevel(tally.aircraft, tally.degraded).level !== 'low'
+            gnssIntegrityLevel(counts.aircraft, counts.degraded).level !== 'low'
           )
             lastFlaggedAt = Math.max(lastFlaggedAt, tally.lastDegradedAt);
         }
