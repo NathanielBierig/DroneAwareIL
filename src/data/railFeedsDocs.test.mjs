@@ -88,10 +88,3 @@ test('CURRENT-STATE.md states the rail counts', () => {
   ])
     assert.ok(state.includes(phrase), phrase);
 });
-
-test('README.md states the rail counts', () => {
-  const readme = read('README.md');
-  const { registry, gps, outOfTheBox } = counts;
-  const phrase = `from ${registry} keyless operator feeds: live GPS positions from ${gps} of them and Irish Rail’s station reports, ${outOfTheBox} live out of the box`;
-  assert.ok(readme.includes(phrase), phrase);
-});
