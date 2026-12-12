@@ -8,6 +8,8 @@ import {
   NO_DATA_COLOR,
   NO_DATA_FILL_ALPHA,
   NO_DATA_EXTENT,
+  noDataKeyLabel,
+  outsideZoneCountries,
 } from './noData.js';
 
 const outlineMeta = JSON.parse(
@@ -51,4 +53,48 @@ test('it is grey and never an orange or red zone colour', () => {
 test('the coverage data names its source and date', () => {
   assert.match(ZONE_COVERAGE.source, /Natural Earth/);
   assert.match(ZONE_COVERAGE.asOf, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('the grey key names only the outside countries we hold airport buffers for', () => {
+  const rows = [
+    { state: 'IL' },
+    { state: 'JO' },
+    { state: 'EG' },
+    { state: 'JO' },
+    { state: 'SY' },
+    { state: null },
+  ];
+  assert.deepEqual(outsideZoneCountries(rows), ['Egypt', 'Jordan', 'Syria']);
+  const label = noDataKeyLabel(rows);
+  assert.match(label, /only indicative airport buffers \(Egypt, Jordan, Syria\)/);
+  assert.match(label, /An area with nothing drawn has no zone data, which is not clear\./);
+  assert.doesNotMatch(label, /\d/, 'no counts that go stale');
+});
+
+test('with no outside zones the grey key says there is no zone data there', () => {
+  const label = noDataKeyLabel([{ state: 'IL' }]);
+  assert.match(label, /we hold no zone data/);
+  assert.match(label, /which is not clear/);
+  assert.doesNotMatch(label, /airport buffers/);
+});
+
+test('the real regional file holds airport buffers only for Egypt, Jordan and Syria outside Israel', () => {
+  const regional = JSON.parse(
+    readFileSync(
+      new URL('../../data/zones/regional-zones.geojson', import.meta.url),
+      'utf8',
+    ),
+  );
+  const outside = regional.features
+    .map((f) => f.properties)
+    .filter((p) => p.STATE !== 'IL');
+  assert.ok(outside.length > 0);
+  for (const p of outside) {
+    assert.equal(p.CATEGORY, 'airport', p.NAME);
+    assert.equal(p.TYPE_CODE, 'U', p.NAME);
+  }
+  assert.deepEqual(
+    outsideZoneCountries(outside.map((p) => ({ state: p.STATE }))),
+    ['Egypt', 'Jordan', 'Syria'],
+  );
 });

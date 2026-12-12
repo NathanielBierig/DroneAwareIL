@@ -205,7 +205,7 @@ test('unconfirmed (U) and official (C) zones are kept with their own labels and 
     rows.map((r) => [r.stableId, r.typeCode, r.type]),
     [
       ['ourairports:LLBG', 'U', 'Unconfirmed zone'],
-      ['official:1', 'C', 'Official restriction'],
+      ['official:1', 'C', 'Official restriction (AIP Israel, CAA)'],
     ],
   );
   assert.equal(rows[0].lowerAltitude, null);
