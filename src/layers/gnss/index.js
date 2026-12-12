@@ -101,6 +101,9 @@ const RECENCY_LEGEND = Object.freeze([
     label: msg('Aircraft seen, no indicators in 24 h'),
   },
 ]);
+const HOUR_MS = 3_600_000;
+/** Hours in the info line: "24 h", or "0.8 h" while the window fills. */
+const HOURS_FORMAT = Object.freeze({ maximumFractionDigits: 1 });
 const LEVEL_LABELS = Object.freeze({
   low: msg('Low-accuracy score < 2%'),
   medium: msg('Low-accuracy score 2–10%'),
@@ -1302,14 +1305,14 @@ export function createGnssIntegrityLayer({
           : coverageLine +
             indicatorInfo() +
             ' · ' +
-            t('Regional sample · 250 nm radius · last {minutes} min', {
-              minutes: formatNumber(provenance.window.minutes),
+            t('Regional sample · 250 nm radius · last {hours} h', {
+              hours: formatNumber(provenance.window.minutes / 60, HOURS_FORMAT),
             }) +
             // A window that is not full yet must not read as a full one.
             (_windowState?.filling
-              ? ` · ${t('Window still filling: {have} of {total} min', {
-                  have: formatNumber(Math.floor(_windowState.filledMs / 60_000)),
-                  total: formatNumber(Math.round(_windowState.windowMs / 60_000)),
+              ? ` · ${t('Window still filling: {have} of {total} h', {
+                  have: formatNumber(_windowState.filledMs / HOUR_MS, HOURS_FORMAT),
+                  total: formatNumber(_windowState.windowMs / HOUR_MS, HOURS_FORMAT),
                 })}`
               : '') +
             (_lastError && _retryAt
@@ -1361,28 +1364,6 @@ export function createGnssIntegrityLayer({
 
     setRowControlsListener(listener) {
       _rowControlsListener = typeof listener === 'function' ? listener : null;
-    },
-
-    /**
-     * What the indicators say about the hex under a point, for a clicked-spot
-     * card: its label (an indicator for an area and window, never a cause),
-     * whether the hex is unusual for this area, and the position clusters in
-     * it. Null when nothing is drawn there or the layer is off.
-     */
-    labelAt(lat, lon) {
-      if (!_enabled || !_view || !Number.isFinite(lat) || !Number.isFinite(lon))
-        return null;
-      const id = gnssCellKey(lat, lon);
-      const cell = _view.cells.find((c) => c.cell === id);
-      if (!cell) return null;
-      return {
-        cell: id,
-        label: cell.label,
-        state: cell.state,
-        unusual: _unusualOn && cell.unusual,
-        recordedDay: _replay?.day ?? null,
-        clusters: _view.markers.filter((m) => m.cell === id),
-      };
     },
 
     /** The recorded day and hour being shown, or null when live. */

@@ -104,7 +104,7 @@ test('a window that is not full says so; a full one does not', async () => {
   };
   assert.match(
     await infoFor(true, 45 * 60_000),
-    /Window still filling: 45 of 120 min/,
+    /Window still filling: 0\.8 of 2 h/,
   );
   assert.doesNotMatch(
     await infoFor(false, 120 * 60_000),

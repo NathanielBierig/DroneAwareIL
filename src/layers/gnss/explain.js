@@ -12,7 +12,7 @@
  * passes `english`.
  */
 import { msg } from '../../i18n/index.js';
-import { GNSS_RECENT_MS, recencyKind } from './look.js';
+import { GNSS_RECENT_MS } from './look.js';
 
 /** The look name of each purple kind: the key's words (index.js RECENCY_LEGEND). */
 const TITLES = Object.freeze({
@@ -47,16 +47,6 @@ export function agoText(ms, tr = english) {
   if (minutes < 1) return tr('<1m ago');
   if (minutes < 90) return tr('{count}m ago', { count: minutes });
   return tr('{count}h ago', { count: Math.round(minutes / 60) });
-}
-
-/**
- * The look of a hex from the server's ages alone, for the briefing (which
- * has no coverage view). Same rule as the map (look.js recencyKind).
- * @param {{aircraft: number, flaggedAgoMs?: number|null, observedAgoMs?: number}} cell
- */
-export function hexRecencyKind(cell, recentMs = GNSS_RECENT_MS) {
-  if (!cell || !(cell.aircraft > 0)) return 'no-data';
-  return recencyKind({ state: 'observed' }, cell, cell, recentMs);
 }
 
 /**

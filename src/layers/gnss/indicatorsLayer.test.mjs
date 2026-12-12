@@ -218,17 +218,6 @@ test('live: no clusters can be checked, said plainly; unusual is not judged live
   end();
 });
 
-test('labelAt gives the label, unusual flag and clusters of the hex under a point', async () => {
-  const { layer, end } = setup();
-  await layer.setReplay({ day: DAY, hour: 7 });
-  const at = layer.labelAt(31.7, 36.0);
-  assert.equal(at.label.label, 'spoofing-like');
-  assert.equal(at.clusters.length, 1);
-  assert.equal(at.recordedDay, DAY);
-  assert.equal(layer.labelAt(10, 10), null);
-  end();
-});
-
 test('a day without aggregates still replays, with no labels or markers, never clear', async () => {
   const { layer, clusters, end } = setup({
     loadAggregates: async () => ({ days: {} }),
