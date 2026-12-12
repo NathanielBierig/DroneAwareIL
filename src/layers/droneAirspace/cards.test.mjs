@@ -79,3 +79,15 @@ test('official zones are red and unconfirmed zones are orange', () => {
   assert.equal(droneAirspaceAccent('U'), '#ff7a00');
   assert.equal(droneAirspaceAccent('R'), '#ff7a00');
 });
+
+test('a clicked zone card never fades at the screen edge (issue 6: zones at sea gave a near-invisible card)', () => {
+  const card = buildDroneAirspaceCard({
+    stableId: 'aip:LLR01',
+    name: 'Restricted area LLR01 (AIP Israel)',
+    typeCode: 'C',
+    type: 'Official restriction',
+    agency: 'Source: AIP Israel ENR 5.1',
+  });
+  assert.equal(card.edgeFade, 'none');
+  assert.ok(card.details.includes('Source: AIP Israel ENR 5.1'), 'the card names its source');
+});

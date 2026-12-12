@@ -33,12 +33,12 @@ export { createDroneAirspaceSource } from './source.js';
 export * from './cards.js';
 
 /**
- * Accent for a zone row: red for restricted or prohibited areas (the "do not
- * fly" tier, owner decision 2026-11-24: OpenAIP is official enough for red),
- * otherwise by TYPE_CODE (orange: caution, buffers, control zones).
+ * Accent for a zone row, by TYPE_CODE only: red for an official area (AIP
+ * Israel), orange for everything else. Since 2026-11-29 the owner no longer
+ * counts OpenAIP as official, so an OpenAIP restricted area is orange.
  */
 export function zoneAccent(row) {
-  return droneAirspaceAccent(row.category === 'restricted' ? 'C' : row.typeCode);
+  return droneAirspaceAccent(row.typeCode);
 }
 
 /** Fill/line colour for a zone by TYPE_CODE, as a renderer colour `[r, g, b, a]`. */
@@ -132,6 +132,12 @@ export function createDroneAirspaceLayer({
   let _rowListener = null;
   let _selectedId = null;
   let _selectedCardId = null;
+  /**
+   * Where the selected zone was clicked, in degrees: the card sits there, so
+   * a big zone whose centre is off screen still shows its card. Null means
+   * the zone's own centre.
+   */
+  let _selectedAt = null;
   /** @type {Map<string, {stableId: string, anchor: {lon: number, lat: number}}>} */
   const _rowById = new Map();
 
@@ -143,6 +149,7 @@ export function createDroneAirspaceLayer({
     if (!row) {
       _selectedId = null;
       _selectedCardId = null;
+      _selectedAt = null;
       overlayHost.setEntries(
         DRONE_AIRSPACE_OVERLAY_SOURCE_ID,
         [],
@@ -150,9 +157,10 @@ export function createDroneAirspaceLayer({
       );
       return;
     }
+    const anchor = _selectedAt ?? row.anchor;
     const card = {
       ...buildDroneAirspaceCard(row),
-      position: fromDegrees(row.anchor.lon, row.anchor.lat),
+      position: fromDegrees(anchor.lon, anchor.lat),
     };
     _selectedCardId = card.id;
     overlayHost.setEntries(
@@ -192,6 +200,12 @@ export function createDroneAirspaceLayer({
     ]);
   }
 
+  /** Where a click landed on the ground, in degrees; null over the sky. */
+  function groundOf(event) {
+    const ground = event.ground?.();
+    return ground ? toLonLatH(ground) : null;
+  }
+
   /**
    * Tell the app where a click landed, in degrees, so the conditions sidebar
    * can brief that place. Only clicks that are not another layer's object get
@@ -199,8 +213,7 @@ export function createDroneAirspaceLayer({
    */
   function reportGround(event) {
     if (!onGroundClick) return;
-    const ground = event.ground?.();
-    const at = ground ? toLonLatH(ground) : null;
+    const at = groundOf(event);
     if (at) {
       showClickMark(at);
       onGroundClick({ lat: at.lat, lon: at.lon });
@@ -224,6 +237,8 @@ export function createDroneAirspaceLayer({
       const zoneId = picked ? pickedZoneId(event.drawHit) : null;
       if (zoneId) {
         _selectedId = zoneId;
+        const at = groundOf(event);
+        _selectedAt = at ? { lon: at.lon, lat: at.lat } : null;
         publishSelectedCard();
         reportGround(event);
         return;
@@ -248,6 +263,7 @@ export function createDroneAirspaceLayer({
   function clearSelection() {
     _selectedId = null;
     _selectedCardId = null;
+    _selectedAt = null;
     if (overlayHost) {
       overlayHost.clearSource(DRONE_AIRSPACE_OVERLAY_SOURCE_ID);
       overlayHost.setVisible?.(DRONE_AIRSPACE_OVERLAY_SOURCE_ID, false);
@@ -351,9 +367,12 @@ export function createDroneAirspaceLayer({
         clampTo: 'both',
         show: false,
       });
+      // The merged outlines never take a pick either: a click on an edge
+      // goes to the zone fill under it.
       _lines = draw.lines({
         id: `${prefix}:lines`,
         clampTo: 'both',
+        pickable: false,
         show: false,
       });
       // The merged red and orange shapes: what is seen. They never take a
@@ -378,10 +397,13 @@ export function createDroneAirspaceLayer({
         });
       }
       // The grey "no zone data" area (everything in the region outside the
-      // covered area): fill only, drawn with the layer, never picked.
+      // covered area): fill only, drawn with the layer, never picked. It
+      // covers the sea and the border areas, so a pickable fill here would
+      // swallow clicks on the zones drawn there (issue 6).
       _noData = draw.shapes({
         id: `${prefix}:nodata`,
         clampTo: 'both',
+        pickable: false,
         show: false,
       });
       _noData.set([
@@ -403,7 +425,7 @@ export function createDroneAirspaceLayer({
         show: false,
       });
       _clickMark.set([]);
-      _setIds = new Set([_fills.id, _lines.id]);
+      _setIds = new Set([_fills.id]);
       _viewer = viewer;
       _count = 0;
       _lastUpdate = null;
