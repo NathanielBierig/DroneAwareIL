@@ -15,6 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDirectInvocation } from './pinokio-install.mjs';
 import { loadViteFromCanonicalRoot } from './pinokio-start.mjs';
+import { isHostedMode } from '../server/standalone/site-password.js';
 
 const MODULE_PATH = fileURLToPath(import.meta.url);
 const ROOT = realpathSync(path.resolve(path.dirname(MODULE_PATH), '..'));
@@ -49,9 +50,10 @@ export function defaultGatewayFromRouteTable(text) {
 /**
  * Decide this launch's trusted-peer list. An operator value always wins, so a
  * compose override stays authoritative; `none` trusts no additional peers.
- * An unset or blank value means the gateway alone is
- * trusted. No gateway trusts nothing and Provider Settings stays loopback-only,
- * exactly as under `npm run dev`.
+ * An unset or blank value means the gateway alone is trusted, except in
+ * hosted mode (GEV_HOSTED), where it means nothing is. No gateway trusts
+ * nothing and Provider Settings stays loopback-only, exactly as under
+ * `npm run dev`.
  * @param {{env?: NodeJS.ProcessEnv, routeTable?: string}} input
  * @returns {string} Value for GEV_KEY_SETUP_TRUSTED_PEERS ('' trusts nothing).
  */
@@ -59,6 +61,9 @@ export function resolveTrustedPeers({ env = process.env, routeTable = '' } = {})
   const explicit = String(env.GEV_KEY_SETUP_TRUSTED_PEERS ?? '').trim();
   if (explicit.toLowerCase() === 'none') return '';
   if (explicit) return explicit;
+  // Hosted (GEV_HOSTED): behind a host's proxy every visitor can arrive from
+  // the gateway, so the gateway is never trusted by default there.
+  if (isHostedMode(env)) return '';
   return defaultGatewayFromRouteTable(routeTable) ?? '';
 }
 
