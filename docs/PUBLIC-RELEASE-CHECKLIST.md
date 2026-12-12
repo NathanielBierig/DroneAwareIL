@@ -36,7 +36,7 @@ The eAIP footer and the gov.il AIP page say copying or storing needs MAPA's prio
 ## Log
 | Item | Done on | By | Note |
 |---|---|---|---|
-| 1 CAA email sent | | | |
+| 1 CAA email sent | 2026-12-11 | owner | Asked if anything else is needed before a free, non-commercial public site that points to the CAA site for current data. Mapa not mentioned yet: ask in the reply if they do not raise it. |
 | 1 CAA answered | | | |
 | 2 Mapa decided | | | |
 | 3 licences settled | | | |
