@@ -938,3 +938,186 @@ button:hover {
     text-align: left;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Issue 18: what matters first, the rest behind toggles.              */
+/* One text size for every section, headings that look like headings, */
+/* no typewriter font for source lines.                                */
+/* ------------------------------------------------------------------ */
+h2,
+.aircraft h2,
+.fold > summary {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.zone-item,
+.zone-item p,
+.zones > p,
+.fold-body > p,
+.reason p,
+.notices li {
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.evidence,
+.zone-item p.evidence,
+.reason p.evidence {
+  font: inherit;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+/* Toggles: one row with a chevron; closed by default. */
+.fold,
+details.how {
+  padding: 0;
+  background: none;
+  background-image: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 0;
+  list-style: none;
+  cursor: pointer;
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s;
+}
+.fold[open] > summary::after {
+  transform: rotate(-135deg) translate(-2px, 0);
+}
+.fold > summary:hover .fold-title,
+.fold > summary:hover .mini-label {
+  color: var(--text);
+}
+.fold-title {
+  flex: 1;
+  min-width: 0;
+}
+.fold-body,
+.fold[open] > .reasons,
+.fold[open] > .notices,
+details.how[open] > :not(summary) {
+  margin-bottom: 12px;
+}
+
+/* Why: problems first; the passed checks fold into "4 checks fine". */
+.fine {
+  margin-top: 8px;
+  border-top: 0;
+}
+.fine > summary {
+  padding: 6px 0;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* The conditions as one compact row; tap to open the details. */
+.conditions {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.conditions > summary {
+  padding: 10px 12px;
+}
+.conditions .fold-body {
+  padding: 0 12px;
+}
+.conditions .tiles {
+  margin: 0 0 12px;
+}
+.mini-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 400;
+}
+.mini {
+  white-space: nowrap;
+}
+.mini-label {
+  color: var(--muted);
+}
+.mini-word {
+  display: inline-block;
+  padding-left: 11px;
+  background: radial-gradient(circle at 3px 50%, currentColor 3px, transparent 3.5px) no-repeat;
+  font-weight: 500;
+  text-transform: lowercase;
+}
+.mini.sev-ok .mini-word { color: var(--go); }
+.mini.sev-caution .mini-word { color: var(--caution); }
+.mini.sev-no-go .mini-word { color: var(--no-go); }
+.mini.sev-no-data .mini-word { color: var(--no-data); }
+
+/* "Data as of" under the verdict. */
+.freshness {
+  margin-top: 6px;
+}
+
+/* The pinned verdict bar: a zero-height sticky slot, so showing the bar never
+   moves the content. The bar itself is slim and only says verdict and place. */
+.pin-slot {
+  position: sticky;
+  top: 6px;
+  z-index: 5;
+  height: 0;
+  margin-bottom: -20px;
+}
+.pin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+  padding: 7px 12px;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  /* The first shadow covers the strip above the bar, so text never peeks over it. */
+  box-shadow: 0 -7px 0 var(--panel), 0 6px 18px rgb(0 0 0 / 0.45);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-align: left;
+}
+.pin[hidden] {
+  display: none;
+}
+.pin:hover {
+  opacity: 1;
+  border-color: var(--accent);
+}
+.pin-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--v, var(--accent));
+}
+.tile-detail {
+  font-family: inherit;
+}

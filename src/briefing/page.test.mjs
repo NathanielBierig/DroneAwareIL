@@ -103,7 +103,7 @@ test('the briefing lists the zone the spot is inside, with limits and source', a
     '/api/drone-airspace': zoneFeed,
   });
   const html = await briefPlace(target);
-  assert.match(html, /Drone zones here/);
+  assert.match(html, /You're inside 1 zone: check before flying|You&#39;re inside 1 zone: check before flying/);
   assert.match(html, /BEN GURION CTR/);
   assert.match(html, /SFC to 2,000 ft MSL/);
 });
@@ -135,12 +135,12 @@ test('the briefing shows the published advisories for a spot in the core area', 
     '/api/drone-airspace': zoneFeed,
   });
   const html = await briefPlace(target);
-  assert.match(html, /Published advisories/);
+  assert.match(html, /published advisories, latest: /);
   assert.match(html, /EASA/);
   assert.match(html, /AP 2\.1\.058A/);
   assert.match(html, /context only/i);
-  // The advisory block comes after the zone section and never changes the verdict.
-  assert.ok(html.indexOf('Drone zones here') < html.indexOf('Published advisories'));
+  // The advisory toggle comes after the zones toggle and never changes the verdict.
+  assert.ok(html.indexOf('class="zones fold"') < html.indexOf('class="zones advisories fold"'));
   assert.match(html, /data-verdict="GO"/);
 });
 
@@ -151,7 +151,56 @@ test('the advisories also show for a spot outside the core area', async () => {
     '/api/drone-airspace': zoneFeed,
   });
   const html = await briefPlace({ ...target, lat: 33.8938, lon: 35.5018, place: 'Selected coordinates' });
-  assert.match(html, /Published advisories/);
+  assert.match(html, /published advisories, latest: /);
+});
+
+// Issue 18: the side bar order, the pinned bar, and how fresh the data is.
+test('the sections come in the owner\'s order, with the zones and advisories toggles closed', async () => {
+  stubFetch({
+    '/api/gnss-integrity': gnssFeed,
+    '/api/aviation-weather/metar': { rows: metarRows },
+    '/api/drone-airspace': zoneFeed,
+  });
+  const html = await briefPlace(target);
+  const order = [
+    'class="notice"',
+    'class="verdict"',
+    'id="why"',
+    'Latest published advisory',
+    'What this does not tell you',
+    'class="zones fold"',
+    'class="zones advisories fold"',
+  ].map((marker) => html.indexOf(marker));
+  assert.ok(order.every((at) => at >= 0), `all present: ${order}`);
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  assert.doesNotMatch(html, /<details[^>]* open/);
+  assert.equal(html.match(/Awareness only, not for flight decisions/g).length, 1);
+});
+
+test('the pinned bar names the verdict and the place, and starts hidden', async () => {
+  stubFetch({
+    '/api/gnss-integrity': gnssFeed,
+    '/api/aviation-weather/metar': { rows: metarRows },
+    '/api/drone-airspace': zoneFeed,
+  });
+  const html = await briefPlace(target);
+  assert.match(html, /<button type="button" class="pin" hidden[^>]*>.*Go · Tel Aviv<\/button>/);
+});
+
+test('a "Data as of" line says how fresh the weather, GNSS and advisories are', async () => {
+  stubFetch({
+    '/api/gnss-integrity': gnssFeed,
+    '/api/aviation-weather/metar': { rows: metarRows },
+    '/api/drone-airspace': zoneFeed,
+  });
+  const html = await briefPlace(target);
+  assert.match(html, /Data as of: weather 10m ago \(LLBG\), GNSS &lt;1m ago, advisories checked \d{4}-\d{2}-\d{2}\./);
+});
+
+test('a failed feed reads unavailable in the "Data as of" line, never a time', async () => {
+  stubFetch({});
+  const html = await briefPlace(target);
+  assert.match(html, /Data as of: weather unavailable, GNSS unavailable, advisories checked/);
 });
 
 test('the GNSS reading is the hex at the spot, from the cell tallies the map draws', async () => {
