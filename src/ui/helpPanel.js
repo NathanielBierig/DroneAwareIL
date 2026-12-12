@@ -157,7 +157,7 @@ export function renderHelpContent(doc) {
     verdicts.append(word, el(doc, 'dd', null, t(verdict.text)));
   }
 
-  const link = el(doc, 'a', 'help-link', t('How well the GNSS indicator is tested'));
+  const link = el(doc, 'a', 'help-link', t('How we tested the GNSS warning'));
   link.href = '/results.html';
   link.target = '_blank';
   link.rel = 'noopener';

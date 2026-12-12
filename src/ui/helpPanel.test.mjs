@@ -78,10 +78,10 @@ test('the disclaimer is first and says all three things', () => {
   assert.match(note.textContent, /Military aircraft are not shown\./);
 });
 
-test('it links to the page on how well the GNSS indicator is tested', () => {
+test('it links to the page on how we tested the GNSS warning', () => {
   const link = renderHelpContent(document).querySelector('a.help-link');
   assert.equal(link.getAttribute('href'), '/results.html');
-  assert.equal(link.textContent, 'How well the GNSS indicator is tested');
+  assert.equal(link.textContent, 'How we tested the GNSS warning');
 });
 
 test('no missing data is ever worded as clear', () => {

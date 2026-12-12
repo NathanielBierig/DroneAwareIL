@@ -49,7 +49,8 @@ test('no em dashes in the page copy', () => {
   assert.doesNotMatch(page, /—|&mdash;/);
 });
 
-test('the map links to the page and the build ships it', () => {
-  assert.match(read('index.html'), /href="\/results\.html"/);
+test('the help panel links to the page, not the front page, and the build ships it', () => {
+  assert.match(read('src/ui/helpPanel.js'), /link\.href = '\/results\.html'/);
+  assert.doesNotMatch(read('index.html'), /href="\/results\.html"/);
   assert.match(read('build/vite.js'), /results: `\$\{REPO_ROOT\}\/results\.html`/);
 });

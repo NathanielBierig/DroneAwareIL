@@ -4314,5 +4314,5 @@
   "What \"no data\" means": "מה פירוש \"אין נתונים\"",
   "We hold nothing for that place or time: no zone data, too few aircraft for the GNSS check, or a feed that did not answer. No data is not the same as clear.": "אין בידינו דבר למקום או לזמן הזה: אין נתוני אזורים, יש מעט מדי כלי טיס לבדיקת GNSS, או שמקור נתונים לא ענה. היעדר נתונים אינו זהה לנקי.",
   "Press the clock button in the side strip (on a phone, the clock tile at the top left) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.": "לחצו על כפתור השעון בפס הצד (בטלפון, אריח השעון בפינה השמאלית העליונה) ובחרו יום. כל עוד יום מוקלט מוצג, מופיע פס הודעה. בחרו \"בזמן אמת\" כדי לחזור.",
-  "How well the GNSS indicator is tested": "עד כמה נבדק מדד ה-GNSS"
+  "How we tested the GNSS warning": "איך בדקנו את אזהרת ה-GNSS"
 }
