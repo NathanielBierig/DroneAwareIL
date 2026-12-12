@@ -19,7 +19,7 @@ test('OSM label names: English first, Latin script only, military-sounding names
   assert.equal(osmLabelName({}), null);
 });
 
-test('OSM roads come in two tiers, are cut to the window, thinned and rounded', () => {
+test('OSM roads come in three tiers, are cut to the window, thinned and rounded', () => {
   const rect = { south: 29, north: 34, west: 33, east: 37 };
   const out = pickOsmRoads(
     [
@@ -27,12 +27,15 @@ test('OSM roads come in two tiers, are cut to the window, thinned and rounded', 
       { highway: 'trunk', points: [[34.0, 31.0], [34.2, 31.2]] },
       { highway: 'primary', points: [[35.0, 31.0], [35.2, 31.4]] },
       { highway: 'secondary', points: [[35.0, 31.0], [35.2, 31.4]] },
+      { highway: 'tertiary', points: [[35.0, 31.0], [35.2, 31.4]] },
       { highway: 'primary', points: [[-100, 40], [-99, 41]] },
     ],
     rect,
   );
   assert.equal(out.main.length, 2, 'motorway and trunk are one tier');
-  assert.equal(out.primary.length, 1, 'secondary roads and far-away roads are dropped');
+  assert.equal(out.primary.length, 1, 'far-away roads are dropped');
+  assert.equal(out.secondary.length, 1, 'secondary roads are their own tier (owner, 2026-12-11)');
+  assert.deepEqual(Object.keys(out).sort(), ['main', 'primary', 'secondary'], 'tertiary and smaller roads are dropped');
   assert.ok(out.main[0].length <= 3, 'a nearly collinear point is thinned away');
   for (const [lon, lat] of out.main[0]) {
     assert.equal(lon, Math.round(lon * 1000) / 1000);

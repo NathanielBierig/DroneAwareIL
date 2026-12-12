@@ -6,7 +6,7 @@ import { BRIEFING_RULES } from './engine.js';
 
 // i18n-ignore: the briefing is a standalone English-only page (no i18n runtime).
 // prettier-ignore
-const L = { windAloft: 'WIND AT PLAN ALTITUDE · FORECAST', gust: 'GUSTS', visibility: 'VISIBILITY', ceiling: 'CLOUD CEILING', gnss: 'GNSS INTERFERENCE' };
+const L = { windAloft: 'Wind at plan altitude · forecast', gust: 'Gusts', visibility: 'Visibility', ceiling: 'Cloud ceiling', gnss: 'GNSS interference' };
 
 const FT_PER_M = 3.280839895;
 const NO_DATA = { word: 'NO DATA', severity: 'no-data' };
@@ -51,12 +51,12 @@ export function conditionTiles(brief) {
   const g = brief.gauge;
   const R = BRIEFING_RULES;
 
-  const windLabel = brief.altitudeM > 180 ? 'WIND AT GROUND' : 'WIND';
+  const windLabel = brief.altitudeM > 180 ? 'Wind at ground' : 'Wind';
   const mw = c.modelWind;
   const wind =
     c.windKt === null && mw && Number.isFinite(mw.windKt)
       ? estimateTile(
-          speedTile('wind', `${windLabel} · MODEL ESTIMATE`, mw.windKt, g.wind.cautionKt, g.wind.noGoKt),
+          speedTile('wind', `${windLabel} · model estimate`, mw.windKt, g.wind.cautionKt, g.wind.noGoKt),
         )
       : speedTile('wind', windLabel, c.windKt, g.wind.cautionKt, g.wind.noGoKt);
 
@@ -68,7 +68,7 @@ export function conditionTiles(brief) {
       ? {
           ...speedTile(
             'windAloft',
-            `WIND AT ${fw.bandM} M · FORECAST`,
+            `Wind at ${fw.bandM} m · forecast`,
             fw.maxKt,
             g.wind.cautionKt,
             g.wind.noGoKt,
@@ -86,7 +86,7 @@ export function conditionTiles(brief) {
   let gust;
   if (c.gustKt === null && c.windKt === null && mw && Number.isFinite(mw.gustKt)) {
     gust = estimateTile(
-      speedTile('gust', `${L.gust} · MODEL ESTIMATE`, mw.gustKt, g.gust.cautionKt, g.gust.noGoKt),
+      speedTile('gust', `${L.gust} · model estimate`, mw.gustKt, g.gust.cautionKt, g.gust.noGoKt),
     );
   } else if (c.gustKt === null) {
     // No gust in a fresh report is real information ("none reported"); with no

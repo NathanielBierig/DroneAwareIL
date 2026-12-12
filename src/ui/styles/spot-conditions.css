@@ -208,13 +208,13 @@
 }
 
 .spot-conditions__row-layer.is-on {
-  color: rgba(0, 212, 255, 0.85);
+  color: rgba(79, 140, 255, 0.85);
 }
 
 .spot-conditions__row-layer.is-on .spot-conditions__row-dot {
-  background: #00d4ff;
-  border-color: #00d4ff;
-  box-shadow: 0 0 5px rgba(0, 212, 255, 0.7);
+  background: #4f8cff;
+  border-color: #4f8cff;
+  box-shadow: 0 0 5px rgba(79, 140, 255, 0.7);
 }
 
 .spot-conditions__row-meta {
