@@ -3,7 +3,10 @@ import test from 'node:test';
 import advisoryData from '../data/advisories/advisories.json' with { type: 'json' };
 import {
   advisoryLines,
+  advisoriesCheckedOn,
   advisorySectionHtml,
+  latestAdvisory,
+  latestAdvisoryHtml,
   staleLabel,
   validateAdvisories,
 } from './advisories.js';
@@ -65,14 +68,48 @@ test('verification notes: list-page and page say what was not read, full-text sa
 
 test('the section lists every entry with a link, issuer, date and the context-only line', () => {
   const html = advisorySectionHtml(data([entry(), entry({ id: 'y', title: 'Second' })]), NOW);
-  assert.match(html, /Published advisories/);
+  assert.match(html, /2 published advisories/);
   assert.match(html, /href="https:\/\/example\.org\/advisory"/);
   assert.match(html, /EASA/);
   assert.match(html, /2026-11-16/);
   assert.match(html, /published 9 days ago/);
   assert.match(html, /Second/);
   assert.match(html, /context only/i);
-  assert.match(html, /not for flight decisions/i);
+  // Said once at the top of the briefing (issue 18), not repeated here.
+  assert.doesNotMatch(html, /not for flight decisions/i);
+});
+
+// Issue 18: a closed toggle with a summary that stands on its own, plus the
+// latest advisory shown open above it.
+test('the toggle is closed and its title says how many, which is latest and how old', () => {
+  const html = advisorySectionHtml(
+    data([entry({ id: 'a', title: 'Older', published: daysAgo(40) }), entry({ id: 'b', title: 'Newer', published: daysAgo(3) })]),
+    NOW,
+  );
+  assert.match(html, /^<details class="zones advisories fold">/);
+  assert.doesNotMatch(html, /<details[^>]* open/);
+  assert.match(html, /<summary><span class="fold-title">2 published advisories, latest: Newer, 3 days ago<\/span><\/summary>/);
+});
+
+test('the latest advisory is the newest by date, not the first in the file', () => {
+  const rows = advisoryLines(data([entry({ id: 'a', title: 'Older', published: daysAgo(40) }), entry({ id: 'b', title: 'Newer', published: daysAgo(3) })]), NOW);
+  assert.equal(latestAdvisory(rows).title, 'Newer');
+  const html = latestAdvisoryHtml(data([entry({ id: 'a', title: 'Older', published: daysAgo(40) }), entry({ id: 'b', title: 'Newer', published: daysAgo(3) })]), NOW);
+  assert.match(html, /Latest published advisory/);
+  assert.match(html, /Newer/);
+  assert.doesNotMatch(html, /Older/);
+  assert.match(html, /context only/i);
+});
+
+test('with no advisories the latest block and the toggle say unavailable, never none', () => {
+  assert.match(latestAdvisoryHtml(null, NOW), /unavailable/i);
+  assert.match(advisorySectionHtml({ entries: [] }, NOW), /<span class="fold-title">Published advisories unavailable right now/);
+  assert.doesNotMatch(advisorySectionHtml({ entries: [] }, NOW), /0 published/);
+});
+
+test('the "Data as of" date for advisories is the newest last-checked date', () => {
+  assert.equal(advisoriesCheckedOn(data([entry({ accessed: '2026-11-20' }), entry({ id: 'z', accessed: '2026-11-24' })])), '2026-11-24');
+  assert.equal(advisoriesCheckedOn(null), null);
 });
 
 test('titles, summaries and urls are HTML-escaped', () => {

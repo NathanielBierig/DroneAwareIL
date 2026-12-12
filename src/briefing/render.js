@@ -5,6 +5,7 @@ import { AWARENESS_NOTICE, BRIEFING_RULES } from './engine.js';
 import { AIRCRAFT_PROFILES } from './profiles.js';
 import { conditionTiles } from './levels.js';
 import { GNSS_RECENT_MS } from '../layers/gnss/look.js';
+import { T, checksFine, pinnedText, verdictWord } from './sidebarText.js';
 
 const ESCAPES = {
   '&': '&amp;',
@@ -126,6 +127,42 @@ function tilesSection(brief) {
   return `<section class="tiles" aria-label="Conditions now">${tiles}</section>`;
 }
 
+/**
+ * The conditions as one compact row (issue 18): each condition's word, with the
+ * severity as text. Tapping the row opens the full tiles, the GNSS line and the
+ * aircraft limits.
+ */
+function conditionsFold(brief, gnssLineHtml) {
+  const chips = conditionTiles(brief)
+    .map(
+      (t) =>
+        `<span class="mini sev-${escapeHtml(t.severity)}"><span class="mini-label">${escapeHtml(t.label.replace(/ · forecast$/, ''))}</span> <span class="mini-word">${escapeHtml(t.word)}</span></span>`,
+    )
+    .join('');
+  return `<details class="conditions fold"><summary title="${escapeHtml(T.conditionsDetail)}"><span class="mini-row">${chips}</span></summary><div class="fold-body">${tilesSection(brief)}${gnssLineHtml}${aircraftSection(brief)}</div></details>`;
+}
+
+const SEVERITY_ORDER = { 'no-go': 0, caution: 1, 'no-data': 2, ok: 3 };
+
+function reasonItem(r) {
+  return `<li class="reason sev-${escapeHtml(r.severity)}"><span class="badge">${escapeHtml(SEVERITY_LABEL[r.severity])}</span><div>${r.component === 'forecast' ? '<span class="tag">FORECAST</span>' : ''}<p>${escapeHtml(r.text)}</p><p class="evidence">${escapeHtml(r.evidence)}</p></div></li>`;
+}
+
+/** Why: problems first, worst first; checks that passed fold into one line. */
+function whySection(reasons) {
+  const problems = reasons
+    .filter((r) => r.severity !== 'ok')
+    .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+  const fine = reasons.filter((r) => r.severity === 'ok');
+  const list = problems.length
+    ? `<ul class="reasons">${problems.map(reasonItem).join('')}</ul>`
+    : `<p>${escapeHtml(T.allFine)}</p>`;
+  const folded = fine.length
+    ? `<details class="fine fold"><summary><span class="fold-title">${escapeHtml(checksFine(fine.length))}</span></summary><ul class="reasons">${fine.map(reasonItem).join('')}</ul></details>`
+    : '';
+  return `<section aria-labelledby="why"><h2 id="why">${escapeHtml(T.why)}</h2>${list}${folded}</section>`;
+}
+
 function aircraftSection(brief) {
   const a = brief.aircraft;
   if (!a) return '';
@@ -143,34 +180,40 @@ function classMatrix(selectedId) {
 }
 
 /**
+ * Order (issue 18): awareness line once, verdict, the conditions row, Why, the
+ * latest advisory, what this does not tell you, then the zones and advisories
+ * toggles (closed) and how the verdict is decided. A slim bar with the verdict
+ * and place is pinned at the top while the verdict is scrolled away
+ * (pinnedVerdict.js shows it).
  * @param {ReturnType<import('./engine.js').assessBriefing>} brief
- * @param {{place?: string, lat: number, lon: number, zoneHtml?: string, advisoryHtml?: string, gnssLineHtml?: string}} where
+ * @param {{place?: string, lat: number, lon: number, zoneHtml?: string,
+ *   advisoryHtml?: string, latestAdvisoryHtml?: string, gnssLineHtml?: string,
+ *   freshness?: string}} where
  */
-export function renderBriefing(brief, { place, lat, lon, zoneHtml = '', advisoryHtml = '', gnssLineHtml = '' }) {
-  const reasons = brief.reasons
-    .map(
-      (r) =>
-        `<li class="reason sev-${escapeHtml(r.severity)}"><span class="badge">${escapeHtml(SEVERITY_LABEL[r.severity])}</span><div>${r.component === 'forecast' ? '<span class="tag">FORECAST</span>' : ''}<p>${escapeHtml(r.text)}</p><p class="evidence">${escapeHtml(r.evidence)}</p></div></li>`,
-    )
-    .join('');
+export function renderBriefing(
+  brief,
+  { place, lat, lon, zoneHtml = '', advisoryHtml = '', latestAdvisoryHtml = '', gnssLineHtml = '', freshness = '' },
+) {
+  const placeName = place ?? 'Selected location';
   const notices = brief.notices
     .filter((n) => n !== AWARENESS_NOTICE)
     .map((n) => `<li>${escapeHtml(n)}</li>`)
     .join('');
   return `<article class="brief" data-verdict="${escapeHtml(brief.verdict)}">
+<div class="pin-slot"><button type="button" class="pin" hidden aria-label="${escapeHtml(`${T.backToTop}: ${verdictWord(brief.verdict)}, ${placeName}`)}"><span class="pin-dot" aria-hidden="true"></span>${escapeHtml(pinnedText(brief.verdict, placeName))}</button></div>
 <p class="notice" role="note">${escapeHtml(AWARENESS_NOTICE)}</p>
 <section class="verdict" aria-label="Verdict">
 <p class="verdict-word"><span class="pill">${escapeHtml(brief.verdict)}</span></p>
-<p class="where">${escapeHtml(place ?? 'Selected location')} <span class="coords">${escapeHtml(coord(lat, lon))}</span></p>
+<p class="where">${escapeHtml(placeName)} <span class="coords">${escapeHtml(coord(lat, lon))}</span></p>
 <p class="meta">Planned altitude ${escapeHtml(Math.round(brief.altitudeM))} m. ${brief.aircraft ? `Aircraft: ${escapeHtml(brief.aircraft.name)}. ` : ''}Made ${escapeHtml(utc(brief.asOf))}.</p>
+${freshness ? `<p class="meta freshness">${escapeHtml(freshness)}</p>` : ''}
 </section>
-${tilesSection(brief)}
-${gnssLineHtml}
-${aircraftSection(brief)}
+${conditionsFold(brief, gnssLineHtml)}
+${whySection(brief.reasons)}
+${latestAdvisoryHtml}
+<details class="limits fold"><summary><span class="fold-title">${escapeHtml(T.limits)}</span></summary><ul class="notices">${notices}</ul></details>
 ${zoneHtml}
 ${advisoryHtml}
-<section aria-labelledby="why"><h2 id="why">Why</h2><ul class="reasons">${reasons}</ul></section>
-<section aria-labelledby="limits"><h2 id="limits">What this does not tell you</h2><ul class="notices">${notices}</ul></section>
-<details class="how"><summary>How this is decided</summary><p>The verdict is the worst of the checks below. No data is never read as good.</p>${rulesTable()}${brief.aircraft ? classMatrix(brief.aircraft.id) : ''}</details>
+<details class="how fold"><summary><span class="fold-title">${escapeHtml(T.howDecided)}</span></summary><p>The verdict is the worst of the checks below. No data is never read as good.</p>${rulesTable()}${brief.aircraft ? classMatrix(brief.aircraft.id) : ''}</details>
 </article>`;
 }

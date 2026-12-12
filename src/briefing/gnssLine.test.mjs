@@ -41,11 +41,11 @@ test('a failed feed says the feed is unavailable, not that there are too few air
   assert.match(gnssIndicatorLine(around(0, 0, 'no-data')).text, /^Not enough aircraft/);
 });
 
-test('the html names the tone as text, escapes, and says awareness only', () => {
+test('the html names the tone as text and escapes; the awareness line is left to the top of the briefing', () => {
   const html = gnssIndicatorHtml(around(30, 12));
   assert.match(html, /GNSS interference indicators/);
   assert.match(html, /class="gnss-indicators tone-jamming"/);
-  assert.match(html, /Awareness only, not for flight decisions\./);
+  assert.doesNotMatch(html, /Awareness only/);
   assert.equal(/jamming detected|is jamming|confirmed/i.test(html), false);
 });
 

@@ -206,3 +206,48 @@ test('the rules table describes the live recency rule and the older fallback', (
   assert.match(html, /flagged earlier with no aircraft since: CAUTION/);
   assert.match(html, /Without recency data/);
 });
+
+// Issue 18: Why lists problems first; passed checks fold into one line.
+test('Why lists the problems first and folds the passed checks into "N checks fine"', () => {
+  const out = html({ weather: { ...goInput().weather, windKt: 25 } });
+  const why = out.slice(out.indexOf('id="why"'), out.indexOf('</section>', out.indexOf('id="why"')));
+  const problem = why.indexOf('Wind or gusts are too strong');
+  const fold = why.indexOf('<details class="fine fold">');
+  assert.ok(problem > -1 && fold > problem, 'the problem comes before the folded checks');
+  const fine = assessBriefing({ ...goInput(), weather: { ...goInput().weather, windKt: 25 } }).reasons.filter(
+    (r) => r.severity === 'ok',
+  ).length;
+  assert.ok(fine > 0);
+  assert.match(why, new RegExp(`<span class="fold-title">${fine} checks? fine</span>`));
+  assert.doesNotMatch(why, /<details[^>]* open/);
+});
+
+test('the worst problem comes first in Why', () => {
+  const out = html({ weather: { ...goInput().weather, windKt: 25 }, gnss: null });
+  const why = out.slice(out.indexOf('id="why"'));
+  const noGo = why.indexOf('sev-no-go');
+  const other = why.search(/sev-(caution|no-data)/);
+  assert.ok(noGo > -1 && other > noGo);
+});
+
+test('the awareness line appears exactly once', () => {
+  assert.equal(html().match(/Awareness only, not for flight decisions/g).length, 1);
+});
+
+test('the conditions are one compact row that opens to the full tiles', () => {
+  const out = html();
+  const row = out.match(/<details class="conditions fold"><summary[^>]*><span class="mini-row">(.*?)<\/span><\/summary>/);
+  assert.ok(row, 'a compact row');
+  assert.match(row[1], /Gusts/);
+  assert.match(out, /<details class="conditions fold">.*<section class="tiles"/s);
+});
+
+test('the "Data as of" line is shown under the verdict when given', () => {
+  const out = renderBriefing(assessBriefing(goInput()), {
+    place: 'Tel Aviv',
+    lat: 32,
+    lon: 34.8,
+    freshness: 'Data as of: weather 20m ago (LLBG), GNSS <1m ago, advisories checked 2026-12-01.',
+  });
+  assert.match(out, /class="meta freshness">Data as of: weather 20m ago \(LLBG\), GNSS &lt;1m ago/);
+});

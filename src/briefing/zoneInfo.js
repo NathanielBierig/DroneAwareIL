@@ -10,6 +10,7 @@
 // source line carries the data-quality caveat, there is no separate tier).
 
 import { ZONE_COVERAGE } from '../data/zones/zoneCoverage.js';
+import { zoneSummary } from './sidebarText.js';
 
 /** Distance in metres within which a zone counts as "near" the spot. */
 export const NEAR_ZONE_M = 2000;
@@ -182,7 +183,7 @@ function zoneItem(zone) {
 export const AIP_NOTE =
   'Official areas are from one edition of AIP Israel ENR 5.1 (Civil Aviation Authority of Israel). The most up-to-date information is in the official AIP at https://www.gov.il/en/pages/electronic-aip . Consult NOTAM.';
 
-/** The briefing's "Drone zones here" section. */
+/** The briefing's drone zones toggle ("Drone zones here"). */
 export function zoneSectionHtml(info) {
   let body;
   switch (info.status) {
@@ -222,5 +223,7 @@ export function zoneSectionHtml(info) {
     (info.zones.length
       ? '<p class="evidence">Community and indicative data, not for flight planning. Check the official sources before any flight.</p>'
       : '') + (showsOfficial ? `<p class="evidence">${esc(AIP_NOTE)}</p>` : '');
-  return `<section class="zones" aria-labelledby="zones-h"><h2 id="zones-h">Drone zones here</h2>${body}${note}</section>`;
+  // A toggle, closed by default (issue 18). Its title is a plain summary that
+  // makes sense while closed and never reads as clear.
+  return `<details class="zones fold"><summary><span class="fold-title">${esc(zoneSummary(info))}</span></summary><div class="fold-body">${body}${note}</div></details>`;
 }

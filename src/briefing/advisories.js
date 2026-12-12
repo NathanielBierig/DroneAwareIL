@@ -7,6 +7,8 @@
 // current; missing data reads "unavailable", never an empty block that looks like
 // "no advisories"; the block is context only and never feeds the verdict.
 
+import { T, advisorySummary } from './sidebarText.js';
+
 const DAY_MS = 86_400_000;
 const MONTH_DAYS = 30.44;
 const VERIFIED = Object.freeze({
@@ -79,11 +81,43 @@ function lineItem(row) {
   return `<li class="zone-item"><p><strong>${title}</strong> <span class="tag">${esc(row.issuer)}</span></p><p>${esc(row.ageLabel)} (${esc(row.published)}). ${esc(row.summary)}</p><p class="evidence">${esc(row.verifiedNote)} Last checked ${esc(row.accessed)}.</p></li>`;
 }
 
-/** The briefing's "Published advisories" section. */
+/** The most recently published row, by date (not file order); null when none. */
+export function latestAdvisory(rows) {
+  let best = null;
+  let bestAt = -Infinity;
+  for (const row of rows) {
+    const at = Date.parse(row.published);
+    if (Number.isFinite(at) && at > bestAt) {
+      best = row;
+      bestAt = at;
+    }
+  }
+  return best ?? rows[0] ?? null;
+}
+
+/** The newest "last checked" date across the file, for the "Data as of" line. */
+export function advisoriesCheckedOn(data) {
+  const dates = (data?.entries ?? []).map((e) => e.accessed).filter((d) => typeof d === 'string' && d);
+  return dates.length ? dates.sort().at(-1) : null;
+}
+
+const CONTEXT_ONLY = 'Advisories are context only and do not change the verdict above.';
+
+/** The briefing's "Latest published advisory" block: one entry, open. */
+export function latestAdvisoryHtml(data, now) {
+  const rows = advisoryLines(data, now);
+  const heading = `<h2 id="latest-advisory-h">${esc(T.latestAdvisory)}</h2>`;
+  const latest = latestAdvisory(rows);
+  if (!latest)
+    return `<section class="zones latest-advisory" aria-labelledby="latest-advisory-h">${heading}<p>Advisories are unavailable right now. Nothing can be said about published advisories here.</p></section>`;
+  return `<section class="zones latest-advisory" aria-labelledby="latest-advisory-h">${heading}<ul class="zone-list">${lineItem(latest)}</ul><p class="evidence">${CONTEXT_ONLY}</p></section>`;
+}
+
+/** The briefing's "Published advisories" toggle, closed by default (issue 18). */
 export function advisorySectionHtml(data, now) {
   const rows = advisoryLines(data, now);
-  const heading = '<h2 id="advisories-h">Published advisories</h2>';
+  const summary = `<summary><span class="fold-title">${esc(advisorySummary(rows.length, latestAdvisory(rows)))}</span></summary>`;
   if (!rows.length)
-    return `<section class="zones advisories" aria-labelledby="advisories-h">${heading}<p>Advisories are unavailable right now. Nothing can be said about published advisories here.</p></section>`;
-  return `<section class="zones advisories" aria-labelledby="advisories-h">${heading}<ul class="zone-list">${rows.map(lineItem).join('')}</ul><p class="evidence">Advisories are context only and do not change the verdict above. Awareness only, not for flight decisions.</p></section>`;
+    return `<details class="zones advisories fold">${summary}<div class="fold-body"><p>Published advisories are unavailable right now. Nothing can be said about published advisories here.</p></div></details>`;
+  return `<details class="zones advisories fold">${summary}<div class="fold-body"><ul class="zone-list">${rows.map(lineItem).join('')}</ul><p class="evidence">${CONTEXT_ONLY}</p></div></details>`;
 }

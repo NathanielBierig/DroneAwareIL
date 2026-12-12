@@ -4,7 +4,9 @@ import { assessBriefing } from './engine.js';
 import { gnssAround, nearestMetar, outlookAround } from './inputs.js';
 import { PLACES, describeSpot, parseCoordinates } from './places.js';
 import { zoneInfoAround, zoneSectionHtml } from './zoneInfo.js';
-import { advisorySectionHtml } from './advisories.js';
+import { advisoriesCheckedOn, advisorySectionHtml, latestAdvisoryHtml } from './advisories.js';
+import { freshnessText } from './sidebarText.js';
+import { bindPinnedVerdict } from './pinnedVerdict.js';
 import advisoryData from '../data/advisories/advisories.json' with { type: 'json' };
 import { altitudeOptionsHtml, normalizeAircraftId } from './chips.js';
 import { escapeHtml, renderBriefing } from './render.js';
@@ -63,14 +65,24 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
     zoneInfoAround(zones?.rows ?? null, lat, lon, { asOf: zones?.asOf ?? null }),
   );
   // Published advisories are region-wide context: shown for any spot, never part of the verdict.
-  const advisoryHtml = advisorySectionHtml(advisoryData, Date.now());
+  const now = Date.now();
+  const advisoryHtml = advisorySectionHtml(advisoryData, now);
+  const freshness = freshnessText({
+    now,
+    weatherObservedAt: weather?.observedAt ?? null,
+    station: weather?.icao ?? null,
+    gnssAgeMs: gnss?.ageMs ?? null,
+    advisoriesChecked: advisoriesCheckedOn(advisoryData),
+  });
   return renderBriefing(brief, {
     place,
     lat,
     lon,
     zoneHtml,
     advisoryHtml,
+    latestAdvisoryHtml: latestAdvisoryHtml(advisoryData, now),
     gnssLineHtml: gnssIndicatorHtml(gnss),
+    freshness,
   });
 }
 
@@ -129,6 +141,7 @@ function setupForm() {
         ),
       });
       status.textContent = '';
+      bindPinnedVerdict(result);
       globalThis.window?.dispatchEvent(new CustomEvent('briefing:rendered'));
     } catch (error) {
       // i18n-ignore: standalone English-only page.

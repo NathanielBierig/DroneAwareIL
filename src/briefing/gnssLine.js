@@ -66,7 +66,9 @@ export function gnssIndicatorLine(gnss) {
   };
 }
 
+// The awareness line is said once, at the top of the briefing (issue 18), so the
+// html leaves out `disclaimer`; the field stays for other callers.
 export function gnssIndicatorHtml(gnss) {
   const line = gnssIndicatorLine(gnss);
-  return `<section class="gnss-indicators tone-${line.tone}" aria-label="GNSS interference indicators"><p><strong>GNSS interference indicators:</strong> ${escapeHtml(line.text)}</p><p class="evidence">${escapeHtml(line.note)} Interference indicators, not a diagnosis. ${escapeHtml(line.disclaimer)}</p></section>`;
+  return `<section class="gnss-indicators tone-${line.tone}" aria-label="GNSS interference indicators"><p><strong>GNSS interference indicators:</strong> ${escapeHtml(line.text)}</p><p class="evidence">${escapeHtml(line.note)} Interference indicators, not a diagnosis.</p></section>`;
 }
