@@ -48,19 +48,10 @@ function shortcuts() {
   const documentRef = new Element();
   const searchInput = new Element();
   const calls = [];
-  const names = [
-    'setStyle',
-    'dismissSearch',
-    'toggleHud',
-    'toggleOrbit',
-    'toggleCleanView',
-    'toggleLayers',
-    'cycleDetection',
-    'toggleCctv',
-  ];
-  const actions = Object.fromEntries(
-    names.map((name) => [name, (...args) => calls.push([name, ...args])]),
-  );
+  const actions = {
+    dismissSearch: (...args) => calls.push(['dismissSearch', ...args]),
+    toggleLayers: (...args) => calls.push(['toggleLayers', ...args]),
+  };
   const controller = bindApplicationShortcuts({
     documentRef,
     searchInput,
@@ -71,38 +62,57 @@ function shortcuts() {
   return { documentRef, searchInput, calls, controller, press };
 }
 
-test('number keys retain the six style mappings', () => {
-  const f = shortcuts();
-  for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', 'Space'])
-    f.press(key);
-  assert.deepEqual(
-    f.calls,
-    ['normal', 'retro', 'surveillance', 'thermal', 'anime', 'noir'].map(
-      (style) => ['setStyle', style],
-    ),
+// Issue 4: keys that led to upstream features this map hides (visual styles,
+// the HUD, globe orbit, clean view, detection boxes, CCTV) do nothing.
+const HIDDEN_FEATURE_KEYS = [
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  'h',
+  'H',
+  'o',
+  'O',
+  'v',
+  'V',
+  'd',
+  'D',
+  'c',
+  'C',
+];
+
+test('keys to hidden upstream features run nothing', () => {
+  const documentRef = new Element();
+  const actions = new Proxy(
+    {},
+    {
+      get(_, name) {
+        return () => assert.fail(`a hidden-feature key ran ${String(name)}`);
+      },
+    },
   );
+  bindApplicationShortcuts({
+    documentRef,
+    searchInput: new Element(),
+    actions,
+  });
+  for (const key of HIDDEN_FEATURE_KEYS)
+    documentRef.emit('keydown', { key, target: new Element() });
 });
 
-test('letter shortcuts retain uppercase handling and existing actions', () => {
+test('f still opens and closes the layer key, in either case', () => {
   const f = shortcuts();
-  for (const key of ['H', 'o', 'V', 'f', 'D', 'c']) f.press(key);
-  assert.deepEqual(
-    f.calls,
-    [
-      'toggleHud',
-      'toggleOrbit',
-      'toggleCleanView',
-      'toggleLayers',
-      'cycleDetection',
-      'toggleCctv',
-    ].map((name) => [name]),
-  );
+  for (const key of ['f', 'F', ...HIDDEN_FEATURE_KEYS, '7', 'Space'])
+    f.press(key);
+  assert.deepEqual(f.calls, [['toggleLayers'], ['toggleLayers']]);
 });
 
 for (const tag of ['INPUT', 'SELECT', 'TEXTAREA']) {
   test(`${tag} retains native editing, while Escape reaches search dismissal`, () => {
     const f = shortcuts();
-    for (const key of ['1', 'h', 'o', 'v', 'f', 'd', 'c'])
+    for (const key of ['f', ...HIDDEN_FEATURE_KEYS])
       f.press(key, new Element(tag));
     assert.deepEqual(f.calls, []);
     f.press('Escape', new Element(tag));
@@ -112,43 +122,43 @@ for (const tag of ['INPUT', 'SELECT', 'TEXTAREA']) {
 
 test('the supplied search target retains editing even without form markup', () => {
   const f = shortcuts();
-  f.press('1', f.searchInput);
+  f.press('f', f.searchInput);
   f.press('Escape', f.searchInput);
   assert.deepEqual(f.calls, [['dismissSearch']]);
 });
 
 test('a held key still repeats its shortcut, and Shift is not a chord', () => {
   const f = shortcuts();
-  f.press('h', new Element(), { repeat: true });
-  f.press('C', new Element(), { shiftKey: true });
-  assert.deepEqual(f.calls, [['toggleHud'], ['toggleCctv']]);
+  f.press('f', new Element(), { repeat: true });
+  f.press('F', new Element(), { shiftKey: true });
+  assert.deepEqual(f.calls, [['toggleLayers'], ['toggleLayers']]);
 });
 
 test('browser and system chords on a shortcut key run no shortcut', () => {
   const f = shortcuts();
   for (const modifier of ['metaKey', 'ctrlKey', 'altKey'])
-    for (const key of ['1', '6', 'h', 'o', 'v', 'f', 'd', 'c', 'C'])
+    for (const key of ['f', 'F'])
       f.press(key, new Element(), { [modifier]: true });
-  // Copying (Cmd+C, Ctrl+C) used to turn CCTV on and open the nearest camera.
+  // Ctrl+F is the browser's find, not the layer key.
   assert.deepEqual(f.calls, []);
-  f.press('c');
+  f.press('f');
   f.press('Escape', new Element(), { ctrlKey: true });
-  assert.deepEqual(f.calls, [['toggleCctv'], ['dismissSearch']]);
+  assert.deepEqual(f.calls, [['toggleLayers'], ['dismissSearch']]);
 });
 
 test('destroy synchronously removes shortcuts and a replacement binds once', () => {
   const f = shortcuts();
   f.controller.destroy();
   f.controller.destroy();
-  f.press('h');
+  f.press('f');
   assert.deepEqual(f.calls, []);
   assert.equal(f.documentRef.listeners.get('keydown').size, 0);
   const replacement = bindApplicationShortcuts({
     documentRef: f.documentRef,
     searchInput: f.searchInput,
-    actions: { toggleHud: () => f.calls.push('new') },
+    actions: { toggleLayers: () => f.calls.push('new') },
   });
-  f.press('h');
+  f.press('f');
   assert.deepEqual(f.calls, ['new']);
   replacement.destroy();
 });

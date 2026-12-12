@@ -54,25 +54,9 @@ export class DisplayBindings {
       documentRef: document,
       searchInput: this._locationSearch,
       actions: {
-        setStyle: (style) => this.setStyle(style),
         dismissSearch: () => this._closeLocationSearch?.({ ifOpen: true }),
-        toggleHud: () => {
-          this.shareLinkManager?.claimRestoreLane?.('visual');
-          this.hud.toggle();
-          this._updateHudButtonState();
-          this._syncShareState();
-        },
-        toggleOrbit: () => this._toggleOrbit(),
-        toggleCleanView: () => this.toggleCleanView(),
         // Same collapse as the panel's own button, so its rail entry stays.
         toggleLayers: () => this._togglePanel('data-panel'),
-        cycleDetection: () => {
-          this.shareLinkManager?.claimRestoreLane?.('visual');
-          this.claimDetection();
-          cycleDetectionMode();
-          this._syncShareState();
-        },
-        toggleCctv: () => this._toggleCctvEnabled(),
       },
     });
 
