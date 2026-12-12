@@ -4,12 +4,12 @@
 .cockpit-radar {
   --radar-line: color-mix(
     in srgb,
-    var(--cockpit-accent, #00dcff) 34%,
+    var(--cockpit-accent, #4f8cff) 34%,
     transparent
   );
   --radar-faint: color-mix(
     in srgb,
-    var(--cockpit-accent, #00dcff) 16%,
+    var(--cockpit-accent, #4f8cff) 16%,
     transparent
   );
   --radar-readout-height: 22px;
@@ -77,7 +77,7 @@
   height: 8px;
   background: color-mix(
     in srgb,
-    var(--cockpit-accent, #00dcff) 62%,
+    var(--cockpit-accent, #4f8cff) 62%,
     transparent
   );
 }
@@ -89,9 +89,9 @@
   /* The bright edge leads clockwise; the trail fades behind it. */
   background: conic-gradient(
     transparent 0deg 270deg,
-    color-mix(in srgb, var(--cockpit-accent, #00dcff) 4%, transparent) 300deg,
-    color-mix(in srgb, var(--cockpit-accent, #00dcff) 26%, transparent) 357deg,
-    color-mix(in srgb, var(--cockpit-accent, #00dcff) 70%, transparent) 360deg
+    color-mix(in srgb, var(--cockpit-accent, #4f8cff) 4%, transparent) 300deg,
+    color-mix(in srgb, var(--cockpit-accent, #4f8cff) 26%, transparent) 357deg,
+    color-mix(in srgb, var(--cockpit-accent, #4f8cff) 70%, transparent) 360deg
   );
   will-change: transform;
 }
@@ -103,7 +103,7 @@
   height: 50%;
   background: color-mix(
     in srgb,
-    var(--cockpit-accent, #00dcff) 72%,
+    var(--cockpit-accent, #4f8cff) 72%,
     transparent
   );
 }
@@ -111,7 +111,7 @@
   width: 7px;
   height: 7px;
   margin: -3.5px 0 0 -3.5px;
-  border: 1px solid var(--cockpit-accent, #00dcff);
+  border: 1px solid var(--cockpit-accent, #4f8cff);
   border-radius: 1px;
   background: rgba(0, 9, 14, 0.9);
 }
@@ -174,7 +174,7 @@
 }
 .cockpit-radar-range:hover,
 .cockpit-radar-range:focus-visible {
-  border-color: var(--cockpit-accent, #00dcff);
+  border-color: var(--cockpit-accent, #4f8cff);
   color: #fff;
   outline: none;
 }
@@ -184,7 +184,7 @@
   text-overflow: ellipsis;
 }
 .cockpit-radar-count {
-  color: var(--cockpit-accent, #00dcff);
+  color: var(--cockpit-accent, #4f8cff);
 }
 @media (prefers-reduced-motion: reduce) {
   .cockpit-radar-sweep {

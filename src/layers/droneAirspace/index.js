@@ -53,23 +53,13 @@ const ringDegrees = (ring) => ring.map(([lon, lat]) => ({ lon, lat }));
 export const SPOT_FLY_HEIGHT_M = 40_000;
 /** Screen size (px) of the click reticle, the same at every zoom. */
 export const CLICK_RETICLE_PX = 56;
-/** The click reticle: a black casing under a cyan ring, ticks and centre dot. */
+/** The click reticle (calm theme, owner 2026-12-10): a dark casing under a white ring, a blue centre dot. */
 export const CLICK_RETICLE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">' +
-  [
-    // casing first (wider, dark), then the cyan strokes on top
-    ['#05080d', 0.9, 7, 3.2],
-    ['#00e5ff', 1, 3.2, 1.8],
-  ]
-    .map(
-      ([colour, opacity, ringWidth, dotExtra]) =>
-        `<g fill="none" stroke="${colour}" stroke-opacity="${opacity}" stroke-linecap="round">` +
-        `<circle cx="28" cy="28" r="15" stroke-width="${ringWidth}"/>` +
-        `<path d="M28 3v10M28 43v10M3 28h10M43 28h10" stroke-width="${ringWidth}"/>` +
-        `<circle cx="28" cy="28" r="${dotExtra + 1.4}" fill="${colour}" fill-opacity="${opacity}" stroke="none"/>` +
-        '</g>',
-    )
-    .join('') +
+  '<circle cx="28" cy="28" r="13" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="6"/>' +
+  '<circle cx="28" cy="28" r="13" fill="none" stroke="#f5f5f5" stroke-width="2.4"/>' +
+  '<circle cx="28" cy="28" r="4.2" fill="#000000" fill-opacity="0.6"/>' +
+  '<circle cx="28" cy="28" r="2.6" fill="#4f8cff"/>' +
   '</svg>';
 
 /**

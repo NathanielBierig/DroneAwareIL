@@ -34,7 +34,7 @@
 .scene-btn:hover:not(:disabled) {
   color: var(--accent);
   border-color: var(--accent);
-  background: rgba(0, 212, 255, 0.14);
+  background: rgba(79, 140, 255, 0.14);
 }
 
 .ui-button--action:disabled,

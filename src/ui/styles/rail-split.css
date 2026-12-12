@@ -196,7 +196,7 @@
    read as the highlight stretching. */
 :is(.gev-panel-rail--left, .gev-panel-rail--right)
   .ui-rail__item.ui-rail__item--on {
-  color: #00d4ff !important;
+  color: #4f8cff !important;
 }
 
 :is(.gev-panel-rail--left, .gev-panel-rail--right)
@@ -207,8 +207,8 @@
 }
 
 :is(.gev-panel-rail--left, .gev-panel-rail--right) .ui-rail::before {
-  background: rgba(0, 212, 255, 0.15);
-  border-color: rgba(0, 212, 255, 0.28);
+  background: rgba(79, 140, 255, 0.15);
+  border-color: rgba(79, 140, 255, 0.28);
 }
 
 /* ── The open icon is its own island ──

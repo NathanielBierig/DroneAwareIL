@@ -25,7 +25,7 @@
   inset: -18px;
   background: radial-gradient(
     ellipse at center,
-    rgba(0, 212, 255, 0.16) 0%,
+    rgba(79, 140, 255, 0.16) 0%,
     transparent 65%
   );
   filter: blur(16px);

@@ -8,8 +8,8 @@ Source file: https://download.geofabrik.de/asia/israel-and-palestine/israel-and-
 Needs: pip install osmium
 Run:   python tools/basemap/extract-osm-detail.py [israel-and-palestine.osm.pbf] [outDir]
 
-Writes places.json (city, town and village nodes) and roads.json (motorway, trunk
-and primary ways, full resolution). Anything tagged military is skipped here and
+Writes places.json (city, town and village nodes) and roads.json (motorway, trunk,
+primary and secondary ways, full resolution). Anything tagged military is skipped here and
 again in the build.
 """
 import json
@@ -23,7 +23,7 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else "C:/dev/data/osm"
 # The coverage region (src/config/region.js) plus 0.4 degrees.
 SOUTH, NORTH, WEST, EAST = 29.3 - 0.4, 33.5 + 0.4, 33.0 - 0.4, 36.8 + 0.4
 PLACES = {"city", "town", "village"}
-ROADS = {"motorway", "trunk", "primary"}
+ROADS = {"motorway", "trunk", "primary", "secondary"}
 
 
 def inside(lon, lat):

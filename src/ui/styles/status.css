@@ -56,7 +56,7 @@
 #tilt-map-view[aria-pressed='true'] {
   border-color: var(--accent);
   color: var(--accent);
-  box-shadow: 0 0 14px rgba(0, 212, 255, 0.18);
+  box-shadow: 0 0 14px rgba(79, 140, 255, 0.18);
 }
 
 #north-up-view {
@@ -91,7 +91,7 @@
   max-width: calc(100vw - 32px);
   padding: 6px 10px;
   border-radius: 7px;
-  border: 1px solid rgba(0, 212, 255, 0.24);
+  border: 1px solid rgba(79, 140, 255, 0.24);
   background: rgba(3, 10, 18, 0.78);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -103,7 +103,7 @@
   transform: translateX(-50%);
   box-shadow:
     0 8px 24px rgba(0, 0, 0, 0.34),
-    0 0 14px rgba(0, 212, 255, 0.08);
+    0 0 14px rgba(79, 140, 255, 0.08);
   pointer-events: none;
 }
 #global-loading-status[hidden] {
@@ -116,7 +116,7 @@
   min-width: 34px;
   max-width: min(220px, 38vw);
   overflow: hidden;
-  color: #00e1ff;
+  color: #6ea0ff;
   font-weight: 600;
   letter-spacing: 1.6px;
   text-align: right;
@@ -189,10 +189,10 @@ html:not([lang='en']) #global-loading-detail {
   text-transform: none;
 }
 #global-loading-status[data-state='acquiring'] {
-  border-color: rgba(0, 212, 255, 0.42);
+  border-color: rgba(79, 140, 255, 0.42);
   box-shadow:
     0 8px 24px rgba(0, 0, 0, 0.34),
-    0 0 18px rgba(0, 212, 255, 0.12);
+    0 0 18px rgba(79, 140, 255, 0.12);
 }
 
 .share-icon {
@@ -212,7 +212,7 @@ html:not([lang='en']) #global-loading-detail {
   gap: 10px;
   padding: 6px 10px;
   border-radius: 7px;
-  border: 1px solid rgba(0, 212, 255, 0.24);
+  border: 1px solid rgba(79, 140, 255, 0.24);
   background: rgba(3, 10, 18, 0.78);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -228,7 +228,7 @@ html:not([lang='en']) #global-loading-detail {
     transform 0.22s ease;
   box-shadow:
     0 8px 24px rgba(0, 0, 0, 0.34),
-    0 0 14px rgba(0, 212, 255, 0.08);
+    0 0 14px rgba(79, 140, 255, 0.08);
 }
 
 /* Stacked below the traffic chip so both can show at once */
@@ -249,7 +249,7 @@ html:not([lang='en']) #global-loading-detail {
 
 #traffic-sync-progress,
 #cctv-sync-progress {
-  color: #00e1ff;
+  color: #6ea0ff;
   font-weight: 600;
   letter-spacing: 1.6px;
   min-width: 34px;
@@ -504,7 +504,7 @@ html:not([lang='en']) #global-loading-detail {
     opacity 0.3s ease,
     visibility 0.3s ease,
     transform 0.3s ease;
-  box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+  box-shadow: 0 0 20px rgba(79, 140, 255, 0.15);
 }
 
 #toast.visible {

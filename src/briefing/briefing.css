@@ -1,20 +1,20 @@
 /* Go/No-Go briefing page. Tokens first; dark by default, light on request. */
 :root {
-  --bg: #0b1017;
-  --panel: #131b26;
-  --panel-2: #192332;
-  --line: #263446;
-  --text: #e6edf5;
-  --muted: #9fb0c3;
-  --accent: #6cb6ff;
+  --bg: #000000;
+  --panel: #0b0b0d;
+  --panel-2: #141417;
+  --line: #232327;
+  --text: #f5f5f5;
+  --muted: #9d9da6;
+  --accent: #4f8cff;
   --go: #3fb950;
   --caution: #e3b341;
   --no-go: #f85149;
   --no-data: #8b98a9;
-  --on-solid: #0b1017;
-  --radius: 12px;
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  --on-solid: #000000;
+  --radius: 10px;
+  --font: 'Geist', 'Noto Sans Hebrew', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, 'SF Mono', Consolas, monospace;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
@@ -361,15 +361,15 @@ h2 {
 /* Style reference only (a drone HUD screen); no assets are copied.     */
 /* ------------------------------------------------------------------ */
 :root {
-  --hud: #56d8ea;
-  --hud-dim: #2b6f7d;
-  --grid: rgba(86, 216, 234, 0.05);
+  --hud: #4f8cff;
+  --hud-dim: #2a2d35;
+  --grid: transparent;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
-    --hud: #0b7285;
-    --hud-dim: #7fb7c1;
-    --grid: rgba(11, 114, 133, 0.07);
+    --hud: #1f4fd1;
+    --hud-dim: #c9c9cf;
+    --grid: transparent;
   }
 }
 
@@ -674,3 +674,267 @@ details.how {
 .gnss-indicators.tone-mixed { border-left-color: #4338ca; }
 .gnss-indicators.tone-none { border-left-color: #94a3b8; }
 .gnss-indicators.tone-thin { border-left-color: #6e7681; border-left-style: dashed; }
+
+/* ------------------------------------------------------------------ */
+/* Calm theme (owner, 2026-12-10): replaces the HUD look above.        */
+/* Sentence-case labels, one standout (the verdict), quiet lists.      */
+/* Severity stays in the words, so colour is never the only signal.    */
+/* ------------------------------------------------------------------ */
+:root {
+  --line-strong: #34343a;
+  --accent-soft: rgba(79, 140, 255, 0.12);
+}
+body {
+  letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+}
+.eyebrow {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+h1 {
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+h2 {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+
+/* Form: no frame, quiet fields, one solid button. */
+.controls,
+.aircraft,
+details.how {
+  background-image: none;
+  border-radius: var(--radius);
+}
+.controls {
+  padding: 0;
+  background: none;
+  border: 0;
+  gap: 14px;
+}
+.controls span,
+.aircraft-picker legend {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+select,
+input {
+  min-height: 40px;
+  border-radius: 6px;
+  background-color: var(--panel-2);
+  transition: border-color 0.15s;
+}
+select:hover,
+input:hover {
+  border-color: var(--line-strong);
+}
+select:focus,
+input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+button {
+  min-height: 42px;
+  color: var(--bg);
+  background: var(--text);
+  border-radius: 6px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  transition: opacity 0.15s;
+}
+button:hover {
+  opacity: 0.86;
+}
+.controls .chip span {
+  min-height: 32px;
+  padding: 5px 13px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 20px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  transition: color 0.15s, border-color 0.15s;
+}
+.chip:hover span {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+.chip input:checked + span {
+  color: var(--bg);
+  background: var(--text);
+  border-color: var(--text);
+  box-shadow: none;
+}
+
+/* Awareness line: soft blue band, not a warning stripe. */
+.notice {
+  padding: 11px 14px;
+  background: var(--accent-soft);
+  border: 0;
+  border-radius: var(--radius);
+  font-weight: 500;
+}
+
+/* The verdict: the one standout on the page. */
+.verdict {
+  position: relative;
+  overflow: hidden;
+  padding: 22px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+}
+.verdict::after {
+  content: '';
+  position: absolute;
+  top: -140px;
+  right: -90px;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--v, var(--accent)) 32%, transparent), transparent 66%);
+  pointer-events: none;
+}
+.verdict > * {
+  position: relative;
+  z-index: 1;
+}
+.verdict-word::before {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  background: var(--v, var(--accent));
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--v, var(--accent)) 22%, transparent);
+}
+.pill,
+[data-verdict] .pill {
+  padding: 0;
+  color: var(--text);
+  background: none;
+  font-size: clamp(2rem, 5vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  text-transform: lowercase;
+}
+.pill::first-letter {
+  text-transform: uppercase;
+}
+.where {
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+.coords {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+
+/* Conditions: one quiet list instead of shouting tiles. */
+.tiles {
+  grid-template-columns: 1fr;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.tile {
+  display: grid;
+  grid-template-columns: 1fr auto 92px;
+  grid-template-areas:
+    'label detail word'
+    'limit limit limit';
+  align-items: center;
+  column-gap: 14px;
+  padding: 11px 14px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.tile:last-child {
+  border-bottom: 0;
+}
+.tile-label {
+  grid-area: label;
+  color: var(--muted);
+  font-size: 0.88rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.tile-detail {
+  grid-area: detail;
+  font-size: 0.88rem;
+  text-align: right;
+}
+.tile-word {
+  grid-area: word;
+  justify-self: end;
+  display: inline-block;
+  padding-left: 14px;
+  background: radial-gradient(circle at 3.5px 50%, currentColor 3.5px, transparent 4px) no-repeat;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: lowercase;
+}
+.tile-word::first-letter {
+  text-transform: uppercase;
+}
+.tile-limit {
+  grid-area: limit;
+  margin-top: 2px;
+  font-size: 0.74rem;
+}
+
+/* Reasons and zones: rows with a thin severity edge and a soft badge. */
+.reason,
+.zone-item {
+  background: none;
+  border-left-width: 3px;
+  border-radius: var(--radius);
+}
+.badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.sev-ok .badge { color: var(--go); background: color-mix(in srgb, var(--go) 16%, transparent); }
+.sev-caution .badge { color: var(--caution); background: color-mix(in srgb, var(--caution) 16%, transparent); }
+.sev-no-go .badge { color: var(--no-go); background: color-mix(in srgb, var(--no-go) 16%, transparent); }
+.sev-no-data .badge { color: var(--no-data); background: color-mix(in srgb, var(--no-data) 16%, transparent); }
+.tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.gnss-indicators {
+  border-radius: var(--radius);
+}
+.page-head {
+  border-bottom-color: var(--line);
+}
+.tile-detail {
+  font-weight: 500;
+}
+@media (max-width: 560px) {
+  .tile {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'label word'
+      'detail detail'
+      'limit limit';
+    row-gap: 2px;
+  }
+  .tile-detail {
+    text-align: left;
+  }
+}

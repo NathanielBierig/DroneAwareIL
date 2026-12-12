@@ -106,7 +106,7 @@ export function pickCities(features, extent, existing, near = extent) {
 // ---------------------------------------------------------------------------
 
 /** About 90 m for motorways and trunks, 130 m for primary roads: they only need to read as lines. */
-const OSM_ROAD_TOLERANCE = Object.freeze({ main: 0.0008, primary: 0.0012 });
+const OSM_ROAD_TOLERANCE = Object.freeze({ main: 0.0008, primary: 0.0012, secondary: 0.0016 });
 
 /** Latin letters, digits, spaces and common name punctuation. Hebrew, Arabic and the like are not drawn. */
 const LATIN_NAME = /^[\p{Script=Latin}\p{N}\s\-'’.,()/]+$/u;
@@ -133,9 +133,16 @@ export function osmLabelName(row) {
  * @returns {{main: number[][][], primary: number[][][]}}
  */
 export function pickOsmRoads(rows, rect) {
-  const out = { main: [], primary: [] };
+  const out = { main: [], primary: [], secondary: [] };
   for (const row of rows) {
-    const tier = row.highway === 'primary' ? 'primary' : ['motorway', 'trunk'].includes(row.highway) ? 'main' : null;
+    const tier =
+      row.highway === 'primary'
+        ? 'primary'
+        : row.highway === 'secondary'
+          ? 'secondary'
+          : ['motorway', 'trunk'].includes(row.highway)
+            ? 'main'
+            : null;
     if (!tier || !Array.isArray(row.points)) continue;
     for (const run of splitLineByRect(row.points, rect)) {
       const line = [];

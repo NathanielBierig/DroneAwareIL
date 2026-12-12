@@ -46,6 +46,24 @@ test('OSM roads: motorways and trunks from level 6, primary roads only from leve
   assert.ok(colours(10).includes(OUTLINE_STYLE.osmPrimary));
 });
 
+test('OSM secondary roads only from level 11, in their own colour (owner, 2026-12-11)', () => {
+  const detail = {
+    ...withOsm,
+    osm: { ...withOsm.osm, roads: { ...withOsm.osm.roads, secondary: [[[34.7, 32.0], [34.9, 32.2]]] } },
+  };
+  const colours = (level) => {
+    const ctx = fakeCtx();
+    drawOutlineTile(ctx, tileOf(34.78, 32.08, level), detail);
+    return calls(ctx, 'stroke').map((c) => c.strokeStyle);
+  };
+  assert.ok(!colours(10).includes(OUTLINE_STYLE.osmSecondary), 'not at level 10');
+  assert.ok(colours(11).includes(OUTLINE_STYLE.osmSecondary), 'from level 11');
+  assert.ok(OUTLINE_STYLE.osmSecondary, 'its own colour');
+  // A file built before secondary roads existed still draws.
+  const ctx = fakeCtx();
+  drawOutlineTile(ctx, tileOf(34.78, 32.08, 12), withOsm);
+});
+
 test('with OSM detail the coarse Natural Earth highways stop after level 8, so no ghost lines double the OSM ones', () => {
   const at = (level) => {
     const ctx = fakeCtx();
@@ -216,4 +234,20 @@ test('a label 10 px from a tile edge is drawn by both tiles, so it joins across 
   assert.ok(Math.abs(dotNext.a[0] - -10) < 1e-6, `x next ${dotNext.a[0]}`);
   assert.ok(calls(here, 'fillText').some((c) => c.a[0] === 'EDGE'));
   assert.ok(calls(next, 'fillText').some((c) => c.a[0] === 'EDGE'));
+});
+
+const luminance = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+test('the outline map is dark, with light labels (owner, 2026-12-10, black-and-blue theme)', () => {
+  for (const key of ['outside', 'sea', 'land'])
+    assert.ok(luminance(OUTLINE_STYLE[key]) < 0.12, `${key} is dark`);
+  for (const key of ['city', 'town'])
+    assert.ok(luminance(OUTLINE_STYLE[key]) > 0.6, `${key} label is light`);
+  assert.ok(luminance(OUTLINE_STYLE.halo) < 0.12, 'labels have a dark halo');
+  assert.notEqual(OUTLINE_STYLE.sea, OUTLINE_STYLE.land, 'sea and land stay apart');
+  assert.notEqual(OUTLINE_STYLE.road, OUTLINE_STYLE.osmMain, 'the two road sources stay apart');
 });

@@ -4,6 +4,24 @@ Last updated: 2026-11-29, end of the tenth session (desktop app). START with the
 
 ## START HERE: `docs/TOMORROW.md` (emails first)
 
+## UPDATE 2026-12-11: UI restyle (approved and on `main`, not pushed)
+
+- **Where:** built on branch `ticket/ui-restyle` (worktree `C:\dev\osint-wt\ui-restyle`), 14 commits plus this handoff on top of 2081f3363. The owner reviewed and approved them on 2026-12-11. `main` was fast-forwarded locally; NOT pushed (pushing needs its own yes).
+- **What changed (owner chose a black-and-blue theme after a throwaway prototype in `C:\dev\prototypes\ui-redesign`):**
+  - Dark version of our own outline map. CARTO stays out: it was removed 2026-11-25 over its terms.
+  - Black background, off-white text, one blue accent (#4f8cff), Geist font. Cyan is replaced everywhere in the styles.
+  - Conditions sidebar is a fixed 440px column. It has sentence-case labels, a white button, pill chips, the Go/Caution/No-go verdict as the one standout card, and conditions as a quiet list. Severity colours and all required wording are unchanged.
+  - Map chrome (`src/ui/styles/calm.css`, loaded last): calm left panel, quiet hint, calm zone cards and a white-ring reticle. Also a calm loading screen.
+  - Phone: the sheet sits above the tab bar, the credits stay visible, and the Cameras and More tabs are hidden.
+  - Secondary roads are drawn from zoom 11. The map data budget was raised to 900 KB (owner, 2026-12-11; recorded in DECISIONS.md).
+- **Tests:** `unboundCamera.test.mjs` was fixed: a Windows path bug and no caching, about 95 minutes, now 7 s and passing. The same path bug was fixed in `heights` and `internals`. A full run takes about 8 minutes (was over 90), with 8 known failures and no new ones. `analystEngine` timing was recorded as a load flake. See `docs/KNOWN-TEST-FAILURES.md`.
+- **Open ticket branches:** t2 and t6 test-merge cleanly onto the restyle. t8 has uncommitted edits to `index.html`, which the restyle also touched (the loading-screen title), so expect one small conflict.
+- **Next:**
+  1. Push `main` (only with the owner's yes).
+  2. Rebase the ticket branches.
+  3. Fix the 4 `contract.test.mjs` Windows failures.
+  4. Small UI leftovers: the zone card can slide under the left panel (panels are "soft" occluders by design); verdict and tile words are capitals in the markup (CSS re-cases them).
+
 ## UPDATE 2026-12-02 (later): news removed, Gaza on AIP, clearer zone card
 
 - Committed, not pushed. News layer removed. Gaza outline removed (LLP19 shows it). Zone card says what a zone is, explains SFC/FL999 and where the data comes from. A map click now opens a collapsed sidebar.

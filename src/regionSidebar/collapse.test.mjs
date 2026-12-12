@@ -65,18 +65,18 @@ test('css: collapsed hides the sidebar and the map takes the whole screen', () =
   );
 });
 
-test('css: from desktop width the page is split in half, map left and conditions right', () => {
+test('css: from desktop width the map takes most of the screen, the conditions a fixed column on the right (owner, 2026-12-10)', () => {
   assert.ok(desktopCss, 'a min-width media query for desktop');
-  // The body is the map pane: half the width, and a transformed box, so every
+  // The body is the map pane: the screen less the sidebar column, and a transformed box, so every
   // fixed control inside it is placed against the map and not the whole screen.
-  assert.match(desktopCss, /body\s*\{[^}]*width:\s*50vw/);
+  assert.match(desktopCss, /body\s*\{[^}]*width:\s*calc\(100vw - var\(--region-sidebar-width, 440px\)\)/);
   assert.match(desktopCss, /body\s*\{[^}]*transform:\s*translateZ\(0\)/);
   // The app's own stylesheet sets overflow: hidden on the body, which would
   // clip the sidebar (it sits past the body's edge): the body must not clip.
   assert.match(desktopCss, /body\s*\{[^}]*overflow:\s*visible/);
-  // The sidebar starts where the map pane ends and fills the other half.
+  // The sidebar starts where the map pane ends, one fixed-width column.
   assert.match(desktopCss, /#region-sidebar\s*\{[^}]*left:\s*100%/);
-  assert.match(desktopCss, /#region-sidebar\s*\{[^}]*width:\s*100%/);
+  assert.match(desktopCss, /#region-sidebar\s*\{[^}]*width:\s*var\(--region-sidebar-width, 440px\)/);
 });
 
 test('css: the map no longer shifts its controls to clear a floating sidebar', () => {
