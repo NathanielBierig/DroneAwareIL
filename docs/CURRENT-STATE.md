@@ -10084,7 +10084,18 @@ the launcher's parsed `PORT` (default 4173). A successful HTTP response marks
 the container healthy. Checks time out after 10 seconds, with a 30-second
 startup grace period and three consecutive failures before reporting unhealthy.
 This reports app HTTP availability, not individual provider health, and does not
-configure automatic restarts.
+configure automatic restarts. A 401 from the site password also counts as up.
+
+## Site password and hosted mode
+
+With `GEV_SITE_PASSWORD` set, the server asks for it (HTTP Basic auth, any user
+name) before every page, asset, `/api` request and WebSocket upgrade
+(`server/standalone/site-password.js`, first in the middleware stack under dev
+and preview). Hosted mode (`GEV_HOSTED=1`, or Railway's own
+`RAILWAY_PROJECT_ID`, `RAILWAY_ENVIRONMENT_ID` or `RAILWAY_SERVICE_ID`) refuses
+to start without a password of at least 12 characters, turns live reload off,
+and makes the Docker launcher trust no gateway for Provider Settings unless
+`GEV_KEY_SETUP_TRUSTED_PEERS` names one. Owner steps: `docs/HOSTED-PASSWORD.md`.
 
 ## Québec CCTV integration
 

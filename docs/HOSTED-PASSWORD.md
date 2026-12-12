@@ -1,0 +1,44 @@
+# Password-protected site: switching on and off (issue 14)
+
+The site is private. Anyone who opens it must type the password first, for the pages and for every data request. Nothing outsiders can open goes up before the CAA email is answered (`docs/PUBLIC-RELEASE-CHECKLIST.md`). The password stays on until then.
+
+How it works: `server/standalone/site-password.js` puts a browser password prompt (HTTP Basic auth) in front of everything the server answers. Any user name works; only the password counts. In hosted mode the server will not start without a password. Hosted mode is on with `GEV_HOSTED=1`, and also on by itself on Railway (it sees Railway's own `RAILWAY_PROJECT_ID`, `RAILWAY_ENVIRONMENT_ID` or `RAILWAY_SERVICE_ID`), so forgetting the flag there still fails closed.
+
+## Settings (on the host, never in the repo)
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| `GEV_HOSTED` | `1` | Hosted mode: no password, no start |
+| `GEV_SITE_PASSWORD` | a long random password, 12 characters or more (20+ is better) | The lock. Keep it in your password manager only |
+| `GEV_ALLOWED_HOSTS` | the site's address, e.g. `yourapp.up.railway.app` | Otherwise the server refuses the host's address |
+| `GEV_KEY_SETUP_TRUSTED_PEERS` | `none` | Nobody on the host can reach Provider Settings (hosted mode already defaults to this; setting it makes it explicit) |
+| `GEV_GNSS_HISTORY_FILE` | a path on the volume, e.g. `/data/gnss-history.json` | GNSS history survives a restart |
+
+Never put the password in `.env.example`, a commit, an issue or a chat. If it leaks, change it on the host and restart.
+
+## Switch on
+
+1. In the host's settings for the service, set the five settings above (on Railway, the service's variables; exact screens to confirm in issue 16).
+2. Start (or redeploy) the service. If the log says `GEV_HOSTED is on but GEV_SITE_PASSWORD is not set`, the password is missing: add it and start again.
+3. Open the site. The browser asks for a user name and password. Type anything as the name and the password.
+4. Check it is locked: open the site in a private window and press Cancel at the prompt. You should see "Password required." and no map.
+5. Leave it running. GNSS history fills from then on; a full 24 hours shows a day later.
+
+## Switch off
+
+1. Stop the service on the host (exact Railway steps to confirm in issue 16). The site is then unreachable.
+2. Keep the volume if you want the GNSS history next time. History older than 24 hours is dropped on the next start anyway.
+3. Do not switch off by removing the password. With `GEV_HOSTED=1` the server refuses to start without it, on purpose.
+
+## On your own computer
+
+Nothing changes: with no `GEV_SITE_PASSWORD` the local site opens as before. To try the lock locally, put `GEV_SITE_PASSWORD=...` in your own `.env` (never committed) and restart `npm run dev`; delete the line to turn it off.
+
+Codespaces is not detected as hosted. If you ever make a codespace port public, set `GEV_HOSTED=1` and the password first: a public port is open to anyone with the link.
+
+## Limits
+
+- Basic auth sends the password with every request, so use the host's HTTPS address only (Railway gives one).
+- There is no lockout after wrong guesses. A long random password is what makes guessing useless.
+- In hosted mode live reload is switched off; the page's WebSocket also needs the password.
+- Everyone with the password shares it. To lock someone out, change the password.
