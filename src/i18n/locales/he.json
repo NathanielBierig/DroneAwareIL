@@ -557,7 +557,7 @@
   "Restricted": "מוגבל",
   "Official restriction (AIP Israel, CAA)": "הגבלה רשמית (AIP ישראל, רת\"א)",
   "Unconfirmed zone": "אזור לא מאומת",
-  "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.": "אדום הוא הגבלה רשמית שפורסמה, מוצגת עם המקור והתאריך שלה. כתום הוא אזור לא מאומת או משוער, כמו חיץ סביב שדה תעופה אזרחי. אזור שלא מצויר בו דבר אין לגביו נתוני אזורים, וזה אינו זהה לנקי. למידע בלבד, לא להחלטות טיסה.",
+  "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.": "Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.",
   "Earthquake source unavailable": "מקור רעידות האדמה אינו זמין",
   "Focus fire detection {title}, {details}": "התמקדות בזיהוי שריפה {title}, {details}",
   "live feed unavailable": "פיד חי אינו זמין",
