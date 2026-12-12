@@ -11,7 +11,7 @@ const TYPE_LABELS = Object.freeze({
   R: msg('Restricted'),
   // This fork's tiers: C is an official published restriction (red), U is an
   // unconfirmed or indicative zone (orange).
-  C: msg('Official restriction'),
+  C: msg('Official restriction (AIP Israel, CAA)'),
   U: msg('Unconfirmed zone'),
 });
 

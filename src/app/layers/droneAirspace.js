@@ -1,17 +1,13 @@
 import { createDroneAirspaceLayer } from '../../layers/droneAirspace/index.js';
 import * as picking from '../../data/pickRegistry.js';
-import * as overlays from '../../overlays/worldOverlay.js';
+import { sideCards } from '../../ui/sideCards.js';
 import { BRIEF_AT_EVENT, GO_TO_EVENT } from '../../regionSidebar/briefAt.js';
 
 /** Wire FAA special-use airspace into the application catalog. */
 export function createApplicationDroneAirspace(options) {
   const layer = createDroneAirspaceLayer({
-    overlayHost: {
-      setEntries: overlays.setOverlayEntries,
-      setVisible: overlays.setOverlaySourceVisible,
-      clearSource: overlays.clearOverlaySource,
-      hitTest: overlays.hitTestWorldOverlay,
-    },
+    // The zone card attaches to the side dock, not to the map (ticket 19).
+    overlayHost: sideCards(),
     picking,
     // A click on the map asks the conditions sidebar to brief that spot.
     onGroundClick: (spot) =>

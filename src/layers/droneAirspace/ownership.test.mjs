@@ -284,7 +284,7 @@ test('the row legend names the two tiers, counts them, and says no drawing is no
   });
   await h.layer.update(h.viewer);
   const legend = h.layer.getRowControls().legend;
-  assert.equal(legend[0].label, 'Official restriction');
+  assert.equal(legend[0].label, 'Official restriction (AIP Israel, CAA)');
   assert.equal(legend[1].label, 'Unconfirmed zone');
   assert.equal(legend[0].count, 1);
   assert.equal(legend[1].count, 2);
@@ -396,7 +396,10 @@ test('a grey no-data fill is drawn with the layer, hidden with it, and never pic
   h.layer.disable();
   assert.equal(noData.show, false);
   const legend = h.layer.getRowControls().legend.map((l) => l.label);
-  assert.ok(legend.includes('No zone data (outside Israel, Gaza and the West Bank)'));
+  const outside = legend.at(-1);
+  assert.doesNotMatch(outside, /No zone data \(outside/);
+  assert.match(outside, /Outside Israel, Gaza and the West Bank/);
+  assert.match(outside, /An area with nothing drawn has no zone data, which is not clear/);
 });
 
 const squareRing = (lon, lat, size = 0.02) => [

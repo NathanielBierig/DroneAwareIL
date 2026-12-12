@@ -1,0 +1,190 @@
+import { t } from '../i18n/index.js';
+
+/**
+ * "Replay a recorded day" in the side menu (ticket 19): a button in the side
+ * dock's edge strip, under the layers button, opens the same choice as the
+ * GNSS layer's key row (Live, then each recorded day). It drives the layer
+ * through its public replay calls, so the key row, the banner and this menu
+ * always agree. Picking a day while the GNSS layer is off turns it on first.
+ */
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** A small clock-with-arrow icon, drawn inline (no icon font needed). */
+function historyIcon(doc) {
+  const svg = doc.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '18');
+  svg.setAttribute('height', '18');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = doc.createElementNS(SVG_NS, 'path');
+  path.setAttribute(
+    'd',
+    'M13 3a9 9 0 0 0-9 9H1l3.9 3.9L8.8 12H6a7 7 0 1 1 2.05 4.95l-1.41 1.41A9 9 0 1 0 13 3zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8z',
+  );
+  path.setAttribute('fill', 'currentColor');
+  svg.appendChild(path);
+  return svg;
+}
+
+/** The choices of the menu for a replay state: Live first, then each day. */
+export function replayMenuOptions(days, state) {
+  return [
+    {
+      id: 'live',
+      day: null,
+      label: t('Live', { context: 'GNSS replay source' }),
+      title: t('Live data from the public feed'),
+      active: !state,
+    },
+    ...(Array.isArray(days) ? days : []).map((entry) => ({
+      id: entry.day,
+      day: entry.day,
+      label: entry.label,
+      title:
+        entry.kind === 'report'
+          ? t(
+              'Recorded day with a dated crew report (FIR-level, not a measurement of one spot)',
+            )
+          : t('Recorded comparison day, no documented event in our set'),
+      active: state?.day === entry.day,
+    })),
+  ];
+}
+
+/**
+ * Put the replay menu on the page and keep it in step with the layer.
+ * Returns a function that removes it. Missing document or layer: does nothing.
+ * @param {{
+ *   layer: {setReplay: Function, clearReplay: Function, onReplayChange: Function, getReplayState?: Function},
+ *   days: Array<{day: string, label: string, kind?: string}>,
+ *   ensureLayerOn?: () => Promise<unknown> | unknown,
+ *   document?: Document,
+ * }} options
+ */
+export function bindReplayMenu({
+  layer,
+  days,
+  ensureLayerOn = () => {},
+  document: doc = globalThis.document,
+}) {
+  if (!doc?.body || typeof layer?.onReplayChange !== 'function') return () => {};
+  if (!Array.isArray(days) || days.length === 0) return () => {};
+
+  let state = layer.getReplayState?.() ?? null;
+  let busyDay = null;
+  let failed = false;
+
+  const button = doc.createElement('button');
+  button.type = 'button';
+  button.id = 'side-replay-button';
+  button.className = 'side-replay-button';
+  button.setAttribute('aria-label', t('Replay a recorded day'));
+  button.title = t('Replay a recorded day');
+  button.setAttribute('aria-expanded', 'false');
+  button.setAttribute('aria-controls', 'side-replay-menu');
+  button.appendChild(historyIcon(doc));
+
+  const menu = doc.createElement('div');
+  menu.id = 'side-replay-menu';
+  menu.className = 'side-replay-menu';
+  menu.setAttribute('role', 'group');
+  menu.setAttribute('aria-label', t('Live data or a recorded day'));
+  menu.hidden = true;
+
+  const heading = doc.createElement('p');
+  heading.className = 'side-replay-heading';
+  heading.textContent = t('Replay a recorded day');
+  const list = doc.createElement('div');
+  list.className = 'side-replay-options';
+  const status = doc.createElement('p');
+  status.className = 'side-replay-status';
+  status.setAttribute('role', 'status');
+  menu.append(heading, list, status);
+
+  function render() {
+    button.classList.toggle('is-replaying', Boolean(state));
+    list.replaceChildren(
+      ...replayMenuOptions(days, state).map((option) => {
+        const item = doc.createElement('button');
+        item.type = 'button';
+        item.className = 'side-replay-option';
+        item.dataset.day = option.id;
+        item.textContent = option.label;
+        item.title = option.title;
+        item.setAttribute('aria-pressed', String(option.active));
+        if (busyDay && busyDay === option.day) item.setAttribute('aria-busy', 'true');
+        item.addEventListener('click', () => pick(option.day));
+        return item;
+      }),
+    );
+    status.textContent = busyDay
+      ? t('Loading the recorded day…')
+      : failed
+        ? t('The recorded day could not be loaded. Live data is shown.')
+        : '';
+    status.hidden = !status.textContent;
+  }
+
+  function setOpen(open) {
+    menu.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    button.classList.toggle('is-open', open);
+  }
+
+  async function pick(day) {
+    failed = false;
+    if (day === null) {
+      busyDay = null;
+      render();
+      await layer.clearReplay();
+      return;
+    }
+    busyDay = day;
+    render();
+    try {
+      await ensureLayerOn();
+      const ok = await layer.setReplay({ day });
+      if (busyDay === day) {
+        busyDay = null;
+        failed = ok === false;
+      }
+    } catch {
+      busyDay = null;
+      failed = true;
+    }
+    render();
+    if (!failed) setOpen(false);
+  }
+
+  const onButton = () => setOpen(menu.hidden);
+  const onKey = (event) => {
+    if (event.key === 'Escape' && !menu.hidden) {
+      setOpen(false);
+      button.focus();
+    }
+  };
+  const onOutside = (event) => {
+    if (menu.hidden) return;
+    if (menu.contains(event.target) || button.contains(event.target)) return;
+    setOpen(false);
+  };
+  button.addEventListener('click', onButton);
+  doc.addEventListener('keydown', onKey);
+  doc.addEventListener('pointerdown', onOutside, true);
+
+  const stop = layer.onReplayChange((next) => {
+    state = next ?? null;
+    render();
+  });
+  render();
+  doc.body.append(button, menu);
+
+  return () => {
+    stop?.();
+    doc.removeEventListener('keydown', onKey);
+    doc.removeEventListener('pointerdown', onOutside, true);
+    button.remove();
+    menu.remove();
+  };
+}

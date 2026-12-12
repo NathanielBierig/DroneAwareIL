@@ -17,6 +17,7 @@ import {
   NO_DATA_FILL_ALPHA,
   NO_DATA_EXTENT,
   noDataRings,
+  noDataKeyLabel,
 } from './noData.js';
 import {
   CATEGORY_LABELS,
@@ -580,7 +581,7 @@ export function createDroneAirspaceLayer({
         onClick: () => toggleCategory(category),
       }));
       const bands = [
-        { label: t('Official restriction'), color: droneAirspaceAccent('C') },
+        { label: t('Official restriction (AIP Israel, CAA)'), color: droneAirspaceAccent('C') },
         { label: t('Unconfirmed zone'), color: droneAirspaceAccent('U') },
       ];
       const [r, g, b] = NO_DATA_COLOR;
@@ -600,7 +601,7 @@ export function createDroneAirspaceLayer({
             : {}),
         })).concat([
           {
-            label: t('No zone data (outside Israel, Gaza and the West Bank)'),
+            label: noDataKeyLabel(_rows),
             color: `rgb(${r}, ${g}, ${b})`,
           },
         ]),

@@ -1,8 +1,9 @@
 import { createGnssIntegrityLayer } from '../../layers/gnss/index.js';
 import * as picking from '../../data/pickRegistry.js';
-import * as overlays from '../../overlays/worldOverlay.js';
+import { sideCards } from '../../ui/sideCards.js';
 import { worldTimeFor } from '../../time/worldClock.js';
 import { bindReplayBanner } from '../../ui/replayBanner.js';
+import { bindReplayMenu } from '../../ui/replayMenu.js';
 import { getBaseline } from '../../layers/gnss/baseline.js';
 import { GNSS_LIVE_WINDOW_MS } from '../../layers/gnss/records.js';
 import { importJson } from '../../layers/gnss/jsonModule.js';
@@ -72,12 +73,9 @@ export function createApplicationGnssIntegrity(options) {
     loadAggregates,
     // The September 2023 baseline, fetched only when "Unusual for this area" is switched on.
     loadBaseline: getBaseline,
-    // A click on a purple hex shows a card explaining it (ticket 11).
-    overlayHost: {
-      setEntries: overlays.setOverlayEntries,
-      setVisible: overlays.setOverlaySourceVisible,
-      clearSource: overlays.clearOverlaySource,
-    },
+    // A click on a purple hex shows a card explaining it (ticket 11), in
+    // the side dock beside the layers panel (ticket 19).
+    overlayHost: sideCards(),
     picking,
     ...options,
     // The live view is the server's 24 hour window (ticket 9, 2026-12-10).
@@ -89,7 +87,24 @@ export function createApplicationGnssIntegrity(options) {
         : GNSS_LIVE_WINDOW_MS,
   });
   // The REPLAY banner on the map page (absent in tests and other pages).
-  if (typeof document !== 'undefined')
+  if (typeof document !== 'undefined') {
     bindReplayBanner(layer, document.getElementById('replay-banner'));
+    // "Replay a recorded day" in the side menu too, not only in the layer's
+    // key row (ticket 19). A day picked while the layer is off turns it on.
+    let manager = null;
+    const attach = layer.attachDataManager;
+    layer.attachDataManager = (next) => {
+      manager = next;
+      return attach.call(layer, next);
+    };
+    bindReplayMenu({
+      layer,
+      days: GNSS_REPLAY.days,
+      ensureLayerOn: async () => {
+        if (manager && !manager.isEffectivelyEnabled?.(layer.id))
+          await manager.toggle(layer.id, { origin: 'user' });
+      },
+    });
+  }
   return layer;
 }

@@ -1,0 +1,285 @@
+/*
+ * Side dock (ticket 19, owner 2026-12-12): the data layers panel docks to the
+ * left screen edge, full height, instead of floating mid-screen. A slim strip
+ * on the very edge holds the layers button, so the panel opens and closes
+ * from there. Popups (zone and hex cards) attach to the dock, see
+ * .side-cards below and src/ui/sideCards.js.
+ *
+ * The sizes are custom properties so another docked panel (the help panel,
+ * ticket 20) can use the same placement. Desktop only: on a phone the bottom
+ * tab bar and sheets keep their own layout (mobile-shell), and the cockpit
+ * keeps its own rails. Left is left in Hebrew too (physical, not inline-start):
+ * the issue asks for the left screen edge.
+ */
+:root {
+  --side-dock-strip: 48px;
+  --side-dock-width: 300px;
+  /* Where the map starts to the right of the dock (panel open or closed). */
+  --side-dock-edge: var(--side-dock-strip);
+}
+body:not(.mobile-shell):not(.cockpit-mode):has(#data-panel.active:not(.collapsed)) {
+  --side-dock-edge: calc(var(--side-dock-strip) + var(--side-dock-width));
+}
+
+/* The strip on the screen edge, full height, behind the layers button. */
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
+  #left-panel-stack::before {
+  content: '';
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  right: auto;
+  width: var(--side-dock-strip);
+  border-right: 1px solid var(--glass-border);
+  background: rgba(10, 13, 20, 0.92);
+  pointer-events: auto;
+}
+
+/* The column: from the top of the screen to the bottom, right of the strip.
+   The layout code writes its own top and bottom inline; the dock wins. */
+body:not(.mobile-shell):not(.cockpit-mode) #left-panel-stack {
+  top: 0 !important;
+  bottom: 0 !important;
+  left: var(--side-dock-strip) !important;
+  right: auto !important;
+  width: var(--side-dock-width) !important;
+  height: auto !important;
+  max-height: none !important;
+  gap: 0;
+}
+
+/* The layers button sits in the strip, at the top. */
+body:not(.mobile-shell):not(.cockpit-mode) .gev-panel-rail--left {
+  top: 8px !important;
+  left: calc(-1 * var(--side-dock-strip) + 4px) !important;
+  right: auto !important;
+}
+
+/* The panel fills the column: no floating card, no rounded corners, a
+   border only on the map side. It slides in from the strip. */
+body:not(.mobile-shell):not(.cockpit-mode) #left-panel-stack > #data-panel {
+  flex: 1 1 auto !important;
+  width: var(--side-dock-width) !important;
+  height: 100%;
+  max-height: none !important;
+  transform: translateX(-12px);
+}
+body:not(.mobile-shell):not(.cockpit-mode) #left-panel-stack > #data-panel.active {
+  transform: none;
+}
+body:not(.mobile-shell):not(.cockpit-mode) #data-panel #data-toggles.data-toggle-list {
+  max-height: none !important;
+}
+body:not(.mobile-shell):not(.cockpit-mode) #data-panel .panel-glow {
+  display: none;
+}
+body:not(.mobile-shell):not(.cockpit-mode) #data-panel .data-panel-inner {
+  height: 100%;
+  max-height: none !important;
+  border-width: 0 1px 0 0;
+  border-radius: 0;
+  background: rgba(10, 13, 20, 0.94);
+  box-shadow: 6px 0 24px rgba(0, 0, 0, 0.35);
+}
+
+/* Things on the map that sat beside the old floating panel move with the
+   dock edge, so the dock never covers them. The map credits stay readable
+   (licence). */
+body:not(.mobile-shell):not(.cockpit-mode) #world-timeline,
+body:not(.mobile-shell):not(.cockpit-mode) .replay-banner {
+  /* Centred in the map to the right of the dock, not in the whole pane. */
+  left: calc(50% + var(--side-dock-edge) / 2) !important;
+  max-width: calc(100% - var(--side-dock-edge) - 24px);
+}
+body:not(.mobile-shell):not(.cockpit-mode) .click-hint {
+  left: calc(var(--side-dock-edge) + 12px);
+  right: auto;
+  max-width: min(420px, calc(100% - var(--side-dock-edge) - 24px));
+}
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
+  #cesium-credits,
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
+  #gev-credits {
+  left: calc(var(--side-dock-edge) + 12px) !important;
+  right: auto !important;
+}
+
+/*
+ * Popups attached to the dock: the zone card and the GNSS hex card show here,
+ * stacked at the top of the map, just right of the dock, never over the
+ * middle of the map. The reticle on the map still marks the clicked spot.
+ */
+.side-cards {
+  position: fixed;
+  top: 96px;
+  left: calc(var(--side-dock-edge) + 12px);
+  z-index: 99;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(320px, calc(100% - var(--side-dock-edge) - 24px));
+  pointer-events: none;
+}
+.side-cards[hidden] {
+  display: none;
+}
+.side-card {
+  position: relative;
+  padding: 10px 34px 10px 14px;
+  border: 1px solid var(--glass-border);
+  border-inline-start: 3px solid var(--side-card-accent, #6ea0ff);
+  border-radius: 8px;
+  background: rgba(10, 13, 20, 0.94);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: var(--text-secondary, #c9d1d9);
+  font: 12px/1.45 var(--font-sans, system-ui, sans-serif);
+  pointer-events: auto;
+}
+.side-card-title {
+  margin: 0 0 4px;
+  color: var(--text-primary, #f0f6fc);
+  font-size: 13px;
+  font-weight: 600;
+}
+.side-card-detail {
+  margin: 0;
+}
+.side-card-close {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim, #9fb0c3);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.side-card-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+/* Phone: the cards sit at the top of the map, full width, above the sheet. */
+body.mobile-shell .side-cards {
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 10px;
+  right: 10px;
+  width: auto;
+  z-index: 170;
+}
+
+/*
+ * "Replay a recorded day" in the side menu: a button in the edge strip under
+ * the layers button, and its menu attached to the strip.
+ */
+.side-replay-button {
+  position: fixed;
+  top: 56px;
+  left: 4px;
+  z-index: 101;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary, #c9d1d9);
+  cursor: pointer;
+}
+.side-replay-button:hover,
+.side-replay-button.is-open {
+  border-color: var(--glass-border-hover, rgba(255, 255, 255, 0.2));
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary, #f0f6fc);
+}
+/* While a recorded day is on screen the button is violet, like the layer. */
+.side-replay-button.is-replaying {
+  border-color: #8b5cf6;
+  color: #c4b5fd;
+}
+.side-replay-menu {
+  position: fixed;
+  top: 56px;
+  left: calc(var(--side-dock-strip) + 6px);
+  z-index: 121;
+  width: 240px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: rgba(10, 13, 20, 0.97);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  color: var(--text-secondary, #c9d1d9);
+  font: 12px/1.4 var(--font-sans, system-ui, sans-serif);
+}
+.side-replay-menu[hidden] {
+  display: none;
+}
+.side-replay-heading {
+  margin: 0 0 8px;
+  color: var(--text-primary, #f0f6fc);
+  font-size: 13px;
+  font-weight: 600;
+}
+.side-replay-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.side-replay-option {
+  padding: 6px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary, #c9d1d9);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.side-replay-option:hover {
+  border-color: var(--glass-border-hover, rgba(255, 255, 255, 0.2));
+  color: var(--text-primary, #f0f6fc);
+}
+.side-replay-option[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--accent-dim, rgba(110, 160, 255, 0.2));
+  color: #cfe0ff;
+}
+.side-replay-option[aria-busy='true'] {
+  opacity: 0.7;
+}
+.side-replay-status {
+  margin: 8px 0 0;
+  color: #e3b341;
+}
+.side-replay-status[hidden] {
+  display: none;
+}
+body.ui-clean-view .side-replay-button,
+body.recording-mode .side-replay-button,
+body.cockpit-mode .side-replay-button {
+  display: none;
+}
+
+/* Phone: no edge strip, so the button is its own small glass tile at the top
+   left of the map, and its menu opens under it. */
+body.mobile-shell .side-replay-button {
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 10px;
+  z-index: 165;
+  border-color: var(--glass-border);
+  background: rgba(10, 13, 20, 0.9);
+}
+body.mobile-shell .side-replay-menu {
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  left: 10px;
+  z-index: 175;
+}
+/* Phone: the cards start under the replay button. */
+body.mobile-shell .side-cards {
+  top: calc(56px + env(safe-area-inset-top, 0px));
+}
