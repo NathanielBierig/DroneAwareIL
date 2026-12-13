@@ -4304,6 +4304,7 @@
   "Interference indicators are low around this location. This is not a guarantee: aircraft fly higher than a drone.": "מדדי ההפרעה נמוכים סביב המיקום הזה. זו אינה ערובה: כלי טיס טסים גבוה יותר מרחפן.",
   "no hour flagged in 24 hours": "אף שעה לא סומנה ב-24 השעות האחרונות",
   "{flagged}; over 24 hours {aircraft} aircraft, {degraded} with low accuracy, score {score}%; {age}": "{flagged}; במשך 24 שעות {aircraft} כלי טיס, {degraded} עם דיוק נמוך, ציון {score}%; {age}",
+  "High interference indicators were flagged here {ago}: many aircraft reported low navigation accuracy. This does not show the cause.": "מדדי הפרעה גבוהים סומנו כאן {ago}: כלי טיס רבים דיווחו על דיוק ניווט נמוך. זה אינו מראה את הסיבה.",
   "Interference indicators were flagged here {ago}: aircraft reported low navigation accuracy. This does not show the cause.": "מדדי הפרעה סומנו כאן {ago}: כלי טיס דיווחו על דיוק ניווט נמוך. זה אינו מראה את הסיבה.",
   "Interference indicators were flagged here {ago}, with no aircraft since to show whether it stopped. Not the same as clear.": "מדדי הפרעה סומנו כאן {ago}, ומאז לא היו כלי טיס שיראו אם זה נפסק. זה לא אותו דבר כמו תקין.",
   "Interference indicators were flagged here {ago}; aircraft since then reported normal accuracy. This is not a guarantee: aircraft fly higher than a drone.": "מדדי הפרעה סומנו כאן {ago}; מאז כלי טיס דיווחו על דיוק רגיל. זו אינה ערובה: כלי טיס טסים גבוה יותר מרחפן.",
