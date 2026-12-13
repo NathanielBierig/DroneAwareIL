@@ -4,7 +4,7 @@ No account, no install: it opens in the browser. While the project is private, t
 
 A drone conditions map of Israel: click any spot and see GNSS interference first, then drone zones, then wind and weather.
 
-<!-- PICTURE: current screenshot of the map goes here. Waits for ticket 21 (English and Hebrew only), so the picture shows the final side bar. -->
+![The map with a briefing for Tel Aviv: drone zones, GNSS hexes and the Caution verdict](docs/media/readme-map.webp)
 
 *Awareness only, not for flight decisions.*
 
@@ -33,7 +33,7 @@ A drone conditions map of Israel: click any spot and see GNSS interference first
 - **? help** in the same strip: what the verdict words mean, the zone colours, the hex looks, and a link to how the GNSS warning was tested.
 - **Drone zones** in one colour scheme: red for official areas from the Israeli AIP, orange for unofficial or unconfirmed ones. Each official zone shows its AIP edition and "Consult NOTAM".
 - **Wind and weather** from airport reports (METAR and TAF) and forecast winds, with forecasts labelled as forecasts.
-- **English and Hebrew**, with the page right to left in Hebrew. Hebrew is being finished.
+- **English and Hebrew**, with the page right to left in Hebrew.
 - **On a phone** the side bar is a bottom sheet: down shows only the verdict, a tap or a drag opens it half or full.
 - **Results page** with the validation numbers and their limits, opened from "How we tested the GNSS warning" in the ? help.
 - **Never "clear" by accident:** missing data, a short history or a source that is down is said out loud, never shown as good conditions.
