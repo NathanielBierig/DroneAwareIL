@@ -369,12 +369,7 @@ test('the readout offers the same entry, labelled by kind, and enters on click',
   assert.equal(readoutEntry.hidden, true, 'inside, there is nothing to enter');
 });
 
-const AIR_AND_SEA = [
-  'flights',
-  'military',
-  'ais-live-vessels',
-  'military-installations',
-];
+const AIR_AND_SEA = ['flights', 'military', 'ais-live-vessels'];
 
 /** A source layer that settles at once, as the data manager drives it. */
 function sourceLayer(id) {

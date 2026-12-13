@@ -10,6 +10,7 @@ import {
 import { bindPlaceSearch } from './placeSearch.js';
 import { scopeBriefingCss } from './scopeCss.js';
 import { COLLAPSED_CLASS, startsCollapsed, toggleCollapsed } from './collapse.js';
+import { bindPhoneSheet } from './phoneSheet.js';
 
 const sidebar = document.getElementById('region-sidebar');
 if (sidebar) {
@@ -51,10 +52,13 @@ if (sidebar) {
       event.detail,
     );
   });
-  // The collapse button. A phone starts with the sidebar tucked away.
+  // The collapse button. A phone starts with the sidebar down: a bottom sheet
+  // showing only the slim verdict bar (phoneSheet.js owns its gestures, and
+  // the button becomes its grab bar).
   const toggle = document.getElementById('region-sidebar-toggle');
   if (startsCollapsed(window.innerWidth))
     document.body.classList.add(COLLAPSED_CLASS);
+  bindPhoneSheet({ win: window, doc: document, sidebar, toggle });
   const sync = () =>
     toggle?.setAttribute(
       'aria-expanded',

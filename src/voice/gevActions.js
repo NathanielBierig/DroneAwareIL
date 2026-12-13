@@ -211,7 +211,6 @@ const COCKPIT_TARGET_LAYERS = new Set([
   'flights',
   'military',
   'ais-live-vessels',
-  'military-installations',
 ]);
 
 // Spoken layer names come from the voice layer manifest, the same source the
@@ -3870,13 +3869,9 @@ function normalizeCockpitNavigationHints(rawAction) {
   const targetLayer =
     raw.includes('vessel') || raw.includes('ship') || raw.includes('ais')
       ? 'ais-live-vessels'
-      : raw.includes('installation') ||
-          raw.includes('facility') ||
-          raw.includes('base')
-        ? 'military-installations'
-        : raw.includes('military')
-          ? 'military'
-          : null;
+      : raw.includes('military')
+        ? 'military'
+        : null;
 
   const aircraftClass =
     raw.includes('helicopter') ||

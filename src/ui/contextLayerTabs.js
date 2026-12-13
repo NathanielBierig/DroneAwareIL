@@ -26,7 +26,6 @@ export const LABEL_LAYERS = new Set([
   'air-quality',
   'alpr-cameras',
   'drone-airspace',
-  'military-installations',
   'telegeography-submarine-cables',
   'osm-places',
   's2-ghostmaps',

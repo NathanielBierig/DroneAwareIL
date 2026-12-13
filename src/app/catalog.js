@@ -11,7 +11,6 @@ const CONTROL_LAYER_IDS = Object.freeze({
   transitLayer: 'transit',
   aisLiveVesselsLayer: 'ais-live-vessels',
   militaryAwarenessLayer: 'military-awareness',
-  militaryInstallationsLayer: 'military-installations',
   rocketLaunchesLayer: 'rocket-launches',
   localAdsbLayer: 'local-adsb',
 });

@@ -166,39 +166,144 @@ body.region-sidebar-collapsed #region-sidebar {
   }
 }
 
-/* Phone width: the sidebar becomes a sheet along the bottom and the app's own
-   chrome keeps its place (the button hides or shows the sheet). */
+/* Phone width (issue 22): the sidebar is a bottom sheet with three heights,
+   set by src/regionSidebar/phoneSheet.js on <body>:
+     .region-sidebar-collapsed   down: only the slim verdict bar shows
+     (neither)                   half
+     [data-region-sheet=full]    full, with a strip of map left on top
+   --region-sheet-h is the height in px (also while dragging). The toggle
+   button is the grab bar along the sheet's top edge. Down, the sheet sits
+   above the world time bar; raised, the time bar steps aside and the sheet
+   sits just above the tab bar. Other sheets (Layers, Search, help) take the
+   bottom of the screen while open, and this one steps aside for them. */
 @media (max-width: 700px) {
+  body {
+    --region-sheet-bottom: calc(var(--mobile-tab-space, 58px) + 10px);
+    --region-sheet-grab: 24px;
+  }
+  body.region-sidebar-collapsed {
+    /* Above the world time bar (about 96px tall). */
+    --region-sheet-bottom: calc(var(--mobile-tab-space, 58px) + 10px + 104px);
+  }
   #region-sidebar {
     position: fixed;
-    bottom: 14px;
+    z-index: 160;
+    bottom: var(--region-sheet-bottom);
     left: 14px;
     right: 14px;
     top: auto;
     width: auto;
     max-width: none;
-    max-height: 55vh;
-    border-radius: 14px;
+    height: var(--region-sheet-h, 52vh);
+    max-height: calc(100vh - 96px);
+    border-top: 0;
+    border-radius: 0 0 14px 14px;
     box-shadow: 0 10px 34px rgb(0 0 0 / 0.55);
+    overscroll-behavior: contain;
+    transition:
+      height 0.22s ease,
+      bottom 0.22s ease;
   }
   #region-sidebar-toggle {
+    z-index: 161;
     top: auto;
-    bottom: calc(55vh + 22px);
+    bottom: calc(var(--region-sheet-bottom) + var(--region-sheet-h, 52vh));
     left: 14px;
-    width: 44px;
-    height: 28px;
+    right: 14px;
+    width: auto;
+    height: var(--region-sheet-grab);
     border-bottom: 0;
-    border-radius: 10px 10px 0 0;
+    border-radius: 14px 14px 0 0;
+    cursor: grab;
+    touch-action: none;
+    transition: bottom 0.22s ease;
   }
-  body.region-sidebar-collapsed #region-sidebar-toggle {
-    bottom: 14px;
-  }
-  #region-sidebar-toggle::before {
-    content: '▼';
-  }
+  /* The grab bar's pill, in place of the desktop arrow. */
+  #region-sidebar-toggle::before,
   body.region-sidebar-collapsed #region-sidebar-toggle::before {
-    content: '▲';
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto;
+    border-radius: 2px;
+    background: #5c5c63;
   }
+  body.region-sheet-dragging #region-sidebar,
+  body.region-sheet-dragging #region-sidebar-toggle {
+    transition: none;
+  }
+  body.region-sheet-dragging #region-sidebar-toggle {
+    cursor: grabbing;
+  }
+
+  /* Down: the sheet stays on screen and shows only the verdict bar (or the
+     heading, before the first briefing is in). Dragging it moves the sheet. */
+  body.region-sidebar-collapsed #region-sidebar {
+    display: block;
+    touch-action: none;
+    cursor: pointer;
+  }
+  body.region-sidebar-collapsed #region-sidebar main {
+    padding: 6px 12px 8px !important;
+  }
+  body.region-sidebar-collapsed #region-sidebar .sb-head > :not(h1),
+  body.region-sidebar-collapsed #region-sidebar:has(.pin) .sb-head,
+  body.region-sidebar-collapsed #region-sidebar #controls,
+  body.region-sidebar-collapsed #region-sidebar #status,
+  body.region-sidebar-collapsed #region-sidebar .brief > :not(.pin-slot) {
+    display: none;
+  }
+  body.region-sidebar-collapsed #region-sidebar .sb-head {
+    padding: 8px 16px 0;
+  }
+  body.region-sidebar-collapsed #region-sidebar .sb-head h1 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  body.region-sidebar-collapsed #region-sidebar .pin-slot {
+    position: static;
+    height: auto;
+    margin: 0;
+  }
+  body.region-sidebar-collapsed #region-sidebar .pin,
+  body.region-sidebar-collapsed #region-sidebar .pin[hidden] {
+    display: flex;
+    box-shadow: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Raised: the time bar steps aside so it does not cover the verdict. */
+  body:not(.region-sidebar-collapsed) #world-timeline {
+    display: none;
+  }
+
+  /* The map credits sit just above the sheet and its grab bar, so they stay
+     readable (OpenStreetMap licence) at every height. */
+  body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view):not([data-mobile-sheet]) #cesium-credits,
+  body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view):not([data-mobile-sheet]) #gev-credits {
+    bottom: calc(
+      var(--region-sheet-bottom) + var(--region-sheet-h, 52vh) + var(--region-sheet-grab) + 6px
+    ) !important;
+  }
+
+  /* At full height the credits move to the top strip, where the first-visit
+     click hint sits: the hint steps aside (the sheet already answers it). */
+  body[data-region-sheet='full'] #click-hint {
+    display: none;
+  }
+
+  /* Another bottom sheet (Layers, Search) or the help panel is open: this
+     sheet steps aside until it closes, so the two never stack. */
+  body[data-mobile-sheet] #region-sidebar,
+  body[data-mobile-sheet] #region-sidebar-toggle,
+  body.help-open #region-sidebar,
+  body.help-open #region-sidebar-toggle {
+    display: none;
+  }
+
   #left-panel-stack,
   .gev-panel-rail--left,
   .hud-corner.hud-top-left,

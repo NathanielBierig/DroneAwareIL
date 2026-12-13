@@ -102,14 +102,14 @@ test('before the controller presents, the card shows the state it starts in', (t
     [...document.querySelectorAll('[data-context-cohort] strong')].map(
       (count) => count.textContent,
     ),
-    ['—', '—', '—', '—'],
+    ['—', '—', '—'],
   );
   // No provider is named before a snapshot reports one.
   assert.deepEqual(
     [...document.querySelectorAll('[data-context-cohort] small')].map(
       (source) => source.textContent,
     ),
-    ['—', '—', '—', '—'],
+    ['—', '—', '—'],
   );
   assert.equal(text('#cockpit-context-nearest-label'), 'NO AVAILABLE EXAMPLE');
   assert.equal(
@@ -223,15 +223,6 @@ test('each count names the provider its snapshot reports, with its feed state', 
       relationship: 'OBSERVED',
       nearest: [],
     },
-    {
-      id: 'military-installations',
-      label: 'Mapped installations',
-      source: 'OpenStreetMap',
-      sourceStatus: null,
-      count: 0,
-      relationship: 'MAPPED',
-      nearest: [],
-    },
   );
   const { $, owner } = fixture(t, reported);
   updateContext.call(owner, INFO, 0);
@@ -240,7 +231,7 @@ test('each count names the provider its snapshot reports, with its feed state', 
   assert.equal(source('flights').textContent, 'adsb.lol · FALLBACK');
   assert.equal(source('military').textContent, 'Plane Finder');
   assert.equal(source('ais-live-vessels').textContent, 'Datalastic · STALE');
-  assert.equal(source('military-installations').textContent, 'OpenStreetMap');
+  assert.equal(source('military-installations'), null);
   // The tile ellipsizes; the full name stays readable on hover.
   assert.equal(source('flights').title, 'adsb.lol · FALLBACK');
 });

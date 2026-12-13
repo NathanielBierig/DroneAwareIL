@@ -686,11 +686,6 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     disposition: 'enabled-only',
   }),
   Object.freeze({
-    id: 'military-installations',
-    token: 'i',
-    disposition: 'enabled-only',
-  }),
-  Object.freeze({
     id: 'radio',
     token: 'r',
     disposition: 'enabled+options',

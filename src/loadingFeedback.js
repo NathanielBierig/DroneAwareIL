@@ -1,5 +1,3 @@
-import { installationFeedback } from './data/installationFeedback.js';
-
 export const LOADING_REVEAL_DELAY_MS = 160;
 export const LOADING_TERMINAL_DWELL_MS = 2200;
 export const LOADING_FAILURE_DWELL_MS = 5000;
@@ -27,8 +25,7 @@ export function normalizeLayerLoading(layer = {}) {
     stats.loading === true ||
     stats.refreshing === true;
   const count = finiteCount(stats.count);
-  const stoppingInstallations =
-    ['military-installations', 'alpr-cameras'].includes(layer.id) && disabling;
+  const stoppingInstallations = layer.id === 'alpr-cameras' && disabling;
   // Guidance statuses ask the user to act (zoom in, run a search). They are
   // normal operation, never a batch failure — mirrors layerFeedState's carve-out
   // so a prompt stored alongside the status cannot turn the chip red.
@@ -67,16 +64,6 @@ export function normalizeLayerLoading(layer = {}) {
             retryAt: Number(stats.retryAt) || 0,
             retrying: stats.retrying === true,
             error,
-          }
-        : null,
-    installationRetry:
-      layer.id === 'military-installations' && layer.enabled && !disabling
-        ? {
-            retryAt: Number(stats.retryAt) || 0,
-            retrying: stats.retrying === true,
-            failureReason: stats.failureReason,
-            loading,
-            status: stats.status,
           }
         : null,
   };
@@ -416,24 +403,6 @@ export function presentLoadingFeedback(state, summary, nowMs) {
     };
   }
 
-  const site = summary.records.find(
-    (record) => record.installationRetry?.retryAt > 0,
-  );
-  const otherFailure =
-    summary.records.some(
-      (record) =>
-        record.id !== 'military-installations' &&
-        (state?.activeIds || []).includes(record.id) &&
-        (record.error || record.unavailable || record.keyRequired),
-    ) ||
-    (state?.failedEventIds || []).some((id) => id !== 'military-installations');
-  // Keep the actual retry visible between attempts, without hiding another
-  // participant's failure or pretending that a scheduled retry is fetching.
-  if (site && !summary.active.length && !otherFailure) {
-    const message = installationFeedback(site.installationRetry);
-    const [label, detail] = message.split(' — ');
-    return { state: 'retry', label: label.toUpperCase(), detail: detail || '' };
-  }
   if (!state?.visible) return null;
   if (state.phase === 'terminal') {
     const labels = {
@@ -445,11 +414,7 @@ export function presentLoadingFeedback(state, summary, nowMs) {
     const label =
       state.operation === 'disabling' && state.terminal === 'complete'
         ? 'LIVE DATA OFF'
-        : state.terminal === 'complete' &&
-            state.activeIds?.length === 1 &&
-            state.activeIds[0] === 'military-installations'
-          ? 'MAPPED SITES LOADED'
-          : labels[state.terminal] || 'LOAD COMPLETE';
+        : labels[state.terminal] || 'LOAD COMPLETE';
     return { state: state.terminal, label, detail: '' };
   }
   const active = summary.active;
@@ -464,20 +429,6 @@ export function presentLoadingFeedback(state, summary, nowMs) {
     };
   }
 
-  if (
-    active.length === 1 &&
-    active[0].installationRetry &&
-    !summary.disabling
-  ) {
-    return {
-      state: 'loading',
-      // i18n-ignore: translated in src/ui/shellFeedback.js
-      label: active[0].installationRetry.retrying
-        ? 'RETRYING MAPPED SITES'
-        : 'FETCHING MAPPED SITES',
-      detail: 'OpenStreetMap · Overpass',
-    };
-  }
   const elapsed = Math.max(0, nowMs - state.startedAt);
   const label = summary.disabling
     ? 'TURNING OFF LIVE DATA'

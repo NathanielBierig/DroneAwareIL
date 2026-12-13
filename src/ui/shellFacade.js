@@ -1094,7 +1094,7 @@ export class ShellFacade {
    * @param {'enter'|'exit'|'next'|'previous'|'status'} action - Cockpit action.
    * @param {object} [options]
    * @param {string|Symbol|null} [options.notificationToken]
-   * @param {'flights'|'military'|'ais-live-vessels'|'military-installations'|null} [options.targetLayer]
+   * @param {'flights'|'military'|'ais-live-vessels'|null} [options.targetLayer]
    * @param {string|null} [options.aircraftClass]
    * @param {{layerId:'flights'|'military',id:string}|null} [options.selectedTarget]
    * @param {{layerId:'flights'|'military',id:string}|null} [options.rollbackTarget]

@@ -12,7 +12,6 @@ import { createTransitSource } from '../layers/transit/source.js';
 import { createRailSource } from '../layers/rail/source.js';
 import { createTrafficSource } from '../layers/traffic/source.js';
 import { createBikeshareSource } from '../layers/bikeshare/source.js';
-import { createInstallationSource } from '../layers/installations/source.js';
 import { createSatelliteSource } from '../layers/satellites/source.js';
 import { createLaunchSource } from '../layers/launches/source.js';
 import { createAlprTileSource } from '../layers/alpr/source.js';
@@ -35,9 +34,6 @@ export function createStandaloneLayerSources(
   const trafficTiles = createMapTiles({
     selectDecoded: ({ roads }) => ({ roads }),
   });
-  const installationTiles = createMapTiles({
-    selectDecoded: ({ military }) => ({ military }),
-  });
   const defaults = {
     ...createReferenceSources(),
     directions: createDirectionsSource(),
@@ -56,7 +52,6 @@ export function createStandaloneLayerSources(
     transit: createTransitSource(),
     rail: createRailSource(),
     bikeshare: createBikeshareSource(),
-    installations: createInstallationSource({ mapTiles: installationTiles }),
     satellites: createSatelliteSource(),
     launches: createLaunchSource(),
     alpr: createAlprTileSource(),

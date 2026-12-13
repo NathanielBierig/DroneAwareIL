@@ -1,16 +1,4 @@
 import { AWARENESS_RADIUS_M } from '../../data/militaryAwarenessEngine.js';
-
-// The reason stays English for the voice analyst; the Contacts panel shows it
-// in the UI language from `reasonTemplate`.
-const msg = (text) => text;
-const fillTemplate = (template, values = {}) =>
-  template.replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
-const withReason = (summary, template, values) => ({
-  ...summary,
-  reason: fillTemplate(template, values),
-  reasonTemplate: template,
-  reasonValues: values,
-});
 import { DEPENDENCIES, AWARENESS_QUERY_LIMIT } from './policy.js';
 
 export function createQueries({ state: layerState, services, parts, source }) {
@@ -34,18 +22,8 @@ export function createQueries({ state: layerState, services, parts, source }) {
     // false all-clear, even if a lifecycle adapter briefly reports the requested
     // visibility intent as enabled.
     //
-    // `enabling` and the never-answered predicate cover two DIFFERENT windows, and
-    // both are needed because these dependencies do not settle the same way.
+    // `enabling` and the never-answered predicate cover different windows:
     //
-    //   - military-installations is covered by `enabling` alone. Its enable() is
-    //     SYNCHRONOUS and the manager awaits update(), which owns the first
-    //     Overpass fetch, so the lifecycle stays `enabling` for that whole window
-    //     however long the fetch takes. Confirmed live: a held 17 s first fetch
-    //     read `enabling` across 34 samples with the panel non-numeric throughout,
-    //     and a failing one settled to `enabled` with status 'unavailable'. Its
-    //     getStats() also reports loading while a request is in progress —
-    //     setInstallationStatus is only ever called with
-    //     loading/zoom-in/ready/stale/empty/unavailable.
     //   - ais-live-vessels is what the predicate below is FOR. Its enable() and
     //     update() both resolve as soon as the first /api/vessels poll answers,
     //     so the lifecycle settles to `enabled` — but until the server-side socket
@@ -101,50 +79,6 @@ export function createQueries({ state: layerState, services, parts, source }) {
   function isSame(subject, item, prefix, key) {
     return (
       subject?.layerId === prefix && String(subject.id) === String(item?.[key])
-    );
-  }
-
-  /**
-   * Summarize viewport-backed installations without implying radius-complete coverage.
-   * @param {Array<object>} items Loaded installation matches.
-   * @param {object} source Current source availability and staleness.
-   * @returns {object} Awareness summary with viewport-honest reasoning.
-   */
-
-  function summarizeInstallationViewport(items, source) {
-    const coverage = source.stats?.coverage;
-    // getNearby measures these distances from the current subject, independent
-    // of the retained square used to fetch installation tiles.
-    const withinRadius =
-      coverage?.kind === 'subject' && Number.isFinite(coverage.radiusM)
-        ? items.filter(
-            (item) => (item.distanceM ?? item.distance) <= coverage.radiusM,
-          )
-        : items;
-    const summary = parts.navigation.summarizeAwarenessCohortForNavigation(
-      withinRadius,
-      source,
-    );
-    if (summary.count === null)
-      return source.stats?.statusMessage
-        ? { ...summary, reason: source.stats.statusMessage }
-        : summary;
-    // A subject window is its own bounded area: name it instead of the viewport.
-    if (coverage?.kind === 'subject' && Number.isFinite(coverage.radiusM)) {
-      const km = Math.round(coverage.radiusM / 1000);
-      return withReason(
-        summary,
-        summary.count
-          ? msg('mapped matches within {km} km of the subject')
-          : msg('none mapped within {km} km; not a complete 250 km survey'),
-        { km },
-      );
-    }
-    return withReason(
-      summary,
-      summary.count
-        ? msg('mapped matches from the loaded viewport')
-        : msg('viewport feed is not a complete 250 km survey'),
     );
   }
 
@@ -212,7 +146,6 @@ export function createQueries({ state: layerState, services, parts, source }) {
     collectSourceStates,
     sourceRevision,
     isSame,
-    summarizeInstallationViewport,
     collectAircraftProximityWindow,
   };
 }
