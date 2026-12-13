@@ -44,7 +44,7 @@ const VERDICTS = Object.freeze([
     word: 'NO DATA',
     color: '#8b98a9',
     text: msg(
-      'Neither GNSS nor weather data could be read for this spot. No data is not the same as clear.',
+      'Neither GNSS nor weather data could be read for this spot, and nothing else raised a caution. No data is not the same as clear. When a model estimate or a forecast does raise one, the verdict is CAUTION, marked partial data.',
     ),
   },
 ]);

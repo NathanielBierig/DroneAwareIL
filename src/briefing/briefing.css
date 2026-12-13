@@ -830,6 +830,12 @@ button:hover {
   font-size: 1.05rem;
   font-weight: 500;
 }
+/* "Partial data": a verdict made without GNSS and without a station nearby. */
+.partial {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
 .coords {
   font-family: var(--mono);
   font-size: 0.8rem;
