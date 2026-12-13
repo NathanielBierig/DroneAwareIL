@@ -185,9 +185,9 @@ function recencyReasons(gnss, profile) {
         return reason(
           'gnss-recent-high',
           profile?.gnssHigh ?? 'no-go',
-          `High interference indicators were flagged here ${ago(gnss.flaggedAgoMs)}: many aircraft reported low navigation accuracy. This does not show the cause.` +
+          t('High interference indicators were flagged here {ago}: many aircraft reported low navigation accuracy. This does not show the cause.', { ago: ago(gnss.flaggedAgoMs) }) +
             (profile?.gnssHigh === 'caution'
-              ? ` ${profile.name} can fly without GNSS, so this is a caution, not a stop.`
+              ? ` ${t('{name} can fly without GNSS, so this is a caution, not a stop.', { name: t(profile.name) })}`
               : ''),
         );
       return reason(

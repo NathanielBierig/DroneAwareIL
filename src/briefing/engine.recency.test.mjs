@@ -2,6 +2,7 @@
 // Design: docs/superpowers/specs/2026-12-12-briefing-gnss-recency.md (option B).
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { setLocale } from '../i18n/index.js';
 import { assessBriefing } from './engine.js';
 
 const NOW = Date.parse('2026-12-12T12:00:00Z');
@@ -121,6 +122,21 @@ test('flagged within 3 h in a high hour follows the profile: NO-GO, or CAUTION w
   }
   const fpv = gnssReason(run({ look: 'recent', flaggedAgoMs: H, recentLevel: 'high' }, { aircraft: 'fpv' }));
   assert.match(fpv.text, /caution, not a stop/);
+});
+
+test('the recent-high reason is Hebrew in Hebrew mode, with and without GNSS', () => {
+  setLocale('he');
+  try {
+    for (const aircraft of [null, 'fpv']) {
+      const { text } = gnssReason(run({ look: 'recent', flaggedAgoMs: H, recentLevel: 'high' }, { aircraft }));
+      assert.match(text, /מדדי הפרעה גבוהים/);
+      // Only GNSS may stay in Latin letters.
+      assert.doesNotMatch(text.replaceAll('GNSS', ''), /High interference|can fly|flagged|\{/);
+      assert.equal(text.includes('זהירות, לא עצירה'), aircraft === 'fpv');
+    }
+  } finally {
+    setLocale('en');
+  }
 });
 
 test('flagged within 3 h in a medium hour, or with the level unknown, is a caution', () => {
