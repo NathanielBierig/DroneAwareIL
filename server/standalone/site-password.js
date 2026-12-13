@@ -12,35 +12,13 @@
  * Steps for the owner: docs/HOSTED-PASSWORD.md.
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { isHostedMode } from '../providers/hostedMode.js';
 
 export const MIN_HOSTED_PASSWORD_LENGTH = 12;
 const REALM = 'DroneAwareIL';
 
-/** Whether an env value turns a switch on. */
-function isOn(value) {
-  return ['1', 'true', 'yes', 'on'].includes(
-    String(value ?? '')
-      .trim()
-      .toLowerCase(),
-  );
-}
-
-/**
- * Variables a host sets on every deployment, so forgetting GEV_HOSTED there
- * still fails closed. Railway lists these as provided to all deployments
- * (docs.railway.com/reference/variables, checked 2026-12-12).
- */
-export const HOST_MARKERS = Object.freeze([
-  'RAILWAY_PROJECT_ID',
-  'RAILWAY_ENVIRONMENT_ID',
-  'RAILWAY_SERVICE_ID',
-]);
-
-/** Whether the server runs in hosted mode (GEV_HOSTED, or a known host). */
-export function isHostedMode(env = process.env) {
-  if (isOn(env.GEV_HOSTED)) return true;
-  return HOST_MARKERS.some((name) => String(env[name] ?? '').trim() !== '');
-}
+// Hosted-mode detection lives with the providers, which also need it (issue 27).
+export { HOST_MARKERS, isHostedMode } from '../providers/hostedMode.js';
 
 /**
  * Decide the site password for this start.
