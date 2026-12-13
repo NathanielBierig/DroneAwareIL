@@ -90,12 +90,16 @@ const HEX_LOOKS = Object.freeze([
     color: GNSS_VIOLET.normal,
     label: msg('Aircraft seen, no indicators in 24 h'),
   },
+  // The same faint outlines and words as the map's key (UX review 2026-12-13).
   {
-    swatch: 'empty',
+    swatch: 'outline',
+    color: GNSS_VIOLET.sparse,
+    label: msg('Fewer than 5 aircraft: too thin to call clear'),
+  },
+  {
+    swatch: 'outline',
     color: GNSS_VIOLET.noData,
-    label: msg(
-      'Nothing drawn: fewer than 5 aircraft or none seen. Too thin to call clear.',
-    ),
+    label: msg('No aircraft seen: not the same as clear'),
   },
 ]);
 
