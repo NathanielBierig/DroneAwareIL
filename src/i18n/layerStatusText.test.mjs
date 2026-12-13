@@ -22,7 +22,6 @@ const SITES = [
   ['../layers/alpr/index.js', 'Camera source temporarily unavailable'],
   ['../layers/perimeters/index.js', 'Perimeter source unavailable'],
   ['../layers/recentImagery/index.js', 'Imagery catalog unavailable'],
-  ['../layers/installations/ingestion.js', 'Installation context unavailable'],
   ['../layers/earthquakes/index.js', 'Earthquake source unavailable'],
   ['../layers/submarineCables/ingestion.js', 'TeleGeography load failed'],
   ['../layers/vessels/ingestion.js', 'AIS live load failed'],

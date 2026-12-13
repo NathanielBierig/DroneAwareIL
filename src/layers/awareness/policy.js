@@ -1,6 +1,6 @@
 export const AIRCRAFT_DEPENDENCIES = ['flights', 'military'];
 
-const DEFERRED_DEPENDENCIES = ['ais-live-vessels', 'military-installations'];
+const DEFERRED_DEPENDENCIES = ['ais-live-vessels'];
 
 export const DEPENDENCIES = [
   ...AIRCRAFT_DEPENDENCIES,
@@ -124,8 +124,7 @@ export const AWARENESS_RANGE_PULSE = Object.freeze({
  *  flight, military aircraft or AIS vessel in the window, the detection
  *  overlay draws a second bracket in `color` around that contact's own
  *  bracket. It starts on the bracket and spreads outward by up to `spreadPx`
- *  as it fades over `fadeMs`, so the frame pulses. Only `layerIds` echo;
- *  mapped installations have no detection bracket. */
+ *  as it fades over `fadeMs`, so the frame pulses. Only `layerIds` echo. */
 export const AWARENESS_RANGE_ECHO = Object.freeze({
   layerIds: ['flights', 'military', 'ais-live-vessels'],
   fadeMs: 1400,
@@ -140,7 +139,6 @@ export const SOURCE_LABEL = {
   flights: 'OpenSky',
   military: 'adsb.lol',
   'ais-live-vessels': 'AISStream',
-  'military-installations': 'OpenStreetMap',
 };
 
 /**

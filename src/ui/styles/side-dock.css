@@ -17,7 +17,8 @@
   /* Where the map starts to the right of the dock (panel open or closed). */
   --side-dock-edge: var(--side-dock-strip);
 }
-body:not(.mobile-shell):not(.cockpit-mode):has(#data-panel.active:not(.collapsed)) {
+body:not(.mobile-shell):not(.cockpit-mode):has(#data-panel.active:not(.collapsed)),
+body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode) {
   --side-dock-edge: calc(var(--side-dock-strip) + var(--side-dock-width));
 }
 
@@ -287,4 +288,204 @@ body.mobile-shell .side-replay-menu {
 /* Phone: the cards start under the replay button. */
 body.mobile-shell .side-cards {
   top: calc(56px + env(safe-area-inset-top, 0px));
+}
+
+/*
+ * The "?" help panel (ticket 20, src/ui/helpPanel.js): a button in the edge
+ * strip under the replay button, and a panel in the same column as the data
+ * layers panel (one of the two at a time). Phone: a tile beside the replay
+ * tile, and the panel is a full-width sheet.
+ */
+.side-help-button {
+  position: fixed;
+  top: 104px;
+  left: 4px;
+  z-index: 101;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary, #c9d1d9);
+  cursor: pointer;
+}
+.side-help-button:hover,
+.side-help-button.is-open {
+  border-color: var(--glass-border-hover, rgba(255, 255, 255, 0.2));
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary, #f0f6fc);
+}
+.side-help-panel {
+  position: fixed;
+  inset-block: 0;
+  left: var(--side-dock-strip);
+  right: auto;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  width: var(--side-dock-width);
+  border-right: 1px solid var(--glass-border);
+  background: rgba(10, 13, 20, 0.97);
+  box-shadow: 6px 0 24px rgba(0, 0, 0, 0.35);
+  color: var(--text-secondary, #c9d1d9);
+  font: 12px/1.5 var(--font-sans, system-ui, sans-serif);
+}
+.side-help-panel[hidden] {
+  display: none;
+}
+.side-help-panel .help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 10px 10px 14px;
+  border-bottom: 1px solid var(--glass-border);
+}
+.side-help-panel .help-title {
+  margin: 0;
+  color: var(--text-primary, #f0f6fc);
+  font-size: 14px;
+  font-weight: 600;
+}
+.side-help-panel .help-close {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim, #9fb0c3);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.side-help-panel .help-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.side-help-panel .help-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px 18px;
+}
+.side-help-panel p,
+.side-help-panel dd {
+  margin: 0;
+}
+.side-help-panel .help-disclaimer {
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  border: 1px solid rgba(227, 179, 65, 0.45);
+  border-inline-start: 3px solid #e3b341;
+  border-radius: 6px;
+  background: rgba(227, 179, 65, 0.08);
+  color: var(--text-primary, #f0f6fc);
+}
+.side-help-panel .help-disclaimer-lead {
+  font-weight: 600;
+}
+.side-help-panel .help-section {
+  margin-bottom: 14px;
+}
+.side-help-panel .help-heading {
+  margin: 0 0 6px;
+  color: var(--text-primary, #f0f6fc);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.side-help-panel .help-note {
+  margin-top: 6px;
+  color: var(--text-dim, #9fb0c3);
+}
+.side-help-panel .help-verdicts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 10px;
+  margin: 0;
+  align-items: baseline;
+}
+.side-help-panel .help-verdict-word {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--help-verdict);
+  color: #0d1117;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+.side-help-panel .help-key {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.side-help-panel .help-key-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.side-help-panel .help-swatch {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 14px;
+  margin-top: 2px;
+  border-radius: 3px;
+}
+.side-help-panel .help-swatch--outline {
+  border: 2px solid var(--help-swatch);
+}
+.side-help-panel .help-swatch--fill {
+  background: var(--help-swatch);
+  opacity: 0.6;
+}
+.side-help-panel .help-swatch--solid {
+  border: 1px solid var(--help-swatch);
+  background: color-mix(in srgb, var(--help-swatch) 70%, transparent);
+}
+.side-help-panel .help-swatch--stripes {
+  border: 1px solid var(--help-swatch);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--help-swatch) 0 2px,
+    transparent 2px 5px
+  );
+}
+.side-help-panel .help-swatch--empty {
+  border: 1px dashed var(--help-swatch);
+}
+.side-help-panel .help-link {
+  color: #8ab4ff;
+}
+body.ui-clean-view .side-help-button,
+body.recording-mode .side-help-button,
+body.cockpit-mode .side-help-button,
+body.ui-clean-view .side-help-panel,
+body.recording-mode .side-help-panel,
+body.cockpit-mode .side-help-panel {
+  display: none;
+}
+
+/* Phone: a tile beside the replay tile, and a full-width sheet. */
+body.mobile-shell .side-help-button {
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 58px;
+  z-index: 165;
+  border-color: var(--glass-border);
+  background: rgba(10, 13, 20, 0.9);
+}
+body.mobile-shell .side-help-panel {
+  inset: 0;
+  z-index: 180;
+  width: auto;
+  border-right: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  font-size: 13px;
 }

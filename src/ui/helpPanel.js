@@ -1,0 +1,354 @@
+import { getLocale, msg, onLocaleChange, t } from '../i18n/index.js';
+import { GNSS_RECENT_MS, GNSS_VIOLET } from '../layers/gnss/look.js';
+import { droneAirspaceAccent } from '../layers/droneAirspace/cards.js';
+
+/**
+ * The "?" help panel (ticket 20): how to use the map and the briefing, the
+ * full map key and the disclaimer, docked to the left edge like the data
+ * layers panel (src/ui/styles/side-dock.css). The button sits in the edge
+ * strip under the replay button; on a phone it is a small tile at the top
+ * left and the panel is a full-width sheet.
+ *
+ * The key lines reuse the map's own key strings and colours, so the help
+ * never says something the map does not. The verdict words stay in English
+ * in every language, because the conditions sidebar shows them in English.
+ */
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** Grey of the "no zone data" area: same triple as src/layers/droneAirspace/noData.js. */
+const NO_ZONE_DATA_GREY = 'rgb(140, 146, 156)';
+
+/** The briefing's verdict colours (src/briefing/briefing.css, dark theme). */
+const VERDICTS = Object.freeze([
+  {
+    word: 'GO',
+    color: '#3fb950',
+    text: msg(
+      'No check reached its caution limit for the chosen aircraft and altitude.',
+    ),
+  },
+  {
+    word: 'CAUTION',
+    color: '#e3b341',
+    text: msg(
+      'At least one check reached its caution limit, or a reading is missing or old. A forecast can raise the verdict to CAUTION, never to NO-GO.',
+    ),
+  },
+  {
+    word: 'NO-GO',
+    color: '#f85149',
+    text: msg('At least one observed reading reached its no-go limit.'),
+  },
+  {
+    word: 'NO DATA',
+    color: '#8b98a9',
+    text: msg(
+      'Neither GNSS nor weather data could be read for this spot. No data is not the same as clear.',
+    ),
+  },
+]);
+
+/** The zone key, in the words of the zone layer's own key. */
+const ZONES = Object.freeze([
+  {
+    swatch: 'outline',
+    color: droneAirspaceAccent('C'),
+    label: msg('Official restriction (AIP Israel, CAA)'),
+  },
+  {
+    swatch: 'outline',
+    color: droneAirspaceAccent('U'),
+    label: msg('Unconfirmed zone'),
+  },
+  {
+    swatch: 'fill',
+    color: NO_ZONE_DATA_GREY,
+    label: msg('Grey area: we hold no zone data there'),
+  },
+]);
+
+/** The five live hex looks, in the words of the GNSS layer's own key. */
+const HEX_LOOKS = Object.freeze([
+  {
+    swatch: 'solid',
+    color: GNSS_VIOLET.high,
+    label: msg('Interference indicators in the last {hours} h'),
+  },
+  {
+    swatch: 'stripes',
+    color: GNSS_VIOLET.medium,
+    label: msg('Indicators earlier in 24 h, no aircraft since'),
+  },
+  {
+    swatch: 'outline',
+    color: GNSS_VIOLET.faint,
+    label: msg('Indicators earlier in 24 h, newer reports looked normal'),
+  },
+  {
+    swatch: 'outline',
+    color: GNSS_VIOLET.normal,
+    label: msg('Aircraft seen, no indicators in 24 h'),
+  },
+  {
+    swatch: 'empty',
+    color: GNSS_VIOLET.noData,
+    label: msg(
+      'Nothing drawn: fewer than 5 aircraft or none seen. Too thin to call clear.',
+    ),
+  },
+]);
+
+function el(doc, tag, className, text) {
+  const node = doc.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function section(doc, title, ...children) {
+  const box = el(doc, 'section', 'help-section');
+  box.append(el(doc, 'h3', 'help-heading', title), ...children);
+  return box;
+}
+
+function swatch(doc, kind, color) {
+  const node = el(doc, 'span', `help-swatch help-swatch--${kind}`);
+  node.style.setProperty('--help-swatch', color);
+  node.setAttribute('aria-hidden', 'true');
+  return node;
+}
+
+function keyList(doc, rows, values) {
+  const list = el(doc, 'ul', 'help-key');
+  for (const row of rows) {
+    const item = el(doc, 'li', 'help-key-row');
+    item.append(
+      swatch(doc, row.swatch, row.color),
+      el(doc, 'span', 'help-key-label', t(row.label, values)),
+    );
+    list.append(item);
+  }
+  return list;
+}
+
+/** The text of the panel, built fresh each time it opens (so a language change shows). */
+export function renderHelpContent(doc) {
+  const hours = new Intl.NumberFormat(getLocale?.() || 'en').format(
+    GNSS_RECENT_MS / 3_600_000,
+  );
+  const body = el(doc, 'div', 'help-body');
+
+  const disclaimer = el(doc, 'div', 'help-disclaimer');
+  disclaimer.setAttribute('role', 'note');
+  disclaimer.append(
+    el(doc, 'p', 'help-disclaimer-lead', t('Awareness only, not for flight decisions.')),
+    el(doc, 'p', null, t('An empty sky is not a clear sky.')),
+    el(doc, 'p', null, t('Military aircraft are not shown.')),
+  );
+
+  const verdicts = el(doc, 'dl', 'help-verdicts');
+  for (const verdict of VERDICTS) {
+    const word = el(doc, 'dt', 'help-verdict-word', verdict.word);
+    word.style.setProperty('--help-verdict', verdict.color);
+    // The word is English in every language, like the sidebar.
+    word.setAttribute('lang', 'en');
+    word.setAttribute('dir', 'ltr');
+    verdicts.append(word, el(doc, 'dd', null, t(verdict.text)));
+  }
+
+  const link = el(doc, 'a', 'help-link', t('How we tested the GNSS warning'));
+  link.href = '/results.html';
+  link.target = '_blank';
+  link.rel = 'noopener';
+
+  body.append(
+    disclaimer,
+    section(
+      doc,
+      t('Brief a place'),
+      el(
+        doc,
+        'p',
+        null,
+        t(
+          'Click anywhere on the map, or search a place in the Conditions sidebar. The sidebar then shows a verdict for that spot, with its reasons.',
+        ),
+      ),
+    ),
+    section(
+      doc,
+      t('What the verdict means'),
+      verdicts,
+      el(
+        doc,
+        'p',
+        'help-note',
+        t('The limits depend on the aircraft you pick in the sidebar.'),
+      ),
+    ),
+    section(
+      doc,
+      t('Zone colours'),
+      keyList(doc, ZONES),
+      el(
+        doc,
+        'p',
+        'help-note',
+        t(
+          'Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.',
+        ),
+      ),
+    ),
+    section(
+      doc,
+      t('GNSS hexes'),
+      keyList(doc, HEX_LOOKS, { hours }),
+      el(
+        doc,
+        'p',
+        'help-note',
+        t(
+          'A replayed day uses the score key instead: solid for a score over 10%, dots for 2 to 10%, an outline below 2%.',
+        ),
+      ),
+    ),
+    section(
+      doc,
+      t('What "no data" means'),
+      el(
+        doc,
+        'p',
+        null,
+        t(
+          'We hold nothing for that place or time: no zone data, too few aircraft for the GNSS check, or a feed that did not answer. No data is not the same as clear.',
+        ),
+      ),
+    ),
+    section(
+      doc,
+      t('Replay a recorded day'),
+      el(
+        doc,
+        'p',
+        null,
+        t(
+          'Press the clock button in the side strip (on a phone, the clock tile at the top left) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.',
+        ),
+      ),
+    ),
+    el(doc, 'p', 'help-link-row'),
+  );
+  body.lastChild.append(link);
+  return body;
+}
+
+/** A small question-mark icon, drawn inline (no icon font needed). */
+function helpIcon(doc) {
+  const svg = doc.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '18');
+  svg.setAttribute('height', '18');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = doc.createElementNS(SVG_NS, 'path');
+  path.setAttribute(
+    'd',
+    'M11 18h2v-2h-2v2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4z',
+  );
+  path.setAttribute('fill', 'currentColor');
+  svg.appendChild(path);
+  return svg;
+}
+
+/** The layers panel is open in the dock (desktop). */
+const LAYERS_OPEN = '#data-panel.active:not(.collapsed)';
+const LAYERS_BUTTON = '.gev-panel-rail--left [data-rail-item="data-panel"]';
+
+/**
+ * Put the help button and panel on the page. Returns a function that removes
+ * them. The panel and the layers panel share the dock column, so opening one
+ * closes the other.
+ * @param {{document?: Document}} [options]
+ */
+export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
+  if (!doc?.body) return () => {};
+
+  const button = el(doc, 'button', 'side-help-button');
+  button.type = 'button';
+  button.id = 'side-help-button';
+  button.setAttribute('aria-controls', 'side-help-panel');
+  button.setAttribute('aria-expanded', 'false');
+  button.appendChild(helpIcon(doc));
+
+  const panel = el(doc, 'aside', 'side-help-panel');
+  panel.id = 'side-help-panel';
+  panel.hidden = true;
+  const head = el(doc, 'div', 'help-head');
+  const title = el(doc, 'h2', 'help-title');
+  title.id = 'side-help-title';
+  panel.setAttribute('aria-labelledby', title.id);
+  const close = el(doc, 'button', 'help-close', '×');
+  close.type = 'button';
+  head.append(title, close);
+  const scroller = el(doc, 'div', 'help-scroll');
+  panel.append(head, scroller);
+
+  function label() {
+    const text = t('Help and map key');
+    button.setAttribute('aria-label', text);
+    button.title = text;
+    title.textContent = text;
+    close.setAttribute('aria-label', t('Close help'));
+  }
+
+  function setOpen(open) {
+    if (open) {
+      label();
+      const locale = getLocale?.() || 'en';
+      panel.lang = locale;
+      panel.dir = locale === 'he' || locale === 'ar' ? 'rtl' : 'ltr';
+      scroller.replaceChildren(renderHelpContent(doc));
+      scroller.scrollTop = 0;
+      // One panel at a time in the dock column (desktop; a phone has sheets).
+      if (!doc.body.classList.contains('mobile-shell') && doc.querySelector(LAYERS_OPEN))
+        doc.querySelector(LAYERS_BUTTON)?.click();
+    }
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    button.classList.toggle('is-open', open);
+    doc.body.classList.toggle('help-open', open);
+  }
+
+  const onButton = () => setOpen(panel.hidden);
+  const onClose = () => {
+    setOpen(false);
+    button.focus();
+  };
+  const onKey = (event) => {
+    if (event.key === 'Escape' && !panel.hidden) onClose();
+  };
+  // Opening another panel from the strip closes the help.
+  const onRail = (event) => {
+    if (panel.hidden) return;
+    if (event.target?.closest?.('.gev-panel-rail--left [data-rail-item]')) setOpen(false);
+  };
+  button.addEventListener('click', onButton);
+  close.addEventListener('click', onClose);
+  doc.addEventListener('keydown', onKey);
+  doc.addEventListener('click', onRail, true);
+
+  label();
+  // The language can load or change after the page starts: relabel, and
+  // rebuild an open panel.
+  const offLocale = onLocaleChange?.(() => (panel.hidden ? label() : setOpen(true)));
+  doc.body.append(button, panel);
+
+  return () => {
+    offLocale?.();
+    doc.removeEventListener('keydown', onKey);
+    doc.removeEventListener('click', onRail, true);
+    doc.body.classList.remove('help-open');
+    button.remove();
+    panel.remove();
+  };
+}

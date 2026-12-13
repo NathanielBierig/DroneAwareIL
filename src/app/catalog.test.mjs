@@ -135,7 +135,6 @@ test('controls bind catalog instances rather than similarly named defaults', () 
     'transit',
     'ais-live-vessels',
     'military-awareness',
-    'military-installations',
     'rocket-launches',
     'street-level',
     'local-adsb',
@@ -147,8 +146,8 @@ test('controls bind catalog instances rather than similarly named defaults', () 
   assert.equal(services.flightsLayer, layers[1]);
   assert.equal(services.transitLayer, layers[7]);
   assert.equal(services.aisLiveVesselsLayer, layers[8]);
-  assert.equal(services.localAdsbLayer, layers[13]);
-  assert.equal(services.wildlifeSightingsLayer, layers[14]);
+  assert.equal(services.localAdsbLayer, layers[12]);
+  assert.equal(services.wildlifeSightingsLayer, layers[13]);
   assert.equal(new Set(Object.values(services)).size, layers.length);
   assert.throws(
     () => catalogControlServices(createLayerCatalog([], [])),

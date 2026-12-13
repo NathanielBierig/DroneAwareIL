@@ -63,7 +63,7 @@ export function createDependencies({
       if (AIRCRAFT_DEPENDENCIES.includes(layerId)) {
         aircraftPending.push(pending);
       } else {
-        // Vessels and mapped installations enrich an already usable aircraft
+        // Vessels enrich an already usable aircraft
         // context. Their settlement must never hold the Contacts transaction or
         // Cockpit gate open, and the activation token prevents a late result
         // from repainting or refocusing a newer/closed session.

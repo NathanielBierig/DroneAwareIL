@@ -2,11 +2,14 @@
  * Ground focus in the Cockpit's orbital view: a site's Live Signals row, or
  * a click on a mapped site's marker, keeps the camera on that site as the
  * satellite moves; clicking elsewhere, the site's row again, NADIR or the
- * site leaving the off-nadir reach eases the view back. Sites come
- * from the Mapped Installations layer's own records and pick ids. Bound to
+ * site leaving the off-nadir reach eases the view back. Bound to
  * the Cockpit controller like the orbital view itself
  * (src/ui/cockpitOrbitalView.js); its state lives on the orbital session, so
  * it ends with the session.
+ *
+ * Hard rule (CLAUDE.md, ticket 26): the Mapped Installations layer is gone,
+ * so no site source exists and no site is ever found, listed or focused.
+ * The ease and release paths stay for the orbital view's own look.
  */
 import { fromDegrees } from '../geo/ellipsoid.js';
 import { inputFor } from '../input/dispatcher.js';
@@ -24,9 +27,6 @@ import {
 import { isPointerFree } from '../data/inputOwnership.js';
 
 const NADIR_LOOK = Object.freeze({ yawDeg: 0, pitchDeg: 0 });
-
-/** The Mapped Installations layer's id. */
-const SITES_LAYER_ID = 'military-installations';
 
 /** The most sites asked of the layer around the sub-satellite point. */
 const SITE_QUERY_MAX = 500;
@@ -71,16 +71,14 @@ function inOrbit(controller) {
   );
 }
 
-function sitesLayer(controller) {
-  return controller.services?.militaryInstallationsLayer ?? null;
+/** No site source exists any more (ticket 26). */
+function sitesLayer() {
+  return null;
 }
 
-/** Whether the Mapped Installations layer is on (unknown reads as off). */
-function sitesLayerOn(controller) {
-  const isLayerEnabled = controller.services?.isLayerEnabled;
-  return typeof isLayerEnabled === 'function'
-    ? isLayerEnabled(SITES_LAYER_ID) !== false
-    : false;
+/** Never on: there is no sites layer (ticket 26). */
+function sitesLayerOn() {
+  return false;
 }
 
 /**
@@ -299,10 +297,9 @@ export function routeSceneClick() {
     return () => {};
   }
   return input.onClick((event) => {
-    // Another layer's card or label painted on top takes the click: the site
-    // under it does not focus, and the click does not end a held focus. A
-    // site's own label is not another layer's: it focuses that site.
-    if (isUnderOtherCard(event, [SITES_LAYER_ID])) return;
+    // Another layer's card or label painted on top takes the click: the
+    // click does not end a held focus.
+    if (isUnderOtherCard(event)) return;
     this.onOrbitalClick(event?.position);
   });
 }

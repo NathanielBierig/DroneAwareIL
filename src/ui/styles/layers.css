@@ -1069,9 +1069,6 @@ body.recording-mode .gev-panel-rail {
   gap: 6px;
   margin: 0 0 8px;
 }
-.global-context-actions:has(#installations-search-btn) {
-  grid-template-columns: minmax(0, 1fr);
-}
 .global-context-actions:has(#cockpit-entry:not([hidden])) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

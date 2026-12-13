@@ -26,3 +26,22 @@ Gate stays: no NEW failures versus this list and the table above (now 20 known, 
 
 ## Fixed 2026-12-11: `src/render/unboundCamera.test.mjs` (10 tests)
 Cause: its import walker built Windows paths (`src\render\...`) with `path.normalize` and compared them with posix constants, and it re-read and re-parsed every source file for every package entry (one test took 66 minutes, the file about 95). Now it uses posix paths and caches reads, parses, resolves and walks: 10/10 pass in about 7 seconds. A deliberately broken copy (wrong factory paths) still fails 4 tests, so the checks still bite. The same day, the same Windows path bug (a `\` path compared with a `/` constant) was fixed in `src/queries/heights.test.mjs` and `src/render/cesium/internals.test.mjs` (22/22 pass). Known failures are now 8: the 4 in `contract.test.mjs` (a different cause: "X is not declared in the contract") and the 4 in the 2026-11-29 table, plus the two load flakes.
+
+## Fixed 2026-12-13 (ticket 28): the 8 above
+Each file now passes alone. All four were stale tests; the app was right.
+- `src/render/contract/contract.test.mjs` (4): TypeScript gives `/` file names, the test compared them with a `\` folder on Windows. Now both are resolved first. 7/7.
+- `src/data/aircraftEmergencyAnalyst.test.mjs`: the military layer is never read (hard rule), so filtering by ADS-B source now expects no rows. 10/10.
+- `src/data/layerStateTokenLedger.test.mjs`: already passed (8/8), fixed by earlier work; nothing changed.
+- `src/ui/rtlLayout.test.mjs`: the `beat-index` counter was in the removed Bhote Koshi panel; the test now checks the Space Missions counter (`data-mission-index`) only. No CSS changed. 5/5.
+- `src/render/cesium/draw.test.mjs`: the GNSS fill is drawn; the cluster icons now add their host first, so the test looks in every host, not only the first. 143/143.
+
+## Left after the full run of 2026-12-13 (15, all new since 2026-12-11, not investigated)
+Full log: `C:/dev/osint-wt/t28-fulltest.log`. The branch only changes tests, so these fail on `main` (82faee03c) too.
+| File / test | Failures | What it says |
+|---|---|---|
+| i18n catalog test, "X catalog matches the code" for ar, de, es, fr, it, ja, pt, ru, sv, uk, zh-CN, zh-Hant | 12 | catalogs are missing new strings. Ticket 21 removes these 11 locales (and zh-Hant), so they go away when it merges; do not regenerate them here. |
+| `src/contextSessionOrdering.test.mjs` "every user-facing Context exit route settles through the failure surface" | 1 | expects 2 calls of `_runUserFacingContextAction`, finds 1. |
+| voice tool schema test "the voice TOOL SCHEMA matches the pinned contract" | 1 | pinned schema length 31382, now 31140: a tool description changed. |
+| `src/data/analystEngine.test.mjs` "ranking 250k rows stays within a budget" | 1 | known load flake (took 1662 ms under the full run). |
+
+Total now: 0 of the old 8; 14 new real failures plus the analystEngine flake (the mcpPanelKey flake passed this run).

@@ -23,7 +23,6 @@ export const LAYER_NAME_KEYS = Object.freeze({
   radio: msg('Radio'),
   bikeshare: msg('Bikeshare'),
   'ais-live-vessels': msg('Live AIS Vessels'),
-  'military-installations': msg('Mapped Installations'),
   'military-awareness': msg('Global Context'),
   'local-datacenters': msg('Datacenters'),
   'local-dams': msg('Dams'),

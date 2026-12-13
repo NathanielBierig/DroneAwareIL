@@ -434,8 +434,6 @@ export class StyleManager extends ShellFacade {
         militaryFlightsLayer: services.militaryFlightsLayer,
         aisLiveVesselsLayer: services.aisLiveVesselsLayer,
         satellitesLayer: services.satellitesLayer,
-        // Orbit's Live Signals rows list and focus its mapped sites.
-        militaryInstallationsLayer: services.militaryInstallationsLayer,
         isTr3b: services.isTr3b,
         toggleTr3b: services.toggleTr3b,
         militaryAwarenessLayer: services.militaryAwarenessLayer,
@@ -1008,19 +1006,13 @@ export class StyleManager extends ShellFacade {
   }
 
   _initGlobalContextPanel() {
-    const {
-      radioLayer,
-      militaryInstallationsLayer,
-      militaryAwarenessLayer,
-      satellitesLayer,
-    } = this.services;
+    const { radioLayer, militaryAwarenessLayer, satellitesLayer } =
+      this.services;
     const contextStore = useContextStore(applicationPinia());
     this._contextControls = new ContextControls({
       elements: {
         _globalContextFlightsBtn: this._globalContextFlightsBtn,
-        _installationsSearchBtn: this._installationsSearchBtn,
       },
-      installations: militaryInstallationsLayer,
       publish: (view) => contextStore.publish(view),
       actions: {
         getCockpit: () => this.cockpitView,

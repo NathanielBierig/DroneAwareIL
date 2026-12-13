@@ -93,7 +93,7 @@ test('phone top-bar actions mirror with the logo', () => {
 
 test('the Space Missions counter reads as a number pair in right-to-left', () => {
   const counters =
-    /html\[dir='rtl'\]\s*:is\(([^)]*\[data-role='beat-index'\][^)]*)\)\s*\{([^}]*)\}/.exec(
+    /html\[dir='rtl'\]\s*:is\(([^)]*\[data-mission-index\][^)]*)\)\s*\{([^}]*)\}/.exec(
       sheet('rtl.css'),
     );
   assert.ok(counters, 'no left-to-right counter rule in rtl.css');

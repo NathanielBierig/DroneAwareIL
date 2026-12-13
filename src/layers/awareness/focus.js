@@ -6,7 +6,6 @@ export function createFocus({ state: layerState, services, parts, source }) {
   const flightsLayer = services.flights;
   const militaryFlightsLayer = services.military;
   const { announceNavigationAuthority } = services.navigation;
-  const militaryInstallationsLayer = services.installations;
   const aisLiveVesselsLayer = services.vessels;
 
   /** Focus a nearby example through the source layer that owns its selection. */
@@ -24,14 +23,6 @@ export function createFocus({ state: layerState, services, parts, source }) {
         militaryFlightsLayer.refocusTrackedById?.(id, { origin }) ||
         militaryFlightsLayer.trackById(id, { origin })
       );
-    }
-    if (layerId === 'military-installations') {
-      if (!parts.model.contextTargetFlyToAllowed(layerId))
-        return selectKnownContextTarget(layerId, id);
-      // focusById flies the camera; it never assigns a tracked entity, so the
-      // stamp has to be announced here.
-      announceNavigationAuthority('context-installation-focus');
-      return militaryInstallationsLayer.focusById(id);
     }
     if (layerId !== 'ais-live-vessels' || !aisLiveVesselsLayer.selectById(id))
       return false;

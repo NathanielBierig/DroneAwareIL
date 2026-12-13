@@ -4,6 +4,9 @@ import {
   gnssIntegrityAnchor,
   gnssIntegrityProxy,
   gnssRetryCooldownMs,
+  gnssPollerFromEnv,
+  GNSS_POLL_ANCHOR,
+  GNSS_POLL_INTERVAL_MS,
 } from '../../server/providers/gnssIntegrity.js';
 import { gnssCellKey } from '../layers/gnss/records.js';
 
@@ -435,4 +438,174 @@ test('GERMAN: distinct concurrent upstream reads are bounded', async () => {
   pending.forEach((resolve) => resolve(Response.json(snapshot)));
   const results = await Promise.all(jobs);
   assert.ok(results.some((result) => result.status === 429));
+});
+
+// Ticket 25: the server reads the feed by itself in hosted mode.
+function startPolling(options = {}) {
+  const timers = [];
+  const logs = [];
+  const warnings = [];
+  let handler;
+  let closeListeners = [];
+  const httpServer = {
+    once(event, callback) {
+      if (event === 'close') closeListeners.push(callback);
+    },
+  };
+  const plugin = gnssIntegrityProxy({
+    now: () => 4_000_000_000_000,
+    monotonicNow: (() => {
+      let t = 0;
+      // Each call moves 70 s on, past the cache and any failure cooldown.
+      return () => (t += 70_000);
+    })(),
+    log: (message) => logs.push(message),
+    warn: (message) => warnings.push(message),
+    setTimer: (callback, ms) => {
+      const timer = { callback, ms, cleared: false };
+      timers.push(timer);
+      return timer;
+    },
+    clearTimer: (timer) => {
+      timer.cleared = true;
+    },
+    ...options,
+  });
+  plugin.configureServer({
+    middlewares: { use: (_path, callback) => (handler = callback) },
+    httpServer,
+  });
+  const pending = () => timers.filter((timer) => !timer.cleared && !timer.ran);
+  return {
+    plugin,
+    timers,
+    logs,
+    warnings,
+    pending,
+    async runNext() {
+      const [timer] = pending();
+      assert.ok(timer, 'a poll is scheduled');
+      timer.ran = true;
+      await timer.callback();
+      return timer;
+    },
+    close() {
+      for (const callback of closeListeners) callback();
+      closeListeners = [];
+    },
+    async view() {
+      const res = {
+        writeHead(status) {
+          this.status = status;
+        },
+        end(body) {
+          this.body = JSON.parse(body);
+        },
+      };
+      await handler(
+        { url: '/?lat=31&lon=35', method: 'GET', socket: { remoteAddress: 'x' } },
+        res,
+      );
+      return res.body.window;
+    },
+  };
+}
+
+test('gnssPollerFromEnv: on in hosted mode, off locally, the setting wins', () => {
+  assert.equal(gnssPollerFromEnv({}), null);
+  assert.deepEqual(gnssPollerFromEnv({ GEV_HOSTED: '1' }), {});
+  assert.deepEqual(gnssPollerFromEnv({ RAILWAY_PROJECT_ID: 'p' }), {});
+  assert.equal(gnssPollerFromEnv({ GEV_HOSTED: '1', GEV_GNSS_POLLER: 'off' }), null);
+  assert.equal(gnssPollerFromEnv({ RAILWAY_SERVICE_ID: 's', GEV_GNSS_POLLER: '0' }), null);
+  assert.deepEqual(gnssPollerFromEnv({ GEV_GNSS_POLLER: 'on' }), {});
+});
+
+test('poller: off by default, so nothing is fetched or scheduled', () => {
+  let fetched = 0;
+  const run = startPolling({
+    fetchImpl: async () => {
+      fetched += 1;
+      return Response.json(snapshot);
+    },
+  });
+  assert.equal(run.timers.length, 0);
+  assert.equal(fetched, 0);
+});
+
+test('poller: reads the home anchor every interval and fills the 24-hour store', async () => {
+  const calls = [];
+  const run = startPolling({
+    poller: {},
+    fetchImpl: async (url) => {
+      calls.push(url);
+      return Response.json(snapshot);
+    },
+  });
+  assert.equal(run.timers[0].ms, 5_000);
+  await run.runNext();
+  assert.deepEqual(calls, [
+    `https://api.adsb.lol/v2/lat/${GNSS_POLL_ANCHOR.lat}/lon/${GNSS_POLL_ANCHOR.lon}/dist/250`,
+  ]);
+  assert.equal(run.pending()[0].ms, GNSS_POLL_INTERVAL_MS);
+  await run.runNext();
+  assert.equal(calls.length, 2);
+  const window = await run.view();
+  assert.equal(window.cells.length, 1);
+  assert.equal(window.cells[0].id, gnssCellKey(50.1, 19.9));
+  assert.doesNotMatch(JSON.stringify(window), /4ca7b5/);
+  assert.equal(run.warnings.length, 0);
+  assert.match(run.logs.join('\n'), /read ok/);
+  run.plugin.stopPoller();
+});
+
+test('poller: a failed read is logged once and retried, never thrown', async () => {
+  let fail = true;
+  let calls = 0;
+  const run = startPolling({
+    poller: { firstDelayMs: 1 },
+    fetchImpl: async () => {
+      calls += 1;
+      if (fail) throw new Error('network down');
+      return Response.json(snapshot);
+    },
+  });
+  await run.runNext();
+  await run.runNext();
+  assert.equal(calls, 2);
+  assert.equal(run.warnings.length, 1);
+  assert.match(run.warnings[0], /read failed \(network down\)/);
+  assert.equal(run.pending().length, 1, 'still scheduled after failures');
+  fail = false;
+  await run.runNext();
+  assert.equal(calls, 3);
+  assert.equal((await run.view()).cells.length, 1);
+  assert.equal(run.logs.filter((line) => /read ok/.test(line)).length, 1);
+  run.plugin.stopPoller();
+});
+
+test('poller: a failed read after a good one still counts as failed', async () => {
+  let fail = false;
+  const run = startPolling({
+    poller: { firstDelayMs: 1 },
+    fetchImpl: async () => {
+      if (fail) return new Response('nope', { status: 503 });
+      return Response.json(snapshot);
+    },
+  });
+  await run.runNext();
+  fail = true;
+  await run.runNext();
+  assert.equal(run.warnings.length, 1);
+  assert.match(run.warnings[0], /upstream_unavailable/);
+  run.plugin.stopPoller();
+});
+
+test('poller: the server closing stops it', async () => {
+  const run = startPolling({
+    poller: {},
+    fetchImpl: async () => Response.json(snapshot),
+  });
+  assert.equal(run.pending().length, 1);
+  run.close();
+  assert.equal(run.pending().length, 0);
 });

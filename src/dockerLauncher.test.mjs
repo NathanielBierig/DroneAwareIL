@@ -5,6 +5,8 @@ import {
   defaultGatewayFromRouteTable,
   unwritableRootWarning,
   resolveTrustedPeers,
+  hostedNodeFlags,
+  HOSTED_HEAP_MB,
 } from '../scripts/docker-start.mjs';
 
 // The shape of /proc/net/route inside a bridge-networked container:
@@ -76,4 +78,27 @@ test('the Docker install path keeps its loopback-only, launcher-owned contract',
   assert.match(compose, /^\s+- GEV_ALLOWED_HOSTS$/m, 'the host allowlist reaches Vite');
   assert.doesNotMatch(compose, /network_mode/, 'the container keeps its own network namespace');
   assert.match(compose, /^\s+- \.:\/app:z$/m, 'SELinux hosts can read the bind-mounted checkout');
+});
+
+test('hosted mode caps the Node heap unless the operator already did', () => {
+  const cap = [`--max-old-space-size=${HOSTED_HEAP_MB}`];
+  assert.ok(HOSTED_HEAP_MB < 512);
+  assert.equal(hostedNodeFlags({ env: {}, execArgv: [] }), null);
+  assert.deepEqual(hostedNodeFlags({ env: { GEV_HOSTED: '1' }, execArgv: [] }), cap);
+  assert.deepEqual(hostedNodeFlags({ env: { RAILWAY_SERVICE_ID: 's' }, execArgv: [] }), cap);
+  assert.equal(
+    hostedNodeFlags({ env: { GEV_HOSTED: '1' }, execArgv: ['--max-old-space-size=300'] }),
+    null,
+  );
+  assert.equal(
+    hostedNodeFlags({ env: { GEV_HOSTED: '1', NODE_OPTIONS: '--max-old-space-size=200' }, execArgv: [] }),
+    null,
+  );
+});
+
+test('the image carries the built site that hosted mode serves', () => {
+  const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
+  const build = dockerfile.indexOf('RUN npx vite build');
+  assert.ok(build > dockerfile.indexOf('COPY --chown=node:node . .'), 'built after the source is copied');
+  assert.ok(build < dockerfile.indexOf('CMD ['), 'built before the launcher runs');
 });

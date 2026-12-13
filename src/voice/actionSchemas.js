@@ -261,12 +261,7 @@ const schemas = [
         },
         targetLayer: {
           type: 'string',
-          enum: [
-            'flights',
-            'military',
-            'ais-live-vessels',
-            'military-installations',
-          ],
+          enum: ['flights', 'military', 'ais-live-vessels'],
         },
         aircraftClass: {
           type: 'string',

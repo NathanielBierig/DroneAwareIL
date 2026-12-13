@@ -48,7 +48,6 @@ const PANEL_GROUPS = [
     label: msg('Infrastructure'),
     ids: [
       'alpr-cameras',
-      'military-installations',
       'drone-airspace',
       'local-datacenters',
       'telegeography-submarine-cables',

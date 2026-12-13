@@ -31,7 +31,7 @@ const STATUS_LABEL_KEYS = Object.freeze({
   'RETRYING ALPR CAMERAS': msg('RETRYING ALPR CAMERAS'),
   'FETCHING ALPR CAMERAS': msg('FETCHING ALPR CAMERAS'),
   'OVERPASS TEMPORARILY UNAVAILABLE': msg('OVERPASS TEMPORARILY UNAVAILABLE'),
-  // The other mapped-site failure reasons (src/data/installationFeedback.js),
+  // Former mapped-site failure reasons (the installations layer is gone),
   // upper-cased by presentGlobalLoadingStatus.
   'OVERPASS RATE-LIMITED': msg('OVERPASS RATE-LIMITED'),
   'OVERPASS TIMED OUT': msg('OVERPASS TIMED OUT'),

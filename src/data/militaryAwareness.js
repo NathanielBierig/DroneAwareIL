@@ -2,13 +2,11 @@ import { createApplicationAwareness } from '../app/layers/militaryAwareness.js';
 import flights from './flights.js';
 import military from './militaryFlights.js';
 import vessels from './aisLiveVessels.js';
-import installations from './militaryInstallations.js';
 
 const layer = createApplicationAwareness({
   flights,
   military,
   vessels,
-  installations,
 });
 export const contextTargetFlyToAllowed = layer.contextTargetFlyToAllowed;
 export const awarenessClearMatchesSubject = layer.awarenessClearMatchesSubject;
@@ -16,8 +14,6 @@ export const awarenessRefreshIntervalMs = layer.awarenessRefreshIntervalMs;
 export const awarenessRefreshDecision = layer.awarenessRefreshDecision;
 export const awarenessClearIsEviction = layer.awarenessClearIsEviction;
 export const awarenessRefreshRequired = layer.awarenessRefreshRequired;
-export const summarizeInstallationViewport =
-  layer.summarizeInstallationViewport;
 export const contactsWindowFromSnapshot = layer.contactsWindowFromSnapshot;
 export const buildAwarenessContextSnapshot =
   layer.buildAwarenessContextSnapshot;

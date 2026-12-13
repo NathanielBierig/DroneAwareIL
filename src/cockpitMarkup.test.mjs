@@ -130,11 +130,8 @@ test('Cockpit has one reset action beside its bottom exit path', () => {
     /<div class="global-context-actions"[\s\S]*?<\/div>/,
   );
   assert.ok(actions, 'Contact Context actions are missing');
-  assert.ok(
-    actions[0].indexOf('id="cockpit-entry"') <
-      actions[0].indexOf('id="installations-search-btn"'),
-    'Cockpit must precede Search Nearby Sites',
-  );
+  assert.ok(actions[0].includes('id="cockpit-entry"'));
+  assert.doesNotMatch(actions[0], /installations-search-btn/);
   assert.match(
     css,
     /body\.cockpit-mode #view-switcher \{[\s\S]*?bottom: max\(clamp\(128px, 15vh, 150px\), env\(safe-area-inset-bottom\)\);[\s\S]*?margin-bottom: -95px;/,
