@@ -337,7 +337,19 @@ test('every range in the views is a UiSlider apart from the two named', () => {
 
 // The globe panel's standalone page: plain HTML a host serves, with no Vue
 // and no kit, so its two buttons are written as markup.
-const STRING_MARKUP_PAGES = new Set(['src/tools/globePanel.js']);
+// briefing/render.js builds the briefing as plain HTML for the side bar and the
+// stand-alone page, which mount no Vue components.
+const STRING_MARKUP_PAGES = new Set([
+  'src/tools/globePanel.js',
+  'src/briefing/render.js',
+]);
+
+// Plain DOM modules of this project that predate a kit version of their
+// buttons. Add no file here without trying UiButton first.
+const SCRIPT_CONTROL_PAGES = new Set([
+  'src/ui/replayMenu.js',
+  'src/ui/sideCards.js',
+]);
 
 /**
  * Every module under src outside the kit, tests and test support, and every
@@ -421,14 +433,20 @@ test('no module outside the kit builds a control or Material glyph in script', (
   );
   const found = [];
   for (const { file, source } of sources) {
-    found.push(
-      ...hits(file, source, SCRIPT_CONTROL),
-      ...hits(file, source, SCRIPT_GLYPH),
-    );
+    if (!SCRIPT_CONTROL_PAGES.has(file))
+      found.push(...hits(file, source, SCRIPT_CONTROL));
+    found.push(...hits(file, source, SCRIPT_GLYPH));
     if (!STRING_MARKUP_PAGES.has(file))
       found.push(...hits(file, uncommented(source), STRING_MARKUP));
   }
   assert.deepEqual(found, []);
+  for (const file of SCRIPT_CONTROL_PAGES) {
+    const page = sources.find((s) => s.file === file);
+    assert.ok(
+      page && hits(file, page.source, SCRIPT_CONTROL).length,
+      `${file} no longer builds a control`,
+    );
+  }
   for (const file of STRING_MARKUP_PAGES) {
     const page = sources.find((s) => s.file === file);
     assert.ok(
