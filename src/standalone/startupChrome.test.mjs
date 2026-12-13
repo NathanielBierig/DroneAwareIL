@@ -124,3 +124,14 @@ test('shutdown during the cover transition cancels the listener and fallback', a
   f.fire(900);
   assert.deepEqual(f.events, ['hidden', 'settings:destroy']);
 });
+
+test('a restore that never settles cannot hold the cover forever', async () => {
+  const f = fixture();
+  f.fire(1000);
+  await flush();
+  f.fire(15000);
+  await flush();
+  assert.deepEqual(f.events, ['hidden']);
+  await f.stop();
+  assert.equal(f.timers.size, 0);
+});
