@@ -50,12 +50,22 @@ Pick GitHub if one presentation day a month is enough; pick Railway to switch on
 
 ## Gaps (work still to do before it can run)
 
-1. **Memory: does NOT fit 0.5 GB as the Dockerfile runs it (issue 25, measured 2026-12-13).** Docker's engine would not start on the owner's PC, so the container's own start command (`node scripts/docker-start.mjs`) was run directly on Windows with `GEV_HOSTED=1`, a test password, the poller on and the history file on, for 16 minutes, sampled every 15 s (Windows working set of node plus its esbuild child).
-   - Idle with the poller only: about 240 to 315 MB.
-   - Peak: **about 1,020 MB (node alone), 1,060 MB with esbuild**, when one browser first opened the map: the start path is the Vite dev server, which compiles the app on demand.
-   - Settled after the page load: about 440 to 515 MB, still at the 0.5 GB line.
-   - So on Railway's 0.5 GB the first visit would likely run out of memory. Windows working set is not the same as Linux container memory, so treat these as estimates; a `docker stats` run under `--memory 512m` is still to do.
-   - **Gap: the Dockerfile does not serve the built site.** `scripts/docker-start.mjs` calls Vite's `createServer` (dev mode); nothing runs `vite build` or `vite preview`. A hosted start that builds once and serves `vite preview` (password and providers both attach in preview) should use far less memory; not measured yet (the build itself works: `vite build` took 37 s).
+1. **Memory: fits 0.5 GB with the hosted start (issue 25, measured 2026-12-13).** Docker's engine would not start on the owner's PC, so the container's start command was run directly on Windows with `GEV_HOSTED=1`, a test password, the poller on and the history file on, sampled every 15 s (Windows working set of node plus Vite's esbuild helper). Windows memory is not the same as Linux container memory, so treat these as estimates; a `docker stats` run under `--memory 512m` is still to do.
+   - **Dev server (the old start path): does not fit.** 16 minutes. Idle with the poller about 240 to 315 MB, but **about 1,020 MB peak (1,060 MB with esbuild)** when one browser first opened the map, because the dev server compiles the app on demand. Settled near 440 to 515 MB after.
+   - **Fix, now in place:** the `Dockerfile` runs `vite build`, and in hosted mode `scripts/docker-start.mjs` serves that build with `vite preview` (same password gate, providers and poller) and restarts Node with `--max-old-space-size=256` (via `process.execve` on Linux; on Windows it cannot, and says so). Locally and under compose nothing changes: the dev server runs as before. Provider Settings is not served in hosted mode (it is dev-only), which is what a host wants.
+   - **Hosted start measured: 16.6 minutes**, run as `node --max-old-space-size=256 scripts/docker-start.mjs` (what the relaunch produces on Linux). One full page load, then the tab closed for the last 14 minutes, so the poller ran alone.
+     - Peak: **about 340 MB for node (413 MB private), 470 MB with esbuild**, during the page load. Under 0.5 GB, with little room to spare if esbuild counts in full.
+     - Idle, nobody watching, poller only: **about 240 MB for node, at most 314 MB with esbuild.**
+     - CPU: 0.8 s of CPU over 14 idle minutes, about **0.1% of one vCPU**. A full page load added about 2 s.
+     - The poller kept the history file current with no browser open (72 hourly tallies saved).
+   - Nothing else runs on a timer when nobody visits: the other providers only start their cache-flush or watch timers on a visitor's request.
+
+   **Cost on Railway, at the measured use.** Rates: $10 per GB of RAM a month (plans page above) and $20 per vCPU a month (not checked here; check the plans page before signing up).
+   | Case | RAM | CPU | Cost a month, always on | Days on $5 |
+   | --- | --- | --- | --- | --- |
+   | Idle, poller only (expected) | about 0.31 GB | about 0.001 vCPU | about $3.10 RAM + $0.02 CPU = **about $3.10** | **about 48 days, so the whole month** |
+   | Worst case: peak held all month | about 0.47 GB | about 0.01 vCPU | about $4.70 + $0.20 = **about $4.90** | **about 30 days** |
+   The volume (a few KB of history) and network are pennies at most. Estimates: Railway bills measured use, and Linux numbers may differ. **Unverified:** some Railway pages describe the free plan as a $5 trial followed by a smaller monthly credit; if the monthly credit is under $5, divide it by about $0.10 a day for the days it covers.
 2. **Server-side poller: done (issue 25).** In hosted mode the server reads adsb.lol at lat 31, lon 35 (the home view) every 65 s through the same cached, rate-limited path as the browser, so the 24-hour store and history file fill with no browser open and the outgoing traffic keeps Railway awake. `GEV_GNSS_POLLER=off` stops it; it is off locally unless set to `on`. A failed read is logged once and retried every minute (seen in the run: the first read timed out, the next succeeded). During a long upstream 429 cooldown there is no outgoing traffic, so Railway could still put the service to sleep.
 3. **History is not saved to disk.** It must be written to the volume and read back on start.
 4. **No password.** None of these hosts puts a password on a container. A basic-auth step in the server is needed.

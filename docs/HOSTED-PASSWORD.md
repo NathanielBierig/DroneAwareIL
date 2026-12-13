@@ -42,5 +42,5 @@ Codespaces is not detected as hosted. If you ever make a codespace port public, 
 
 - Basic auth sends the password with every request, so use the host's HTTPS address only (Railway gives one).
 - There is no lockout after wrong guesses. A long random password is what makes guessing useless.
-- In hosted mode live reload is switched off; the page's WebSocket also needs the password.
+- In hosted mode the server serves the site built into the image, with a capped memory use, and Provider Settings is not there. To change the site, redeploy so the image is rebuilt.
 - Everyone with the password shares it. To lock someone out, change the password.
