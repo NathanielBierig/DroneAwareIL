@@ -567,3 +567,43 @@ test('a legend count sits in its own column with its unit, apart from the label'
     document.body.replaceChildren();
   }
 });
+
+test('legend rows marked "more" fold away behind a closed "More detail" toggle', async () => {
+  // UX review 2026-12-13: the replay key ran to 12 rows of small grey text.
+  const { LayerPanel } = await import('./layerPanel.js');
+  document.body.replaceChildren();
+  const container = document.body.appendChild(document.createElement('div'));
+  const layers = [
+    { id: 'other', name: 'other', icon: '*', source: 'S', enabled: true, showInTogglePanel: true, stats: {} },
+  ];
+  const panel = new LayerPanel({
+    getLayers: () => layers,
+    isEnabled: () => true,
+    setEnabled: () => {},
+    setLayerParams: () => {},
+    hasRowControls: () => true,
+    subscribeRowControls: () => {},
+    getRowControls: () => ({
+      legend: [
+        { label: 'Main', color: '#000' },
+        { label: 'Extra one', color: '#111', more: true },
+        { label: 'Extra two', color: '#222', more: true },
+      ],
+    }),
+  });
+  try {
+    panel.mount(container);
+    const fold = container.querySelector('details.data-toggle-legend-more');
+    assert.ok(fold);
+    assert.equal(fold.open, false);
+    assert.equal(fold.querySelector('summary').textContent, 'More detail (2)');
+    assert.equal(fold.querySelectorAll('.data-toggle-legend-item').length, 2);
+    const outside = [...container.querySelectorAll('.data-toggle-legend-item')].filter(
+      (item) => !fold.contains(item),
+    );
+    assert.deepEqual(outside.map((item) => item.textContent), ['Main']);
+  } finally {
+    panel.destroy();
+    document.body.replaceChildren();
+  }
+});

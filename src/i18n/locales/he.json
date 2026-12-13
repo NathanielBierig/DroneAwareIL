@@ -2685,6 +2685,7 @@
   "natural region": "אזור טבעי",
   "Which {place}?": "איזו {place}?",
   "Which place?": "איזה מקום?",
+  "More detail ({count})": "פרטים נוספים ({count})",
   "{count} hexes": {
     "one": "{count} משושה",
     "two": "{count} משושים",

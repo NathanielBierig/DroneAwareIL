@@ -100,6 +100,31 @@ defineProps({
               class="data-toggle-legend-count"
               >{{ entry.countText }}</span
             ></span
+          ><details
+            v-if="item.controls.legendMore?.length"
+            class="data-toggle-legend-more"
+            ><summary>{{ item.controls.legendMoreLabel }}</summary
+            ><span
+              v-for="(entry, index) in item.controls.legendMore"
+              :key="index"
+              class="data-toggle-legend-item"
+              :title="entry.blurb || undefined"
+              ><span
+                class="data-toggle-legend-swatch"
+                :class="entry.pattern ? `pattern-${entry.pattern}` : undefined"
+                :style="
+                  entry.pattern
+                    ? { '--swatch': entry.color }
+                    : { background: entry.color }
+                "
+              ></span
+              ><span class="data-toggle-legend-label">{{ entry.text }}</span
+              ><span
+                v-if="entry.countText"
+                class="data-toggle-legend-count"
+                >{{ entry.countText }}</span
+              ></span
+            ></details
           ><div
             v-if="item.controls.info"
             class="data-toggle-controls-info"

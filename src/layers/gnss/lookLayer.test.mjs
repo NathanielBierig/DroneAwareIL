@@ -266,3 +266,9 @@ test('live: a hex never flagged in any hour shows no purple and is not counted, 
   assert.equal(item.fill, null);
   assert.match(info, / · 0 of 1 observed hexes/);
 });
+
+test('the replay key folds its label rows behind More detail', async () => {
+  // UX review 2026-12-13: the replay key ran to 12 rows.
+  const src = (await import('node:fs')).readFileSync(new URL('./index.js', import.meta.url), 'utf8');
+  assert.match(src, /\.\.\.indicatorLegend\(\)\.map\(\(row\) => \(\{ \.\.\.row, more: true \}\)\)/);
+});

@@ -1367,7 +1367,9 @@ export function createGnssIntegrityLayer({
               : {}),
           })),
           ...(coverageLegend ?? []),
-          ...indicatorLegend(),
+          // The replay's label, cluster and unusual rows fold behind "More
+          // detail"; the score and the not-clear rows stay in view.
+          ...indicatorLegend().map((row) => ({ ...row, more: true })),
         ],
       };
     },
