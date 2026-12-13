@@ -40,8 +40,13 @@ Full log: `C:/dev/osint-wt/t28-fulltest.log`. The branch only changes tests, so 
 | File / test | Failures | What it says |
 |---|---|---|
 | i18n catalog test, "X catalog matches the code" for ar, de, es, fr, it, ja, pt, ru, sv, uk, zh-CN, zh-Hant | 12 | catalogs are missing new strings. Ticket 21 removes these 11 locales (and zh-Hant), so they go away when it merges; do not regenerate them here. |
-| `src/contextSessionOrdering.test.mjs` "every user-facing Context exit route settles through the failure surface" | 1 | expects 2 calls of `_runUserFacingContextAction`, finds 1. |
-| voice tool schema test "the voice TOOL SCHEMA matches the pinned contract" | 1 | pinned schema length 31382, now 31140: a tool description changed. |
 | `src/data/analystEngine.test.mjs` "ranking 250k rows stays within a budget" | 1 | known load flake (took 1662 ms under the full run). |
 
 Total now: 0 of the old 8; 14 new real failures plus the analystEngine flake (the mcpPanelKey flake passed this run).
+
+## Fixed 2026-12-13 (ticket 29): two of the 15 above
+Both were stale pins after ticket 26 removed the installations layer; the app was right.
+- `src/contextSessionOrdering.test.mjs`: the installations search was the second Context exit route; Contacts is the only one left, so the test expects 1. 21/21.
+- `src/firstRunExperience.test.mjs` voice TOOL SCHEMA: the layer's enum values, aliases and tool hint left the schema (31382 -> 31140). With the schema files from just before ticket 26 the old length and digest match again, so nothing else changed. New length and digest pinned. 39/39.
+
+Left: the 12 locale catalog failures (go away with ticket 21) and the analystEngine load flake.
