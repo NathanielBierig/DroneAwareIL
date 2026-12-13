@@ -27,7 +27,11 @@ import { mapillaryProxy } from './mapillary.js';
 import { keySetupEndpoint } from '../standalone/key-setup.js';
 import { weatherProxy } from './weather.js';
 import { firePerimetersProxy } from './firePerimeters.js';
-import { gnssIntegrityProxy, gnssPollerFromEnv } from './gnssIntegrity.js';
+import {
+  adsbLolKeyFromEnv,
+  gnssIntegrityProxy,
+  gnssPollerFromEnv,
+} from './gnssIntegrity.js';
 import { gnssHistoryFileFromEnv } from './gnssHistoryFile.js';
 import { aviationWeatherProxy } from './aviationWeather.js';
 import { openMeteoWindProxy } from './openMeteoWind.js';
@@ -89,6 +93,7 @@ function localProviderPlugins({
     gnssIntegrityProxy({
       historyFile: gnssHistoryFileFromEnv(process.env, defaultSourceRoot),
       poller: gnssPollerFromEnv(process.env),
+      apiKey: adsbLolKeyFromEnv(process.env),
     }),
     aviationWeatherProxy(),
     openMeteoWindProxy(),
