@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { assessBriefing } from './engine.js';
+import { setLocale } from '../i18n/index.js';
 import { escapeHtml, renderBriefing } from './render.js';
 
 const NOW = Date.parse('2026-11-22T12:00:00Z');
@@ -251,4 +252,47 @@ test('the "Data as of" line is shown under the verdict when given', () => {
     freshness: 'Data as of: weather 20m ago (LLBG), GNSS <1m ago, advisories checked 2026-12-01.',
   });
   assert.match(out, /class="meta freshness">Data as of: weather 20m ago \(LLBG\), GNSS &lt;1m ago/);
+});
+
+// Issue 31: a model forecast value never reads like an observation.
+const forecastOutlook = () => ({
+  wind: {
+    icao: 'LLBG',
+    distanceKm: 12,
+    hours: [1, 2].map((h) => ({
+      time: NOW + h * 3_600_000,
+      heights: [
+        { heightM: 10, speedKt: 8, dirDeg: 200 },
+        { heightM: 120, speedKt: 25, dirDeg: 200 },
+      ],
+      gust10Kt: null,
+    })),
+  },
+});
+
+const miniRow = (out) => out.match(/<span class="mini-row">(.*?)<\/span><\/summary>/)[1];
+const tileList = (out) => out.match(/<section class="tiles"[^>]*>(.*?)<\/section>/s)[1];
+
+test('the forecast value is marked in the compact row and its tile; observed ones are not', () => {
+  const out = html({ outlook: forecastOutlook() });
+  for (const part of [miniRow(out), tileList(out)]) {
+    assert.match(part, /Wind at 120 m <span class="forecast-mark">FORECAST<\/span><\/span>/);
+    assert.equal(part.match(/forecast-mark/g).length, 1);
+    assert.doesNotMatch(part, /· forecast/);
+  }
+});
+
+test('with no forecast value nothing in the row is marked as a forecast', () => {
+  assert.doesNotMatch(miniRow(html()), /forecast-mark/);
+});
+
+test('the forecast mark is in Hebrew too', () => {
+  setLocale('he');
+  try {
+    const out = html({ outlook: forecastOutlook() });
+    for (const part of [miniRow(out), tileList(out)])
+      assert.match(part, /<span class="forecast-mark">תחזית<\/span>/);
+  } finally {
+    setLocale('en');
+  }
 });
