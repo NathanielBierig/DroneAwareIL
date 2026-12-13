@@ -53,7 +53,6 @@ test('tool enums are generated from the manifest', () => {
     'weather-satellite',
     'weather-lightning',
     'weather-cyclones',
-    'military-installations',
     'directions',
     'rocket-launches',
     'bikeshare',
@@ -61,6 +60,7 @@ test('tool enums are generated from the manifest', () => {
   ])
     assert.ok(toggle.includes(id), `${id} is voice-toggleable`);
   assert.ok(!toggle.includes('military-awareness'), 'Global Context is reached through set_context_mode');
+  assert.ok(!toggle.includes('military-installations'), 'the installations layer is gone (ticket 26)');
   assert.deepEqual(
     tool('show_data_layers_menu').parameters.properties.layerId.enum,
     [...VOICE_TOGGLE_LAYER_IDS],
@@ -116,7 +116,7 @@ test('spoken aliases resolve to real layers, keep every legacy phrase and never 
   for (const [phrase, id] of Object.entries(legacy)) assert.equal(aliases.get(phrase), id, phrase);
   const added = {
     buses: 'transit', trains: 'transit', hurricanes: 'weather-cyclones', cyclones: 'weather-cyclones',
-    'weather radar': 'weather-radar', lightning: 'weather-lightning', 'military bases': 'military-installations',
+    'weather radar': 'weather-radar', lightning: 'weather-lightning',
     'recent imagery': 'recent-imagery', 'bike share': 'bikeshare', 'rocket launches': 'rocket-launches',
     'street level': 'street-level', mapillary: 'street-level',
     'street view': 'street-level',

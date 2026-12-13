@@ -50,8 +50,6 @@ export function createAwarenessLayer({ services, source }) {
       awarenessRefreshDecision: parts.model.awarenessRefreshDecision,
       awarenessClearIsEviction: parts.model.awarenessClearIsEviction,
       awarenessRefreshRequired: parts.model.awarenessRefreshRequired,
-      summarizeInstallationViewport:
-        parts.queries.summarizeInstallationViewport,
       contactsWindowFromSnapshot: parts.model.contactsWindowFromSnapshot,
       buildAwarenessContextSnapshot: parts.model.buildAwarenessContextSnapshot,
       collectAircraftProximityWindow:

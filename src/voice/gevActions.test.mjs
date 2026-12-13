@@ -6027,11 +6027,10 @@ test('spoken layer names from the manifest reach the newer layers', async () => 
     {
       transit: stub(),
       'weather-cyclones': stub(),
-      'military-installations': stub(),
     },
     { enabled: [] },
   );
-  for (const phrase of ['buses', 'hurricanes', 'military bases']) {
+  for (const phrase of ['buses', 'hurricanes']) {
     await runner('set_layer_visibility', {
       layerId: phrase,
       enabled: true,
@@ -6039,7 +6038,7 @@ test('spoken layer names from the manifest reach the newer layers', async () => 
   }
   assert.deepEqual(
     toggles.map(([id]) => id),
-    ['transit', 'weather-cyclones', 'military-installations'],
+    ['transit', 'weather-cyclones'],
   );
 });
 

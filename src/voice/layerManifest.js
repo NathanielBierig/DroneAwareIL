@@ -407,12 +407,6 @@ const layers = [
     noQuery: 'use annotate_map type=route',
   },
   {
-    id: 'military-installations',
-    aliases: ['military bases', 'bases', 'installations'],
-    context: true,
-    query: { fields: { name: ['t'], class: ['t'], kind: ['t'] } },
-  },
-  {
     id: 'local-datacenters',
     aliases: ['datacenters', 'data centers', 'data centres'],
     context: true,

@@ -4421,6 +4421,15 @@ which embeds the MAP_KEY.
 
 ## Installations and map-source guidance
 
+> **Removed in this fork (ticket 26, 2026-12-13).** The Mapped Installations
+> layer is gone, with its `/api/military-installations` Overpass proxy, the
+> OpenFreeMap military land-use decoding, the Google Places military search,
+> the `military` place-search preset, the Contacts "SEARCH NEARBY SITES"
+> button, the Contacts and Cockpit installations cohort and the orbital
+> Cockpit site rows. The shared `/api/overpass` proxy refuses any query that
+> names `military`. `src/noMilitaryLookup.test.mjs` guards that none of it
+> comes back. The text below describes the upstream layer only.
+
 - Keyless mapped installations use OpenFreeMap `landuse` military polygons,
   merge touching parcels and tile fragments into one "Military area" marker;
   tiles carry no site names. The marker uses an area-weighted centroid, moved

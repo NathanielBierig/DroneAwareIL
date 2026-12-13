@@ -67,7 +67,9 @@ test('the complete Realtime tool payload pins the manifest-generated layer relea
     // The Cyber HUD layout leaves set_hud's layout enum (its sonar is a
     // visual style; set_cyber_sonar is excluded above).
     // The Space Missions panel adds one panel target.
-    '7adddfbc98146a30b6b669f3ae35b50731abc06e6f8030e968aaff48b8f22eb9',
+    // Fork (ticket 26): the installations layer leaves the manifest and the
+    // control_cockpit target enum.
+    '04b8d53f3193414109be5e079696a86193be10000f39b864e16e2670007099cc',
   );
 });
 
@@ -193,6 +195,8 @@ test('all legacy action arguments are byte-identical after removing the delibera
   // Fork: the simple outline map joins the map stacks (2026-11-24).
   const stacks = property('set_map_stack').stack;
   stacks.enum = stacks.enum.filter((id) => id !== 'outline');
+  // Fork (ticket 26): the installations layer left the Cockpit targets.
+  property('control_cockpit').targetLayer.enum.push('military-installations');
   const panels = property('set_panel_open').panelId;
   panels.enum = panels.enum.filter(
     (id) =>

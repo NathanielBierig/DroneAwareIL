@@ -1,22 +1,16 @@
 /**
  * The Live Signals rows in the orbital view. Orbit feeds no Contacts
  * snapshot, so the rows are built here, the way the aircraft rows are built
- * from one (src/ui/cockpitSignals.js): the TRACK ACQUIRED row, the nearest
- * mapped sites in reach (a row focuses its site, or releases the one held),
- * a RETURN row to the satellite ridden before, and the nearest satellites (a
- * row rides it). With Mapped Installations off a status row says why no
- * site is listed. Five rows at most, with stable keys, rebuilt on their own
- * clock. Bound to the Cockpit controller.
+ * from one (src/ui/cockpitSignals.js): the TRACK ACQUIRED row, a RETURN row
+ * to the satellite ridden before, and the nearest satellites (a row rides
+ * it). Mapped military sites are never listed (hard rule, ticket 26). Five
+ * rows at most, with stable keys, rebuilt on their own clock. Bound to the
+ * Cockpit controller.
  */
-import { formatNumber, t } from '../i18n/index.js';
+import { t } from '../i18n/index.js';
 import { ORBITAL_REACH_REFRESH_MS } from '../cockpitOrbitalFocus.js';
 import { bearingBetweenCoordinates, relativeBearing } from '../cockpitMath.js';
-import {
-  installationClassLabel,
-  installationTitle,
-} from '../layers/installations/classLabel.js';
 import { formatCockpitDistance } from './cockpitPresentation.js';
-import { orbitalSitesInReach } from './cockpitOrbitalFocus.js';
 import {
   orbitalNearbySatellites,
   previousOrbitalSatellite,
@@ -25,11 +19,6 @@ import {
 /** The most rows Live Signals shows, as for aircraft. */
 const SIGNAL_ROWS = 5;
 
-/** Site rows when there are satellites to list too. */
-const SITE_ROWS = 2;
-
-const SITES_LAYER_ID = 'military-installations';
-
 function inOrbit(controller) {
   return (
     controller.active &&
@@ -37,13 +26,6 @@ function inOrbit(controller) {
     controller.subjectKind === 'satellite' &&
     Boolean(controller.orbital)
   );
-}
-
-function sitesLayerOn(controller) {
-  const isLayerEnabled = controller.services?.isLayerEnabled;
-  return typeof isLayerEnabled === 'function'
-    ? isLayerEnabled(SITES_LAYER_ID) !== false
-    : false;
 }
 
 /** Where another satellite is, from the top of the frame, worded. */
@@ -98,57 +80,6 @@ function stickyOrder(entries, keyOf, shown, first = null) {
   for (const key of shown) take(key);
   for (const entry of entries) take(keyOf(entry));
   return ordered;
-}
-
-/** The site rows: the focused site first, then those shown, then the nearest. */
-function siteRows(info, { settled = true } = {}) {
-  if (!sitesLayerOn(this)) {
-    // Also forgets the sites last listed, so none is focused from a row.
-    orbitalSitesInReach.call(this, info);
-    return [
-      {
-        key: 'site-status',
-        tone: 'warning',
-        title: t('SITES STANDBY'),
-        detail: t('ENABLE MAPPED INSTALLATIONS FOR SITE PINGS'),
-        target: null,
-      },
-    ];
-  }
-  if (!settled) return [];
-  const { entries } = orbitalSitesInReach.call(this, info);
-  const focused = entries.find((entry) => entry.focused);
-  return stickyOrder(
-    entries,
-    (entry) => String(entry.site.id),
-    shownIds(this, SITES_LAYER_ID, 'site:'),
-    focused ? String(focused.site.id) : null,
-  ).map(({ site, offNadirDeg, focused }) => {
-    const title = installationTitle(site.name) || t('Unnamed site');
-    const angle = t('OFF-NADIR {angle}°', {
-      angle: formatNumber(offNadirDeg, {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
-      }),
-    });
-    const words = [installationClassLabel(site.class), angle];
-    // A status, as on the focus card, not the command: es «ENFOQUE», not «ENFOCAR».
-    if (focused) words.unshift(t('FOCUS', { context: 'site status' }));
-    return {
-      key: `site:${site.id}`,
-      // The held site reads as the subject does.
-      tone: focused ? 'track' : 'nearby',
-      title,
-      detail: words.join(' · '),
-      target: {
-        layerId: SITES_LAYER_ID,
-        id: String(site.id),
-        label: focused
-          ? t('Release the camera from {name}', { name: title })
-          : t('Keep the camera on {name}', { name: title }),
-      },
-    };
-  });
 }
 
 /** The satellite rows: RETURN to the one before, then the nearest. */
@@ -206,8 +137,7 @@ function satelliteRows(info) {
 
 /**
  * Rebuild the orbital Live Signals rows now: after a focus change, a
- * satellite switch, or on their clock. TRACK ACQUIRED stays first; sites
- * take two rows when satellites fill the rest, more when they do not.
+ * satellite switch, or on their clock. TRACK ACQUIRED stays first.
  */
 export function refreshOrbitalSignals() {
   if (!inOrbit(this)) return;
@@ -218,13 +148,7 @@ export function refreshOrbitalSignals() {
   const rows = [];
   const track = this.signalItems.find((item) => item.key === 'track');
   if (track) rows.push(track);
-  // While the camera hops to a new satellite its frame is not the
-  // satellite's yet: the site rows wait for it (the status row does not).
-  const settled = !this.orbital.hop && !this.orbital.awaitingFrame;
-  const sites = siteRows.call(this, info, { settled });
   const satellites = satelliteRows.call(this, info);
-  const free = SIGNAL_ROWS - rows.length;
-  rows.push(...sites.slice(0, Math.max(SITE_ROWS, free - satellites.length)));
   rows.push(...satellites.slice(0, SIGNAL_ROWS - rows.length));
   const now = Date.now();
   this.signalItems = rows.map((row) => ({
@@ -247,15 +171,14 @@ export function updateOrbitalSignals(nowMs) {
 }
 
 /**
- * A click on an orbital row: a site row focuses its site or releases it, a
- * satellite row rides that satellite (RETURN goes back).
+ * A click on an orbital row: a satellite row rides that satellite (RETURN
+ * goes back).
  * @param {string} layerId
  * @param {string} id
  * @returns {boolean} True in orbit, where the row is this module's.
  */
 export function handleOrbitalSignalClick(layerId, id) {
   if (!inOrbit(this)) return false;
-  if (layerId === SITES_LAYER_ID) this.toggleOrbitalFocus(id);
-  else if (layerId === 'satellites') this.rideOrbitalSatellite(id);
+  if (layerId === 'satellites') this.rideOrbitalSatellite(id);
   return true;
 }

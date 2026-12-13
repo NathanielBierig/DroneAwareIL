@@ -9,7 +9,6 @@ const COCKPIT_CONTEXT_COHORTS = Object.freeze([
   'flights',
   'military',
   'ais-live-vessels',
-  'military-installations',
 ]);
 
 /**

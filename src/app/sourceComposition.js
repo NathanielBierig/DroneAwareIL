@@ -30,10 +30,6 @@ export const CATALOG_SOURCE_CONTRACTS = Object.freeze({
     ],
   ),
   bikeshare: contract(['bikeshare'], ['getStations']),
-  installations: contract(
-    ['military-installations'],
-    ['getMappedSites', 'searchNearby'],
-  ),
   satellites: contract(['satellites'], ['readGroup']),
   launches: contract(['rocket-launches'], ['getLaunches', 'getActiveTle']),
   alpr: contract(['alpr-cameras'], ['fetch']),

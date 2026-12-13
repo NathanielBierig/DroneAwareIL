@@ -102,27 +102,7 @@
   color: var(--text-dim);
 }
 
-/* Phone: the conditions sheet sits above the bottom tab bar (58px) instead of
-   behind it, and while it is open the world time bar steps aside so it does
-   not cover the verdict. The map credits stay visible (licence). */
-@media (max-width: 700px) {
-  #region-sidebar {
-    bottom: calc(58px + 10px + env(safe-area-inset-bottom, 0px));
-    max-height: 52vh;
-    z-index: 160;
-  }
-  #region-sidebar-toggle {
-    bottom: calc(52vh + 58px + 18px + env(safe-area-inset-bottom, 0px));
-    z-index: 161;
-  }
-  /* Collapsed: the tab sits above the world time bar (about 96px tall), not on it. */
-  body.region-sidebar-collapsed #region-sidebar-toggle {
-    bottom: calc(58px + 10px + 104px + env(safe-area-inset-bottom, 0px));
-  }
-  body:not(.region-sidebar-collapsed) #world-timeline {
-    display: none;
-  }
-}
+/* Phone: the conditions sheet lives in region-sidebar.css (issue 22). */
 
 /* Loading screen: a plain wordmark and a thin spinner instead of the glowing
    eye logo and spaced capitals. */
@@ -162,16 +142,6 @@
   font-size: 13px;
   letter-spacing: 0;
   color: var(--text-secondary);
-}
-
-/* Phone, sheet open: the map credits move up to sit just above the sheet and
-   its toggle tab, so they stay readable (OpenStreetMap licence) without
-   covering the verdict. */
-@media (max-width: 700px) {
-  body.mobile-shell:not(.region-sidebar-collapsed):not(.ui-clean-view):not(.recording-mode) #cesium-credits,
-  body.mobile-shell:not(.region-sidebar-collapsed):not(.ui-clean-view):not(.recording-mode) #gev-credits {
-    bottom: calc(52vh + 58px + 18px + 36px + env(safe-area-inset-bottom, 0px)) !important;
-  }
 }
 
 /* Upstream panels this project does not use (owner, 2026-12-11): the phone
