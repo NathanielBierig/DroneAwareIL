@@ -165,6 +165,16 @@ export function layerKeyRequirementTooltip(layer = {}) {
   );
 }
 
+function legendCountText(count, unit) {
+  const number = formatCount(count);
+  if (typeof unit === 'function') return String(unit(count, number));
+  if (unit && typeof unit === 'object') {
+    const pattern = count === 1 ? unit.one : unit.other;
+    if (pattern) return String(pattern).replace('{count}', number);
+  }
+  return number;
+}
+
 function formatCount(n) {
   if (n >= 1000)
     return `${formatNumber(n / 1000, {
@@ -520,10 +530,11 @@ export class LayerPanel {
       // Optional: 'solid', 'dots', 'none', 'hatch' or 'cross'; the swatch draws it.
       pattern: item.pattern,
       blurb: item.blurb,
-      text:
-        item.count == null
-          ? String(item.label)
-          : `${item.label} ${formatCount(item.count)}`,
+      // The count goes in its own column, with its unit when the layer gives
+      // one: "in the last 3 h 2" read as part of the sentence (UX review
+      // 2026-12-13). `unit` is a function of the count, or {one, other}.
+      text: String(item.label),
+      countText: item.count == null ? '' : legendCountText(item.count, item.unit),
     }));
     const infoText = controls?.info ? String(controls.info) : '';
     const segmented = controls?.segmented || null;

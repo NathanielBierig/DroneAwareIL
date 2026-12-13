@@ -154,3 +154,21 @@
 [data-mobile-sheet='more'] {
   display: none !important;
 }
+
+/* Legend counts in their own right-hand column, with their unit
+   (UX review 2026-12-13). */
+.data-toggle-legend-item:has(.data-toggle-legend-count) {
+  display: flex !important;
+  width: 100%;
+  align-items: flex-start;
+}
+.data-toggle-legend-item .data-toggle-legend-label {
+  flex: 1 1 auto;
+}
+.data-toggle-legend-item .data-toggle-legend-count {
+  flex: 0 0 auto;
+  margin-inline-start: 8px;
+  color: var(--text-secondary) !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

@@ -94,7 +94,12 @@ defineProps({
                   : { background: entry.color }
               "
             ></span
-            ><span>{{ entry.text }}</span></span
+            ><span class="data-toggle-legend-label">{{ entry.text }}</span
+            ><span
+              v-if="entry.countText"
+              class="data-toggle-legend-count"
+              >{{ entry.countText }}</span
+            ></span
           ><div
             v-if="item.controls.info"
             class="data-toggle-controls-info"

@@ -208,7 +208,7 @@ test('the row always carries a coverage line: X of Y hexes have enough aircraft'
   const info = layer.getRowControls().info;
   assert.ok(
     info.startsWith(
-      `GNSS coverage: 1 of ${regionCells().length} hexes have enough aircraft`,
+      `GNSS coverage in the map region: 1 of ${regionCells().length} hexes have enough aircraft`,
     ),
     info,
   );
@@ -221,7 +221,7 @@ test('an empty feed still says 0 of Y, so empty is not read as clear', async () 
     layer
       .getRowControls()
       .info.startsWith(
-        `GNSS coverage: 0 of ${regionCells().length} hexes have enough aircraft`,
+        `GNSS coverage in the map region: 0 of ${regionCells().length} hexes have enough aircraft`,
       ),
   );
 });

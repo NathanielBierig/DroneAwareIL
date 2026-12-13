@@ -2685,6 +2685,16 @@
   "natural region": "אזור טבעי",
   "Which {place}?": "איזו {place}?",
   "Which place?": "איזה מקום?",
+  "{count} hexes": {
+    "one": "{count} משושה",
+    "two": "{count} משושים",
+    "other": "{count} משושים"
+  },
+  "{count} zones": {
+    "one": "{count} אזור",
+    "two": "{count} אזורים",
+    "other": "{count} אזורים"
+  },
   "{n} aircraft": {
     "one": "{n} מטוס",
     "two": "{n} מטוסים",
@@ -4184,7 +4194,7 @@
   "Jordan": "ירדן",
   "Syria": "סוריה",
   "Lebanon": "לבנון",
-  "GNSS coverage: {observed} of {total} hexes have enough aircraft": "כיסוי GNSS: ב-{observed} מתוך {total} משושים יש מספיק כלי טיס",
+  "GNSS coverage in the map region: {observed} of {total} hexes have enough aircraft": "כיסוי GNSS באזור המפה: ב-{observed} מתוך {total} משושים יש מספיק כלי טיס",
   "REPLAY": "הפעלה חוזרת",
   "Recorded data, not live. Source: adsb.lol history (ODbL).": "נתונים מוקלטים, לא בזמן אמת. מקור: ההיסטוריה של adsb.lol‏ (ODbL).",
   "Replay of {when}. Recorded data, not live.": "הפעלה חוזרת של {when}. נתונים מוקלטים, לא בזמן אמת.",
