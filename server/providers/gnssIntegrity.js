@@ -7,6 +7,7 @@ import { adsbLolFallbackAnchor } from './aircraft/opensky.js';
 import { createGnssWindowStore } from './gnssWindowStore.js';
 import { coalesceProxyRequest, readResponseJsonCapped } from './common/http.js';
 import { makeRateLimiter, clientKey } from './common/rate-limit.js';
+import { isHostedMode } from '../standalone/site-password.js';
 
 // adsb.lol regional snapshot (keyless, ODbL). Only the integrity fields the
 // GNSS layer needs leave this proxy, so the browser never sees the full feed.
@@ -26,6 +27,37 @@ const FAILURE_COOLDOWN_MS = 15_000;
 const MAX_IN_FLIGHT = 8;
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 const TIMEOUT_MS = 10_000;
+
+/** Environment variable that switches the server's own GNSS poller. */
+export const GNSS_POLLER_ENV = 'GEV_GNSS_POLLER';
+/**
+ * Where the poller reads: the home view (lat 31.4, lon 34.9) snapped to whole
+ * degrees, so it shares the cache with a browser on the default view. The
+ * 250 nm radius covers the whole coverage region from there.
+ */
+export const GNSS_POLL_ANCHOR = Object.freeze({ lat: 31, lon: 35 });
+/** A little over the cache life, so every tick is a fresh upstream read. */
+export const GNSS_POLL_INTERVAL_MS = 65_000;
+const POLL_FIRST_DELAY_MS = 5_000;
+/** Rate-limiter key for the poller; never a visitor's address. */
+const POLL_PEER = 'gnss-poller';
+
+/**
+ * Whether the server polls for GNSS by itself (ticket 25), from the
+ * environment. `GEV_GNSS_POLLER` on/1/true/yes or off/0/false/no wins; unset
+ * means on in hosted mode (GEV_HOSTED or Railway, the same test as the site
+ * password) and off on the owner's own computer.
+ *
+ * @returns {{} | null} Poller options for gnssIntegrityProxy, or null for off.
+ */
+export function gnssPollerFromEnv(env = process.env) {
+  const raw = String(env?.[GNSS_POLLER_ENV] ?? '')
+    .trim()
+    .toLowerCase();
+  if (['1', 'true', 'yes', 'on'].includes(raw)) return {};
+  if (['0', 'false', 'no', 'off'].includes(raw)) return null;
+  return isHostedMode(env) ? {} : null;
+}
 
 /** Snap a view anchor to a whole degree so nearby views share one upstream read. */
 export function gnssIntegrityAnchor(url) {
@@ -61,6 +93,18 @@ export function gnssIntegrityProxy({
   // Absolute path to save the 24-hour history at (ticket 13); null keeps it
   // in memory only. local.js sets it from GEV_GNSS_HISTORY_FILE.
   historyFile = null,
+  // Server-side poller (ticket 25): null is off; an object turns it on, with
+  // optional anchor, intervalMs and firstDelayMs. local.js sets it from
+  // gnssPollerFromEnv. It starts with the server, never at construction.
+  poller = null,
+  log = (...args) => console.log(...args),
+  setTimer = (callback, ms) => {
+    const timer = setTimeout(callback, ms);
+    // Never the reason the process stays up; the http server is.
+    timer.unref?.();
+    return timer;
+  },
+  clearTimer = (timer) => clearTimeout(timer),
 } = {}) {
   const cache = new Map();
   const inFlight = new Map();
@@ -179,7 +223,12 @@ export function gnssIntegrityProxy({
       return { value: entry.value, ageMs, stale: ageMs >= CACHE_MS };
     } catch (error) {
       if (age(previous) <= GNSS_WINDOW_MS)
-        return { value: previous.value, ageMs: age(previous), stale: true };
+        return {
+          value: previous.value,
+          ageMs: age(previous),
+          stale: true,
+          error,
+        };
       throw error;
     }
   }
@@ -248,16 +297,72 @@ export function gnssIntegrityProxy({
     }
   }
 
+  // The poller reads the feed by itself so the 24-hour store fills with no
+  // browser open, and its outgoing traffic keeps a Railway service awake.
+  // Same path as a browser read (cache, cooldown, rate limit, store), so it
+  // keeps no aircraft ids either. A failure is logged once and retried on the
+  // next tick; nothing it does can throw out of the timer.
+  let pollTimer = null;
+  let pollStarted = false;
+  let pollStopped = false;
+  let pollFailing = false;
+  let pollOk = 0;
+
+  async function pollOnce(anchor) {
+    try {
+      const result = await acquire(anchor, POLL_PEER);
+      if (result.error) throw result.error;
+      pollOk += 1;
+      if (pollOk === 1 || pollFailing)
+        log(
+          `[gnss-poller] read ok (${result.value.rows.length} aircraft, ${windowStore.size()} hourly tallies)`,
+        );
+      pollFailing = false;
+    } catch (error) {
+      if (!pollFailing)
+        warn(
+          `[gnss-poller] read failed (${error?.message || error}); retrying every minute`,
+        );
+      pollFailing = true;
+    }
+  }
+
+  function stopPoller() {
+    pollStopped = true;
+    if (pollTimer !== null) clearTimer(pollTimer);
+    pollTimer = null;
+  }
+
+  function startPoller(httpServer) {
+    if (!poller || pollStarted) return;
+    pollStarted = true;
+    const anchor = poller.anchor ?? GNSS_POLL_ANCHOR;
+    const intervalMs = poller.intervalMs ?? GNSS_POLL_INTERVAL_MS;
+    const tick = async () => {
+      pollTimer = null;
+      if (pollStopped) return;
+      await pollOnce(anchor);
+      if (!pollStopped) pollTimer = setTimer(tick, intervalMs);
+    };
+    pollTimer = setTimer(tick, poller.firstDelayMs ?? POLL_FIRST_DELAY_MS);
+    log(
+      `[gnss-poller] on: reading lat ${anchor.lat} lon ${anchor.lon} every ${Math.round(intervalMs / 1000)} s (${GNSS_POLLER_ENV}=off to stop)`,
+    );
+    httpServer?.once('close', stopPoller);
+  }
+
+  function attach({ middlewares, httpServer }) {
+    middlewares.use('/api/gnss-integrity', handler);
+    // Save the last minute of history on a clean shutdown too.
+    httpServer?.once('close', () => windowStore.save());
+    startPoller(httpServer);
+  }
+
   return {
     name: 'gnss-integrity',
-    configureServer({ middlewares, httpServer }) {
-      middlewares.use('/api/gnss-integrity', handler);
-      // Save the last minute of history on a clean shutdown too.
-      httpServer?.once('close', () => windowStore.save());
-    },
-    configurePreviewServer({ middlewares, httpServer }) {
-      middlewares.use('/api/gnss-integrity', handler);
-      httpServer?.once('close', () => windowStore.save());
-    },
+    configureServer: attach,
+    configurePreviewServer: attach,
+    /** Stop the poller (tests; the http server's close does it in use). */
+    stopPoller,
   };
 }

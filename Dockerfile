@@ -33,6 +33,12 @@ RUN mkdir -p node_modules/.vite && chmod 777 node_modules node_modules/.vite
 
 COPY --chown=node:node . .
 
+# Hosted mode (GEV_HOSTED or Railway) serves this build with `vite preview`
+# and a capped heap, to stay under a 0.5 GB host (docs/HOSTING-RESEARCH.md).
+# No .env reaches the build context, so no key is baked into the bundle. Under
+# compose the bind mount hides it and the dev server runs as before.
+RUN npx vite build
+
 # Bind to all interfaces, otherwise the published port hits nothing. This does
 # not widen the Host allowlist: IP addresses and localhost are accepted, other
 # names only via GEV_ALLOWED_HOSTS (see build/allowedHosts.js).

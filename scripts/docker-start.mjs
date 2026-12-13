@@ -10,7 +10,14 @@
  * routing table and declares exactly that one address trusted, then starts
  * Vite the way scripts/pinokio-start.mjs does.
  */
-import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs';
+import {
+  accessSync,
+  constants,
+  existsSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDirectInvocation } from './pinokio-install.mjs';
@@ -20,6 +27,32 @@ import { isHostedMode } from '../server/standalone/site-password.js';
 const MODULE_PATH = fileURLToPath(import.meta.url);
 const ROOT = realpathSync(path.resolve(path.dirname(MODULE_PATH), '..'));
 const ROUTE_TABLE = '/proc/net/route';
+
+/**
+ * Old-space heap cap for the hosted server, in MB. Railway's free plan gives
+ * a service 0.5 GB and bills RAM by the minute, so the hosted server must stay
+ * well under it. Measured 2026-12-13 (docs/HOSTING-RESEARCH.md): the built
+ * site under `vite preview` with the GNSS poller idles near 240 MB of process
+ * memory with this cap.
+ */
+export const HOSTED_HEAP_MB = 256;
+
+/**
+ * Node flags the hosted server still needs, or null when none: the heap cap,
+ * unless the operator already set one (command line or NODE_OPTIONS).
+ * @param {{env?: NodeJS.ProcessEnv, execArgv?: string[]}} input
+ * @returns {string[]|null}
+ */
+export function hostedNodeFlags({
+  env = process.env,
+  execArgv = process.execArgv,
+} = {}) {
+  if (!isHostedMode(env)) return null;
+  const capped = [...execArgv, String(env.NODE_OPTIONS ?? '')].some((arg) =>
+    /--max-old-space-size/.test(arg),
+  );
+  return capped ? null : [`--max-old-space-size=${HOSTED_HEAP_MB}`];
+}
 
 /**
  * Extract the IPv4 default gateway from Linux `/proc/net/route` text. The
@@ -132,7 +165,9 @@ async function start() {
   }
 
   const port = Number.parseInt(process.env.PORT, 10) || 4173;
-  const { createServer } = await loadViteFromCanonicalRoot(ROOT);
+  const vite = await loadViteFromCanonicalRoot(ROOT);
+  if (isHostedMode(process.env)) return startHosted(vite, port);
+  const { createServer } = vite;
   const server = await createServer({
     root: ROOT,
     server: {
@@ -155,7 +190,64 @@ async function start() {
   }
 }
 
-if (isDirectInvocation(process.argv[1], MODULE_PATH)) {
+/**
+ * Hosted mode serves the site built into the image (`vite build` in the
+ * Dockerfile) with `vite preview`: the same password gate, providers and GNSS
+ * poller, without the dev server's on-demand compiling, which peaked near
+ * 1 GB on the first page load. Provider Settings is a dev-server feature and
+ * is absent here, as a host wants.
+ */
+async function startHosted({ preview }, port) {
+  if (!existsSync(path.join(ROOT, 'dist', 'index.html')))
+    throw new Error(
+      'hosted mode serves the built site, but dist/index.html is missing. Build the image from the Dockerfile (it runs vite build).',
+    );
+  const server = await preview({
+    root: ROOT,
+    preview: { host: '0.0.0.0', port, strictPort: true },
+  });
+  server.printUrls();
+  console.log(`[Docker] Hosted: serving the built site at port ${port}.`);
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.once(signal, async () => {
+      await server.close();
+      process.exit(0);
+    });
+  }
+}
+
+/**
+ * The heap cap must be set when Node starts, so the hosted server replaces
+ * this process with one that has it (process.execve, Linux; no parent stays
+ * behind using memory). Returns true when the process was replaced.
+ */
+function relaunchWithHostedFlags() {
+  const flags = hostedNodeFlags();
+  if (!flags) return false;
+  if (typeof process.execve !== 'function') {
+    console.warn(
+      `[Docker] Hosted mode wants ${flags.join(' ')} but this Node cannot relaunch itself; running without the cap.`,
+    );
+    return false;
+  }
+  console.log(`[Docker] Hosted: restarting Node with ${flags.join(' ')}.`);
+  try {
+    process.execve(
+      process.execPath,
+      [process.execPath, ...process.execArgv, ...flags, MODULE_PATH],
+      process.env,
+    );
+  } catch (error) {
+    // Not on Linux (Windows has no execve): run on, without the cap.
+    console.warn(
+      `[Docker] Could not relaunch with ${flags.join(' ')} (${error?.code || error?.message}); running without the cap.`,
+    );
+    return false;
+  }
+  return true;
+}
+
+if (isDirectInvocation(process.argv[1], MODULE_PATH) && !relaunchWithHostedFlags()) {
   start().catch((error) => {
     console.error(`[Docker] Start refused: ${error.message}`);
     process.exitCode = 1;
