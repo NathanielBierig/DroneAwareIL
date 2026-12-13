@@ -5556,7 +5556,35 @@
       "src/layers/satellites/tiangongStation.js",
       "src/layers/satellites/tiangongModel.js",
       "src/layers/satellites/tiangongJoints.js",
-      "src/layers/satellites/tiangongArticulation.js"
+      "src/layers/satellites/tiangongArticulation.js",
+      "src/layers/gnss/aggregate.js",
+      "src/layers/gnss/baseline.js",
+      "src/layers/gnss/classifyV2.js",
+      "src/layers/gnss/explain.js",
+      "src/layers/gnss/indicators.js",
+      "src/layers/gnss/interference.js",
+      "src/layers/gnss/labels.js",
+      "src/layers/gnss/look.js",
+      "src/layers/gnss/replay.js",
+      "src/layers/gnss/jsonModule.js",
+      "src/data/gnss/baseline-2023-09.json",
+      "src/data/gnss-replay/index.json",
+      "src/data/gnss-replay/day-aggregates.json",
+      "src/data/gnss-replay/2023-09-18.json",
+      "src/data/gnss-replay/2023-10-16.json",
+      "src/data/gnss-replay/2025-06-13.json",
+      "src/data/gnss-replay/2026-11-20.json",
+      "src/data/zones/zoneCoverage.js",
+      "src/layers/droneAirspace/categories.js",
+      "src/layers/droneAirspace/merge.js",
+      "src/layers/droneAirspace/noData.js",
+      "src/regionSidebar/briefAt.js",
+      "src/ui/replayBanner.js",
+      "src/ui/replayMenu.js",
+      "src/ui/sideCards.js",
+      "src/config/cameraLock.js",
+      "src/app/regionCameraLock.js",
+      "src/tools/militaryBlock.js"
     ],
     "external": [
       "hls.js",
@@ -5574,7 +5602,8 @@
       "vue",
       "pinia",
       "vue-i18n",
-      "kdbush"
+      "kdbush",
+      "martinez-polygon-clipping"
     ]
   },
   "application-catalog": {
@@ -6395,7 +6424,32 @@
       "src/layers/satellites/tiangongStation.js",
       "src/layers/satellites/tiangongJoints.js",
       "src/layers/satellites/tiangongArticulation.js",
-      "src/layers/satellites/tiangongModel.js"
+      "src/layers/satellites/tiangongModel.js",
+      "src/layers/gnss/aggregate.js",
+      "src/layers/gnss/baseline.js",
+      "src/layers/gnss/classifyV2.js",
+      "src/layers/gnss/explain.js",
+      "src/layers/gnss/indicators.js",
+      "src/layers/gnss/interference.js",
+      "src/layers/gnss/labels.js",
+      "src/layers/gnss/look.js",
+      "src/layers/gnss/replay.js",
+      "src/layers/gnss/jsonModule.js",
+      "src/data/gnss/baseline-2023-09.json",
+      "src/data/gnss-replay/index.json",
+      "src/data/gnss-replay/day-aggregates.json",
+      "src/data/gnss-replay/2023-09-18.json",
+      "src/data/gnss-replay/2023-10-16.json",
+      "src/data/gnss-replay/2025-06-13.json",
+      "src/data/gnss-replay/2026-11-20.json",
+      "src/data/zones/zoneCoverage.js",
+      "src/layers/droneAirspace/categories.js",
+      "src/layers/droneAirspace/merge.js",
+      "src/layers/droneAirspace/noData.js",
+      "src/regionSidebar/briefAt.js",
+      "src/ui/replayBanner.js",
+      "src/ui/replayMenu.js",
+      "src/ui/sideCards.js"
     ],
     "external": [
       "hls.js",
@@ -6411,7 +6465,8 @@
       "vue",
       "pinia",
       "vue-i18n",
-      "kdbush"
+      "kdbush",
+      "martinez-polygon-clipping"
     ]
   },
   "application-operations": {
@@ -7799,7 +7854,22 @@
       "src/i18n/locales/zh-CN.json",
       "src/i18n/locales/zh-Hant.json",
       "src/ui/statusText.js",
-      "src/ui/layerNames.js"
+      "src/ui/layerNames.js",
+      "src/layers/gnss/aggregate.js",
+      "src/layers/gnss/baseline.js",
+      "src/layers/gnss/classifyV2.js",
+      "src/layers/gnss/explain.js",
+      "src/layers/gnss/indicators.js",
+      "src/layers/gnss/interference.js",
+      "src/layers/gnss/labels.js",
+      "src/layers/gnss/look.js",
+      "src/layers/gnss/replay.js",
+      "src/input/dispatcher.js",
+      "src/data/inputOwnership.js",
+      "src/data/pickRegistry.js",
+      "src/data/scenePick.js",
+      "src/input/sensorPick.js",
+      "src/styles/styleStages.js"
     ],
     "external": ["cesium", "h3-js"]
   },
@@ -7992,9 +8062,14 @@
       "src/data/pickRegistry.js",
       "src/data/scenePick.js",
       "src/input/sensorPick.js",
-      "src/styles/styleStages.js"
+      "src/styles/styleStages.js",
+      "src/data/zones/zoneCoverage.js",
+      "src/layers/droneAirspace/categories.js",
+      "src/layers/droneAirspace/merge.js",
+      "src/layers/droneAirspace/noData.js",
+      "src/data/basemap/outlineBasemap.json"
     ],
-    "external": ["cesium"]
+    "external": ["cesium", "martinez-polygon-clipping"]
   },
   "drone-airspace-source": {
     "exports": ["./layers/drone-airspace/source"],
@@ -8063,7 +8138,8 @@
       "src/data/firmsIntensity.js",
       "src/data/firmsAdapt.js",
       "src/data/rioRouteNames.js",
-      "src/data/satelliteClassMask.js"
+      "src/data/satelliteClassMask.js",
+      "src/tools/militaryBlock.js"
     ],
     "external": ["satellite.js"]
   },
