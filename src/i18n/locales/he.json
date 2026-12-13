@@ -4569,6 +4569,7 @@
   "At least one observed reading reached its no-go limit.": "לפחות קריאה נצפית אחת הגיעה לסף \"אין טיסה\" שלה.",
   "Neither GNSS nor weather data could be read for this spot, and nothing else raised a caution. No data is not the same as clear. When a model estimate or a forecast does raise one, the verdict is CAUTION, marked partial data.": "לא ניתן היה לקרוא נתוני GNSS או מזג אוויר למקום הזה, ושום דבר אחר לא העלה זהירות. היעדר נתונים אינו אותו דבר כמו תקין. כשהערכת מודל או תחזית כן מעלות זהירות, ההערכה היא זהירות, עם סימון נתונים חלקיים.",
   "Partial data: no GNSS reading and no weather station nearby.": "נתונים חלקיים: אין קריאת GNSS ואין תחנת מזג אוויר קרובה.",
+  "Inside:": "בתוך:",
   "The limits depend on the aircraft you pick in the sidebar.": "הספים תלויים בכלי הטיס שבוחרים בסרגל.",
   "Zone colours": "צבעי האזורים",
   "Grey area: we hold no zone data there": "אזור אפור: אין בידינו שם נתוני אזורים",

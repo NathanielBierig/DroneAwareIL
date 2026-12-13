@@ -210,12 +210,12 @@ function classMatrix(selectedId) {
  * (pinnedVerdict.js shows it).
  * @param {ReturnType<import('./engine.js').assessBriefing>} brief
  * @param {{place?: string, lat: number, lon: number, zoneHtml?: string,
- *   advisoryHtml?: string, latestAdvisoryHtml?: string, gnssLineHtml?: string,
+ *   zoneHeadlineHtml?: string, advisoryHtml?: string, latestAdvisoryHtml?: string, gnssLineHtml?: string,
  *   freshness?: string}} where
  */
 export function renderBriefing(
   brief,
-  { place, lat, lon, zoneHtml = '', advisoryHtml = '', latestAdvisoryHtml = '', gnssLineHtml = '', freshness = '' },
+  { place, lat, lon, zoneHtml = '', zoneHeadlineHtml = '', advisoryHtml = '', latestAdvisoryHtml = '', gnssLineHtml = '', freshness = '' },
 ) {
   const placeName = place ?? t('Selected location');
   const notices = brief.notices
@@ -227,6 +227,7 @@ export function renderBriefing(
 <p class="notice" role="note">${escapeHtml(t(AWARENESS_NOTICE))}</p>
 <section class="verdict" aria-label="${escapeHtml(t('Verdict'))}">
 <p class="verdict-word"><span class="pill">${escapeHtml(verdictLabel(brief.verdict))}</span></p>
+${zoneHeadlineHtml}
 ${brief.partialData ? `<p class="partial">${escapeHtml(t('Partial data: no GNSS reading and no weather station nearby.'))}</p>` : ''}
 <p class="where">${escapeHtml(placeName)} <span class="coords" dir="ltr">${escapeHtml(coord(lat, lon))}</span></p>
 <p class="meta">${escapeHtml(t('Planned altitude {altitude} m.', { altitude: Math.round(brief.altitudeM) }))} ${brief.aircraft ? `${escapeHtml(t('Aircraft: {name}.', { name: t(brief.aircraft.name) }))} ` : ''}${escapeHtml(t('Made {time}.', { time: utc(brief.asOf) }))}</p>

@@ -11,6 +11,7 @@ import { PLACES, describeSpot, parseCoordinates, placeName } from './places.js';
 import { onLocaleChange, t } from '../i18n/index.js';
 import {
   inZoneDataCoverage,
+  zoneHeadlineHtml,
   zoneInfoAround,
   zoneSectionHtml,
 } from './zoneInfo.js';
@@ -78,9 +79,10 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
   });
   const zones =
     zonesResult.status === 'fulfilled' ? zonesResult.value : null;
-  const zoneHtml = zoneSectionHtml(
-    zoneInfoAround(zones?.rows ?? null, lat, lon, { asOf: zones?.asOf ?? null }),
-  );
+  const zoneInfo = zoneInfoAround(zones?.rows ?? null, lat, lon, {
+    asOf: zones?.asOf ?? null,
+  });
+  const zoneHtml = zoneSectionHtml(zoneInfo);
   // Published advisories are region-wide context: shown for any spot, never part of the verdict.
   const now = Date.now();
   const advisoryHtml = advisorySectionHtml(advisoryData, now);
@@ -96,6 +98,7 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
     lat,
     lon,
     zoneHtml,
+    zoneHeadlineHtml: zoneHeadlineHtml(zoneInfo),
     advisoryHtml,
     latestAdvisoryHtml: latestAdvisoryHtml(advisoryData, now),
     gnssLineHtml: gnssIndicatorHtml(gnss),

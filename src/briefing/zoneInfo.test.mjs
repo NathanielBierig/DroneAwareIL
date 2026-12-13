@@ -222,3 +222,43 @@ test('an official AIP area at sea is not called community data (issue 6)', () =>
   assert.match(html, /https:\/\/www\.gov\.il\/en\/pages\/electronic-aip/);
   assert.match(html, /Consult NOTAM/);
 });
+
+test('the headline names only the strictest zone you are inside', async () => {
+  // UX review 2026-12-13 (owner): put the strictest zone right under the
+  // verdict and do not mention the others there; the fold below lists all.
+  const { zoneHeadlineHtml } = await import('./zoneInfo.js');
+  const info = {
+    status: 'inside',
+    asOf: '2026-12-01',
+    zones: [
+      { name: 'BEN GURION CTR', category: 'control', typeCode: 'D', inside: true, source: 'OpenAIP' },
+      { name: 'Restricted area LLR1', category: 'restricted', typeCode: 'C', inside: true, source: 'AIP Israel ENR 5.1' },
+      { name: 'Prohibited area LLP1', category: 'restricted', typeCode: 'C', inside: false, distanceM: 900, source: 'AIP Israel ENR 5.1' },
+    ],
+  };
+  const html = zoneHeadlineHtml(info);
+  assert.match(html, /Restricted area LLR1/);
+  assert.match(html, /class="zone-headline official"/);
+  assert.match(html, /Consult NOTAM/);
+  assert.doesNotMatch(html, /BEN GURION/);
+  assert.doesNotMatch(html, /LLP1/);
+});
+
+test('a prohibited area beats a restricted one, and an unconfirmed zone draws orange', async () => {
+  const { zoneHeadlineHtml } = await import('./zoneInfo.js');
+  const both = {
+    status: 'inside',
+    zones: [
+      { name: 'Restricted area LLR1', typeCode: 'C', inside: true },
+      { name: 'Prohibited area LLP1', typeCode: 'C', inside: true },
+    ],
+  };
+  assert.match(zoneHeadlineHtml(both), /Prohibited area LLP1/);
+  const community = {
+    status: 'inside',
+    zones: [{ name: 'Some CTR', category: 'control', typeCode: 'D', inside: true }],
+  };
+  assert.match(zoneHeadlineHtml(community), /class="zone-headline unconfirmed"/);
+  for (const status of ['none', 'near', 'no-data', 'unavailable'])
+    assert.equal(zoneHeadlineHtml({ status, zones: [] }), '');
+});
