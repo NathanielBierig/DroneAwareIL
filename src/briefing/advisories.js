@@ -8,7 +8,7 @@
 // "no advisories"; the block is context only and never feeds the verdict.
 
 import { T, advisorySummary } from './sidebarText.js';
-import { msg, t, tn } from './i18nText.js';
+import { getLocale, msg, t, tn } from './i18nText.js';
 
 const DAY_MS = 86_400_000;
 const MONTH_DAYS = 30.44;
@@ -89,7 +89,11 @@ export function advisoryLines(data, now) {
     published: entry.published,
     accessed: entry.accessed,
     url: entry.url,
-    summary: entry.summary ?? '',
+    // The Hebrew summary on a Hebrew page (UX review 2026-12-13).
+    summary:
+      (String(getLocale()).startsWith('he') && entry.summaryHe) ||
+      entry.summary ||
+      '',
     ageLabel: staleLabel(entry.published, now),
     age: ageWords(entry.published, now),
     verifiedNote: VERIFIED[entry.verified]

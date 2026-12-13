@@ -180,3 +180,17 @@ test('one entry left unchecked dates the whole list; an unreadable check date co
   assert.match(latestAdvisoryHtml(mixed, NOW), new RegExp(`may be out of date: last checked ${daysAgo(20)}`));
   assert.match(latestAdvisoryHtml(data([entry({ accessed: 'soon' })]), NOW), /may be out of date/);
 });
+
+test('in Hebrew every advisory summary shows its Hebrew text', async () => {
+  // UX review 2026-12-13: the summary stayed English on the Hebrew page.
+  const { setLocale } = await import('../i18n/index.js');
+  const data = (await import('../data/advisories/advisories.json', { with: { type: 'json' } })).default;
+  for (const entry of data.entries) assert.ok(entry.summaryHe, `${entry.id} has summaryHe`);
+  await setLocale('he');
+  try {
+    const rows = advisoryLines(data, Date.parse('2026-12-13T12:00:00Z'));
+    for (const row of rows) assert.doesNotMatch(row.summary, /operators are told/i);
+  } finally {
+    await setLocale('en');
+  }
+});
