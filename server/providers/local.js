@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { openSkyProxy } from './aircraft/opensky.js';
+import { aircraftFeedFromEnv } from './aircraft/regionFeed.js';
 import { celestrakProxy, rocketLaunchesProxy } from './space.js';
 import { issTelemetryProxy } from './space/issTelemetry.js';
 import { tomtomProxy } from './traffic.js';
@@ -54,6 +55,7 @@ function localProviderPlugins({
   gemini,
   nominatimStorageDir = NOMINATIM_CACHE_DIR,
 } = {}) {
+  const { openSky, regionFeed } = aircraftFeedFromEnv(process.env);
   if (
     typeof nominatimStorageDir !== 'string' ||
     !nominatimStorageDir.trim() ||
@@ -61,7 +63,7 @@ function localProviderPlugins({
   )
     throw new TypeError('nominatimStorageDir must be an absolute directory');
   return [
-    openSkyProxy(),
+    openSkyProxy({ regionFeed }),
     celestrakProxy(),
     issTelemetryProxy(),
     tomtomProxy(),
@@ -79,9 +81,9 @@ function localProviderPlugins({
     localReceiversProxy(),
     transitProxy(),
     railProxy(),
-    adsbLolProxy(),
+    adsbLolProxy({ regionFeed }),
     aisLiveProxy(),
-    trackBackfillProxies(),
+    trackBackfillProxies({ openSky }),
     openAiRealtimeProxy({ realtime }),
     ...(gemini ? [geminiLiveProxy({ realtime: gemini })] : []),
     googlePlacesContextProxy(),
@@ -94,6 +96,7 @@ function localProviderPlugins({
       historyFile: gnssHistoryFileFromEnv(process.env, defaultSourceRoot),
       poller: gnssPollerFromEnv(process.env),
       apiKey: adsbLolKeyFromEnv(process.env),
+      regionFeed,
     }),
     aviationWeatherProxy(),
     openMeteoWindProxy(),

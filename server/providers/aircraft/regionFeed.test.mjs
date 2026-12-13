@@ -1,0 +1,198 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gnssIntegrityProxy } from '../gnssIntegrity.js';
+import { adsbLolProxy } from './adsb-lol.js';
+import { openSkyProxy } from './opensky.js';
+import { trackBackfillProxies } from './tracks.js';
+import { createRegionFeed, aircraftFeedFromEnv } from './regionFeed.js';
+
+const DAY_MS = 86_400_000;
+
+function install(plugin) {
+  const routes = new Map();
+  plugin.configureServer({
+    middlewares: { use: (path, handler) => routes.set(path, handler) },
+  });
+  return async (path, query = '') => {
+    let body = '';
+    const headers = {};
+    const res = {
+      statusCode: 200,
+      setHeader: (k, v) => (headers[k.toLowerCase()] = v),
+      writeHead(status, extra = {}) {
+        this.statusCode = status;
+        for (const [k, v] of Object.entries(extra)) this.setHeader(k, v);
+      },
+      end: (chunk = '') => (body = String(chunk)),
+    };
+    const req = {
+      method: 'GET',
+      url: `/${query}`,
+      headers: {},
+      socket: { remoteAddress: '127.0.0.1' },
+    };
+    await routes.get(path)(req, res, () => assert.fail(`no route ${path}`));
+    return { status: res.statusCode, headers, json: JSON.parse(body) };
+  };
+}
+
+/** A clock, a fetch that records every upstream call, and the four proxies. */
+function site(t, env = {}) {
+  let clock = 1_800_000_000_000;
+  const calls = [];
+  t.mock.method(Date, 'now', () => clock);
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push({ url: String(url), headers: options?.headers ?? {} });
+    return Response.json({
+      now: clock,
+      ac: [
+        { hex: 'abc123', lat: 31.5, lon: 35, alt_baro: 3000, seen_pos: 1 },
+        { hex: 'def456', lat: 31.6, lon: 35, alt_baro: 3000, dbFlags: 1 },
+      ],
+    });
+  });
+  const { regionFeed, openSky } = aircraftFeedFromEnv(env);
+  const flights = install(openSkyProxy({ regionFeed }));
+  const military = install(adsbLolProxy({ regionFeed }));
+  const tracks = install(trackBackfillProxies({ openSky }));
+  const gnss = install(
+    gnssIntegrityProxy({ regionFeed, monotonicNow: () => clock }),
+  );
+  return {
+    calls,
+    flights,
+    military,
+    tracks,
+    gnss,
+    advance: (ms) => (clock += ms),
+  };
+}
+
+async function dayOfVisitors(s) {
+  const views = [
+    '?lat=31.4&lon=34.9',
+    '?lat=33.1&lon=35.6',
+    '?lat=29.6&lon=34.9',
+  ];
+  for (let t = 0; t < DAY_MS; t += 30_000) {
+    for (const view of views) {
+      await s.flights('/api/flights', view);
+      await s.military('/api/military');
+      await s.gnss('/api/gnss-integrity', view);
+    }
+    s.advance(30_000);
+  }
+}
+
+const openSkyCalls = (calls) =>
+  calls.filter((c) => c.url.includes('opensky'));
+
+for (const [name, env, limit] of [
+  ['with a key', { GEV_ADSBLOL_API_KEY: 'test-key' }, 1000],
+  ['without a key', { GEV_GNSS_POLL_SECONDS: '180' }, 500],
+]) {
+  test(`a day of visitors stays inside the adsb.lol limit ${name}`, async (t) => {
+    const s = site(t, env);
+    await dayOfVisitors(s);
+    assert.equal(openSkyCalls(s.calls).length, 0);
+    assert.ok(s.calls.length < limit, `${s.calls.length} reads`);
+    assert.ok(s.calls.length > limit / 2, `${s.calls.length} reads`);
+    assert.equal(
+      s.calls[0].headers['x-api-key'],
+      env.GEV_ADSBLOL_API_KEY,
+    );
+  });
+}
+
+test('one read serves civil flights, the military list and GNSS', async (t) => {
+  const s = site(t);
+  const flights = await s.flights('/api/flights', '?lat=31&lon=35');
+  const military = await s.military('/api/military');
+  const gnss = await s.gnss('/api/gnss-integrity', '?lat=31&lon=35');
+  assert.equal(s.calls.length, 1);
+  assert.equal(flights.headers['x-flight-source'], 'adsb.lol');
+  assert.deepEqual(
+    flights.json.states.map((state) => state[0]),
+    ['abc123'],
+  );
+  assert.deepEqual(
+    military.json.ac.map((aircraft) => aircraft.hex),
+    ['def456'],
+  );
+  assert.equal(gnss.status, 200);
+});
+
+test('a read two minutes old is not called stale', async (t) => {
+  const s = site(t);
+  await s.gnss('/api/gnss-integrity', '?lat=31&lon=35');
+  s.advance(110_000);
+  const gnss = await s.gnss('/api/gnss-integrity', '?lat=31&lon=35');
+  const military = await s.military('/api/military');
+  assert.equal(gnss.headers['x-data-stale'], undefined);
+  assert.equal(military.headers['x-feed-cache'], 'HIT');
+});
+
+test('a failed read is not retried early and old data expires', async (t) => {
+  let clock = 1_800_000_000_000;
+  let up = true;
+  let calls = 0;
+  const feed = createRegionFeed({
+    ttlMs: 115_000,
+    now: () => clock,
+    fetchImpl: async () => {
+      calls += 1;
+      return up
+        ? Response.json({ now: clock, ac: [] })
+        : new Response('', { status: 429, headers: { 'retry-after': '600' } });
+    },
+  });
+  await feed.read();
+  up = false;
+  clock += 120_000;
+  assert.equal((await feed.read()).payload.ac.length, 0);
+  clock += 300_000;
+  await feed.read();
+  assert.equal(calls, 2);
+  clock += 15 * 60_000;
+  await assert.rejects(feed.read(), { status: 429 });
+});
+
+test('OpenSky stays off with credentials set, unless switched on', async (t) => {
+  const env = {
+    OPENSKY_CLIENT_ID: 'id',
+    OPENSKY_CLIENT_SECRET: 'secret',
+    OPENSKY_CREDENTIALS_FILE: '/nowhere.json',
+  };
+  assert.equal(aircraftFeedFromEnv(env).openSky, false);
+  assert.ok(aircraftFeedFromEnv(env).regionFeed);
+  const on = aircraftFeedFromEnv({ ...env, GEV_OPENSKY: 'on' });
+  assert.equal(on.openSky, true);
+  assert.equal(on.regionFeed, null);
+  const s = site(t, env);
+  const track = await s.tracks('/api/flights/track', '?icao24=abc123');
+  assert.equal(track.status, 503);
+  assert.equal(s.calls.length, 0);
+});
+
+test('the military and backup flight routes send the adsb.lol key', async (t) => {
+  const saved = process.env.GEV_ADSBLOL_API_KEY;
+  process.env.GEV_ADSBLOL_API_KEY = 'test-key';
+  process.env.OPENSKY_AUTH_MODE = 'anon';
+  t.after(() => {
+    delete process.env.OPENSKY_AUTH_MODE;
+    if (saved === undefined) delete process.env.GEV_ADSBLOL_API_KEY;
+    else process.env.GEV_ADSBLOL_API_KEY = saved;
+  });
+  t.mock.method(console, 'warn', () => {});
+  const keys = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (String(url).includes('opensky'))
+      return new Response('', { status: 503 });
+    keys.push(options.headers['x-api-key']);
+    return Response.json({ now: Date.now(), ac: [] });
+  });
+  await install(adsbLolProxy())('/api/military');
+  await install(openSkyProxy())('/api/flights', '?lat=31&lon=35');
+  assert.deepEqual(keys, ['test-key', 'test-key']);
+});

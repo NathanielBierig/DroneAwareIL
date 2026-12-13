@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import { normalizeAdsbLolPointResponse } from '../../../src/data/adsbLolFallback.js';
+import { isMilitaryRecord } from './regionFeed.js';
+import { adsbLolKeyFromEnv } from '../gnssIntegrity.js';
 import { encodedBody, gzipBody } from '../common/compress.js';
 import {
   coalesceProxyRequest,
@@ -388,6 +390,7 @@ async function fetchAdsbLolPointFallback(req) {
     async () => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
+      const apiKey = adsbLolKeyFromEnv();
       try {
         const upstream = await fetch(
           `https://api.adsb.lol/v2/lat/${roundedLat}/lon/${roundedLon}/dist/${ADSBLOL_POINT_RADIUS_NM}`,
@@ -395,6 +398,7 @@ async function fetchAdsbLolPointFallback(req) {
             headers: {
               Accept: 'application/json',
               'User-Agent': 'gods-eye-view-adsblol-regional-fallback/1.0',
+              ...(apiKey ? { 'x-api-key': apiKey } : {}),
             },
             signal: controller.signal,
           },
@@ -456,6 +460,39 @@ async function serveAdsbLolPointFallback(req, res, requestedMode, reason) {
   return true;
 }
 
+/** OpenSky off: civil aircraft from the shared adsb.lol region read. */
+async function serveRegion(req, res, regionFeed) {
+  res.setHeader('X-Feed-Source', 'adsb.lol');
+  const headers = (cacheStatus) =>
+    buildOpenSkyHeaders({
+      cacheStatus,
+      requestedMode: 'off',
+      usedMode: 'adsblol-regional',
+      reason: 'opensky_off',
+    });
+  let payload;
+  try {
+    ({ payload } = await regionFeed.read());
+  } catch (error) {
+    res.writeHead(error.status === 429 ? 429 : 502, headers('NONE'));
+    res.end(JSON.stringify({ error: 'adsb.lol unavailable' }));
+    return;
+  }
+  const normalized = normalizeAdsbLolPointResponse({
+    ...payload,
+    ac: payload.ac.filter((aircraft) => !isMilitaryRecord(aircraft)),
+  });
+  const encoded = encodedBody(req, JSON.stringify(normalized), null);
+  res.writeHead(200, {
+    ...headers('HIT'),
+    'X-Flight-Source': 'adsb.lol',
+    'X-Flight-Coverage': `${ADSBLOL_POINT_RADIUS_NM}nm region`,
+    'X-Flight-Count': String(normalized.states.length),
+    ...encoded.headers,
+  });
+  res.end(encoded.body);
+}
+
 function openSkySourceEpochMs(body) {
   try {
     const seconds = Number(JSON.parse(body)?.time);
@@ -489,7 +526,7 @@ function openSkySourceIsStale(sourceEpochMs, now = Date.now()) {
  *
  * @returns {import('vite').Plugin}
  */
-export function openSkyProxy() {
+export function openSkyProxy({ regionFeed = null } = {}) {
   const installMiddleware = (server) => {
     server.middlewares.use('/api/flights', async (req, res, next) => {
       try {
@@ -505,6 +542,7 @@ export function openSkyProxy() {
           res.end(JSON.stringify({ error: 'Method Not Allowed' }));
           return;
         }
+        if (regionFeed) return await serveRegion(req, res, regionFeed);
         res.setHeader('X-Feed-Source', 'OpenSky Network');
         const requestedMode = normalizeOpenSkyAuthMode(
           process.env.OPENSKY_AUTH_MODE,

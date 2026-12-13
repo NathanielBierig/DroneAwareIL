@@ -11,7 +11,7 @@ import { readCappedResponseText } from '../common/http.js';
  *   undocumented ADSB.lol trace route. The standalone military source uses
  *   locally accumulated trails; provider-supplied history remains optional.
  */
-export function trackBackfillProxies() {
+export function trackBackfillProxies({ openSky = true } = {}) {
   const TRACK_CACHE_MS = 60000;
   const TRACK_CACHE_MAX = 200;
   const RESPONSE_CAP_BYTES = 5 * 1024 * 1024;
@@ -75,6 +75,20 @@ export function trackBackfillProxies() {
           res.setHeader('Content-Type', 'application/json');
           res.end(
             JSON.stringify({ error: 'icao24 must be a 6-char hex string' }),
+          );
+          return;
+        }
+        if (!openSky) {
+          res.statusCode = 503;
+          res.setHeader('Content-Type', 'application/json');
+          res.setHeader('Cache-Control', 'no-store');
+          res.setHeader('Retry-After', '1800');
+          res.end(
+            JSON.stringify({
+              error:
+                'Track history unavailable; locally accumulated trails remain available',
+              code: 'history_unavailable',
+            }),
           );
           return;
         }

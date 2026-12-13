@@ -2,6 +2,8 @@ import {
   coalesceProxyRequest,
   readResponseTextCapped,
 } from '../common/http.js';
+import { isMilitaryRecord } from './regionFeed.js';
+import { adsbLolKeyFromEnv } from '../gnssIntegrity.js';
 
 /**
  * Vite plugin: adsb.lol military aircraft proxy with 12 s response cache.
@@ -19,7 +21,7 @@ import {
  *
  * @returns {import('vite').Plugin}
  */
-export function adsbLolProxy() {
+export function adsbLolProxy({ regionFeed = null } = {}) {
   /** @type {string|null} Cached upstream JSON body. */
   let _cache = null;
   const inFlight = new Map();
@@ -92,6 +94,33 @@ export function adsbLolProxy() {
           res.end(JSON.stringify({ error: 'Method Not Allowed' }));
           return;
         }
+        // OpenSky off: the military list comes from the same snapshot as the
+        // civil aircraft, so it costs no extra read and matches what is drawn.
+        if (regionFeed) {
+          try {
+            const { payload, at } = await regionFeed.read();
+            const age = Math.max(0, Date.now() - at);
+            const body = JSON.stringify({
+              ...payload,
+              ac: payload.ac.filter(isMilitaryRecord),
+            });
+            serve(
+              res,
+              200,
+              body,
+              age > regionFeed.ttlMs + 60000 ? 'STALE' : 'HIT',
+              { 'X-Feed-Age-Ms': String(age) },
+            );
+          } catch (error) {
+            serve(
+              res,
+              error.status === 429 ? 429 : 502,
+              JSON.stringify({ error: 'adsb.lol unavailable' }),
+              'NONE',
+            );
+          }
+          return;
+        }
         const now = Date.now();
         if (_cache && now - _cacheAt < CACHE_MS) {
           serve(res, 200, _cache, 'HIT');
@@ -125,8 +154,12 @@ export function adsbLolProxy() {
             extra,
           });
           const signal = AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
+          const apiKey = adsbLolKeyFromEnv();
           const upstream = await fetch('https://api.adsb.lol/v2/mil', {
-            headers: { 'User-Agent': 'gods-eye-view-adsblol-proxy/1.0' },
+            headers: {
+              'User-Agent': 'gods-eye-view-adsblol-proxy/1.0',
+              ...(apiKey ? { 'x-api-key': apiKey } : {}),
+            },
             signal,
           });
           if (upstream.ok) {

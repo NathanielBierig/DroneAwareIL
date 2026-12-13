@@ -120,6 +120,9 @@ export function gnssIntegrityProxy({
   // adsb.lol API key (issue 30); null reads without one. local.js sets it from
   // adsbLolKeyFromEnv.
   apiKey = null,
+  // The shared region read (aircraft/regionFeed.js), used while OpenSky is off:
+  // every view then reads the same snapshot.
+  regionFeed = null,
   // Server-side poller (ticket 25): null is off; an object turns it on, with
   // optional anchor, intervalMs and firstDelayMs. local.js sets it from
   // gnssPollerFromEnv. It starts with the server, never at construction.
@@ -142,13 +145,16 @@ export function gnssIntegrityProxy({
   let cooldownUntil = 0;
   let cooldownStatus = 429;
 
+  // A shared snapshot is as old as its read interval allows; that is not stale.
+  const freshMs = regionFeed ? regionFeed.ttlMs + CACHE_MS : CACHE_MS;
+
   async function load({ lat, lon }) {
     if (monotonicNow() < cooldownUntil)
       throw Object.assign(new Error('cooling_down'), {
         status: cooldownStatus,
       });
     const signal = AbortSignal.timeout(TIMEOUT_MS);
-    try {
+    const upstream = async () => {
       const response = await fetchImpl(
         `https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/${RADIUS_NM}`,
         {
@@ -177,11 +183,12 @@ export function gnssIntegrityProxy({
         }
         throw new Error('upstream_unavailable');
       }
-      const payload = await readResponseJsonCapped(
-        response,
-        MAX_RESPONSE_BYTES,
-        signal,
-      );
+      return readResponseJsonCapped(response, MAX_RESPONSE_BYTES, signal);
+    };
+    try {
+      const payload = regionFeed
+        ? (await regionFeed.read()).payload
+        : await upstream();
       const rows = normalizeGnssAircraft(payload);
       if (!rows) throw new Error('invalid_snapshot');
       const sourceNow = payload.now;
@@ -248,7 +255,7 @@ export function gnssIntegrityProxy({
       });
       const entry = await promise;
       const ageMs = age(entry);
-      return { value: entry.value, ageMs, stale: ageMs >= CACHE_MS };
+      return { value: entry.value, ageMs, stale: ageMs >= freshMs };
     } catch (error) {
       if (age(previous) <= GNSS_WINDOW_MS)
         return {
@@ -279,8 +286,9 @@ export function gnssIntegrityProxy({
     const path = (req.url || '/').split('?')[0];
     if (path !== '/' && path !== '')
       return json(404, { error: 'unknown_route' });
-    const anchor = gnssIntegrityAnchor(req.url);
-    if (!anchor) return json(400, { error: 'invalid_anchor' });
+    const asked = gnssIntegrityAnchor(req.url);
+    if (!asked) return json(400, { error: 'invalid_anchor' });
+    const anchor = regionFeed ? GNSS_POLL_ANCHOR : asked;
     try {
       const { value, stale, ageMs } = await acquire(anchor, clientKey(req));
       // ageMs is measured on this server's clock, so the browser can date
