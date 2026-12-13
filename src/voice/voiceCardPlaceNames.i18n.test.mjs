@@ -26,23 +26,17 @@ const NEAREST = {
 
 test('the fly-to headline shows the city in the interface language', () => {
   assert.equal(SPEECH_BUILDERS.fly_to_location(FLY).display.title, 'Tokyo');
-  const ru = inLocale('ru', () => SPEECH_BUILDERS.fly_to_location(FLY));
-  assert.equal(ru.display.title, 'Токио');
-  assert.match(ru.say, /Tokyo/);
-  const es = inLocale('es', () => SPEECH_BUILDERS.fly_to_location(FLY));
-  assert.equal(es.display.title, 'Tokio');
+  const he = inLocale('he', () => SPEECH_BUILDERS.fly_to_location(FLY));
+  assert.equal(he.display.title, 'טוקיו');
+  assert.match(he.say, /Tokyo/);
 });
 
 test('the nearest-aircraft distance line shows the city in the interface language', () => {
   const en = SPEECH_BUILDERS.select_nearest_aircraft(NEAREST);
   assert.match(en.display.lines[0], /from Tokyo$/);
-  const ru = inLocale('ru', () =>
+  const he = inLocale('he', () =>
     SPEECH_BUILDERS.select_nearest_aircraft(NEAREST),
   );
-  assert.match(ru.display.lines[0], /Токио/);
-  assert.match(ru.say, /Tokyo/);
-  const es = inLocale('es', () =>
-    SPEECH_BUILDERS.select_nearest_aircraft(NEAREST),
-  );
-  assert.match(es.display.lines[0], /Tokio/);
+  assert.match(he.display.lines[0], /טוקיו/);
+  assert.match(he.say, /Tokyo/);
 });

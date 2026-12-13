@@ -27,12 +27,12 @@ test('user-typed numbered titles keep their digits in en', () => {
 });
 
 test('generated numbered titles localize, typed ones with leading zeros do not', () => {
-  setLocale('ru');
+  setLocale('he');
   assert.equal(
     displaySceneTitle({ id: 'scene-user', title: 'Scene 3' }),
-    'Сцена 3',
+    'סצנה \u20683\u2069',
   );
-  assert.equal(displayShotTitle('Shot 2'), 'Кадр 2');
+  assert.equal(displayShotTitle('Shot 2'), 'שוט \u20682\u2069');
   assert.equal(
     displaySceneTitle({ id: 'scene-user', title: 'Scene 007' }),
     'Scene 007',

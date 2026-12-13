@@ -24,33 +24,32 @@ test('English readings and scales read exactly as the unit ids', () => {
   );
 });
 
-test('other languages get their decimal separator and no digit grouping', () => {
+test('Hebrew keeps the decimal point, no digit grouping, and isolates the quantity', () => {
   try {
-    setLocale('ru');
-    assert.match(
+    setLocale('he');
+    assert.equal(
       formatQuantity(22, 'km/h', {
         minimumFractionDigits: 1,
         maximumFractionDigits: 1,
       }),
-      /^22,0 \S+$/,
+      `\u206822.0\u00a0${unitLabel('km/h')}\u2069`,
     );
-    assert.match(formatQuantity(1050, 'hPa'), /^1050 /);
+    assert.match(formatQuantity(1050, 'hPa'), /^\u20681050\u00a0/);
+    // Scale labels are isolated too; a minus sign gets a left-to-right mark.
     assert.deepEqual(['0.1', '-40', '1050+'].map(formatScaleLabel), [
-      '0,1',
-      '-40',
-      '1050+',
+      '\u20680.1\u2069',
+      '\u2068\u200e-40\u2069',
+      '\u20681050+\u2069',
     ]);
   } finally {
     setLocale('en');
   }
 });
 
-test('Japanese unit words follow the number directly; symbols keep the space', () => {
+test('a unit symbol keeps a no-break space after the number in Hebrew', () => {
   try {
-    setLocale('ja');
-    assert.equal(formatQuantity(5, 'min'), '5分');
-    assert.equal(formatQuantity(1, 'h'), '1時間');
-    assert.equal(formatQuantity(95, 'kt'), '95\u00a0kt');
+    setLocale('he');
+    assert.equal(formatQuantity(95, 'kt'), '\u206895\u00a0kt\u2069');
   } finally {
     setLocale('en');
   }

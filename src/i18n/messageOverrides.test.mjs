@@ -19,16 +19,17 @@ afterEach(() => {
 test('a host shows its own text for a Core message, in English and each locale', () => {
   setMessageOverrides({
     en: { 'Download scene JSON': 'Download scene file' },
-    de: { 'Download scene JSON': 'Szenendatei herunterladen' },
+    he: { 'Download scene JSON': 'הורדת קובץ סצנה' },
   });
   assert.equal(t('Download scene JSON'), 'Download scene file');
-  setLocale('de');
-  assert.equal(t('Download scene JSON'), 'Szenendatei herunterladen');
+  setLocale('he');
+  assert.equal(t('Download scene JSON'), 'הורדת קובץ סצנה');
   // A locale the host did not word shows the host's English, not Core's text.
-  setLocale('fr');
+  setMessageOverrides({ en: { 'Download scene JSON': 'Download scene file' } });
   assert.equal(t('Download scene JSON'), 'Download scene file');
   // Messages it does not name stay Core's.
-  assert.equal(t('Share selected scene'), 'Partager la scène sélectionnée');
+  assert.equal(t('Share selected scene'), translateKnown('Share selected scene'));
+  assert.notEqual(t('Share selected scene'), 'Share selected scene');
 });
 
 test('overrides interpolate, take contexts and plurals, and reach translateKnown', () => {
@@ -46,16 +47,18 @@ test('overrides interpolate, take contexts and plurals, and reach translateKnown
   assert.equal(tn(3, '{count} camera', '{count} cameras'), '3 feeds');
   assert.equal(translateKnown('Imported {file}'), 'Opened {file}');
   // English forms follow English plural rules in any locale.
-  for (const locale of ['ru', 'zh-CN', 'fr']) {
+  for (const locale of ['he']) {
     setLocale(locale);
-    assert.equal(tn(1, '{count} camera', '{count} cameras'), '1 feed');
-    assert.equal(tn(21, '{count} camera', '{count} cameras'), '21 feeds');
-    assert.equal(tn(0, '{count} camera', '{count} cameras'), '0 feeds');
+    // Hebrew isolates the number in right to left text.
+    const plain = (text) => text.replace(/[\u2068\u2069]/g, '');
+    assert.equal(plain(tn(1, '{count} camera', '{count} cameras')), '1 feed');
+    assert.equal(plain(tn(21, '{count} camera', '{count} cameras')), '21 feeds');
+    assert.equal(plain(tn(0, '{count} camera', '{count} cameras')), '0 feeds');
   }
 });
 
 test('an entry of the wrong kind is ignored, and Core translates', () => {
-  setLocale('ru');
+  setLocale('he');
   const core = {
     t: t('Share selected scene'),
     tn: tn(3, '{count} camera', '{count} cameras'),

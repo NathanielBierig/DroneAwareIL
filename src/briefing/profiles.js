@@ -15,6 +15,8 @@
 // that can fly manually without GNSS (consumer FPV) is only a CAUTION; ones
 // that rely on GNSS for position hold, return-to-home or an autopilot are NO-GO.
 
+import { msg } from './i18nText.js';
+
 const profile = (fields) => Object.freeze(fields);
 
 export const AIRCRAFT_PROFILES = Object.freeze([
@@ -22,64 +24,64 @@ export const AIRCRAFT_PROFILES = Object.freeze([
     id: 'fpv',
     altitudesM: Object.freeze([30, 60, 120]),
     defaultAltitudeM: 60,
-    name: 'FPV',
+    name: msg('FPV'),
     windCautionKt: 12,
     windNoGoKt: 18,
     gustCautionKt: 15,
     gustNoGoKt: 20,
     gnssHigh: 'caution',
     gnssNote:
-      'Can fly manually without GNSS, so high interference is a caution, not a stop.',
+      msg('Can fly manually without GNSS, so high interference is a caution, not a stop.'),
   }),
   profile({
     id: 'small-quad',
     altitudesM: Object.freeze([60, 120, 180]),
     defaultAltitudeM: 120,
-    name: 'Small quad',
+    name: msg('Small quad'),
     windCautionKt: 14,
     windNoGoKt: 20,
     gustCautionKt: 17,
     gustNoGoKt: 23,
     gnssHigh: 'no-go',
     gnssNote:
-      'Position hold and return-to-home depend on GNSS, so high interference is NO-GO.',
+      msg('Position hold and return-to-home depend on GNSS, so high interference is NO-GO.'),
   }),
   profile({
     id: 'large-multirotor',
     altitudesM: Object.freeze([120, 250, 500]),
     defaultAltitudeM: 120,
-    name: 'Large multirotor',
+    name: msg('Large multirotor'),
     windCautionKt: 14,
     windNoGoKt: 22,
     gustCautionKt: 17,
     gustNoGoKt: 23,
     gnssHigh: 'no-go',
-    gnssNote: 'Navigation depends on GNSS, so high interference is NO-GO.',
+    gnssNote: msg('Navigation depends on GNSS, so high interference is NO-GO.'),
   }),
   profile({
     id: 'small-fixed-wing',
     altitudesM: Object.freeze([120, 300, 600, 1000]),
     defaultAltitudeM: 300,
-    name: 'Small fixed-wing',
+    name: msg('Small fixed-wing'),
     windCautionKt: 15,
     windNoGoKt: 22,
     gustCautionKt: 18,
     gustNoGoKt: 24,
     gnssHigh: 'no-go',
-    gnssNote: 'The autopilot depends on GNSS, so high interference is NO-GO.',
+    gnssNote: msg('The autopilot depends on GNSS, so high interference is NO-GO.'),
   }),
   profile({
     id: 'large-uav',
     altitudesM: Object.freeze([300, 1000, 2000, 3000]),
     defaultAltitudeM: 1000,
-    name: 'Large UAV',
+    name: msg('Large UAV'),
     windCautionKt: 14,
     windNoGoKt: 21,
     gustCautionKt: 17,
     gustNoGoKt: 24,
     gnssHigh: 'no-go',
     gnssNote:
-      'The autopilot depends on GNSS, so high interference is NO-GO. Launch and landing limits are lower than these cruise limits.',
+      msg('The autopilot depends on GNSS, so high interference is NO-GO. Launch and landing limits are lower than these cruise limits.'),
   }),
 ]);
 

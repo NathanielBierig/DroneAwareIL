@@ -255,7 +255,7 @@ test('a magnitude floor is no part of the place', () => {
   ]);
 });
 
-test('ar and he mark every Omnibar string alike with a right-to-left mark', async () => {
+test('he marks every Omnibar string with a right-to-left mark', async () => {
   const { readFile } = await import('node:fs/promises');
   // Every message the Omnibar's code passes to t(), msg() or tn(): after a
   // colon or comma, before a placeholder or Latin text, both catalogs put
@@ -291,7 +291,7 @@ test('ar and he mark every Omnibar string alike with a right-to-left mark', asyn
   ]);
   assert.ok(keys.size > 100, `${keys.size} Omnibar messages`);
   const unmarked = /[:\u060c,] (?!\u200f)(?=[{A-Za-z\u00ab\u05f4"])/;
-  for (const locale of ['ar', 'he']) {
+  for (const locale of ['he']) {
     const catalog = JSON.parse(
       await readFile(
         new URL(`../i18n/locales/${locale}.json`, import.meta.url),

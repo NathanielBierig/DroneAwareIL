@@ -8,12 +8,13 @@
 // "no advisories"; the block is context only and never feeds the verdict.
 
 import { T, advisorySummary } from './sidebarText.js';
+import { msg, t, tn } from './i18nText.js';
 
 const DAY_MS = 86_400_000;
 const MONTH_DAYS = 30.44;
 const VERIFIED = Object.freeze({
-  'list-page': "Title and date are from the issuer's list page; full text not read here.",
-  page: "Summary is from the issuer's page; the full document was not read here.",
+  'list-page': msg("Title and date are from the issuer's list page; full text not read here."),
+  page: msg("Summary is from the issuer's page; the full document was not read here."),
   'full-text': '',
 });
 const REQUIRED = ['id', 'title', 'issuer', 'published', 'url', 'accessed'];
@@ -24,15 +25,36 @@ const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ESCAPES[c]);
 /** How old a publication date is, in words. A bad or future date is "date unknown". */
 export function staleLabel(published, now) {
   const at = Date.parse(published);
-  if (!Number.isFinite(at) || at > now + DAY_MS) return 'publication date unknown';
+  if (!Number.isFinite(at) || at > now + DAY_MS) return t('publication date unknown');
   const days = Math.floor((now - at) / DAY_MS);
-  if (days <= 0) return 'published today';
-  if (days === 1) return 'published 1 day ago';
-  if (days < 60) return `published ${days} days ago`;
+  if (days <= 0) return t('published today');
+  if (days < 60) return tn(days, 'published {count} day ago', 'published {count} days ago');
   const months = Math.round(days / MONTH_DAYS);
-  const base = `published ${months} months ago`;
   // A full year old or more is flagged, so the label never reads as current.
-  return days >= 365 ? `${base}, may be out of date; check the source` : base;
+  return days >= 365
+    ? tn(
+        months,
+        'published {count} month ago, may be out of date; check the source',
+        'published {count} months ago, may be out of date; check the source',
+      )
+    : tn(months, 'published {count} month ago', 'published {count} months ago');
+}
+
+/** The same age without "published", for the toggle title: "26 days ago". */
+export function ageWords(published, now) {
+  const at = Date.parse(published);
+  if (!Number.isFinite(at) || at > now + DAY_MS) return t('date unknown');
+  const days = Math.floor((now - at) / DAY_MS);
+  if (days <= 0) return t('today');
+  if (days < 60) return tn(days, '{count} day ago', '{count} days ago');
+  const months = Math.round(days / MONTH_DAYS);
+  return days >= 365
+    ? tn(
+        months,
+        '{count} month ago, may be out of date; check the source',
+        '{count} months ago, may be out of date; check the source',
+      )
+    : tn(months, '{count} month ago', '{count} months ago');
 }
 
 /** Problems found in an advisory file; an empty list means it is valid. */
@@ -67,7 +89,12 @@ export function advisoryLines(data, now) {
     url: entry.url,
     summary: entry.summary ?? '',
     ageLabel: staleLabel(entry.published, now),
-    verifiedNote: VERIFIED[entry.verified] ?? 'Verification level unknown.',
+    age: ageWords(entry.published, now),
+    verifiedNote: VERIFIED[entry.verified]
+      ? t(VERIFIED[entry.verified])
+      : VERIFIED[entry.verified] === ''
+        ? ''
+        : t('Verification level unknown.'),
   }));
 }
 
@@ -78,7 +105,9 @@ function lineItem(row) {
   const title = href
     ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(row.title)}</a>`
     : esc(row.title);
-  return `<li class="zone-item"><p><strong>${title}</strong> <span class="tag">${esc(row.issuer)}</span></p><p>${esc(row.ageLabel)} (${esc(row.published)}). ${esc(row.summary)}</p><p class="evidence">${esc(row.verifiedNote)} Last checked ${esc(row.accessed)}.</p></li>`;
+  // Titles, issuers and summaries are the issuer's own words: kept as
+  // published, in their own direction.
+  return `<li class="zone-item"><p><strong dir="auto">${title}</strong> <span class="tag" dir="auto">${esc(row.issuer)}</span></p><p>${esc(row.ageLabel)} (<span dir="ltr">${esc(row.published)}</span>). <span dir="auto">${esc(row.summary)}</span></p><p class="evidence">${esc(row.verifiedNote)} ${esc(t('Last checked {date}.', { date: row.accessed }))}</p></li>`;
 }
 
 /** The most recently published row, by date (not file order); null when none. */
@@ -101,7 +130,7 @@ export function advisoriesCheckedOn(data) {
   return dates.length ? dates.sort().at(-1) : null;
 }
 
-const CONTEXT_ONLY = 'Advisories are context only and do not change the verdict above.';
+const CONTEXT_ONLY = msg('Advisories are context only and do not change the verdict above.');
 
 /** The briefing's "Latest published advisory" block: one entry, open. */
 export function latestAdvisoryHtml(data, now) {
@@ -109,8 +138,8 @@ export function latestAdvisoryHtml(data, now) {
   const heading = `<h2 id="latest-advisory-h">${esc(T.latestAdvisory)}</h2>`;
   const latest = latestAdvisory(rows);
   if (!latest)
-    return `<section class="zones latest-advisory" aria-labelledby="latest-advisory-h">${heading}<p>Advisories are unavailable right now. Nothing can be said about published advisories here.</p></section>`;
-  return `<section class="zones latest-advisory" aria-labelledby="latest-advisory-h">${heading}<ul class="zone-list">${lineItem(latest)}</ul><p class="evidence">${CONTEXT_ONLY}</p></section>`;
+    return `<section class="zones latest-advisory" aria-labelledby="latest-advisory-h">${heading}<p>${esc(t('Advisories are unavailable right now. Nothing can be said about published advisories here.'))}</p></section>`;
+  return `<section class="zones latest-advisory" aria-labelledby="latest-advisory-h">${heading}<ul class="zone-list">${lineItem(latest)}</ul><p class="evidence">${esc(t(CONTEXT_ONLY))}</p></section>`;
 }
 
 /** The briefing's "Published advisories" toggle, closed by default (issue 18). */
@@ -118,6 +147,6 @@ export function advisorySectionHtml(data, now) {
   const rows = advisoryLines(data, now);
   const summary = `<summary><span class="fold-title">${esc(advisorySummary(rows.length, latestAdvisory(rows)))}</span></summary>`;
   if (!rows.length)
-    return `<details class="zones advisories fold">${summary}<div class="fold-body"><p>Published advisories are unavailable right now. Nothing can be said about published advisories here.</p></div></details>`;
-  return `<details class="zones advisories fold">${summary}<div class="fold-body"><ul class="zone-list">${rows.map(lineItem).join('')}</ul><p class="evidence">${CONTEXT_ONLY}</p></div></details>`;
+    return `<details class="zones advisories fold">${summary}<div class="fold-body"><p>${esc(t('Published advisories are unavailable right now. Nothing can be said about published advisories here.'))}</p></div></details>`;
+  return `<details class="zones advisories fold">${summary}<div class="fold-body"><ul class="zone-list">${rows.map(lineItem).join('')}</ul><p class="evidence">${esc(t(CONTEXT_ONLY))}</p></div></details>`;
 }

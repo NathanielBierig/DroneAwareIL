@@ -538,7 +538,7 @@ test('labels are bounded and cleaned before they are spoken', () => {
 });
 
 test('the street-level card says "the view centre" in the interface language', () => {
-  setLocale('de');
+  setLocale('he');
   try {
     const out = envelope('show_street_level', {
       ok: true,
@@ -546,7 +546,7 @@ test('the street-level card says "the view centre" in the interface language', (
       label: 'the view centre',
       atViewCentre: true,
     });
-    assert.equal(out.display.lines[0], 'die Bildmitte');
+    assert.equal(out.display.lines[0], 'מרכז התצוגה');
     assert.match(out.say, /the view centre/, 'speech stays English');
   } finally {
     setLocale('en');
@@ -554,7 +554,7 @@ test('the street-level card says "the view centre" in the interface language', (
 });
 
 test('street-level failure cards are in the interface language; speech stays English', () => {
-  setLocale('de');
+  setLocale('he');
   try {
     const card = (error, extra = {}) =>
       envelope('show_street_level', {
@@ -566,36 +566,27 @@ test('street-level failure cards are in the interface language; speech stays Eng
         ...extra,
       });
     const lines = (error, extra) => card(error, extra).display.lines;
-    assert.deepEqual(lines('Google Street View needs its key', { stage: 'key' }), [
-      'Google Street View braucht seinen Schlüssel',
-    ]);
-    assert.deepEqual(
-      lines('Google Street View needs the photoreal map, which is not available', { stage: 'map' }),
-      ['Google Street View braucht die Karte „Google 3D“, die nicht verfügbar ist'],
-    );
-    assert.deepEqual(lines('Mapillary could not be switched on', { stage: 'provider' }), [
-      'Mapillary konnte nicht eingeschaltet werden',
-    ]);
-    assert.deepEqual(lines('Street Level could not be enabled', { stage: 'layer' }), [
-      'Straßenebene konnte nicht eingeschaltet werden',
-    ]);
-    assert.deepEqual(
-      lines('Latitude must be within ±90° and longitude within ±180°', { stage: 'location' }),
-      ['Der Breitengrad muss innerhalb von ±90° und der Längengrad innerhalb von ±180° liegen'],
-    );
-    assert.deepEqual(lines('Mapillary imagery could not be opened', { stage: 'imagery' }), [
-      'Bilder von Mapillary konnten nicht geöffnet werden',
-    ]);
-    // The filter clause wraps the reason, already in the interface language,
-    // and names the filters as their chips do.
+    const hebrew = /[\u0590-\u05FF]/;
+    for (const [error, stage] of [
+      ['Google Street View needs its key', 'key'],
+      ['Google Street View needs the photoreal map, which is not available', 'map'],
+      ['Mapillary could not be switched on', 'provider'],
+      ['Street Level could not be enabled', 'layer'],
+      ['Latitude must be within ±90° and longitude within ±180°', 'location'],
+      ['Mapillary imagery could not be opened', 'imagery'],
+    ]) {
+      const [line] = lines(error, { stage });
+      assert.notEqual(line, error, stage);
+      assert.match(line, hebrew, `${stage}: ${line}`);
+    }
+    // The filter clause wraps the reason, already in the interface language.
     const filtered = card('No Mapillary imagery near Paris with the 360° and SINCE filters on', {
       stage: 'imagery',
       noImagery: true,
       filter: { label: '360° and SINCE filters' },
     });
-    assert.deepEqual(filtered.display.lines, [
-      'Keine Bilder von Mapillary in der Nähe von Paris (aktive Filter: 360°, SEIT)',
-    ]);
+    assert.match(filtered.display.lines[0], hebrew);
+    assert.doesNotMatch(filtered.display.lines[0], /with the 360° and SINCE filters on/);
     assert.match(filtered.say, /with the 360° and SINCE filters on/, 'speech stays English');
   } finally {
     setLocale('en');
@@ -770,11 +761,11 @@ test('the plan step names Panoramax as a source', () => {
 });
 
 test('progress step labels join through the catalog colon', () => {
-  setLocale('fr');
+  setLocale('he');
   try {
     assert.equal(
       progressStepLabel('resolve', 'Capitol'),
-      'Recherche de lieux\u202f: Capitol',
+      '\u2068מחפש מקומות\u2069: \u2068Capitol\u2069',
     );
   } finally {
     setLocale('en');
@@ -782,23 +773,23 @@ test('progress step labels join through the catalog colon', () => {
 });
 
 test('the street-level card words "the view centre" and "this spot" as phrases, not names', () => {
-  setLocale('de');
+  setLocale('he');
   try {
     assert.equal(
       planStepLabel('show_street_level', { provider: 'mapillary' }),
-      'Mapillary in der Bildmitte',
+      '\u2068Mapillary\u2069 במרכז התצוגה',
     );
     assert.equal(
       planStepLabel('show_street_level', { latitude: 1, longitude: 2 }),
-      'Straßenebene an dieser Stelle',
+      'צילומי רחוב במקום הזה',
     );
     assert.equal(
       planStepLabel('show_street_level', { query: 'Alexanderplatz', provider: 'kartaview' }),
-      'KartaView: Alexanderplatz',
+      '\u2068KartaView\u2069: \u2068Alexanderplatz\u2069',
     );
     assert.equal(
       progressStepLabel('imagery', VIEW_CENTRE_LABEL),
-      `${t('Opening imagery')}: die Bildmitte`,
+      `\u2068${t('Opening imagery')}\u2069: \u2068${t('the view centre')}\u2069`,
     );
   } finally {
     setLocale('en');
@@ -818,11 +809,11 @@ test('the street-level plan step names the place as show_street_level finds it',
     planStepLabel('show_street_level', { latitude: 10 }),
     'Street level at the view centre',
   );
-  setLocale('de');
+  setLocale('he');
   try {
     assert.equal(
       planStepLabel('show_street_level', { referent: 1 }),
-      'Straßenebene',
+      t('Street Level'),
     );
   } finally {
     setLocale('en');

@@ -29,7 +29,7 @@ async function failedLayer(message) {
   return layer;
 }
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: the GNSS source failure is translated on the card`, async (t) => {
     t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
     for (const message of [

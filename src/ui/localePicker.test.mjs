@@ -33,108 +33,32 @@ const codes = (rows) => rows.map((row) => row.code);
 
 // Few enough languages that the picker has no search field.
 const UNSEARCHED = ['en', 'es', 'ru', 'uk', 'zh-CN', 'zh-Hant'];
+// Their own names: a fixture, since only English and Hebrew ship.
+const UNSEARCHED_NAMES = {
+  en: 'English',
+  es: 'Español',
+  ru: 'Русский',
+  uk: 'Українська',
+  'zh-CN': '中文（简体）',
+  'zh-Hant': '中文（繁體）',
+};
 
 test('the current language comes first, the rest by their own names', () => {
-  assert.deepEqual(
-    codes(
-      buildLocaleOptions({
-        locales: LOCALES,
-        current: 'ru',
-        nativeNames: LOCALE_NAMES,
-      }),
-    ),
-    [
-      'ru',
-      'uk',
-      'de',
-      'en',
-      'es',
-      'fr',
-      'it',
-      'pt',
-      'sv',
-      'he',
-      'ar',
-      'zh-CN',
-      'zh-Hant',
-      'ja',
-    ],
-  );
-  assert.deepEqual(
-    codes(
-      buildLocaleOptions({
-        locales: LOCALES,
-        current: 'es',
-        nativeNames: LOCALE_NAMES,
-      }),
-    ),
-    [
-      'es',
-      'de',
-      'en',
-      'fr',
-      'it',
-      'pt',
-      'sv',
-      'ru',
-      'uk',
-      'he',
-      'ar',
-      'zh-CN',
-      'zh-Hant',
-      'ja',
-    ],
-  );
-  assert.deepEqual(
-    codes(
-      buildLocaleOptions({
-        locales: LOCALES,
-        current: 'en',
-        nativeNames: LOCALE_NAMES,
-      }),
-    ),
-    [
-      'en',
-      'de',
-      'es',
-      'fr',
-      'it',
-      'pt',
-      'sv',
-      'ru',
-      'uk',
-      'he',
-      'ar',
-      'zh-CN',
-      'zh-Hant',
-      'ja',
-    ],
-  );
-  assert.deepEqual(
-    codes(
-      buildLocaleOptions({
-        locales: LOCALES,
-        current: 'ar',
-        nativeNames: LOCALE_NAMES,
-      }),
-    ),
-    [
-      'ar',
-      'de',
-      'en',
-      'es',
-      'fr',
-      'it',
-      'pt',
-      'sv',
-      'ru',
-      'uk',
-      'he',
-      'zh-CN',
-      'zh-Hant',
-      'ja',
-    ],
-  );
+  // The shipped languages: English and Hebrew.
+  for (const [current, order] of [
+    ['en', ['en', 'he']],
+    ['he', ['he', 'en']],
+  ])
+    assert.deepEqual(
+      codes(
+        buildLocaleOptions({
+          locales: LOCALES,
+          current,
+          nativeNames: LOCALE_NAMES,
+        }),
+      ),
+      order,
+    );
   const rows = buildLocaleOptions({
     locales: MANY,
     current: 'en',
@@ -158,27 +82,23 @@ test('the current language comes first, the rest by their own names', () => {
 });
 
 test('each row gets the interface-language name for search, unless it only repeats the native one', () => {
-  const local = createLocalNameReader('ru');
   const rows = buildLocaleOptions({
     locales: LOCALES,
-    current: 'ru',
+    current: 'he',
     nativeNames: LOCALE_NAMES,
-    localName: local,
+    localName: createLocalNameReader('he'),
   });
   const byCode = Object.fromEntries(rows.map((row) => [row.code, row]));
-  assert.equal(byCode.en.localName, 'английский');
-  assert.equal(byCode.es.localName, 'испанский');
-  assert.equal(byCode.de.localName, 'немецкий');
-  assert.equal(byCode.fr.localName, 'французский');
-  assert.equal(byCode.ru.localName, '', 'русский only repeats Русский');
+  assert.equal(byCode.en.localName, 'אנגלית');
+  assert.equal(byCode.he.localName, '', 'עברית only repeats עברית');
   const english = buildLocaleOptions({
     locales: LOCALES,
     current: 'en',
     nativeNames: LOCALE_NAMES,
     localName: createLocalNameReader('en'),
   });
-  assert.equal(english.find((row) => row.code === 'es').localName, 'Spanish');
-  assert.equal(english.find((row) => row.code === 'fr').localName, 'French');
+  assert.equal(english.find((row) => row.code === 'he').localName, 'Hebrew');
+  assert.equal(english.find((row) => row.code === 'en').localName, '');
 });
 
 test('without Intl.DisplayNames the interface-language name is simply left out', () => {
@@ -324,6 +244,7 @@ test('type-ahead cycles by first letter and refines with more letters', () => {
 test('keyboard model: open on the current language, move, choose, close', () => {
   const model = createLocalePickerModel({
     locales: UNSEARCHED,
+    nativeNames: UNSEARCHED_NAMES,
     current: 'ru',
     localName: createLocalNameReader('ru'),
   });
@@ -369,6 +290,7 @@ test('keyboard model: type-ahead resets after a pause and ignores shortcuts', ()
   let clock = 0;
   const model = createLocalePickerModel({
     locales: UNSEARCHED,
+    nativeNames: UNSEARCHED_NAMES,
     current: 'en',
     now: () => clock,
   });

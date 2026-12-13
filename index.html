@@ -53,49 +53,49 @@
   <!-- Conditions sidebar: the briefing, beside the map. Same controls as
        briefing.html (a test keeps their ids in step); styles come from
        src/briefing/briefing.css, scoped to this element by src/regionSidebar. -->
-  <aside id="region-sidebar" translate="no" aria-label="Conditions and briefing">
+  <aside id="region-sidebar" translate="no" aria-label="Conditions and briefing" data-i18n-aria-label>
     <header class="sb-head">
-      <p class="eyebrow">Drone airspace awareness</p>
-      <h1>Conditions</h1>
-      <p>Military aircraft are not shown. An empty sky is not a clear sky.</p>
+      <p class="eyebrow" data-i18n>Drone airspace awareness</p>
+      <h1 data-i18n>Conditions</h1>
+      <p data-i18n>Military aircraft are not shown. An empty sky is not a clear sky.</p>
     </header>
     <main>
       <form id="controls" class="controls" novalidate>
               <label class="place-search">
-                <span>Search a place</span>
-                <input id="place-search" type="search" list="place-search-list" placeholder="Type a town or city" autocomplete="off" spellcheck="false" />
+                <span data-i18n>Search a place</span>
+                <input id="place-search" type="search" list="place-search-list" placeholder="Type a town or city" data-i18n-placeholder autocomplete="off" spellcheck="false" />
               </label>
               <datalist id="place-search-list"></datalist>
               <p id="place-search-note" class="place-search-note" role="status" hidden></p>
               <label>
-                <span>Place</span>
+                <span data-i18n>Place</span>
                 <select id="place"></select>
               </label>
               <label class="custom" hidden>
-                <span>Latitude</span>
+                <span data-i18n>Latitude</span>
                 <input id="lat" inputmode="decimal" autocomplete="off" />
               </label>
               <label class="custom" hidden>
-                <span>Longitude</span>
+                <span data-i18n>Longitude</span>
                 <input id="lon" inputmode="decimal" autocomplete="off" />
               </label>
               <label>
-                <span>Planned altitude</span>
+                <span data-i18n>Planned altitude</span>
                 <select id="altitude">
                   <option value="120" selected>120 m</option>
                 </select>
               </label>
               <fieldset id="aircraft" class="aircraft-picker">
-                <legend>Aircraft</legend>
-                <div class="chip-row" role="radiogroup" aria-label="Aircraft class">
+                <legend data-i18n>Aircraft</legend>
+                <div class="chip-row" role="radiogroup" aria-label="Aircraft class" data-i18n-aria-label>
                   <label class="chip"><input type="radio" name="aircraft" value="fpv" /><span>FPV</span></label>
-                  <label class="chip"><input type="radio" name="aircraft" value="small-quad" checked /><span>Small quad</span></label>
-                  <label class="chip"><input type="radio" name="aircraft" value="large-multirotor" /><span>Large multirotor</span></label>
-                  <label class="chip"><input type="radio" name="aircraft" value="small-fixed-wing" /><span>Small fixed-wing</span></label>
-                  <label class="chip"><input type="radio" name="aircraft" value="large-uav" /><span>Large UAV</span></label>
+                  <label class="chip"><input type="radio" name="aircraft" value="small-quad" checked /><span data-i18n>Small quad</span></label>
+                  <label class="chip"><input type="radio" name="aircraft" value="large-multirotor" /><span data-i18n>Large multirotor</span></label>
+                  <label class="chip"><input type="radio" name="aircraft" value="small-fixed-wing" /><span data-i18n>Small fixed-wing</span></label>
+                  <label class="chip"><input type="radio" name="aircraft" value="large-uav" /><span data-i18n>Large UAV</span></label>
                 </div>
               </fieldset>
-              <button type="submit" id="go">Brief this place</button>
+              <button type="submit" id="go" data-i18n>Brief this place</button>
             </form>
 
       <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -108,8 +108,8 @@
   <!-- Click cue (owner decision 2026-11-29): drone pilots often fly in restricted
        areas, so "click anywhere to see its zones" must be obvious. Hidden after the
        first map click or the close button (src/regionSidebar/briefAt.js). -->
-  <div id="click-hint" class="click-hint" role="note" translate="no"><span><strong>Click anywhere on the map</strong> to see its airspace zones and conditions, or pick a place in the sidebar.</span><button type="button" id="click-hint-close" aria-label="Dismiss hint">&times;</button></div>
-  <button id="region-sidebar-toggle" type="button" translate="no" aria-controls="region-sidebar" aria-expanded="true" aria-label="Hide or show the conditions sidebar"></button>
+  <div id="click-hint" class="click-hint" role="note" translate="no"><span><strong data-i18n>Click anywhere on the map</strong> <span data-i18n>to see its airspace zones and conditions, or pick a place in the sidebar.</span></span><button type="button" id="click-hint-close" aria-label="Dismiss hint" data-i18n-aria-label>&times;</button></div>
+  <button id="region-sidebar-toggle" type="button" translate="no" aria-controls="region-sidebar" aria-expanded="true" aria-label="Hide or show the conditions sidebar" data-i18n-aria-label></button>
 
   <script type="module" src="/src/homeViewBoot.js"></script>
   <script type="module" src="/src/regionSidebar/boot.js"></script>

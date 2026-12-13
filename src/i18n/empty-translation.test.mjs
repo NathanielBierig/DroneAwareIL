@@ -12,7 +12,7 @@ const messages = extractMessages();
 const EMPTY = 'DISCONNECT';
 const BLANK = 'CONTACT LOST · LAST KNOWN READOUT · NOT AN ALL-CLEAR';
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: checkCatalog rejects an empty or blank translation`, () => {
     const catalog = { ...readCatalog(locale), [EMPTY]: '', [BLANK]: '  ' };
     const { errors } = checkCatalog(locale, catalog, messages);
@@ -28,35 +28,35 @@ for (const locale of ['es', 'ru']) {
 }
 
 test('t() and translateKnown() fall back to English for an empty entry', () => {
-  const es = getCatalog('es');
-  const saved = es[EMPTY];
-  es[EMPTY] = '';
-  setLocale('es');
+  const he = getCatalog('he');
+  const saved = he[EMPTY];
+  he[EMPTY] = '';
+  setLocale('he');
   try {
     assert.equal(t(EMPTY), EMPTY);
     assert.equal(translateKnown(EMPTY), EMPTY);
   } finally {
-    es[EMPTY] = saved;
+    he[EMPTY] = saved;
     setLocale('en');
   }
 });
 
 test('tn() skips an empty plural form', () => {
-  const es = getCatalog('es');
+  const he = getCatalog('he');
   const KEY = '{count} INPUTS UNKNOWN';
-  const saved = es[KEY];
-  setLocale('es');
+  const saved = he[KEY];
+  setLocale('he');
   try {
-    es[KEY] = { ...saved, one: ' ' };
+    he[KEY] = { ...saved, one: ' ' };
     assert.equal(
       tn(1, '{count} INPUT UNKNOWN', KEY),
-      saved.other.replace('{count}', '1'),
+      saved.other.replace('{count}', '\u20681\u2069'),
     );
-    es[KEY] = { one: '', many: '', other: '' };
-    assert.equal(tn(1, '{count} INPUT UNKNOWN', KEY), '1 INPUT UNKNOWN');
-    assert.equal(tn(3, '{count} INPUT UNKNOWN', KEY), '3 INPUTS UNKNOWN');
+    he[KEY] = { one: '', two: '', other: '' };
+    assert.equal(tn(1, '{count} INPUT UNKNOWN', KEY), '\u20681\u2069 INPUT UNKNOWN');
+    assert.equal(tn(3, '{count} INPUT UNKNOWN', KEY), '\u20683\u2069 INPUTS UNKNOWN');
   } finally {
-    es[KEY] = saved;
+    he[KEY] = saved;
     setLocale('en');
   }
 });

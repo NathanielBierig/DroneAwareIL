@@ -2369,11 +2369,13 @@ test('the GNSS layer draws its cells as ground fills that stay out of the pick p
   layer.init(viewer);
   layer.enable();
   assert.equal(await layer.update(), true);
-  const host = scene.added[0];
+  // The cluster icons and the outline set add hosts of their own; the fills
+  // are wherever their ground primitive landed.
   const grounds = [];
-  for (let i = 0; i < host.length; i++)
-    if (host.get(i) instanceof Cesium.GroundPrimitive)
-      grounds.push(host.get(i));
+  for (const host of scene.added)
+    for (let i = 0; i < (host.length ?? 0); i++)
+      if (host.get(i) instanceof Cesium.GroundPrimitive)
+        grounds.push(host.get(i));
   assert.equal(grounds.length, 1);
   const [fill] = grounds;
   assert.equal(fill.allowPicking, false);

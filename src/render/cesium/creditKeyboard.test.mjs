@@ -242,8 +242,7 @@ test('English keeps Cesium attribution texts', () => {
 });
 
 for (const [locale, link, title] of [
-  ['ru', 'Источники данных', 'Данные предоставлены:'],
-  ['es', 'Atribución de datos', 'Datos proporcionados por:'],
+  ['he', 'ייחוס נתונים', 'הנתונים מסופקים על ידי:'],
 ])
   test(`${locale}: Cesium attribution link and lightbox title are translated`, () => {
     setLocale(locale);
@@ -259,7 +258,7 @@ for (const [locale, link, title] of [
 
 test('setting up again after a switch back to English restores the English texts', () => {
   const f = textFixture();
-  setLocale('ru');
+  setLocale('he');
   try {
     configureCreditKeyboardAccess(f.root);
   } finally {

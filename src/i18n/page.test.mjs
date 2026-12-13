@@ -42,32 +42,32 @@ function marked(text) {
 test('the page starts in ?lang=, else the stored choice, with lang and dir set', () => {
   const doc = page();
   const storage = memoryStorage();
-  storage.setItem(LOCALE_STORAGE_KEY, 'de');
+  storage.setItem(LOCALE_STORAGE_KEY, 'he');
   assert.equal(
     startPageLocale(doc, {
-      location: { search: '?lang=ar' },
+      location: { search: '?lang=en' },
       storage,
-      languages: ['ru'],
+      languages: ['he'],
     }),
-    'ar',
+    'en',
   );
-  assert.equal(getLocale(), 'ar');
-  assert.deepEqual(doc.documentElement, { lang: 'ar', dir: 'rtl' });
+  assert.equal(getLocale(), 'en');
+  assert.deepEqual(doc.documentElement, { lang: 'en', dir: 'ltr' });
   assert.equal(
     startPageLocale(doc, { location: { search: '' }, storage, languages: [] }),
-    'de',
+    'he',
   );
-  assert.deepEqual(doc.documentElement, { lang: 'de', dir: 'ltr' });
+  assert.deepEqual(doc.documentElement, { lang: 'he', dir: 'rtl' });
 });
 
 test("the page's data-i18n markup is in its language from the start", () => {
   const close = marked('Close');
   startPageLocale(page([close]), {
-    location: { search: '?lang=de' },
+    location: { search: '?lang=he' },
     storage: memoryStorage(),
     languages: [],
   });
-  assert.equal(close.textContent, 'Schließen');
+  assert.equal(close.textContent, 'סגירה');
 });
 
 test('a switch is stored, drops ?lang, and the followed page takes it', () => {
@@ -86,7 +86,7 @@ test('a switch is stored, drops ?lang, and the followed page takes it', () => {
   assert.deepEqual(replaced, ['https://example.test/#view']);
   assert.deepEqual(doc.documentElement, { lang: 'he', dir: 'rtl' });
   stop();
-  switchLocale('ja', options);
+  switchLocale('en', options);
   assert.deepEqual(doc.documentElement, { lang: 'he', dir: 'rtl' });
 });
 
@@ -100,7 +100,8 @@ test('choosing the active language, or one that falls back to it, changes nothin
   assert.equal(switchLocale('en', options), 'unchanged');
   assert.equal(switchLocale('xx', options), 'unchanged');
   assert.equal(storage.data.size, 0);
-  assert.equal(switchLocale('pt-BR', options), 'switched');
-  assert.equal(getLocale(), 'pt');
-  assert.equal(switchLocale('pt', options), 'unchanged');
+  assert.equal(switchLocale('ru', options), 'unchanged', 'an unshipped language is English');
+  assert.equal(switchLocale('he-IL', options), 'switched');
+  assert.equal(getLocale(), 'he');
+  assert.equal(switchLocale('he', options), 'unchanged');
 });

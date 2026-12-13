@@ -9,46 +9,46 @@
  * "Near X (n km)" in briefings and must not change with the search.
  */
 export const SEARCH_PLACES = Object.freeze([
-  { id: "jerusalem", name: "Jerusalem", lat: 31.7788, lon: 35.2258, aka: ["al quds","yerushalayim"] },
-  { id: "tel-aviv", name: "Tel Aviv", lat: 32.0853, lon: 34.7818, aka: ["tel aviv yafo","tel aviv-jaffa","jaffa","yafo"] },
-  { id: "haifa", name: "Haifa", lat: 32.8191, lon: 34.9984 },
-  { id: "be-er-sheva", name: "Be'er Sheva", lat: 31.2457, lon: 34.7925, aka: ["beersheba","beer sheba","beer sheva"] },
-  { id: "eilat", name: "Eilat", lat: 29.5569, lon: 34.9498, aka: ["elat"] },
-  { id: "netanya", name: "Netanya", lat: 32.3286, lon: 34.8566 },
-  { id: "ashdod", name: "Ashdod", lat: 31.7977, lon: 34.6530 },
-  { id: "ashkelon", name: "Ashkelon", lat: 31.6654, lon: 34.5650, aka: ["ashqelon"] },
-  { id: "rishon-lezion", name: "Rishon LeZion", lat: 31.9636, lon: 34.8101, aka: ["rishon le zion","rishon"] },
-  { id: "petah-tikva", name: "Petah Tikva", lat: 32.0878, lon: 34.8860, aka: ["petach tikva","petah tiqwa"] },
-  { id: "holon", name: "Holon", lat: 32.0193, lon: 34.7804 },
-  { id: "rehovot", name: "Rehovot", lat: 31.8953, lon: 34.8106 },
-  { id: "herzliya", name: "Herzliya", lat: 32.1656, lon: 34.8469, aka: ["herzlia"] },
-  { id: "kfar-saba", name: "Kfar Saba", lat: 32.1773, lon: 34.9075, aka: ["kfar sava"] },
-  { id: "ra-anana", name: "Ra'anana", lat: 32.1860, lon: 34.8678, aka: ["raanana"] },
-  { id: "hadera", name: "Hadera", lat: 32.4370, lon: 34.9198 },
-  { id: "nazareth", name: "Nazareth", lat: 32.7066, lon: 35.3049, aka: ["nasra","natseret"] },
-  { id: "tiberias", name: "Tiberias", lat: 32.7938, lon: 35.5329, aka: ["tveria"] },
-  { id: "safed", name: "Safed", lat: 32.9662, lon: 35.4962, aka: ["tzfat","zefat","tsfat"] },
-  { id: "acre", name: "Acre", lat: 32.9282, lon: 35.0756, aka: ["akko","acco"] },
-  { id: "nahariya", name: "Nahariya", lat: 33.0066, lon: 35.0984, aka: ["nahariyya","nahariah"] },
-  { id: "karmiel", name: "Karmiel", lat: 32.9159, lon: 35.2934 },
-  { id: "afula", name: "Afula", lat: 32.6076, lon: 35.2891 },
-  { id: "kiryat-shmona", name: "Kiryat Shmona", lat: 33.2075, lon: 35.5708, aka: ["qiryat shemona","kiryat shemona"] },
-  { id: "beit-she-an", name: "Beit She'an", lat: 32.4967, lon: 35.4973, aka: ["beit shean","bet shean"] },
-  { id: "dimona", name: "Dimona", lat: 31.0687, lon: 35.0367 },
-  { id: "arad", name: "Arad", lat: 31.2612, lon: 35.2146 },
-  { id: "mitzpe-ramon", name: "Mitzpe Ramon", lat: 30.6120, lon: 34.8012, aka: ["mitspe ramon"] },
-  { id: "sderot", name: "Sderot", lat: 31.5265, lon: 34.5970 },
-  { id: "beit-shemesh", name: "Beit Shemesh", lat: 31.7462, lon: 34.9887, aka: ["bet shemesh"] },
-  { id: "modi-in", name: "Modi'in", lat: 31.9086, lon: 35.0069, aka: ["modiin","modiin maccabim reut"] },
-  { id: "ramallah", name: "Ramallah", lat: 31.9031, lon: 35.1952 },
-  { id: "nablus", name: "Nablus", lat: 32.2205, lon: 35.2568, aka: ["shechem","nabulus"] },
-  { id: "hebron", name: "Hebron", lat: 31.5289, lon: 35.0945, aka: ["al khalil"] },
-  { id: "jericho", name: "Jericho", lat: 31.8560, lon: 35.4598, aka: ["ariha"] },
-  { id: "jenin", name: "Jenin", lat: 32.4621, lon: 35.2976 },
-  { id: "tulkarm", name: "Tulkarm", lat: 32.3111, lon: 35.0275, aka: ["tulkarem"] },
-  { id: "qalqilya", name: "Qalqilya", lat: 32.1881, lon: 34.9679, aka: ["qalqiliya"] },
-  { id: "gaza-city", name: "Gaza City", lat: 31.5129, lon: 34.4581, aka: ["gaza"] },
-  { id: "deir-al-balah", name: "Deir al-Balah", lat: 31.4184, lon: 34.3503, aka: ["deir el balah","deir al balah"] },
+  { id: "jerusalem", name: "Jerusalem", he: "ירושלים", lat: 31.7788, lon: 35.2258, aka: ["al quds","yerushalayim"] },
+  { id: "tel-aviv", name: "Tel Aviv", he: "תל אביב", lat: 32.0853, lon: 34.7818, aka: ["tel aviv yafo","tel aviv-jaffa","jaffa","yafo"] },
+  { id: "haifa", name: "Haifa", he: "חיפה", lat: 32.8191, lon: 34.9984 },
+  { id: "be-er-sheva", name: "Be'er Sheva", he: "באר שבע", lat: 31.2457, lon: 34.7925, aka: ["beersheba","beer sheba","beer sheva"] },
+  { id: "eilat", name: "Eilat", he: "אילת", lat: 29.5569, lon: 34.9498, aka: ["elat"] },
+  { id: "netanya", name: "Netanya", he: "נתניה", lat: 32.3286, lon: 34.8566 },
+  { id: "ashdod", name: "Ashdod", he: "אשדוד", lat: 31.7977, lon: 34.6530 },
+  { id: "ashkelon", name: "Ashkelon", he: "אשקלון", lat: 31.6654, lon: 34.5650, aka: ["ashqelon"] },
+  { id: "rishon-lezion", name: "Rishon LeZion", he: "ראשון לציון", lat: 31.9636, lon: 34.8101, aka: ["rishon le zion","rishon"] },
+  { id: "petah-tikva", name: "Petah Tikva", he: "פתח תקווה", lat: 32.0878, lon: 34.8860, aka: ["petach tikva","petah tiqwa"] },
+  { id: "holon", name: "Holon", he: "חולון", lat: 32.0193, lon: 34.7804 },
+  { id: "rehovot", name: "Rehovot", he: "רחובות", lat: 31.8953, lon: 34.8106 },
+  { id: "herzliya", name: "Herzliya", he: "הרצליה", lat: 32.1656, lon: 34.8469, aka: ["herzlia"] },
+  { id: "kfar-saba", name: "Kfar Saba", he: "כפר סבא", lat: 32.1773, lon: 34.9075, aka: ["kfar sava"] },
+  { id: "ra-anana", name: "Ra'anana", he: "רעננה", lat: 32.1860, lon: 34.8678, aka: ["raanana"] },
+  { id: "hadera", name: "Hadera", he: "חדרה", lat: 32.4370, lon: 34.9198 },
+  { id: "nazareth", name: "Nazareth", he: "נצרת", lat: 32.7066, lon: 35.3049, aka: ["nasra","natseret"] },
+  { id: "tiberias", name: "Tiberias", he: "טבריה", lat: 32.7938, lon: 35.5329, aka: ["tveria"] },
+  { id: "safed", name: "Safed", he: "צפת", lat: 32.9662, lon: 35.4962, aka: ["tzfat","zefat","tsfat"] },
+  { id: "acre", name: "Acre", he: "עכו", lat: 32.9282, lon: 35.0756, aka: ["akko","acco"] },
+  { id: "nahariya", name: "Nahariya", he: "נהריה", lat: 33.0066, lon: 35.0984, aka: ["nahariyya","nahariah"] },
+  { id: "karmiel", name: "Karmiel", he: "כרמיאל", lat: 32.9159, lon: 35.2934 },
+  { id: "afula", name: "Afula", he: "עפולה", lat: 32.6076, lon: 35.2891 },
+  { id: "kiryat-shmona", name: "Kiryat Shmona", he: "קריית שמונה", lat: 33.2075, lon: 35.5708, aka: ["qiryat shemona","kiryat shemona"] },
+  { id: "beit-she-an", name: "Beit She'an", he: "בית שאן", lat: 32.4967, lon: 35.4973, aka: ["beit shean","bet shean"] },
+  { id: "dimona", name: "Dimona", he: "דימונה", lat: 31.0687, lon: 35.0367 },
+  { id: "arad", name: "Arad", he: "ערד", lat: 31.2612, lon: 35.2146 },
+  { id: "mitzpe-ramon", name: "Mitzpe Ramon", he: "מצפה רמון", lat: 30.6120, lon: 34.8012, aka: ["mitspe ramon"] },
+  { id: "sderot", name: "Sderot", he: "שדרות", lat: 31.5265, lon: 34.5970 },
+  { id: "beit-shemesh", name: "Beit Shemesh", he: "בית שמש", lat: 31.7462, lon: 34.9887, aka: ["bet shemesh"] },
+  { id: "modi-in", name: "Modi'in", he: "מודיעין", lat: 31.9086, lon: 35.0069, aka: ["modiin","modiin maccabim reut"] },
+  { id: "ramallah", name: "Ramallah", he: "רמאללה", lat: 31.9031, lon: 35.1952 },
+  { id: "nablus", name: "Nablus", he: "שכם", lat: 32.2205, lon: 35.2568, aka: ["shechem","nabulus"] },
+  { id: "hebron", name: "Hebron", he: "חברון", lat: 31.5289, lon: 35.0945, aka: ["al khalil"] },
+  { id: "jericho", name: "Jericho", he: "יריחו", lat: 31.8560, lon: 35.4598, aka: ["ariha"] },
+  { id: "jenin", name: "Jenin", he: "ג׳נין", lat: 32.4621, lon: 35.2976 },
+  { id: "tulkarm", name: "Tulkarm", he: "טולכרם", lat: 32.3111, lon: 35.0275, aka: ["tulkarem"] },
+  { id: "qalqilya", name: "Qalqilya", he: "קלקיליה", lat: 32.1881, lon: 34.9679, aka: ["qalqiliya"] },
+  { id: "gaza-city", name: "Gaza City", he: "העיר עזה", lat: 31.5129, lon: 34.4581, aka: ["gaza"] },
+  { id: "deir-al-balah", name: "Deir al-Balah", he: "דיר אל-בלח", lat: 31.4184, lon: 34.3503, aka: ["deir el balah","deir al balah"] },
 ].map((place) => Object.freeze(place)));
 
 /** Lower case, letters and digits only: "Be'er Sheva", "beer-sheva" and "BEERSHEVA" all match. */
@@ -70,12 +70,15 @@ export function findSearchPlace(text) {
   const exact = SEARCH_PLACES.find(
     (place) =>
       normalizeSearch(place.name) === key ||
+      normalizeSearch(place.he) === key ||
       place.id.replace(/-/g, '') === key ||
       (place.aka ?? []).some((other) => normalizeSearch(other) === key),
   );
   if (exact) return exact;
   const starts = SEARCH_PLACES.filter((place) =>
-    [place.name, ...(place.aka ?? [])].some((name) => normalizeSearch(name).startsWith(key)),
+    [place.name, place.he, ...(place.aka ?? [])].some(
+      (name) => name && normalizeSearch(name).startsWith(key),
+    ),
   );
   return starts.length === 1 ? starts[0] : null;
 }

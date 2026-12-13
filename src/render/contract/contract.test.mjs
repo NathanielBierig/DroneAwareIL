@@ -17,6 +17,8 @@ import {
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const INDEX = path.join(DIR, 'index.d.ts');
+/** Whether a TypeScript file name (always '/', even on Windows) sits in DIR. */
+const inDir = (fileName) => path.resolve(path.dirname(fileName)) === DIR;
 
 const program = ts.createProgram([INDEX], {
   strict: true,
@@ -29,7 +31,7 @@ const program = ts.createProgram([INDEX], {
 const checker = program.getTypeChecker();
 const contractFiles = program
   .getSourceFiles()
-  .filter((file) => path.dirname(file.fileName) === DIR);
+  .filter((file) => inDir(file.fileName));
 
 /** The named interface or type alias declared in the contract files. */
 function declared(name) {
@@ -68,7 +70,7 @@ function nestedShape(type) {
   const symbol = type.aliasSymbol ?? type.getSymbol();
   const declaration = symbol?.declarations?.[0];
   if (!declaration) return null;
-  const inContract = path.dirname(declaration.getSourceFile().fileName) === DIR;
+  const inContract = inDir(declaration.getSourceFile().fileName);
   if (!inContract) return null;
   if (ts.isTypeLiteralNode(declaration)) return type;
   if (ts.isInterfaceDeclaration(declaration))

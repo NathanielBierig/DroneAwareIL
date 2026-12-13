@@ -108,6 +108,7 @@ for (const hook of ['configureServer', 'configurePreviewServer']) {
             degraded: 1,
             flaggedAgoMs: null,
             observedAgoMs: 0,
+            recentLevel: null,
           },
         ],
       },

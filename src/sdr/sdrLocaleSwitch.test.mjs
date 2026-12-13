@@ -13,7 +13,7 @@ test('a listener hears the message worded again after a switch', () => {
   const seen = [];
   const off = c.subscribe((state) => seen.push(state.message));
   try {
-    setLocale('es');
+    setLocale('he');
     assert.equal(seen.at(-1), t(UNAVAILABLE));
     assert.notEqual(seen.at(-1), UNAVAILABLE);
   } finally {
@@ -25,7 +25,7 @@ test('a listener hears the message worded again after a switch', () => {
 test('a listener that subscribes after a switch gets the current language', () => {
   const c = new SdrController({ storage: null, webUsb: null });
   c.subscribe(() => {})();
-  setLocale('ru');
+  setLocale('he');
   try {
     let first;
     const off = c.subscribe((state) => (first ??= state.message));
@@ -42,7 +42,7 @@ test('a destroyed controller no longer follows the language', async () => {
   await c.destroy();
   let reworded = 0;
   c._reword = () => reworded++;
-  setLocale('es');
+  setLocale('he');
   setLocale('en');
   assert.equal(reworded, 0);
 });

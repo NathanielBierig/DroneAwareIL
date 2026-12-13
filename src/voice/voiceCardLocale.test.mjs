@@ -14,7 +14,7 @@ import {
   voiceCardView,
 } from './voiceCardPresentation.js';
 
-for (const locale of ['ru', 'es']) {
+for (const locale of ['he']) {
   test(`voice card is in ${locale} for a layer switch`, (t) => {
     t.after(() => setLocale('en'));
     setLocale(locale);
@@ -98,8 +98,7 @@ test('en: layer switch, distance and plan labels in English', () => {
 // FIRMS and ALPR register English entity labels: the model reads them as data
 // (get_entity_context, pointer_context), the card shows them translated.
 const ENTITY_LABELS = {
-  ru: { fire: 'Пожар · FRP 12 МВт', alpr: 'Камера ALPR' },
-  es: { fire: 'Incendio · FRP 12 MW', alpr: 'Cámara ALPR' },
+  he: { fire: 'שריפה · FRP 12 MW', alpr: 'מצלמת ALPR' },
 };
 
 for (const [locale, shown] of Object.entries(ENTITY_LABELS)) {
@@ -116,7 +115,7 @@ for (const [locale, shown] of Object.entries(ENTITY_LABELS)) {
       },
     });
     assert.equal(out.selected.name, 'Fire · FRP 12 MW');
-    assert.equal(out.display.title, shown.fire);
+    assert.equal(out.display.title.replace(/[\u2068\u2069]/g, ''), shown.fire);
 
     const state = reduceVoiceCard(initialVoiceCardState(), {
       type: 'pointer',
@@ -131,9 +130,9 @@ for (const [locale, shown] of Object.entries(ENTITY_LABELS)) {
 test('only the registered entity labels are translated', () => {
   assert.equal(shownEntityLabel('Fire · FRP 4.9 MW'), 'Fire · FRP 4.9 MW');
   assert.equal(shownEntityLabel('ALPR camera'), 'ALPR camera');
-  setLocale('ru');
+  setLocale('he');
   try {
-    assert.equal(shownEntityLabel('Fire · FRP 4.9 MW'), 'Пожар · FRP 4.9 МВт');
+    assert.equal(shownEntityLabel('Fire · FRP 4.9 MW'), 'שריפה · FRP \u20684.9\u2069 MW');
     assert.equal(shownEntityLabel('UPS793'), 'UPS793');
     assert.equal(shownEntityLabel('Fire Station 5'), 'Fire Station 5');
   } finally {

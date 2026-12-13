@@ -3666,7 +3666,7 @@ test('a missing server key reaches the error state flagged, other token failures
 
 test('an error keeps its English catalog text beside the worded detail', async (t2) => {
   t2.after(() => setLocale('en'));
-  setLocale('es');
+  setLocale('he');
   const h = harness({
     fetchImpl: async () =>
       Response.json(
@@ -3691,7 +3691,7 @@ test('an error keeps its English catalog text beside the worded detail', async (
 
 test('a token failure without a message keeps its status for the next language', async (t2) => {
   t2.after(() => setLocale('en'));
-  setLocale('es');
+  setLocale('he');
   const h = harness({
     fetchImpl: async () => Response.json({}, { status: 502 }),
   });

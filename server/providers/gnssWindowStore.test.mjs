@@ -97,6 +97,39 @@ test('tells "no planes since" apart from "newer reports looked fine"', () => {
   assert.equal(cell.observedAgoMs, 5 * MIN);
 });
 
+test('recentLevel is the worst flagged hour in the last 3 hours (issue 23)', () => {
+  const clock = clocked();
+  const store = fresh(clock);
+  const clean = (n, tag) =>
+    Array.from({ length: n }, (_, i) => at(`${tag}${i}`));
+  // Never flagged: null.
+  store.add(clean(10, 'a'), clock.now());
+  assert.equal(store.view().cells[0].recentLevel, null);
+  // 2 of 50 degraded: 2 %, a medium hour.
+  clock.advance(HOUR);
+  store.add([at('m1', true), at('m2', true), ...clean(48, 'b')], clock.now());
+  assert.equal(store.view().cells[0].recentLevel, 'medium');
+  // 3 of 10 degraded: 20 %, a high hour; then a medium hour after it.
+  clock.advance(HOUR);
+  store.add([at('h1', true), at('h2', true), at('h3', true), ...clean(7, 'c')], clock.now());
+  assert.equal(store.view().cells[0].recentLevel, 'high');
+  clock.advance(HOUR);
+  store.add([at('n1', true), at('n2', true), ...clean(48, 'd')], clock.now());
+  // The newer hour is medium, but the high hour is still inside 3 hours.
+  assert.equal(store.view().cells[0].recentLevel, 'high');
+  // Exactly 3 hours after the high hour's report: still recent, as on the map.
+  clock.advance(2 * HOUR);
+  assert.equal(store.view().cells[0].recentLevel, 'high');
+  // Past 3 hours the high hour drops out; the medium hour is 2 h 1 ms old.
+  clock.advance(1);
+  assert.equal(store.view().cells[0].recentLevel, 'medium');
+  // Past 3 hours for every flagged hour: null, though flaggedAgoMs remains.
+  clock.advance(HOUR);
+  const [cell] = store.view().cells;
+  assert.equal(cell.recentLevel, null);
+  assert.equal(cell.flaggedAgoMs, 3 * HOUR + 1);
+});
+
 test('a snapshot older than the window, or too late for its hour, adds nothing', () => {
   const clock = clocked();
   const store = fresh(clock);
@@ -137,6 +170,7 @@ test('no aircraft identifier or exact report time is returned', () => {
     'flaggedAgoMs',
     'id',
     'observedAgoMs',
+    'recentLevel',
   ]);
 });
 

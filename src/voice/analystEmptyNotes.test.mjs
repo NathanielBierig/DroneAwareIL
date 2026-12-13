@@ -74,7 +74,7 @@ const transitCoverage = [
   'transit: No feed here yet · 12 regions available',
 ];
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   for (const [layerKey, caveat] of cases) {
     test(`${locale}: analyst note "${caveat}" is translated`, () => {
       inLocale(locale, () => {

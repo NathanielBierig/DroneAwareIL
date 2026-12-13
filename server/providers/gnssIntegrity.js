@@ -7,7 +7,7 @@ import { adsbLolFallbackAnchor } from './aircraft/opensky.js';
 import { createGnssWindowStore } from './gnssWindowStore.js';
 import { coalesceProxyRequest, readResponseJsonCapped } from './common/http.js';
 import { makeRateLimiter, clientKey } from './common/rate-limit.js';
-import { isHostedMode } from '../standalone/site-password.js';
+import { isHostedMode } from './hostedMode.js';
 
 // adsb.lol regional snapshot (keyless, ODbL). Only the integrity fields the
 // GNSS layer needs leave this proxy, so the browser never sees the full feed.

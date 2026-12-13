@@ -59,7 +59,7 @@ test('unavailable and stale feeds remain unknown', () => {
 
 test('cohort reasons stay English in data and translate where the panel shows them', (t) => {
   t.after(() => setLocale('en'));
-  setLocale('ru');
+  setLocale('he');
   const reasons = [
     summarizeAwarenessCohort([], { available: false }).reason,
     summarizeAwarenessCohort([], { stale: true }).reason,

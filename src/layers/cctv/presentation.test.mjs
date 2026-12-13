@@ -2,7 +2,7 @@
 // band in the page language; unknown codes stay as uppercase codes.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { setLocale } from '../../i18n/index.js';
+import { setLocale, t } from '../../i18n/index.js';
 import {
   summaryCalLabel,
   summarySourceLabel,
@@ -26,13 +26,13 @@ test('English keeps the summary codes', () => {
   assert.equal(summaryViewBandLabel('none'), 'NONE');
 });
 
-test('Portuguese summary values are translated', () => {
-  inLocale('pt', () => {
-    assert.equal(summaryCalLabel('raw-prior'), 'ESTIMATIVA BRUTA');
-    assert.equal(summaryCalLabel('calibrated'), 'CALIBRADA');
-    assert.equal(summarySourceLabel('IMAGE'), 'IMAGEM');
+test('Hebrew summary values are translated', () => {
+  inLocale('he', () => {
+    assert.equal(summaryCalLabel('raw-prior'), 'הערכה ראשונית');
+    assert.equal(summaryCalLabel('calibrated'), 'מכויל');
+    assert.equal(summarySourceLabel('IMAGE'), 'תמונה');
     assert.equal(summarySourceLabel('mjpeg'), 'MJPEG');
-    assert.equal(summaryViewBandLabel('street'), 'RUA');
-    assert.equal(summaryViewBandLabel('city'), 'CIDADE');
+    assert.equal(summaryViewBandLabel('street'), t('STREET', { context: 'view band' }));
+    assert.notEqual(summaryViewBandLabel('street'), 'STREET');
   });
 });

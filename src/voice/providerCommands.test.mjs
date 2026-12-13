@@ -913,7 +913,7 @@ test('a provider message is worded again after a language change', async (t2) =>
     sourceDetail: quota,
   });
   assert.equal(ui.state.error.text, quota);
-  setLocale('es');
+  setLocale('he');
   assert.equal(ui.state.error.text, t(quota));
   assert.notEqual(ui.state.error.text, quota);
   setLocale('en');
@@ -923,7 +923,7 @@ test('a provider message is worded again after a language change', async (t2) =>
     detail: 'Ask or command',
     sourceDetail: 'Ask or command',
   });
-  setLocale('es');
+  setLocale('he');
   assert.equal(ui.state.detail.text, t('Ask or command'));
   assert.notEqual(ui.state.detail.text, 'Ask or command');
 });
@@ -943,7 +943,7 @@ test('a provider message with placeholders is worded again with them', async (t2
     sourceParams: { status: 502 },
   });
   assert.equal(ui.state.error.text, 'Gemini token request failed (HTTP 502)');
-  setLocale('es');
+  setLocale('he');
   assert.equal(ui.state.error.text, t(text, { status: 502 }));
   assert.match(ui.state.error.text, /502/);
   assert.notEqual(

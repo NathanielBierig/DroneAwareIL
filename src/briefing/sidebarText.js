@@ -1,28 +1,56 @@
-// Every new side bar word in one place (issue 18), so the Hebrew pass (issue 21)
-// has one file to translate. Pure: plain strings and small functions that build
-// short summary lines. The briefing page is English-only today.
-// i18n-ignore: the briefing is a standalone English-only page (no i18n runtime).
+// Every new side bar word in one place (issue 18), translated with the app's
+// i18n (issue 21). Pure: plain strings and small functions that build short
+// summary lines in the active locale.
+import { msg, t, tn } from './i18nText.js';
 import { agoText } from '../layers/gnss/explain.js';
 
-export const T = {
-  why: 'Why',
-  latestAdvisory: 'Latest published advisory',
-  limits: 'What this does not tell you',
-  conditionsDetail: 'Conditions: tap for details',
-  howDecided: 'How this is decided',
-  backToTop: 'Back to the verdict',
-  dataAsOf: 'Data as of',
-  unavailable: 'unavailable',
-  allFine: 'No problems found.',
+const TEXT = {
+  why: msg('Why'),
+  latestAdvisory: msg('Latest published advisory'),
+  limits: msg('What this does not tell you'),
+  conditionsDetail: msg('Conditions: tap for details'),
+  howDecided: msg('How this is decided'),
+  backToTop: msg('Back to the verdict'),
+  dataAsOf: msg('Data as of'),
+  unavailable: msg('unavailable'),
+  allFine: msg('No problems found.'),
 };
 
+/** The side bar's fixed words, in the active locale when read. */
+export const T = new Proxy(TEXT, {
+  get: (target, key) => (key in target ? t(target[key]) : undefined),
+});
+
 /** "4 checks fine", "1 check fine". */
-export const checksFine = (n) => `${n} ${n === 1 ? 'check' : 'checks'} fine`;
+export const checksFine = (n) => tn(n, '{count} check fine', '{count} checks fine');
+
+const VERDICT_WORDS = {
+  GO: msg('Go'),
+  CAUTION: msg('Caution'),
+  'NO-GO': msg('No-go'),
+  'NO DATA': msg('No data'),
+};
+
+/** The verdict as shown on the pill: "CAUTION", "NO-GO". */
+const VERDICT_LABELS = {
+  GO: msg('GO'),
+  CAUTION: msg('CAUTION'),
+  'NO-GO': msg('NO-GO'),
+  'NO DATA': msg('NO DATA'),
+};
 
 /** "Caution", "No-go", "No data": the verdict as a calm word. */
 export function verdictWord(verdict) {
+  const known = VERDICT_WORDS[verdict];
+  if (known) return t(known);
   const lower = String(verdict).toLowerCase();
   return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+/** The verdict pill and severity badges: "CAUTION", "NO-GO", in the active locale. */
+export function verdictLabel(verdict) {
+  const known = VERDICT_LABELS[verdict];
+  return known ? t(known) : String(verdict);
 }
 
 /** The slim pinned bar: "Caution · Tel Aviv". */
@@ -35,22 +63,33 @@ export const pinnedText = (verdict, place) => `${verdictWord(verdict)} · ${plac
  */
 export function zoneSummary(info) {
   const n = info.zones.length;
-  const zones = (k) => `${k} ${k === 1 ? 'zone' : 'zones'}`;
   switch (info.status) {
     case 'inside': {
       const k = info.zones.filter((z) => z.inside).length;
-      return `You're inside ${zones(k)}: check before flying`;
+      return tn(
+        k,
+        "You're inside {count} zone: check before flying",
+        "You're inside {count} zones: check before flying",
+      );
     }
     case 'near':
-      return `${zones(n)} within 2 km: check before flying`;
+      return tn(
+        n,
+        '{count} zone within 2 km: check before flying',
+        '{count} zones within 2 km: check before flying',
+      );
     case 'none':
-      return 'No zone drawn here: not the same as clear';
+      return t('No zone drawn here: not the same as clear');
     case 'unavailable':
-      return 'Zone data unavailable right now';
+      return t('Zone data unavailable right now');
     default:
       return n
-        ? `No full zone data here, ${zones(n)} drawn nearby`
-        : 'No zone data for this area';
+        ? tn(
+            n,
+            'No full zone data here, {count} zone drawn nearby',
+            'No full zone data here, {count} zones drawn nearby',
+          )
+        : t('No zone data for this area');
   }
 }
 
@@ -59,9 +98,14 @@ export function zoneSummary(info) {
  * "5 published advisories, latest: EASA note, 26 days ago".
  */
 export function advisorySummary(count, latest) {
-  if (!count || !latest) return 'Published advisories unavailable right now';
-  const age = latest.ageLabel.replace(/^published /, '');
-  return `${count} published ${count === 1 ? 'advisory' : 'advisories'}, latest: ${latest.title}, ${age}`;
+  if (!count || !latest) return t('Published advisories unavailable right now');
+  const age = latest.age ?? latest.ageLabel.replace(/^published /, '');
+  return tn(
+    count,
+    '{count} published advisory, latest: {title}, {age}',
+    '{count} published advisories, latest: {title}, {age}',
+    { title: latest.title, age },
+  );
 }
 
 /**
@@ -72,13 +116,18 @@ export function advisorySummary(count, latest) {
  */
 export function freshnessText({ now, weatherObservedAt, station, gnssAgeMs, advisoriesChecked }) {
   const weather = Number.isFinite(weatherObservedAt)
-    ? `weather ${agoText(Math.max(0, now - weatherObservedAt))}${station ? ` (${station})` : ''}`
-    : `weather ${T.unavailable}`;
+    ? station
+      ? t('weather {ago} ({station})', {
+          ago: agoText(Math.max(0, now - weatherObservedAt), t),
+          station,
+        })
+      : t('weather {ago}', { ago: agoText(Math.max(0, now - weatherObservedAt), t) })
+    : t('weather unavailable');
   const gnss = Number.isFinite(gnssAgeMs)
-    ? `GNSS ${agoText(Math.max(0, gnssAgeMs))}`
-    : `GNSS ${T.unavailable}`;
+    ? t('GNSS {ago}', { ago: agoText(Math.max(0, gnssAgeMs), t) })
+    : t('GNSS unavailable');
   const advisories = advisoriesChecked
-    ? `advisories checked ${advisoriesChecked}`
-    : `advisories ${T.unavailable}`;
-  return `${T.dataAsOf}: ${weather}, ${gnss}, ${advisories}.`;
+    ? t('advisories checked {date}', { date: advisoriesChecked })
+    : t('advisories unavailable');
+  return t('Data as of: {weather}, {gnss}, {advisories}.', { weather, gnss, advisories });
 }

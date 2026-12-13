@@ -33,10 +33,10 @@ function cockpitToast(noun) {
 }
 
 test('es: the Cockpit refusal for frame_overhead has no English id', () => {
-  setLocale('es');
+  setLocale('he');
   const shown = cockpitToast('frame');
   assert.doesNotMatch(shown, /\bframe\b/, shown);
-  assert.equal(shown, 'Sal de la cabina para encuadrar contactos');
+  assert.equal(shown, 'צא מתא הטייס כדי למסגר את המגעים');
 });
 
 test('en: the voice nouns read as English sentences', () => {

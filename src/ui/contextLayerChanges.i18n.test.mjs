@@ -43,7 +43,7 @@ test('en: the toast shows the reason unchanged', () => {
   );
 });
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: a known lifecycle reason is looked up in the catalog`, () => {
     setLocale(locale);
     const shell = fakeShell();

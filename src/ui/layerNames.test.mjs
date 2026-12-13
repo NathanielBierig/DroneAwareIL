@@ -39,7 +39,7 @@ test('the name tables list only catalog layers', () => {
   assert.deepEqual(unknown, []);
 });
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: Local ADS-B source names translate without their own entry`, () => {
     setLocale(locale);
     try {
@@ -57,7 +57,7 @@ test('a provider name carries the fallback or stale state it answered in', () =>
   assert.equal(sourceStatusLabel('Plane Finder', null), 'Plane Finder');
   assert.equal(sourceStatusLabel('adsb.lol', 'fallback'), 'adsb.lol · FALLBACK');
   assert.equal(sourceStatusLabel('OpenSky Network', 'stale'), 'OpenSky Network · STALE');
-  setLocale('ru');
+  setLocale('he');
   try {
     assert.equal(
       sourceStatusLabel('adsb.lol', 'fallback'),

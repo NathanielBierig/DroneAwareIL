@@ -104,3 +104,40 @@ test('the condition tile data carries the look', () => {
   assert.equal(b.conditions.gnss.look, 'earlier-unseen');
   assert.equal(b.conditions.gnss.flaggedAgoMs, 5 * H);
 });
+
+// Issue 23: the server says how bad the recent flagged hour was.
+test('flagged within 3 h in a high hour follows the profile: NO-GO, or CAUTION without GNSS', () => {
+  for (const [aircraft, severity, verdict] of [
+    [null, 'no-go', 'NO-GO'],
+    ['small-quad', 'no-go', 'NO-GO'],
+    ['fpv', 'caution', 'CAUTION'],
+  ]) {
+    const b = run({ look: 'recent', flaggedAgoMs: H, recentLevel: 'high' }, { aircraft });
+    const r = gnssReason(b);
+    assert.equal(r.id, 'gnss-recent-high');
+    assert.equal(r.severity, severity);
+    assert.equal(b.verdict, verdict);
+    assert.match(r.text, /does not show the cause/i);
+  }
+  const fpv = gnssReason(run({ look: 'recent', flaggedAgoMs: H, recentLevel: 'high' }, { aircraft: 'fpv' }));
+  assert.match(fpv.text, /caution, not a stop/);
+});
+
+test('flagged within 3 h in a medium hour, or with the level unknown, is a caution', () => {
+  for (const recentLevel of ['medium', undefined, null]) {
+    const b = run({ look: 'recent', flaggedAgoMs: H, recentLevel, level: 'high', percent: 30 });
+    assert.equal(gnssReason(b).id, 'gnss-recent');
+    assert.equal(gnssReason(b).severity, 'caution');
+    assert.equal(b.verdict, 'CAUTION');
+  }
+});
+
+test('a high recent level never overrides a look that is not recent', () => {
+  const b = run({ look: 'earlier-cleared', flaggedAgoMs: 5 * H, recentLevel: 'high' });
+  assert.equal(gnssReason(b).severity, 'ok');
+});
+
+test('the condition tile data carries the recent level', () => {
+  const b = run({ look: 'recent', flaggedAgoMs: H, recentLevel: 'high' });
+  assert.equal(b.conditions.gnss.recentLevel, 'high');
+});
