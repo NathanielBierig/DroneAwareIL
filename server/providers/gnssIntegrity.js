@@ -8,6 +8,9 @@ import { createGnssWindowStore } from './gnssWindowStore.js';
 import { coalesceProxyRequest, readResponseJsonCapped } from './common/http.js';
 import { makeRateLimiter, clientKey } from './common/rate-limit.js';
 import { isHostedMode } from './hostedMode.js';
+import { ADSBLOL_KEY_ENV, adsbLolKeyFromEnv } from './aircraft/adsbLolKey.js';
+
+export { ADSBLOL_KEY_ENV, adsbLolKeyFromEnv };
 
 // adsb.lol regional snapshot (ODbL, key optional). Only the integrity fields the
 // GNSS layer needs leave this proxy, so the browser never sees the full feed.
@@ -32,8 +35,6 @@ const TIMEOUT_MS = 10_000;
 export const GNSS_POLLER_ENV = 'GEV_GNSS_POLLER';
 /** Environment variable for the seconds between two poller reads. */
 export const GNSS_POLL_SECONDS_ENV = 'GEV_GNSS_POLL_SECONDS';
-/** Environment variable for an optional adsb.lol API key. */
-export const ADSBLOL_KEY_ENV = 'GEV_ADSBLOL_API_KEY';
 /**
  * Where the poller reads: the home view (lat 31.4, lon 34.9) snapped to whole
  * degrees, so it shares the cache with a browser on the default view. The
@@ -72,15 +73,6 @@ export function gnssPollerFromEnv(env = process.env) {
   return seconds >= POLL_SECONDS_MIN && seconds <= POLL_SECONDS_MAX
     ? { intervalMs: seconds * 1000 }
     : {};
-}
-
-/**
- * The adsb.lol key from the environment, or null. Anything but printable ASCII
- * counts as no key, so fetch never throws an error that quotes it.
- */
-export function adsbLolKeyFromEnv(env = process.env) {
-  const key = String(env?.[ADSBLOL_KEY_ENV] ?? '').trim();
-  return /^[\x21-\x7e]+$/.test(key) ? key : null;
 }
 
 /** Snap a view anchor to a whole degree so nearby views share one upstream read. */

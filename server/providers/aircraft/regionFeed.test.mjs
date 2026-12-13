@@ -4,7 +4,8 @@ import { gnssIntegrityProxy } from '../gnssIntegrity.js';
 import { adsbLolProxy } from './adsb-lol.js';
 import { openSkyProxy } from './opensky.js';
 import { trackBackfillProxies } from './tracks.js';
-import { createRegionFeed, aircraftFeedFromEnv } from './regionFeed.js';
+import { createRegionFeed } from './regionFeed.js';
+import { aircraftFeedFromEnv } from '../aircraftFeed.js';
 
 const DAY_MS = 86_400_000;
 
@@ -138,6 +139,7 @@ test('a failed read is not retried early and old data expires', async (t) => {
   let up = true;
   let calls = 0;
   const feed = createRegionFeed({
+    anchor: { lat: 31, lon: 35 },
     ttlMs: 115_000,
     now: () => clock,
     fetchImpl: async () => {

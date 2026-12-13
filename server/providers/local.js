@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { openSkyProxy } from './aircraft/opensky.js';
-import { aircraftFeedFromEnv } from './aircraft/regionFeed.js';
+import { aircraftFeedFromEnv } from './aircraftFeed.js';
 import { celestrakProxy, rocketLaunchesProxy } from './space.js';
 import { issTelemetryProxy } from './space/issTelemetry.js';
 import { tomtomProxy } from './traffic.js';

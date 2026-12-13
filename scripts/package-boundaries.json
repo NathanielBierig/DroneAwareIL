@@ -368,6 +368,8 @@
       "server/providers/common/query.js",
       "server/providers/aircraft/opensky.js",
       "server/providers/aircraft/adsb-lol.js",
+      "server/providers/aircraft/regionFeed.js",
+      "server/providers/aircraft/adsbLolKey.js",
       "server/providers/aircraft/enrichment.js",
       "server/providers/aircraft/tracks.js",
       "server/providers/vessels/ais-store.js",

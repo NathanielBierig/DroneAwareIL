@@ -1,10 +1,4 @@
 import { readResponseJsonCapped } from '../common/http.js';
-import {
-  adsbLolKeyFromEnv,
-  gnssPollerFromEnv,
-  GNSS_POLL_ANCHOR,
-  GNSS_POLL_INTERVAL_MS,
-} from '../gnssIntegrity.js';
 
 // One adsb.lol read of the whole coverage region, shared by the flights layer,
 // the military filter and the GNSS layer. Used while OpenSky is off, so the
@@ -14,13 +8,8 @@ const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 8 * 1024 * 1024;
 const MIN_KEEP_MS = 15 * 60_000;
 
-/**
- * OpenSky needs a written agreement for use in a live product (their terms,
- * section 3 vi), so it stays off until `GEV_OPENSKY` is switched on.
- */
-export const OPENSKY_ENV = 'GEV_OPENSKY';
-
 export function createRegionFeed({
+  anchor,
   ttlMs,
   apiKey = null,
   fetchImpl = (...args) => globalThis.fetch(...args),
@@ -34,9 +23,7 @@ export function createRegionFeed({
 
   async function load() {
     const signal = AbortSignal.timeout(TIMEOUT_MS);
-    // Built here, not at import: gnssIntegrity.js and this file import each
-    // other by way of opensky.js.
-    const { lat, lon } = GNSS_POLL_ANCHOR;
+    const { lat, lon } = anchor;
     const url = `https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/250`;
     const response = await fetchImpl(url, {
       signal,
@@ -87,24 +74,3 @@ export function createRegionFeed({
 
 /** adsb.lol marks military aircraft in bit 1 of `dbFlags`. */
 export const isMilitaryRecord = (aircraft) => (aircraft?.dbFlags & 1) === 1;
-
-/** OpenSky on or off, and the shared feed that replaces it when off. */
-export function aircraftFeedFromEnv(env = process.env) {
-  const openSky = ['1', 'true', 'yes', 'on'].includes(
-    String(env?.[OPENSKY_ENV] ?? '')
-      .trim()
-      .toLowerCase(),
-  );
-  if (openSky) return { openSky, regionFeed: null };
-  const pollMs =
-    gnssPollerFromEnv({ ...env, GEV_GNSS_POLLER: 'on' })?.intervalMs ??
-    GNSS_POLL_INTERVAL_MS;
-  return {
-    openSky,
-    regionFeed: createRegionFeed({
-      // A little under the poll interval, so every poll is a fresh read.
-      ttlMs: pollMs - 5000,
-      apiKey: adsbLolKeyFromEnv(env),
-    }),
-  };
-}

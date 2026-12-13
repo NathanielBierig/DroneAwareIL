@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { normalizeAdsbLolPointResponse } from '../../../src/data/adsbLolFallback.js';
 import { isMilitaryRecord } from './regionFeed.js';
-import { adsbLolKeyFromEnv } from '../gnssIntegrity.js';
+import { adsbLolKeyFromEnv } from './adsbLolKey.js';
 import { encodedBody, gzipBody } from '../common/compress.js';
 import {
   coalesceProxyRequest,

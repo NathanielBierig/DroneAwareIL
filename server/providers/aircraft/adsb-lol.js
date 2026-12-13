@@ -3,7 +3,7 @@ import {
   readResponseTextCapped,
 } from '../common/http.js';
 import { isMilitaryRecord } from './regionFeed.js';
-import { adsbLolKeyFromEnv } from '../gnssIntegrity.js';
+import { adsbLolKeyFromEnv } from './adsbLolKey.js';
 
 /**
  * Vite plugin: adsb.lol military aircraft proxy with 12 s response cache.
