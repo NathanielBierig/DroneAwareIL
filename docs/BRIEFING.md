@@ -24,6 +24,9 @@ The verdict is the worst of the checks. Code: `src/briefing/engine.js` (pure, te
 - **NO DATA** when both the GNSS feed and the weather have nothing to say.
 - No data is never read as good: it lifts a verdict to CAUTION. Empty is not clear.
 
+## Refreshing the published advisories
+The list is `src/data/advisories/advisories.json` and is refreshed by hand (no script). Open EASA's [active list](https://www.easa.europa.eu/en/conflict-zone-status/active) (all pages) and [CZIB list](https://www.easa.europa.eu/en/domains/air-operations/czibs), the Syria bulletin page and the [Israeli CAA pamphlet page](https://www.gov.il/en/pages/global-navigation-satellite-system) in a browser. Copy only titles, dates and links, plus at most a one-line summary in our own words; never full text. Set `accessed` on each entry you checked and the file's `as_of` to today, and record any new or removed entry in `docs/sources.md`. Over 7 days after the oldest `accessed` date the side bar says the list may be out of date.
+
 ## What it does not tell you
 - GNSS findings are **interference indicators**. They do not show a cause (jamming, spoofing, a faulty transponder).
 - Aircraft fly higher than a drone; the indicators describe the sky above, not the ground.

@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-11-25",
-  "note": "Published aviation advisories shown as context in the briefing. Each entry names its issuer, publication date and link. Only what was read is stated: the EASA entries come from EASA's active conflict zone list page (bulletin full text NOT read) and the Israeli CAA entry from the CAA page (the PDF itself was NOT read). See docs/sources.md rows dated 2026-11-24.",
+  "as_of": "2026-12-13",
+  "note": "Published aviation advisories shown as context in the briefing. Each entry names its issuer, publication date and link. Only what was read is stated: the EASA entries come from EASA's active conflict zone list page (bulletin full text NOT read) and the Israeli CAA entry from the CAA page (the PDF itself was NOT read). See docs/sources.md rows dated 2026-11-24 and the recheck of 2026-12-13.",
   "entries": [
     {
       "id": "easa-israel-note-2026-11-16",
@@ -9,7 +9,7 @@
       "country": "IL",
       "published": "2026-11-16",
       "url": "https://www.easa.europa.eu/en/conflict-zone-status/active",
-      "accessed": "2026-11-24",
+      "accessed": "2026-12-13",
       "verified": "list-page",
       "summary": "Advisory text only: operators are told to take the potential risk into account in routing decisions."
     },
@@ -20,7 +20,7 @@
       "country": "LB",
       "published": "2026-07-08",
       "url": "https://www.easa.europa.eu/en/conflict-zone-status/active",
-      "accessed": "2026-11-24",
+      "accessed": "2026-12-13",
       "verified": "list-page",
       "summary": "Advisory text only: operators are told to take the potential risk into account in routing decisions."
     },
@@ -31,7 +31,7 @@
       "country": "JO",
       "published": "2026-07-22",
       "url": "https://www.easa.europa.eu/en/conflict-zone-status/active",
-      "accessed": "2026-11-24",
+      "accessed": "2026-12-13",
       "verified": "list-page",
       "summary": "Advisory text only: operators are told to take the potential risk into account in routing decisions."
     },
@@ -42,7 +42,7 @@
       "country": "SY",
       "published": "2026-11-16",
       "url": "https://www.easa.europa.eu/en/domains/air-operations/czibs/czib-2017-03r21",
-      "accessed": "2026-11-25",
+      "accessed": "2026-12-13",
       "verified": "page",
       "summary": "Operators are told not to operate west of a published line in FIR Damascus, and not below FL260 in the rest of it. Valid until 30 April 2027."
     },
@@ -53,7 +53,7 @@
       "country": "IL",
       "published": "2024-07-25",
       "url": "https://www.gov.il/en/pages/global-navigation-satellite-system",
-      "accessed": "2026-11-24",
+      "accessed": "2026-12-13",
       "verified": "page",
       "summary": "Says GNSS jamming and spoofing have risen since February 2022, citing EASA analysis."
     }

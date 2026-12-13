@@ -4281,6 +4281,7 @@
   },
   "Verification level unknown.": "רמת האימות לא ידועה.",
   "Last checked {date}.": "נבדק לאחרונה {date}.",
+  "These advisories may be out of date: last checked {date}. See the issuers' pages for the latest.": "ייתכן שההנחיות אינן מעודכנות: הבדיקה האחרונה הייתה ב-{date}. לעדכונים ראו את דפי המפרסמים.",
   "Advisories are context only and do not change the verdict above.": "ההנחיות הן רקע בלבד ואינן משנות את ההערכה שלמעלה.",
   "Advisories are unavailable right now. Nothing can be said about published advisories here.": "ההנחיות אינן זמינות כרגע. לא ניתן לומר דבר על הנחיות שפורסמו כאן.",
   "Published advisories are unavailable right now. Nothing can be said about published advisories here.": "ההנחיות שפורסמו אינן זמינות כרגע. לא ניתן לומר דבר על הנחיות שפורסמו כאן.",

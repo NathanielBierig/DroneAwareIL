@@ -12,6 +12,8 @@ import { msg, t, tn } from './i18nText.js';
 
 const DAY_MS = 86_400_000;
 const MONTH_DAYS = 30.44;
+/** A last check older than this many days is said to be possibly out of date. */
+const CHECK_MAX_DAYS = 7;
 const VERIFIED = Object.freeze({
   'list-page': msg("Title and date are from the issuer's list page; full text not read here."),
   page: msg("Summary is from the issuer's page; the full document was not read here."),
@@ -130,6 +132,17 @@ export function advisoriesCheckedOn(data) {
   return dates.length ? dates.sort().at(-1) : null;
 }
 
+/**
+ * The note shown when the list was last checked over a week ago. The oldest
+ * check date counts, so one entry left unchecked is not hidden by the others.
+ */
+function outdatedNote(rows, now) {
+  const [oldest] = rows.map((row) => String(row.accessed)).sort((a, b) => (Date.parse(a) || 0) - (Date.parse(b) || 0));
+  const days = Math.floor((now - Date.parse(oldest)) / DAY_MS);
+  if (days <= CHECK_MAX_DAYS) return '';
+  return `<p class="notice" role="note">${esc(t("These advisories may be out of date: last checked {date}. See the issuers' pages for the latest.", { date: oldest }))}</p>`;
+}
+
 const CONTEXT_ONLY = msg('Advisories are context only and do not change the verdict above.');
 
 /** The briefing's "Latest published advisory" block: one entry, open. */
@@ -139,7 +152,7 @@ export function latestAdvisoryHtml(data, now) {
   const latest = latestAdvisory(rows);
   if (!latest)
     return `<section class="zones latest-advisory" aria-labelledby="latest-advisory-h">${heading}<p>${esc(t('Advisories are unavailable right now. Nothing can be said about published advisories here.'))}</p></section>`;
-  return `<section class="zones latest-advisory" aria-labelledby="latest-advisory-h">${heading}<ul class="zone-list">${lineItem(latest)}</ul><p class="evidence">${esc(t(CONTEXT_ONLY))}</p></section>`;
+  return `<section class="zones latest-advisory" aria-labelledby="latest-advisory-h">${heading}${outdatedNote(rows, now)}<ul class="zone-list">${lineItem(latest)}</ul><p class="evidence">${esc(t(CONTEXT_ONLY))}</p></section>`;
 }
 
 /** The briefing's "Published advisories" toggle, closed by default (issue 18). */
