@@ -117,8 +117,12 @@ function setupForm() {
   $('aircraft').addEventListener('change', syncAltitudes);
   syncAltitudes();
 
+  // Only the latest brief is shown: a language switch can start a new one
+  // while the first is still fetching.
+  let latest = 0;
   $('controls').addEventListener('submit', async (event) => {
     event.preventDefault();
+    const run = ++latest;
     const status = $('status');
     const result = $('result');
     let target;
@@ -137,17 +141,20 @@ function setupForm() {
     button.disabled = true;
     status.textContent = t('Fetching live data...');
     try {
-      result.innerHTML = await briefPlace({
+      const html = await briefPlace({
         ...target,
         altitudeM: Number($('altitude').value),
         aircraft: normalizeAircraftId(
           new FormData($('controls')).get('aircraft'),
         ),
       });
+      if (run !== latest) return;
+      result.innerHTML = html;
       status.textContent = '';
       bindPinnedVerdict(result);
       globalThis.window?.dispatchEvent(new CustomEvent('briefing:rendered'));
     } catch (error) {
+      if (run !== latest) return;
       status.textContent = t('The briefing could not be made: {error}', {
         error: error.message,
       });
@@ -163,7 +170,7 @@ function setupForm() {
   // fetches through the server's cache, like any other.
   onLocaleChange(() => {
     fillPlaces();
-    if ($('result').innerHTML) $('controls').requestSubmit();
+    $('controls').requestSubmit();
   });
 }
 

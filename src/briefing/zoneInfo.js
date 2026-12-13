@@ -11,7 +11,7 @@
 
 import { ZONE_COVERAGE } from '../data/zones/zoneCoverage.js';
 import { zoneSummary } from './sidebarText.js';
-import { t } from '../i18n/index.js';
+import { t } from './i18nText.js';
 
 /** Distance in metres within which a zone counts as "near" the spot. */
 export const NEAR_ZONE_M = 2000;

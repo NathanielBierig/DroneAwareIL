@@ -8,7 +8,7 @@ import { V1_FLAG_PERCENT } from '../layers/gnss/classifyV2.js';
 import { classifyArea } from '../layers/gnss/labels.js';
 import { escapeHtml } from './render.js';
 import { explainGnssHex } from '../layers/gnss/explain.js';
-import { msg, t, translateKnown } from '../i18n/index.js';
+import { msg, t, translateKnown } from './i18nText.js';
 
 const LIVE_NOTE = msg(
   'Position clusters cannot be checked on live data (the feed has no altitude). Not the same as clear.',

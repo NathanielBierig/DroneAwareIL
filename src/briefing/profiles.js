@@ -15,7 +15,7 @@
 // that can fly manually without GNSS (consumer FPV) is only a CAUTION; ones
 // that rely on GNSS for position hold, return-to-home or an autopilot are NO-GO.
 
-import { msg } from '../i18n/index.js';
+import { msg } from './i18nText.js';
 
 const profile = (fields) => Object.freeze(fields);
 

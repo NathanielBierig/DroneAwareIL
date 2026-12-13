@@ -4,7 +4,7 @@
 // NO DATA, never LOW or GOOD. Pure: no DOM.
 import { BRIEFING_RULES } from './engine.js';
 import { agoText } from '../layers/gnss/explain.js';
-import { msg, t } from '../i18n/index.js';
+import { isolate, msg, t } from './i18nText.js';
 
 // Tile labels, translated when a tile is made. A forecast tile's label ends in
 // " · forecast" (render.js drops it in the compact row).
@@ -96,7 +96,7 @@ function speedTile(id, label, kt, caution, noGo) {
       limit: speedLimit(caution, noGo),
     };
   const limit = speedLimit(caution, noGo);
-  const detail = `${num(kt)} kt`;
+  const detail = isolate(`${num(kt)} kt`);
   if (kt >= noGo)
     return { id, label, word: t(W.HIGH), severity: 'no-go', detail, limit };
   if (kt >= caution)
@@ -147,7 +147,7 @@ export function conditionTiles(brief) {
             g.wind.cautionKt,
             g.wind.noGoKt,
           ),
-          detail: `${num(fw.maxKt)} kt`,
+          detail: isolate(`${num(fw.maxKt)} kt`),
         }
       : {
           id: 'windAloft',
@@ -203,7 +203,7 @@ export function conditionTiles(brief) {
   } else {
     const detail = c.visibilityAtLeast
       ? t('at least {miles} mi', { miles: num(c.visibilitySm) })
-      : `${num(c.visibilitySm)} mi`;
+      : isolate(`${num(c.visibilitySm)} mi`);
     const word =
       c.visibilitySm < R.visibility.noGoSm
         ? W.POOR
@@ -254,7 +254,7 @@ export function conditionTiles(brief) {
       word: t(word),
       severity:
         word === W.TOO_LOW ? 'no-go' : word === W.CLOSE ? 'caution' : 'ok',
-      detail: `${Math.round(c.ceilingFt)} ft`,
+      detail: isolate(`${Math.round(c.ceilingFt)} ft`),
       limit: t('plan {plan} ft', { plan: Math.round(brief.altitudeM * FT_PER_M) }),
     };
   }

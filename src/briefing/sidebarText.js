@@ -1,7 +1,7 @@
 // Every new side bar word in one place (issue 18), translated with the app's
 // i18n (issue 21). Pure: plain strings and small functions that build short
 // summary lines in the active locale.
-import { msg, t, tn } from '../i18n/index.js';
+import { msg, t, tn } from './i18nText.js';
 import { agoText } from '../layers/gnss/explain.js';
 
 const TEXT = {

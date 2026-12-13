@@ -6,7 +6,7 @@ import { AIRCRAFT_PROFILES } from './profiles.js';
 import { conditionTiles } from './levels.js';
 import { GNSS_RECENT_MS } from '../layers/gnss/look.js';
 import { T, checksFine, pinnedText, verdictLabel, verdictWord } from './sidebarText.js';
-import { msg, t } from '../i18n/index.js';
+import { msg, t } from './i18nText.js';
 
 const ESCAPES = {
   '&': '&amp;',

@@ -4,7 +4,7 @@
 
 import { profileById } from './profiles.js';
 import { agoText } from '../layers/gnss/explain.js';
-import { msg, t } from '../i18n/index.js';
+import { isolate, msg, t } from './i18nText.js';
 
 /** Required wording wherever a briefing or forecast appears. */
 export const AWARENESS_NOTICE = msg('Awareness only, not for flight decisions.');
@@ -48,7 +48,7 @@ const feedAge = (ms) =>
   Number.isFinite(ms)
     ? t('feed {minutes} min old', { minutes: minutes(ms) })
     : t('feed age unknown');
-const kt = (v) => `${Math.round(v)} kt`;
+const kt = (v) => isolate(`${Math.round(v)} kt`);
 /** "this class (FPV)" or "a small drone", for the wind reasons. */
 const whoFor = (profile) =>
   profile ? t('this class ({name})', { name: t(profile.name) }) : t('a small drone');

@@ -8,7 +8,7 @@
 // "no advisories"; the block is context only and never feeds the verdict.
 
 import { T, advisorySummary } from './sidebarText.js';
-import { msg, t, tn } from '../i18n/index.js';
+import { msg, t, tn } from './i18nText.js';
 
 const DAY_MS = 86_400_000;
 const MONTH_DAYS = 30.44;

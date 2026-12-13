@@ -1,5 +1,5 @@
 import { REGION_BBOX, inRegion } from '../config/region.js';
-import { getLocale, t } from '../i18n/index.js';
+import { getLocale, t } from './i18nText.js';
 
 /** A place's name in the active locale: Hebrew where one is given. */
 export const placeName = (place) =>
