@@ -511,3 +511,14 @@ test('ticket 11: the GNSS evidence gives when indicators were last seen, without
   const quiet = assessBriefing({ now: 0, altitudeM: 120, gnss: { ...gnss, flaggedAgoMs: null }, weather: null, outlook: null });
   assert.doesNotMatch(quiet.reasons.find((x) => x.component === 'gnss').evidence, /last seen/);
 });
+
+test('a spot outside the core area with no GNSS cell says we hold no data there, not that the feed is down', () => {
+  // UX review 2026-12-13: clicks near Amman and over the sea said "feed unavailable".
+  const b = run({
+    gnss: gnss({ coverage: 'no-data', aircraft: 0, level: null, outsideCore: true }),
+  });
+  const reason = b.reasons.find((r) => r.id === 'gnss-no-data');
+  assert.match(reason.text, /Outside Israel, Gaza and the West Bank/);
+  assert.match(reason.text, /not the same as clear/i);
+  assert.doesNotMatch(reason.text, /feed is unavailable/i);
+});

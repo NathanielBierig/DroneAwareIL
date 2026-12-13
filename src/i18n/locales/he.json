@@ -4291,6 +4291,7 @@
   "this class ({name})": "סוג זה ({name})",
   "a small drone": "רחפן קטן",
   "No aircraft reported navigation accuracy around this location. No data is not the same as clear.": "אף כלי טיס לא דיווח על דיוק ניווט סביב המיקום הזה. היעדר נתונים אינו אותו דבר כמו תקין.",
+  "Outside Israel, Gaza and the West Bank we hold little GNSS data, and none for this spot. No data is not the same as clear.": "מחוץ לישראל, עזה והגדה המערבית יש לנו מעט נתוני GNSS, ולמקום הזה אין בכלל. היעדר נתונים אינו אותו דבר כמו תקין.",
   "The GNSS feed is unavailable, so interference cannot be assessed. No data is not the same as clear.": "פיד ה-GNSS אינו זמין, ולכן אי אפשר להעריך הפרעות. היעדר נתונים אינו אותו דבר כמו תקין.",
   "0 aircraft seen, {age}": "נראו 0 כלי טיס, {age}",
   "GNSS feed unavailable": "פיד ה-GNSS אינו זמין",

@@ -79,9 +79,11 @@ function gnssReasons(gnss, profile) {
         id: 'gnss-no-data',
         component: 'gnss',
         severity: 'no-data',
-        text: gnss
-          ? t('No aircraft reported navigation accuracy around this location. No data is not the same as clear.')
-          : t('The GNSS feed is unavailable, so interference cannot be assessed. No data is not the same as clear.'),
+        text: !gnss
+          ? t('The GNSS feed is unavailable, so interference cannot be assessed. No data is not the same as clear.')
+          : gnss.outsideCore
+            ? t('Outside Israel, Gaza and the West Bank we hold little GNSS data, and none for this spot. No data is not the same as clear.')
+            : t('No aircraft reported navigation accuracy around this location. No data is not the same as clear.'),
         evidence: gnss
           ? t('0 aircraft seen, {age}', { age: feedAge(gnss.ageMs) })
           : t('GNSS feed unavailable'),
