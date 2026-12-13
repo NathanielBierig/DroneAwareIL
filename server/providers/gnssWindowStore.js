@@ -7,6 +7,7 @@ import {
   gnssCellKey,
   gnssIntegrityLevel,
 } from '../../src/layers/gnss/records.js';
+import { GNSS_RECENT_MS } from '../../src/layers/gnss/look.js';
 
 /** Length of one tally bucket. */
 export const GNSS_HISTORY_BUCKET_MS = 60 * 60_000;
@@ -35,7 +36,10 @@ const isTime = (n) => Number.isFinite(n) && n > 0;
  * "Flagged" means an hour whose tally reaches medium or high on
  * `gnssIntegrityLevel` (the gpsjam bands, which already discount one
  * aircraft), not a single degraded aircraft. A cell's last flagged time is
- * the last degraded report inside a flagged hour.
+ * the last degraded report inside a flagged hour. A cell's recent level is
+ * the worst level of the flagged hours whose last degraded report is within
+ * `GNSS_RECENT_MS` (the map's "recent" look), so the briefing can tell a
+ * strong recent flag from a mild one (issue 23).
  *
  * History is pruned by bucket start: an hour that started more than
  * `windowMs` ago is dropped, so nothing older than 24 hours is kept and the
@@ -257,7 +261,8 @@ export function createGnssWindowStore({
     /**
      * What the browser needs: per-cell totals for the last 24 hours, how long
      * ago each cell was last flagged and last observed (measured on this
-     * server's clock, so the browser never compares clocks), and how long the
+     * server's clock, so the browser never compares clocks), the worst level
+     * of the hours flagged in the last 3 hours ('medium', 'high' or null), and how long the
      * store has been collecting. Prunes first. No aircraft identifier and no
      * exact report time is returned.
      */
@@ -271,16 +276,18 @@ export function createGnssWindowStore({
         let degraded = 0;
         let lastSeenAt = -Infinity;
         let lastFlaggedAt = -Infinity;
+        let recentLevel = null;
         for (const tally of hours.values()) {
           const counts = countsOf(tally);
           aircraft += counts.aircraft;
           degraded += counts.degraded;
           lastSeenAt = Math.max(lastSeenAt, tally.lastSeenAt);
-          if (
-            tally.lastDegradedAt != null &&
-            gnssIntegrityLevel(counts.aircraft, counts.degraded).level !== 'low'
-          )
-            lastFlaggedAt = Math.max(lastFlaggedAt, tally.lastDegradedAt);
+          if (tally.lastDegradedAt == null) continue;
+          const { level } = gnssIntegrityLevel(counts.aircraft, counts.degraded);
+          if (level === 'low') continue;
+          lastFlaggedAt = Math.max(lastFlaggedAt, tally.lastDegradedAt);
+          if (at - tally.lastDegradedAt <= GNSS_RECENT_MS && recentLevel !== 'high')
+            recentLevel = level;
         }
         if (aircraft === 0) continue;
         out.push({
@@ -291,6 +298,7 @@ export function createGnssWindowStore({
             ? Math.max(0, at - lastFlaggedAt)
             : null,
           observedAgoMs: Math.max(0, at - lastSeenAt),
+          recentLevel,
         });
       }
       return {

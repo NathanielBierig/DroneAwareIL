@@ -202,7 +202,8 @@ test('the page shows one tile per condition: big word, small number', () => {
 test('the rules table describes the live recency rule and the older fallback', () => {
   const brief = assessBriefing({ now: 0, altitudeM: 120, gnss: null, weather: null });
   const html = renderBriefing(brief, { lat: 32, lon: 35 });
-  assert.match(html, /flagged in the last 3 hours: CAUTION/);
+  assert.match(html, /flagged in the last 3 hours in a high hour: NO-GO/);
+  assert.match(html, /in a medium hour or level unknown: CAUTION/);
   assert.match(html, /flagged earlier with no aircraft since: CAUTION/);
   assert.match(html, /Without recency data/);
 });

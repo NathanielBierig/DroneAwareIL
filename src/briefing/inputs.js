@@ -32,6 +32,10 @@ function distanceKm(lat1, lon1, lat2, lon2) {
  * map's own function, so the two never disagree. An answer without the
  * `flaggedAgoMs` field has unknown recency: `look` is null, never "normal".
  *
+ * `recentLevel` is the worst level of the hours flagged in the last 3 hours,
+ * as the server scored them (issue 23): 'medium', 'high' or null for none.
+ * An answer without the field leaves it undefined (unknown), never medium.
+ *
  * @param {{id: string, aircraft: number, degraded: number}[]} cells
  *   `window.cells` of the /api/gnss-integrity response.
  * @param {{ageMs?: number}} meta `ageMs` of that response.
@@ -81,6 +85,12 @@ export function gnssAround(cells, lat, lon, { ageMs } = {}) {
           : 0,
       })
     : null;
+  const recentLevel =
+    cell && 'recentLevel' in cell
+      ? cell.recentLevel === 'high' || cell.recentLevel === 'medium'
+        ? cell.recentLevel
+        : null
+      : undefined;
   return {
     coverage,
     aircraft,
@@ -92,6 +102,7 @@ export function gnssAround(cells, lat, lon, { ageMs } = {}) {
     flaggedAgoMs,
     observedAgoMs: ages.observedAgoMs,
     look,
+    recentLevel,
   };
 }
 

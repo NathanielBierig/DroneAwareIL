@@ -89,7 +89,7 @@ function gnssReasons(gnss, profile) {
     ];
   }
   // With the map's recency look, it decides the severity (issue 17, option B).
-  if (gnss.look) return recencyReasons(gnss);
+  if (gnss.look) return recencyReasons(gnss, profile);
   // Without a look: the 24 h level decides, and the last-seen time (ticket 11)
   // is evidence only.
   const lastSeen = Number.isFinite(gnss.flaggedAgoMs)
@@ -155,12 +155,13 @@ const ago = (ms) => agoText(ms, t);
 
 /**
  * GNSS reasons from the live map's recency look (issue 17, option B), so the
- * briefing never contradicts the hex the map draws. The server does not say
- * whether a flagged hour was medium or high, so a recent flag is a caution,
- * never a stop. The 24-hour totals are evidence only.
+ * briefing never contradicts the hex the map draws. A recent flag whose hour
+ * the server scored high follows the profile's `gnssHigh` (issue 23); a
+ * medium one, or one whose level is unknown (older server), is a caution.
+ * The 24-hour totals are evidence only.
  * Design: docs/superpowers/specs/2026-12-12-briefing-gnss-recency.md
  */
-function recencyReasons(gnss) {
+function recencyReasons(gnss, profile) {
   const R = BRIEFING_RULES.gnss;
   const flagged = Number.isFinite(gnss.flaggedAgoMs)
     ? t('indicators last seen {ago}', { ago: ago(gnss.flaggedAgoMs) })
@@ -180,6 +181,15 @@ function recencyReasons(gnss) {
   ];
   switch (gnss.look) {
     case 'recent':
+      if (gnss.recentLevel === 'high')
+        return reason(
+          'gnss-recent-high',
+          profile?.gnssHigh ?? 'no-go',
+          `High interference indicators were flagged here ${ago(gnss.flaggedAgoMs)}: many aircraft reported low navigation accuracy. This does not show the cause.` +
+            (profile?.gnssHigh === 'caution'
+              ? ` ${profile.name} can fly without GNSS, so this is a caution, not a stop.`
+              : ''),
+        );
       return reason(
         'gnss-recent',
         'caution',
@@ -686,6 +696,7 @@ export function assessBriefing({
               thin: reasons.some((r) => r.id === 'gnss-sparse'),
               look: gnss.look ?? null,
               flaggedAgoMs: gnss.flaggedAgoMs,
+              recentLevel: gnss.recentLevel,
             }
           : null,
     },

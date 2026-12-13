@@ -44,7 +44,7 @@ function rulesTable() {
         { min: gnss.minAircraft, medium: gnss.mediumPercent, high: gnss.highPercent },
       ),
       t(
-        'flagged in the last {hours} hours: CAUTION; flagged earlier with no aircraft since: CAUTION; thin: CAUTION; none seen: no data. Without recency data: high: NO-GO, medium: CAUTION',
+        'flagged in the last {hours} hours in a high hour: NO-GO (CAUTION for classes that fly without GNSS); in a medium hour or level unknown: CAUTION; flagged earlier with no aircraft since: CAUTION; thin: CAUTION; none seen: no data. Without recency data: high: NO-GO, medium: CAUTION',
         { hours: GNSS_RECENT_MS / 3_600_000 },
       ),
     ],
