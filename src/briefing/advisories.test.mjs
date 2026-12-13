@@ -166,3 +166,17 @@ test('advisories never claim a closure the sources do not state', () => {
   const text = JSON.stringify(advisoryData).toLowerCase();
   assert.doesNotMatch(text, /airspace is closed|no-fly|prohibited from flying/);
 });
+
+// Issue 32: a last check over 7 days old is said plainly in the side bar.
+test('a check over 7 days old adds a "may be out of date" note under the latest advisory', () => {
+  const html = (ago) => latestAdvisoryHtml(data([entry({ accessed: daysAgo(ago) })]), NOW);
+  assert.doesNotMatch(html(0), /may be out of date/);
+  assert.doesNotMatch(html(7), /may be out of date/);
+  assert.match(html(8), new RegExp(`may be out of date: last checked ${daysAgo(8)}`));
+});
+
+test('one entry left unchecked dates the whole list; an unreadable check date counts as old', () => {
+  const mixed = data([entry({ accessed: daysAgo(1) }), entry({ id: 'z', accessed: daysAgo(20) })]);
+  assert.match(latestAdvisoryHtml(mixed, NOW), new RegExp(`may be out of date: last checked ${daysAgo(20)}`));
+  assert.match(latestAdvisoryHtml(data([entry({ accessed: 'soon' })]), NOW), /may be out of date/);
+});
