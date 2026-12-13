@@ -327,15 +327,6 @@ const PRESETS = {
     tags: [['generator:source', 'wind']],
   },
   dam: { noun: 'dams', terms: ['dam'], tags: [['waterway', 'dam']] },
-  military: {
-    noun: 'military sites',
-    terms: ['military base', 'military site', 'base', 'barracks'],
-    tags: [
-      ['landuse', 'military'],
-      ['military', 'base'],
-      ['military', 'barracks'],
-    ],
-  },
   peak: {
     noun: 'peaks',
     terms: ['peak', 'mountain peak', 'summit', 'mountain'],

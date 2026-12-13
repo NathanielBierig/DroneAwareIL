@@ -23,8 +23,7 @@ export function createModel({ state: layerState, services, parts, source }) {
     layerId,
     body = globalThis.document?.body,
   ) {
-    const nonAircraft =
-      layerId === 'ais-live-vessels' || layerId === 'military-installations';
+    const nonAircraft = layerId === 'ais-live-vessels';
     return !nonAircraft || !body?.classList?.contains('cockpit-mode');
   }
 

@@ -99,13 +99,10 @@ export function updateContext(info, heading) {
   }
 
   this.showContextCard(true);
-  const installationCoverage = snapshot.cohorts.find(
-    (cohort) => cohort.id === 'military-installations',
-  )?.coverage;
   view.subject = formatCockpitContextScope(
     snapshot.subject.label || trackedId,
     snapshot.radiusM,
-    installationCoverage,
+    null,
     LOCALIZED_CONTEXT_SCOPE,
   );
   // Navigation stays wired in every state — the operator must always be able

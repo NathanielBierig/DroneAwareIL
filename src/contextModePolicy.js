@@ -4,7 +4,6 @@ const CONTEXT_DEPENDENCIES = Object.freeze({
     'flights',
     'military',
     'ais-live-vessels',
-    'military-installations',
   ]),
 });
 const CONTEXT_COMPANIONS = new Set(['radio']);

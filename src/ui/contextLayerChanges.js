@@ -143,12 +143,7 @@ export function _handleContextLayerChange(change) {
       }
     } else if (
       this._contextMode === 'flights' &&
-      [
-        'flights',
-        'military',
-        'ais-live-vessels',
-        'military-installations',
-      ].includes(change.layerId) &&
+      ['flights', 'military', 'ais-live-vessels'].includes(change.layerId) &&
       !change.enabled
     ) {
       void this._trackContextLayerReaction(

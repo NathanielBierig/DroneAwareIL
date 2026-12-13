@@ -1,5 +1,4 @@
 import { t } from '../i18n/index.js';
-import { translateStatusMessage } from './statusText.js';
 import { shouldExpandGlobalContextPanel } from '../rightRailPolicy.js';
 
 export function _initGlobalContextPanel() {
@@ -30,47 +29,5 @@ export function _initGlobalContextPanel() {
           explicit: true,
         });
     });
-  });
-  this.listen(this._installationsSearchBtn, 'click', () => {
-    if (
-      this.destroyed ||
-      !this._dataManager?.layers?.has('military-installations')
-    )
-      return;
-    if (this._installationsSearchBusy) return;
-    this._installationsSearchBusy = true;
-    this._presentContext();
-    void this._runUserFacingContextAction(async (notificationToken) => {
-      const enabled = await this._dataManager.setEnabled(
-        'military-installations',
-        true,
-        {
-          origin: 'user',
-          notificationToken,
-        },
-      );
-      if (
-        this.destroyed ||
-        enabled === false ||
-        !this._dataManager.isEnabled('military-installations')
-      )
-        return false;
-      const searched = await this.installations.searchNearby?.();
-      if (this.destroyed || searched === false) return false;
-      const stats = this.installations.getStats?.();
-      this.showToast(
-        (stats?.statusMessage && translateStatusMessage(stats.statusMessage)) ||
-          (stats?.status === 'zoom-in'
-            ? t('Zoom in to search mapped installations')
-            : t('Nearby installations refreshed')),
-      );
-      return true;
-    }, t('Nearby installations could not be refreshed; try again')).finally(
-      () => {
-        if (this.destroyed) return;
-        this._installationsSearchBusy = false;
-        this._presentContext();
-      },
-    );
   });
 }

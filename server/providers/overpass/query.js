@@ -69,6 +69,10 @@ function sanitizeOverpassBody(rawBody) {
   const data = all[0];
   if (!data || !data.trim())
     return { ok: false, error: 'Missing Overpass data query' };
+  // Hard rule (CLAUDE.md, ticket 26): never look up military sites. Any query
+  // that names a military tag or value, quoted or not, is refused outright.
+  if (/military/i.test(data))
+    return { ok: false, error: 'Military queries are not allowed' };
 
   // Blank quoted literals + strip comments in one lexer pass so a fake bound or a
   // `//` inside a string can't hide an unbounded selector (or satisfy a bound).

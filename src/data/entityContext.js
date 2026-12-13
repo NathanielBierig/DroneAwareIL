@@ -71,7 +71,6 @@ const KINDS = Object.freeze({
     icon: 'air',
     headline: ['value', 'band'],
   },
-  'military-installations': { kind: msg('installation'), icon: 'factory' },
   'local-dams': { kind: msg('dam'), icon: 'factory', headline: ['capacity'] },
   'local-datacenters': {
     kind: msg('data centre'),

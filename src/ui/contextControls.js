@@ -31,12 +31,10 @@ import { connectContextManager } from './contextSubscriptions.js';
  * (the app hands it the `gev-context` store) and rendered by the view.
  */
 export class ContextControls {
-  constructor({ elements, installations, actions, publish = () => {} }) {
+  constructor({ elements, actions, publish = () => {} }) {
     Object.assign(this, elements);
-    this.installations = installations;
     this.actions = actions;
     this.publish = publish;
-    this._installationsSearchBusy = false;
     this.listeners = new AbortController();
     this.destroyed = false;
     this._dataManager = null;

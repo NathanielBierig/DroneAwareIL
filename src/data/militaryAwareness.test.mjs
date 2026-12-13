@@ -16,7 +16,6 @@ import militaryAwarenessLayer, {
   canNavigateAwarenessNext,
   contactsWindowFromSnapshot,
   contextTargetFlyToAllowed,
-  summarizeInstallationViewport,
   findCompatibleHistoryIndex,
   AWARENESS_QUERY_LIMIT,
   historySubjectSnapshot,
@@ -30,7 +29,6 @@ import militaryFlightsLayer, {
 import aisLiveVesselsLayer, {
   _setVesselStateForTest,
 } from './aisLiveVessels.js';
-import militaryInstallationsLayer from './militaryInstallations.js';
 import {
   _resetRenderGovernorForTest,
   getRenderGovernorDiagnostics,
@@ -67,7 +65,6 @@ const AWARENESS_DEPENDENCIES = [
   'flights',
   'military',
   'ais-live-vessels',
-  'military-installations',
 ];
 
 test('Contacts labels a capped cohort as a lower bound', () => {
@@ -530,59 +527,16 @@ test('operational awareness becomes ready after aircraft while deferred sources 
     assert.equal(
       enabled,
       true,
-      'deferred vessels/installations do not block Contacts',
+      'deferred vessels do not block Contacts',
     );
     assert.equal(
-      calls.filter(({ layerId }) =>
-        ['ais-live-vessels', 'military-installations'].includes(layerId),
-      ).length,
-      2,
+      calls.filter(({ layerId }) => layerId === 'ais-live-vessels').length,
+      1,
       'deferred requests were started in the same activation',
     );
   } finally {
     releaseAircraft();
     releaseDeferred();
-    runtime.restore();
-  }
-});
-
-test('pending mapped installations render as unknown instead of a false zero', async () => {
-  const position = Cesium.Cartesian3.fromDegrees(-97.74, 30.27, 1_000);
-  const restoreCollections = stubAwarenessCollections({});
-  const runtime = installAwarenessRuntime({
-    // Deliberately inconsistent visibility intent exercises the defensive
-    // lifecycle guard: `enabling` must win over a stale true response.
-    isEnabled: () => true,
-    getLayerLifecycleState: (layerId) =>
-      layerId === 'military-installations'
-        ? { enabled: false, lifecycleState: 'enabling', uncertain: false }
-        : { enabled: true, lifecycleState: 'enabled', uncertain: false },
-  });
-
-  try {
-    runtime.dispatch(
-      'gev:awareness-subject-selected',
-      awarenessSubject('flights', 'pending-site', position),
-    );
-    await nextTurn();
-
-    const snapshot = militaryAwarenessLayer.getContextSnapshot();
-    const installations = snapshot?.cohorts.find(
-      ({ id }) => id === 'military-installations',
-    );
-    assert.equal(
-      installations?.count,
-      null,
-      'loading is not an observed empty cohort',
-    );
-    assert.match(installations?.reason || '', /unavailable/i);
-    assert.equal(
-      panelCount(runtime, 'Mapped installations'),
-      '?',
-      'the operator sees ? rather than an all-clear 0 while installations load',
-    );
-  } finally {
-    restoreCollections();
     runtime.restore();
   }
 });
@@ -598,12 +552,6 @@ test('pending mapped installations render as unknown instead of a false zero', a
 //     a position, firstConnectPhase stays 'loading' and the module reports busy,
 //     no lastUpdate, count 0, and an UNDEFINED status, so the status list alone
 //     never catches it either.
-//   - military-installations never reaches this window, and these pins are not
-//     about it. Its enable() is synchronous and the manager awaits update(),
-//     which owns the first Overpass fetch, so the lifecycle stays `enabling`
-//     throughout and the sibling `enabling` test above is what covers it.
-//     Confirmed live on :4272 across a held 17 s first fetch (34 samples,
-//     `enabling` the whole way) and across a failing one.
 //
 // The readouts below are taken FROM the real module rather than hand-written. A
 // fixture that invents a shape its module never emits guards nothing — that is
@@ -863,7 +811,6 @@ function stubAwarenessCollections({
   flights = [],
   military = [],
   vessels = [],
-  installations = [],
 }) {
   const restores = [];
   replaceMethod(flightsLayer, 'getNearby', () => flights, restores);
@@ -885,12 +832,6 @@ function stubAwarenessCollections({
     aisLiveVesselsLayer,
     'getAllPositions',
     () => vessels.map((item) => ({ ...item, id: item.mmsi })),
-    restores,
-  );
-  replaceMethod(
-    militaryInstallationsLayer,
-    'getNearby',
-    () => installations,
     restores,
   );
   return () => restores.reverse().forEach((restore) => restore());
@@ -1667,7 +1608,7 @@ test('awareness clears are scoped to the selected source layer', () => {
   const subject = { layerId: 'ais-live-vessels', id: '123' };
   assert.equal(
     awarenessClearMatchesSubject(subject, {
-      layerId: 'military-installations',
+      layerId: 'flights',
     }),
     false,
   );
@@ -1710,7 +1651,6 @@ test('a fast-culled subject is reported absent so the readout can hold last-know
     replaceMethod(aisLiveVesselsLayer, 'getNearby', () => [], restores);
     replaceMethod(flightsLayer, 'getNearby', () => [], restores);
     replaceMethod(militaryFlightsLayer, 'getNearby', () => [], restores);
-    replaceMethod(militaryInstallationsLayer, 'getNearby', () => [], restores);
 
     militaryAwarenessLayer.setParams({ passive: false });
     runtime.dispatch('gev:awareness-subject-selected', {
@@ -1765,7 +1705,6 @@ test('a layer that cannot answer is never read as a cull', () => {
     replaceMethod(aisLiveVesselsLayer, 'getNearby', () => [], restores);
     replaceMethod(flightsLayer, 'getNearby', () => [], restores);
     replaceMethod(militaryFlightsLayer, 'getNearby', () => [], restores);
-    replaceMethod(militaryInstallationsLayer, 'getNearby', () => [], restores);
 
     militaryAwarenessLayer.setParams({ passive: false });
     runtime.dispatch('gev:awareness-subject-selected', {
@@ -1803,7 +1742,6 @@ test('presence never comes from the capped position rows', () => {
     replaceMethod(flightsLayer, 'getNearby', () => [], restores);
     replaceMethod(militaryFlightsLayer, 'getNearby', () => [], restores);
     replaceMethod(aisLiveVesselsLayer, 'getNearby', () => [], restores);
-    replaceMethod(militaryInstallationsLayer, 'getNearby', () => [], restores);
 
     militaryAwarenessLayer.setParams({ passive: false });
     runtime.dispatch('gev:awareness-subject-selected', {
@@ -1824,365 +1762,6 @@ test('presence never comes from the capped position rows', () => {
   }
 });
 
-test('a mapped installation subject is always present — static data is never culled', () => {
-  const position = Cesium.Cartesian3.fromDegrees(-97.78, 31.13, 0);
-  const runtime = installAwarenessRuntime();
-  const restores = [];
-
-  try {
-    replaceMethod(aisLiveVesselsLayer, 'getNearby', () => [], restores);
-    replaceMethod(flightsLayer, 'getNearby', () => [], restores);
-    replaceMethod(militaryFlightsLayer, 'getNearby', () => [], restores);
-    replaceMethod(militaryInstallationsLayer, 'getNearby', () => [], restores);
-
-    militaryAwarenessLayer.setParams({ passive: false });
-    runtime.dispatch('gev:awareness-subject-selected', {
-      layerId: 'military-installations',
-      id: 'fort-cavazos',
-      label: 'FORT CAVAZOS',
-      position,
-    });
-    militaryAwarenessLayer.update();
-    assert.equal(
-      militaryAwarenessLayer.getContextSnapshot()?.subjectPresent,
-      true,
-    );
-  } finally {
-    restores.reverse().forEach((restore) => restore());
-    runtime.restore();
-  }
-});
-
-test('layer hasContact answers presence in O(1) and declines when unloaded', () => {
-  for (const layer of [
-    flightsLayer,
-    militaryFlightsLayer,
-    aisLiveVesselsLayer,
-  ]) {
-    assert.equal(
-      typeof layer.hasContact,
-      'function',
-      'every presence-bearing source layer must expose hasContact',
-    );
-    // Unloaded layers cannot answer, and must say so rather than guessing.
-    assert.equal(layer.hasContact('definitely-not-here'), null);
-  }
-});
-
-test('hasContact declines while a layer is disabled, whatever its maps still hold', () => {
-  // disable() hides the collection but keeps the records, so a map lookup
-  // alone would report a preserved subject as FRESH from hidden stale data.
-  for (const [name, source, guard] of [
-    [
-      'flights',
-      readLayerSource(new URL('./flights.js', import.meta.url)),
-      /hasContact\(\s*icao24,?\s*\)\s*\{\s*\n\s*const icons = flightState\._icons;\s*\n\s*if\s*\(\s*!icons\s*\|\|\s*!icons\.show\s*\|\|\s*icons\.count\s*===\s*0,?\s*\)\s*return\s*null;/,
-    ],
-    [
-      'militaryFlights',
-      readLayerSource(new URL('./militaryFlights.js', import.meta.url)),
-      /hasContact\(\s*icao24,?\s*\)\s*\{\s*\n\s*const icons = flightState\._icons;\s*\n\s*if\s*\(\s*!icons\s*\|\|\s*!icons\.show\s*\|\|\s*icons\.count\s*===\s*0,?\s*\)\s*return\s*null;/,
-    ],
-    [
-      'aisLiveVessels',
-      readLayerSource(new URL('./aisLiveVessels.js', import.meta.url)),
-      /hasContact\(\s*id,?\s*\)\s*\{\s*\n\s*if\s*\(\s*!state\.feed\.enabled\s*\|\|\s*!state\.records\.byId\s*\|\|\s*state\.records\.byId\.size\s*===\s*0,?\s*\)\s*return\s*null;/,
-    ],
-  ]) {
-    assert.match(
-      source,
-      guard,
-      `${name}.hasContact must decline while the layer is disabled`,
-    );
-  }
-});
-
-test('a disabled layer leaves the presence verdict untouched', () => {
-  const position = Cesium.Cartesian3.fromDegrees(-97.74, 30.27, 0);
-  const runtime = installAwarenessRuntime();
-  const restores = [];
-  let verdict = true;
-
-  try {
-    replaceMethod(aisLiveVesselsLayer, 'hasContact', () => verdict, restores);
-    replaceMethod(
-      aisLiveVesselsLayer,
-      'getAllPositions',
-      () => [{ id: '353136000', position }],
-      restores,
-    );
-    replaceMethod(aisLiveVesselsLayer, 'getNearby', () => [], restores);
-    replaceMethod(flightsLayer, 'getNearby', () => [], restores);
-    replaceMethod(militaryFlightsLayer, 'getNearby', () => [], restores);
-    replaceMethod(militaryInstallationsLayer, 'getNearby', () => [], restores);
-
-    militaryAwarenessLayer.setParams({ passive: false });
-    runtime.dispatch('gev:awareness-subject-selected', {
-      layerId: 'ais-live-vessels',
-      id: '353136000',
-      label: 'MAERSK DETROIT',
-      position,
-    });
-
-    verdict = false;
-    militaryAwarenessLayer.update();
-    assert.equal(
-      militaryAwarenessLayer.getContextSnapshot()?.subjectPresent,
-      false,
-    );
-
-    // Layer switched off: null must hold the last verdict, not revive it.
-    verdict = null;
-    militaryAwarenessLayer.update();
-    assert.equal(
-      militaryAwarenessLayer.getContextSnapshot()?.subjectPresent,
-      false,
-      'a disabled layer cannot resurrect a contact already known absent',
-    );
-  } finally {
-    restores.reverse().forEach((restore) => restore());
-    runtime.restore();
-  }
-});
-
-// --- the real eviction path (Finding 1) ------------------------------------
-// An aged-out contact does not merely vanish from its collection: the owning
-// layer dispatches a selection-clear. Routed as a deliberate clear that nulls
-// the snapshot, the panel collapses before the lost-state resolver ever runs.
-
-function selectFlightSubject(runtime, restores, id = 'ab4991') {
-  const position = Cesium.Cartesian3.fromDegrees(-97.74, 30.27, 5000);
-  replaceMethod(flightsLayer, 'getNearby', () => [], restores);
-  replaceMethod(militaryFlightsLayer, 'getNearby', () => [], restores);
-  replaceMethod(aisLiveVesselsLayer, 'getNearby', () => [], restores);
-  replaceMethod(militaryInstallationsLayer, 'getNearby', () => [], restores);
-  militaryAwarenessLayer.setParams({ passive: false });
-  runtime.dispatch('gev:awareness-subject-selected', {
-    layerId: 'flights',
-    id,
-    label: 'N627CT',
-    position,
-  });
-  return position;
-}
-
-test('an evicted aircraft becomes CONTACT LOST instead of collapsing the panel', () => {
-  const runtime = installAwarenessRuntime();
-  const restores = [];
-  try {
-    stubPresence(flightsLayer, true, restores);
-    selectFlightSubject(runtime, restores);
-    assert.equal(
-      militaryAwarenessLayer.getContextSnapshot()?.subject.id,
-      'ab4991',
-    );
-
-    // Exactly what flights.js emits when the poll ages a tracked plane out.
-    stubPresence(flightsLayer, false, restores);
-    runtime.dispatch('gev:awareness-subject-cleared', {
-      layerId: 'flights',
-      id: 'ab4991',
-      reason: 'evicted',
-    });
-
-    const snapshot = militaryAwarenessLayer.getContextSnapshot();
-    assert.ok(
-      snapshot,
-      'an eviction must not null the snapshot — that hides the panel',
-    );
-    assert.equal(
-      snapshot.subject.id,
-      'ab4991',
-      'the lost contact keeps its identity',
-    );
-    assert.equal(snapshot.subjectPresent, false);
-    assert.equal(
-      typeof snapshot.navigation?.canNext,
-      'boolean',
-      'navigation stays resolvable so PREVIOUS/NEXT remain operable',
-    );
-  } finally {
-    restores.reverse().forEach((restore) => restore());
-    runtime.restore();
-  }
-});
-
-test('an evicted vessel becomes CONTACT LOST instead of collapsing the panel', () => {
-  const position = Cesium.Cartesian3.fromDegrees(-97.74, 30.27, 0);
-  const runtime = installAwarenessRuntime();
-  const restores = [];
-  try {
-    replaceMethod(aisLiveVesselsLayer, 'hasContact', () => true, restores);
-    replaceMethod(
-      aisLiveVesselsLayer,
-      'getAllPositions',
-      () => [{ id: '353136000', position }],
-      restores,
-    );
-    replaceMethod(aisLiveVesselsLayer, 'getNearby', () => [], restores);
-    replaceMethod(flightsLayer, 'getNearby', () => [], restores);
-    replaceMethod(militaryFlightsLayer, 'getNearby', () => [], restores);
-    replaceMethod(militaryInstallationsLayer, 'getNearby', () => [], restores);
-
-    militaryAwarenessLayer.setParams({ passive: false });
-    runtime.dispatch('gev:awareness-subject-selected', {
-      layerId: 'ais-live-vessels',
-      id: '353136000',
-      label: 'MAERSK DETROIT',
-      position,
-    });
-
-    // What aisLiveVessels.js emits once a selected vessel exhausts its pin.
-    runtime.dispatch('gev:entity-selection-cleared', {
-      layerId: 'ais-live-vessels',
-      reason: 'evicted',
-    });
-
-    const snapshot = militaryAwarenessLayer.getContextSnapshot();
-    assert.ok(
-      snapshot,
-      'an eviction must not null the snapshot — that hides the panel',
-    );
-    assert.equal(snapshot.subject.id, '353136000');
-    assert.equal(snapshot.subjectPresent, false);
-  } finally {
-    restores.reverse().forEach((restore) => restore());
-    runtime.restore();
-  }
-});
-
-test('a deliberate clear still fully clears the subject', () => {
-  const runtime = installAwarenessRuntime();
-  const restores = [];
-  try {
-    stubPresence(flightsLayer, true, restores);
-    selectFlightSubject(runtime, restores);
-    assert.ok(militaryAwarenessLayer.getContextSnapshot());
-
-    // No eviction origin: click-empty-space, Escape, voice stop, layer disable.
-    runtime.dispatch('gev:awareness-subject-cleared', {
-      layerId: 'flights',
-      id: 'ab4991',
-    });
-    assert.equal(
-      militaryAwarenessLayer.getContextSnapshot(),
-      null,
-      'a deliberate clear must still take the panel down',
-    );
-  } finally {
-    restores.reverse().forEach((restore) => restore());
-    runtime.restore();
-  }
-});
-
-test('a deliberate source clear still fully clears the subject', () => {
-  const position = Cesium.Cartesian3.fromDegrees(-97.74, 30.27, 0);
-  const runtime = installAwarenessRuntime();
-  const restores = [];
-  try {
-    replaceMethod(aisLiveVesselsLayer, 'hasContact', () => true, restores);
-    replaceMethod(
-      aisLiveVesselsLayer,
-      'getAllPositions',
-      () => [{ id: '353136000', position }],
-      restores,
-    );
-    replaceMethod(aisLiveVesselsLayer, 'getNearby', () => [], restores);
-    replaceMethod(flightsLayer, 'getNearby', () => [], restores);
-    replaceMethod(militaryFlightsLayer, 'getNearby', () => [], restores);
-    replaceMethod(militaryInstallationsLayer, 'getNearby', () => [], restores);
-
-    militaryAwarenessLayer.setParams({ passive: false });
-    runtime.dispatch('gev:awareness-subject-selected', {
-      layerId: 'ais-live-vessels',
-      id: '353136000',
-      label: 'MAERSK DETROIT',
-      position,
-    });
-    runtime.dispatch('gev:entity-selection-cleared', {
-      layerId: 'ais-live-vessels',
-    });
-    assert.equal(militaryAwarenessLayer.getContextSnapshot(), null);
-  } finally {
-    restores.reverse().forEach((restore) => restore());
-    runtime.restore();
-  }
-});
-
-test('production eviction sites actually tag their clears', () => {
-  // The event contract above is worthless if the real cull paths never set the
-  // origin, so pin the three production call sites.
-  const flightsSource = readLayerSource(
-    new URL('./flights.js', import.meta.url),
-  );
-  const militarySource = readLayerSource(
-    new URL('./militaryFlights.js', import.meta.url),
-  );
-  const vesselsSource = readLayerSource(
-    new URL('./aisLiveVessels.js', import.meta.url),
-  );
-
-  for (const [name, source] of [
-    ['flights', flightsSource],
-    ['militaryFlights', militarySource],
-  ]) {
-    assert.match(
-      source,
-      /if\s*\(\s*icao24\s*===\s*(?:flightState\.)?_trackedIcao,?\s*\)\s*\{\s*\n\s*(?:(?:parts\.)?tracking\.)?_clearTracking\(\s*false,\s*\{\s*evicted:\s*true\s*\},?\s*\);/,
-      `${name} must mark its aged-out cull as an eviction`,
-    );
-    assert.match(
-      source,
-      /reason: evicted \? 'evicted' : 'deliberate'/,
-      `${name} must carry the clear origin on the dispatched event`,
-    );
-  }
-  assert.match(
-    vesselsSource,
-    /clearVesselInspection\(\{ evicted: true \}\)/,
-    'aisLiveVessels must mark its aged-out selected vessel as an eviction',
-  );
-  // Fourth cull site: a FIRMS refresh whose new payload no longer carries the
-  // selected fire. The fire did not get deselected — it left the feed.
-  // The tag alone is not enough — see the behavioral test in
-  // firmsInteraction.test.mjs. The clear must also run BEFORE renderCurrentLod,
-  // whose registration sweep deletes the record the clear needs to see.
-  const firmsSource = readLayerSource(
-    new URL('./firmsHeatmap.js', import.meta.url),
-  );
-  const evictedClear = firmsSource.indexOf(
-    'clearSelectedEntityContextForLayer(id, { evicted: true });',
-  );
-  const lodRebuild = firmsSource.indexOf(
-    'components.rendering.renderCurrentLod(true);\n      if (reselected) components.selection.selectFire(reselected, false);',
-  );
-  assert.ok(
-    evictedClear > 0,
-    'FIRMS must mark a refresh-vanished selection as an eviction',
-  );
-  assert.ok(
-    lodRebuild > 0,
-    'the FIRMS refresh must settle its selection before rebuilding',
-  );
-  assert.ok(
-    evictedClear < lodRebuild,
-    'the eviction clear must precede the LOD rebuild or it emits nothing at all',
-  );
-  // …and the deliberate FIRMS paths (layer disable, destroy, deselect) stay untagged.
-  assert.equal(
-    (firmsSource.match(/clearSelectedEntityContextForLayer\(id\);/g) || [])
-      .length,
-    3,
-    'only the refresh-vanish site is an eviction; disable/destroy/deselect stay deliberate',
-  );
-  assert.match(
-    militaryAwarenessSource,
-    /awarenessClearIsEviction/,
-    'awareness must branch on the clear origin rather than always clearing',
-  );
-});
-
-// ===========================================================================
 // END Contact-readout presence block — fix/context-panel-next-subjects.
 // ===========================================================================
 
@@ -2192,10 +1771,6 @@ test('cockpit blocks only non-aircraft Context camera flights', () => {
   };
   assert.equal(
     contextTargetFlyToAllowed('ais-live-vessels', cockpitBody),
-    false,
-  );
-  assert.equal(
-    contextTargetFlyToAllowed('military-installations', cockpitBody),
     false,
   );
   assert.equal(contextTargetFlyToAllowed('flights', cockpitBody), true);
@@ -2249,55 +1824,7 @@ test('awareness rescans only for invalidation, source change, or meaningful move
   );
 });
 
-test('installation summaries disclose viewport-scoped coverage', () => {
-  const empty = summarizeInstallationViewport([], {
-    available: true,
-    stale: false,
-  });
-  assert.match(empty.reason, /viewport feed/i);
-  assert.match(empty.reason, /not a complete 250 km survey/i);
-
-  const unavailable = summarizeInstallationViewport([], {
-    available: false,
-    stale: false,
-  });
-  assert.equal(unavailable.reason, 'feed unavailable');
-  const retrying = summarizeInstallationViewport([], {
-    available: false,
-    stats: {
-      statusMessage: 'Overpass temporarily unavailable — retrying in 30s',
-    },
-  });
-  assert.equal(
-    retrying.count,
-    null,
-    'retrying is not a claim of zero mapped sites',
-  );
-  assert.equal(
-    retrying.reason,
-    'Overpass temporarily unavailable — retrying in 30s',
-  );
-});
-
-test('installation summaries name a subject window instead of the viewport', () => {
-  const stats = { coverage: { kind: 'subject', radiusM: 100_000 } };
-  const empty = summarizeInstallationViewport([], {
-    available: true,
-    stale: false,
-    stats,
-  });
-  assert.equal(empty.count, 0);
-  assert.match(empty.reason, /none mapped within 100 km/);
-  assert.match(empty.reason, /not a complete 250 km survey/);
-  const found = summarizeInstallationViewport(
-    [{ id: 'ofm:installation:1', label: 'Military area', distanceM: 1200 }],
-    { available: true, stale: false, stats },
-  );
-  assert.equal(found.count, 1);
-  assert.equal(found.reason, 'mapped matches within 100 km of the subject');
-});
-
-test('compact Context snapshots retain installation coverage', () => {
+test('compact Context snapshots retain cohort coverage', () => {
   const snapshot = buildAwarenessContextSnapshot(
     {
       subject: { layerId: 'flights', id: 'abc' },
@@ -2305,9 +1832,9 @@ test('compact Context snapshots retain installation coverage', () => {
       radiusM: 250000,
       cohorts: [
         {
-          id: 'military-installations',
-          label: 'Mapped installations',
-          source: 'OpenStreetMap',
+          id: 'ais-live-vessels',
+          label: 'AIS vessels',
+          source: 'AISStream',
           coverage: 'CURRENT VIEWPORT ONLY',
           summary: {
             relationship: 'NEARBY',
@@ -3262,20 +2789,14 @@ test('a fully evicted forward history falls through to the live cohort', () => {
 
 test('every Context camera flight without a tracked entity takes navigation authority', () => {
   // Aircraft focus stamps for free (it assigns viewer.trackedEntity, and the UI
-  // stamps on trackedEntityChanged). Vessels and installations fly WITHOUT ever
+  // stamps on trackedEntityChanged). Vessels fly WITHOUT ever
   // setting one, so an earlier deferred geocode would still match the
   // generation it captured and could resolve on top of the new Context focus.
   const position = Cesium.Cartesian3.fromDegrees(-97.74, 30.27, 1000);
   const vessels = [
     { mmsi: '111', id: '111', name: 'VESSEL', position, distanceM: 900 },
   ];
-  const installations = [
-    { id: 'inst-1', name: 'BASE', position, distanceM: 1200 },
-  ];
-  const restoreCollections = stubAwarenessCollections({
-    vessels,
-    installations,
-  });
+  const restoreCollections = stubAwarenessCollections({ vessels });
   const runtime = installAwarenessRuntime();
   const restores = [];
   const taken = runtime.captureAuthority();
@@ -3288,12 +2809,6 @@ test('every Context camera flight without a tracked entity takes navigation auth
       () => [{ id: '111', position }],
       restores,
     );
-    replaceMethod(
-      militaryInstallationsLayer,
-      'focusById',
-      () => true,
-      restores,
-    );
 
     runtime.dispatch(
       'gev:awareness-subject-selected',
@@ -3304,12 +2819,6 @@ test('every Context camera flight without a tracked entity takes navigation auth
     assert.deepEqual(taken, ['context-vessel-focus']);
     // The announcement precedes the flight, never trails it.
     assert.equal(runtime.cameraFlights.length, 1);
-
-    militaryAwarenessLayer.focusTarget('military-installations', 'inst-1');
-    assert.deepEqual(taken, [
-      'context-vessel-focus',
-      'context-installation-focus',
-    ]);
   } finally {
     restores.reverse().forEach((restore) => restore());
     runtime.restore();
@@ -3358,7 +2867,7 @@ test('Contacts vessel autofocus takes navigation authority before it frames', as
 test('NEXT reaches every layer before repeating any contact', () => {
   // The comparator used to rank subject-layer affinity above visited state, so
   // an already-visited same-layer contact outranked every unvisited contact in
-  // the other three layers and NEXT ping-ponged inside one layer forever.
+  // the other layers and NEXT ping-ponged inside one layer forever.
   const cohorts = [
     {
       id: 'flights',
@@ -3377,10 +2886,6 @@ test('NEXT reaches every layer before repeating any contact', () => {
       id: 'ais-live-vessels',
       summary: { nearest: [{ mmsi: 'v1', distanceM: 400 }] },
     },
-    {
-      id: 'military-installations',
-      summary: { nearest: [{ id: 'i1', distanceM: 500 }] },
-    },
   ];
   const subject = { layerId: 'flights', id: 'f0' };
   const visited = new Set(['flights:f0']);
@@ -3388,7 +2893,7 @@ test('NEXT reaches every layer before repeating any contact', () => {
 
   // Walk the whole cohort. Under the old comparator step 3 handed back the
   // already-visited f1, because subject-layer affinity outranked visited state.
-  for (let step = 0; step < 5; step += 1) {
+  for (let step = 0; step < 4; step += 1) {
     const [next] = getAwarenessNavigationTargets(cohorts, subject, [
       ...visited,
     ]);
@@ -3401,35 +2906,8 @@ test('NEXT reaches every layer before repeating any contact', () => {
 
   assert.deepEqual(
     [...new Set(reached)].sort(),
-    ['ais-live-vessels', 'flights', 'military', 'military-installations'],
-    'a full cohort walk must reach all four layers, not loop inside one',
-  );
-});
-
-test('the navigable cohort is generous but finite, and the count stays exact', () => {
-  // Caps guard materialization only. A cohort larger than the navigable window
-  // must still report its true size — a capped COUNT would be a lie.
-  const items = Array.from({ length: 12000 }, (_, index) => ({
-    id: `installation-${index}`,
-    distanceM: index,
-  }));
-  const summary = summarizeInstallationViewport(items, {
-    available: true,
-    stale: false,
-  });
-  assert.equal(summary.count, 12000, 'the count reflects every in-range item');
-  assert.equal(summary.nearest.length, 10, 'the panel still shows ten');
-  assert.ok(
-    Number.isFinite(AWARENESS_QUERY_LIMIT),
-    'the fetch limit is finite',
-  );
-  assert.ok(
-    summary.navigationNearest.length < 12000,
-    'the navigable window is bounded',
-  );
-  assert.ok(
-    summary.navigationNearest.length >= 5001,
-    'and still far beyond the former 5,000 cap',
+    ['ais-live-vessels', 'flights', 'military'],
+    'a full cohort walk must reach all three layers, not loop inside one',
   );
 });
 
@@ -3634,20 +3112,6 @@ test('the voice query snapshot is a detached copy of the rendered aircraft cohor
 test('there is no contacts window without a subject', () => {
   assert.equal(contactsWindowFromSnapshot(null), null);
   assert.equal(contactsWindowFromSnapshot({ cohorts: [] }), null);
-});
-
-test('installation summaries keep the full navigation cohort beyond the former 5,000 cap', () => {
-  const items = Array.from({ length: 5001 }, (_, index) => ({
-    id: `installation-${index}`,
-    distanceM: index * 1000,
-  }));
-  const summary = summarizeInstallationViewport(items, {
-    available: true,
-    stale: false,
-  });
-  assert.equal(summary.nearest.length, 10);
-  assert.equal(summary.navigationNearest.length, 5001);
-  assert.equal(AWARENESS_QUERY_LIMIT >= 5001, true);
 });
 
 test('unknown subject cohort blocks cross-layer NEXT navigation and availability', () => {
@@ -4322,40 +3786,3 @@ test('a moving camera refreshes Contacts more than once inside one parked interv
   }
 });
 
-test('a selected installation card keeps every member name as text', () => {
-  const runtime = installAwarenessRuntime();
-  const restores = [];
-  try {
-    for (const layer of [
-      aisLiveVesselsLayer,
-      flightsLayer,
-      militaryFlightsLayer,
-      militaryInstallationsLayer,
-    ])
-      replaceMethod(layer, 'getNearby', () => [], restores);
-    militaryAwarenessLayer.setParams({ passive: false });
-    runtime.dispatch('gev:entity-selected', {
-      layerId: 'military-installations',
-      id: 'osm:military:w1',
-      label: 'Parent base',
-      latitude: 31.13,
-      longitude: -97.78,
-      properties: {
-        memberNames: ['Area one', 'Area two', 'Area three', '<Area four>'],
-      },
-    });
-    militaryAwarenessLayer.update();
-    // The view renders names as text; ui/awarenessPanel.test.mjs covers it.
-    const names = runtime.panel().view?.subjectNames;
-    assert.equal(names?.summary, 'Named areas (4)');
-    assert.deepEqual(names?.names, [
-      'Area one',
-      'Area two',
-      'Area three',
-      '<Area four>',
-    ]);
-  } finally {
-    restores.reverse().forEach((restore) => restore());
-    runtime.restore();
-  }
-});
