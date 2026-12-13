@@ -1,6 +1,6 @@
 {
   "as_of": "2026-12-13",
-  "note": "Published aviation advisories shown as context in the briefing. Each entry names its issuer, publication date and link. Only what was read is stated: the EASA entries come from EASA's active conflict zone list page (bulletin full text NOT read) and the Israeli CAA entry from the CAA page (the PDF itself was NOT read). See docs/sources.md rows dated 2026-11-24.",
+  "note": "Published aviation advisories shown as context in the briefing. Each entry names its issuer, publication date and link. Only what was read is stated: the EASA entries come from EASA's active conflict zone list page (bulletin full text NOT read) and the Israeli CAA entry from the CAA page (the PDF itself was NOT read). See docs/sources.md rows dated 2026-11-24 and the recheck of 2026-12-13.",
   "entries": [
     {
       "id": "easa-israel-note-2026-11-16",
