@@ -211,3 +211,15 @@ test("the server's ages pass through, so the briefing can say when indicators we
   assert.ok(!Number.isFinite(none.flaggedAgoMs));
   assert.equal(none.look, null);
 });
+
+test("the server's recent level passes through; a missing field is unknown (issue 23)", () => {
+  const withLevel = (recentLevel) =>
+    gnssAround([{ ...aged(32, 35, 200, 30, H, 0), recentLevel }], 32, 35, { ageMs: 0 });
+  assert.equal(withLevel('high').recentLevel, 'high');
+  assert.equal(withLevel('medium').recentLevel, 'medium');
+  assert.equal(withLevel(null).recentLevel, null);
+  assert.equal(withLevel('bogus').recentLevel, null);
+  const missing = gnssAround([aged(32, 35, 200, 30, H, 0)], 32, 35, { ageMs: 0 });
+  assert.equal(missing.recentLevel, undefined);
+  assert.equal(missing.look, 'recent');
+});

@@ -2,6 +2,8 @@
 
 Status: approved by the owner 2026-12-12, option B (recent flag is Caution).
 
+Update (issue 23): the server now sends `recentLevel` per hex, the worst level of the hours flagged in the last 3 hours. A recent flag in a high hour follows the profile's `gnssHigh` (NO-GO, or CAUTION for classes that fly without GNSS); a medium hour, or an answer without the field, stays CAUTION.
+
 ## The problem
 
 Since ticket 10, the live map colours a GNSS hex by how recently it was
