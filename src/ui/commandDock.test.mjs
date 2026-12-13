@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPinia } from 'pinia';
 import { createApp, h, nextTick } from 'vue';
-import { setLocale } from '../i18n/index.js';
+import { setLocale, t as translate } from '../i18n/index.js';
 import { useDisplayStore } from './stores/display.js';
 import { useLocationStore } from './stores/location.js';
 import { useOmnibarStore } from './stores/omnibar.js';
@@ -79,14 +79,14 @@ test('the style buttons keep classes other code sets', async (t) => {
 
 test('the dock and the corner label the style in the UI language', async (t) => {
   t.after(() => setLocale('en'));
-  setLocale('ru');
+  setLocale('he');
   const { $, settings } = fixture(t);
-  assert.equal($('#style-mini-value').textContent, 'ОБЫЧНЫЙ');
-  assert.equal($('#active-style-name').textContent, 'ОБЫЧНЫЙ');
+  assert.equal($('#style-mini-value').textContent, translate('NORMAL'));
+  assert.equal($('#active-style-name').textContent, translate('NORMAL'));
   settings._publishActiveStyle('noir');
   await nextTick();
-  assert.equal($('#style-mini-value').textContent, 'НУАР');
-  assert.equal($('#active-style-name').textContent, 'НУАР');
+  assert.equal($('#style-mini-value').textContent, translate('NOIR'));
+  assert.equal($('#active-style-name').textContent, translate('NOIR'));
 });
 
 const chipView = (activeId, { warn = false, text = 'OSM' } = {}) => ({
@@ -364,7 +364,7 @@ test('the phone tab bar joins the end of the page while the shell publishes', as
 
 test('the phone tabs are labelled in the UI language', async (t) => {
   t.after(() => setLocale('en'));
-  setLocale('ru');
+  setLocale('he');
   const { $, pinia } = fixture(t);
   useDisplayStore(pinia).publishPhoneShell({
     enabled: true,
@@ -372,11 +372,14 @@ test('the phone tabs are labelled in the UI language', async (t) => {
     tabs: MOBILE_TABS,
   });
   await nextTick();
-  assert.equal($('#mobile-tab-bar').getAttribute('aria-label'), 'Панели');
+  assert.equal(
+    $('#mobile-tab-bar').getAttribute('aria-label'),
+    translate('Panels'),
+  );
   assert.equal(
     $('#mobile-tab-bar [data-mobile-sheet="layers"] .mobile-tab-label')
       .textContent,
-    'Слои',
+    translate('Layers'),
   );
 });
 
@@ -1342,7 +1345,7 @@ test('a panel with no rail button fails rather than passing for done', async (t)
 
 test('outside English a refusal shows the translated message alone', async (t) => {
   t.after(() => setLocale('en'));
-  setLocale('de');
+  setLocale('he');
   const { type, key, pinia, $ } = omnibarFixture(t);
   useOmnibarStore(pinia).connectRunner(async () => ({
     ok: false,

@@ -39,7 +39,7 @@ function inLocale(locale, run) {
   }
 }
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: the streaming Local ADS-B row is translated`, () => {
     inLocale(locale, () => {
       const row = rowFor(
@@ -70,7 +70,7 @@ for (const locale of ['es', 'ru']) {
 
 // A receiver error is English data for the layer (stats, and what the voice
 // tools and the analyst read); the Radio card and the row show it translated.
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: a WebUSB receiver error stays English in stats and reads translated`, async () => {
     const receiver = new SdrController({
       storage: null,

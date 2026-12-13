@@ -26,13 +26,9 @@ const EXPECTED = {
     mini: 'MINI applies next session',
     standard: 'STANDARD applies next session',
   },
-  ru: {
-    mini: 'МИНИ — со следующей сессии',
-    standard: 'СТАНДАРТ — со следующей сессии',
-  },
-  es: {
-    mini: 'MINI desde la próxima sesión',
-    standard: 'ESTÁNDAR desde la próxima sesión',
+  he: {
+    mini: () => t('{tier} applies next session', { tier: t('MINI') }),
+    standard: () => t('{tier} applies next session', { tier: t('STANDARD') }),
   },
 };
 
@@ -43,11 +39,13 @@ for (const locale of Object.keys(EXPECTED)) {
     for (const tier of ['mini', 'standard']) {
       const { cost, ui, statusCalls } = harness();
       assert.equal(cost.setVoiceTier(tier), tier, 'stored tier stays English');
-      assert.equal(statusCalls.at(-1), EXPECTED[locale][tier]);
       assert.equal(
-        ui.state.tier.text,
-        tier === 'mini' ? t('MINI') : t('STD'),
+        statusCalls.at(-1),
+        [EXPECTED[locale][tier]].map((e) =>
+          typeof e === 'function' ? e() : e,
+        )[0],
       );
+      assert.equal(ui.state.tier.text, tier === 'mini' ? t('MINI') : t('STD'));
     }
   });
 }

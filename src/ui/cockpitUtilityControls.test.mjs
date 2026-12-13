@@ -303,7 +303,7 @@ test('the Cockpit Enable button is marked busy while its own toggle runs', async
 
 test('the launchers read in the UI language', async (t) => {
   t.after(() => setLocale('en'));
-  setLocale('ru');
+  setLocale('he');
   const { $, controls } = fixture(t);
   const before = $('cockpit-radio-toggle-btn').getAttribute('aria-label');
   controls._setCockpitDisclosure('radio', true);

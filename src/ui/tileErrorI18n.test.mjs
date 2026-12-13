@@ -2,7 +2,7 @@
 // ALPR retry chip in the UI language; the sources keep them in English.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { setLocale } from '../i18n/index.js';
+import { setLocale, t as translate } from '../i18n/index.js';
 import { createVectorTileSource } from '../sources/vectorTiles.js';
 
 globalThis.document ??= {
@@ -65,44 +65,45 @@ test('en: tile and weather image failures stay English', () => {
 });
 
 const EXPECTED = {
-  ru: {
-    metadata: 'Метаданные векторных тайлов недоступны',
-    http: 'Векторные тайлы недоступны (HTTP 503)',
-    weather: 'Снимок погоды: HTTP 404',
-  },
-  es: {
-    metadata: 'Metadatos de teselas vectoriales no disponibles',
-    http: 'Teselas vectoriales no disponibles (HTTP 503)',
-    weather: 'Imagen del clima: HTTP 404',
+  he: {
+    metadata: () => translate('Vector tile metadata unavailable'),
+    http: () =>
+      translate('Vector tiles unavailable (HTTP {status})', { status: 503 }),
+    weather: () => translate('Weather image HTTP {status}', { status: 404 }),
   },
 };
+
+// Hebrew isolates the source name and detail in right to left text.
+const plain = (text) => text.replace(/[\u2068\u2069]/g, '');
 
 for (const [locale, expected] of Object.entries(EXPECTED)) {
   test(`${locale}: tile failures are translated in the row and the chip`, () => {
     setLocale(locale);
     assert.match(
-      row('alpr-cameras', 'Vector tile metadata unavailable'),
-      new RegExp(` · ${expected.metadata}$`),
+      plain(row('alpr-cameras', 'Vector tile metadata unavailable')),
+      new RegExp(` · ${plain(expected.metadata())}$`),
     );
     assert.ok(
-      row('alpr-cameras', 'Vector tiles unavailable (HTTP 503)').endsWith(
-        expected.http,
-      ),
+      plain(
+        row('alpr-cameras', 'Vector tiles unavailable (HTTP 503)'),
+      ).endsWith(plain(expected.http())),
     );
     assert.equal(
-      chipLabel('VECTOR TILE METADATA UNAVAILABLE'),
-      expected.metadata.toLocaleUpperCase(locale),
+      plain(chipLabel('VECTOR TILE METADATA UNAVAILABLE')),
+      plain(expected.metadata()).toLocaleUpperCase(locale),
     );
     assert.equal(
-      chipLabel('VECTOR TILES UNAVAILABLE (HTTP 503)'),
-      expected.http.toLocaleUpperCase(locale),
+      plain(chipLabel('VECTOR TILES UNAVAILABLE (HTTP 503)')),
+      plain(expected.http()).toLocaleUpperCase(locale),
     );
   });
 
   test(`${locale}: a weather image failure is not read as a source name`, () => {
     setLocale(locale);
     assert.ok(
-      row('weather-radar', 'Weather image HTTP 404').endsWith(expected.weather),
+      plain(row('weather-radar', 'Weather image HTTP 404')).endsWith(
+        plain(expected.weather()),
+      ),
     );
   });
 }

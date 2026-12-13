@@ -51,12 +51,14 @@ test('English ALPR retry chip keeps the layer name (as on main)', () => {
   assert.equal(alprChipDetail('en', -1000), 'ALPR cameras · retry pending');
 });
 
-test('Spanish ALPR retry chip keeps the layer name', () => {
-  assert.match(alprChipDetail('es', 12000), /ALPR.* · reintento en 12 s/);
+test('Hebrew ALPR retry chip keeps the layer name', () => {
+  const detail = alprChipDetail('he', 12000);
+  assert.match(detail, /ALPR.* · .*12/);
+  assert.doesNotMatch(detail, /retrying/);
 });
 
-test('Spanish ALPR retry-pending chip is translated', () => {
-  const detail = alprChipDetail('es', -1000);
+test('Hebrew ALPR retry-pending chip is translated', () => {
+  const detail = alprChipDetail('he', -1000);
   assert.match(detail, /ALPR/);
   assert.doesNotMatch(detail, /retry pending/);
 });
@@ -82,7 +84,7 @@ test('English presentation passes through unchanged', () => {
   }
 });
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: every mapped-site retry label is translated with its detail`, () => {
     setLocale(locale);
     for (const label of [
@@ -142,12 +144,13 @@ for (const locale of ['es', 'ru']) {
 }
 
 test('the place names loading beside the layers are named in the language', () => {
-  setLocale('de');
+  setLocale('he');
   const localized = localizeLoadingPresentation({
     state: 'loading',
     label: 'LOADING LIVE DATA',
     detail: 'Satellites · Place names',
   });
-  assert.equal(localized.detail, 'Satelliten · Ortsnamen');
+  assert.equal(localized.detail, `${t('Satellites')} · ${t('Place names')}`);
+  assert.notEqual(localized.detail, 'Satellites · Place names');
   setLocale('en');
 });

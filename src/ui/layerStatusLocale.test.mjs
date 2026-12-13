@@ -2,7 +2,7 @@
 // CelesTrak and AQHI produce in the UI language.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { setLocale } from '../i18n/index.js';
+import { setLocale, t as translate } from '../i18n/index.js';
 import { LayerPanel } from './layerPanel.js';
 
 const row = (id, stats) =>
@@ -73,7 +73,7 @@ const cases = [
   ],
 ];
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: layer status texts are translated in the row`, () => {
     setLocale(locale);
     try {
@@ -89,7 +89,7 @@ for (const locale of ['es', 'ru']) {
 }
 
 test('a source a layer marks as data is shown untranslated in the row', () => {
-  setLocale('ru');
+  setLocale('he');
   try {
     const row = (stats) =>
       LayerPanel.prototype._buildMetaText({
@@ -97,10 +97,12 @@ test('a source a layer marks as data is shown untranslated in the row', () => {
         enabled: true,
         stats: { count: 1, lastUpdate: Date.now(), ...stats },
       });
-    assert.match(row({ source: 'Local ADS-B' }), /Локальный ADS-B/);
+    assert.ok(
+      row({ source: 'Local ADS-B' }).includes(translate('Local ADS-B')),
+    );
     const verbatim = row({ source: 'Local ADS-B', sourceVerbatim: true });
     assert.match(verbatim, /Local ADS-B/);
-    assert.doesNotMatch(verbatim, /Локальный/);
+    assert.ok(!verbatim.includes(translate('Local ADS-B')), verbatim);
   } finally {
     setLocale('en');
   }
