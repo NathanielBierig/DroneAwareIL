@@ -22,9 +22,7 @@ function fixture(t) {
   const controls = new ContextControls({
     elements: {
       _globalContextFlightsBtn: $('global-context-flights-btn'),
-      _installationsSearchBtn: $('installations-search-btn'),
     },
-    installations: {},
     actions: {
       getCockpit: () => null,
       claimVisualAuthority() {},
@@ -69,7 +67,7 @@ test('before ContextControls renders, the switch shows its initial markup', (t) 
   assert.equal($('context-flights-view').hidden, true);
   assert.equal($('global-context-missions-btn'), null);
   assert.equal($('context-missions-view'), null);
-  assert.equal($('installations-search-btn').hasAttribute('aria-busy'), false);
+  assert.equal($('installations-search-btn'), null);
 });
 
 test('a Contacts transition keeps the tab focusable until it settles', async (t) => {
@@ -121,37 +119,6 @@ test('the panel carries the mode beside the classes its chrome writes', async (t
   assert.equal(panel.getAttribute('data-context-mode'), 'none');
   assert.equal($('context-mode-standby').hidden, false);
   assert.equal($('context-flights-view').hidden, true);
-});
-
-test('the nearby sites search is busy, without native disable, until it settles', async (t) => {
-  const { $, controls } = fixture(t);
-  const button = $('installations-search-btn');
-  let release;
-  let enables = 0;
-  controls._dataManager = {
-    layers: new Map([['military-installations', {}]]),
-    setEnabled: () => {
-      enables += 1;
-      return new Promise((resolve) => (release = resolve));
-    },
-    isEnabled: () => true,
-  };
-  controls.installations.searchNearby = async () => true;
-  button.focus();
-  button.click();
-  await nextTick();
-  assert.equal(button.getAttribute('aria-busy'), 'true');
-  assert.equal(button.getAttribute('aria-disabled'), 'true');
-  assert.equal(button.disabled, false);
-  assert.equal(document.activeElement === button, true);
-  button.click();
-  assert.equal(enables, 1, 'a busy search ignores a second click');
-
-  release(true);
-  await turn();
-  await nextTick();
-  assert.equal(button.getAttribute('aria-busy'), 'false');
-  assert.equal(button.getAttribute('aria-disabled'), 'false');
 });
 
 test('with Context closed, the collapsible sections are already in the page for PanelChrome', (t) => {

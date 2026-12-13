@@ -108,14 +108,9 @@ test('Context async action buttons remain focused while busy', () => {
   const clear = clearSelectedLayers.toString();
 
   const init = _initGlobalContextPanel.toString();
-  assert.match(init, /if \(this\._installationsSearchBusy\) return;/);
   assert.doesNotMatch(init, /\.disabled\s*=\s*true/);
-  const search = contextView.match(
-    /<UiButton id="installations-search-btn"[^>]*>/,
-  )?.[0];
-  assert.ok(search, 'nearby sites search is missing');
-  assert.doesNotMatch(search, /:disabled|\sdisabled/);
-  assert.match(search, /:aria-busy=/);
+  // The nearby sites search was removed with the installations layer (ticket 26).
+  assert.doesNotMatch(contextView, /installations-search-btn/);
   assert.match(radio, /trigger\.getAttribute\('aria-busy'\) === 'true'/);
   assert.doesNotMatch(radio, /trigger\.disabled\s*=\s*true/);
   const cockpitRadio = readFileSync(

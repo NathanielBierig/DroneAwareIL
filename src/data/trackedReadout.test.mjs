@@ -272,7 +272,6 @@ test('tracking layers write the record\'s labelModel and expose only their cache
     'flights.js',
     'militaryFlights.js',
     'satellites.js',
-    'militaryInstallations.js',
   ].map(async (name) => [name, readLayerSource(new URL(`./${name}`, import.meta.url))]));
   const sources = Object.fromEntries(files);
   for (const [name, source] of files) {

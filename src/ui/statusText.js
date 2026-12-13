@@ -242,8 +242,8 @@ const STATUS_PIECE_PATTERNS = [
   ],
 ];
 
-// Shapes of installationFeedback() (data/installationFeedback.js), which stays
-// English for the analyst. Keep them in step with its wording.
+// Shapes of the former mapped-site status text (installations layer removed),
+// kept so old analyst notes still translate.
 const MAPPED_SITE_PATTERNS = [
   [
     /^(.+) — retrying in (\d+)s$/,

@@ -13,7 +13,6 @@ export function readLayerSource(file) {
       'firmsHeatmap.js',
       'satellites.js',
       'rocketLaunches.js',
-      'militaryInstallations.js',
       'militaryAwareness.js',
       'traffic.js',
       'bikeshare.js',
@@ -33,17 +32,15 @@ export function readLayerSource(file) {
             ? '../layers/satellites'
             : basename(path) === 'rocketLaunches.js'
               ? '../layers/launches'
-              : basename(path) === 'militaryInstallations.js'
-                ? '../layers/installations'
-                : basename(path) === 'militaryAwareness.js'
-                  ? '../layers/awareness'
-                  : basename(path) === 'traffic.js'
-                    ? '../layers/traffic'
-                    : basename(path) === 'bikeshare.js'
-                      ? '../layers/bikeshare'
-                      : basename(path) === 'cctv.js'
-                        ? '../layers/cctv'
-                        : '../layers/vessels',
+              : basename(path) === 'militaryAwareness.js'
+                ? '../layers/awareness'
+                : basename(path) === 'traffic.js'
+                  ? '../layers/traffic'
+                  : basename(path) === 'bikeshare.js'
+                    ? '../layers/bikeshare'
+                    : basename(path) === 'cctv.js'
+                      ? '../layers/cctv'
+                      : '../layers/vessels',
   );
   // The aircraft layers draw through shared icon and model layers; they are
   // their code too.

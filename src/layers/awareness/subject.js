@@ -13,24 +13,10 @@ import {
   AWARENESS_PAGE_SIZE,
 } from './policy.js';
 
-// coverageLabel is machine-composed English from installations/controls.js
-// (pinned by src/data/militaryInstallations.test.mjs); translate the known
-// forms here, pass anything else through.
-const WITHIN_KM_RE = /^WITHIN (\d+) KM$/;
-
-function localizeCoverageLabel(label) {
-  if (typeof label !== 'string' || !label) return label;
-  if (label === 'CURRENT VIEWPORT ONLY') return t('CURRENT VIEWPORT ONLY');
-  const within = WITHIN_KM_RE.exec(label);
-  if (within) return t('WITHIN {km} KM', { km: within[1] });
-  return label;
-}
-
 /** @typedef {import('../../render/contract/common').Ecef} Ecef */
 
 export function createSubject({ state: layerState, services, parts, source }) {
   const aisLiveVesselsLayer = services.vessels;
-  const militaryInstallationsLayer = services.installations;
   const flightsLayer = services.flights;
   const militaryFlightsLayer = services.military;
 
@@ -54,7 +40,6 @@ export function createSubject({ state: layerState, services, parts, source }) {
     const flightsState = sourceStates.flights;
     const militaryState = sourceStates.military;
     const vesselsState = sourceStates['ais-live-vessels'];
-    const installationsState = sourceStates['military-installations'];
     const evaluatedAt = Date.now();
     // A poll in flight keeps FALLBACK or STALE: the revision key ignores loading.
     // Before the first answer there is no snapshot, so loading stays.
@@ -89,17 +74,6 @@ export function createSubject({ state: layerState, services, parts, source }) {
       .filter(
         (item) =>
           !parts.queries.isSame(subject, item, 'ais-live-vessels', 'id'),
-      );
-    const coverage = installationsState.stats?.coverage;
-    const installationRadius =
-      coverage?.kind === 'subject' && Number.isFinite(coverage.radiusM)
-        ? coverage.radiusM
-        : AWARENESS_RADIUS_M;
-    const installations = militaryInstallationsLayer
-      .getNearby(position, installationRadius, AWARENESS_QUERY_LIMIT)
-      .filter(
-        (item) =>
-          !parts.queries.isSame(subject, item, 'military-installations', 'id'),
       );
     return {
       subject,
@@ -160,27 +134,6 @@ export function createSubject({ state: layerState, services, parts, source }) {
           summary: parts.navigation.summarizeAwarenessCohortForNavigation(
             vessels,
             vesselsState,
-          ),
-        },
-        {
-          id: 'military-installations',
-          label: t('Mapped installations'),
-          source:
-            installationsState.stats.source ||
-            SOURCE_LABEL['military-installations'],
-          sourceStatus: sourceStatus(installationsState),
-          provenance: retainedProvenance(
-            'military-installations',
-            'Mapped installations',
-            installationsState,
-            SOURCE_LABEL['military-installations'],
-          ),
-          coverage:
-            localizeCoverageLabel(installationsState.stats.coverageLabel) ||
-            t('CURRENT VIEWPORT ONLY'),
-          summary: parts.queries.summarizeInstallationViewport(
-            installations,
-            installationsState,
           ),
         },
       ],
@@ -321,8 +274,6 @@ export function createSubject({ state: layerState, services, parts, source }) {
         aisLiveVesselsLayer,
       );
     }
-    // Mapped installations come from static geometry, not a live feed: there is
-    // nothing to be culled from.
     return {
       position: clone(subject.position),
       presence: SUBJECT_PRESENCE.LIVE,
@@ -410,8 +361,8 @@ export function createSubject({ state: layerState, services, parts, source }) {
    * Planespotters photo, or the selected vessel's Open Vessel Photos photo.
    *
    * The flights layer looks photos up only for the plane it tracks, the
-   * vessel layer only for the vessel selected; an installation, a military
-   * aircraft or an untracked flight has none.
+   * vessel layer only for the vessel selected; a military aircraft or an
+   * untracked flight has none.
    * @param {{layerId: string, id: string}|null} subject Current subject.
    * @param {?object} [tracked] The subject's tracked descriptor, when the
    *   caller already has it.
@@ -440,11 +391,6 @@ export function createSubject({ state: layerState, services, parts, source }) {
     });
     if (!resolved) return;
     const { position, presence } = resolved;
-    // Mapped installations load around the subject, not the (follow/Cockpit)
-    // camera view. The installation layer moves its window only after the
-    // subject travels far enough, so this per-refresh call is cheap.
-    if (!layerState.passive)
-      militaryInstallationsLayer.setContextAnchor?.(position);
     // UNCHECKED leaves the verdict alone: this tick simply did not look.
     if (presence === SUBJECT_PRESENCE.LIVE) layerState.subjectMissing = false;
     else if (presence === SUBJECT_PRESENCE.MISSING)
@@ -509,11 +455,7 @@ export function createSubject({ state: layerState, services, parts, source }) {
   }
 
   function subjectFromContext(record) {
-    if (
-      !record ||
-      !['ais-live-vessels', 'military-installations'].includes(record.layerId)
-    )
-      return null;
+    if (!record || record.layerId !== 'ais-live-vessels') return null;
     const latitude = Number(record.latitude);
     const longitude = Number(record.longitude);
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
@@ -566,7 +508,6 @@ export function createSubject({ state: layerState, services, parts, source }) {
   }
 
   function clearAwarenessSubject() {
-    militaryInstallationsLayer.setContextAnchor?.(null);
     layerState.autoFocusRetryPending = false;
     layerState.subject = null;
     layerState.subjectPhoto = null;

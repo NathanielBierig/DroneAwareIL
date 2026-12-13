@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createControls as bikeshareControls } from '../layers/bikeshare/controls.js';
 import { createControls as launchControls } from '../layers/launches/controls.js';
-import { createControls as installationControls } from '../layers/installations/controls.js';
 import { createQueries as transitQueries } from '../layers/transit/queries.js';
 import { createCyclonesLayer } from '../layers/cyclones/index.js';
 import { ANALYST_LAYERS } from '../data/analystEngine.js';
@@ -100,33 +99,6 @@ test('launches carry time and hours until launch at the world time', () => {
   assert.equal(row.launchTimeMs, at);
   assert.equal(row.hoursUntil, 5);
   assertDeclaredFields('rocket-launches', row);
-});
-
-test('mapped installations flatten latitude/longitude', () => {
-  const state = {
-    enabled: true,
-    records: [
-      {
-        id: 'node/1',
-        name: 'Fort Example',
-        class: 'military_land',
-        kind: 'installation',
-        latitude: 31,
-        longitude: -97,
-      },
-    ],
-  };
-  const { methods } = installationControls({ state, parts: {} });
-  const [row] = methods.getAnalystRecords();
-  assert.deepEqual(row, {
-    id: 'Fort Example',
-    name: 'Fort Example',
-    class: 'military_land',
-    kind: 'installation',
-    lat: 31,
-    lon: -97,
-  });
-  assertDeclaredFields('military-installations', row);
 });
 
 test('transit vehicles report their last fix, mode and route', () => {

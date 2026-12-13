@@ -22,7 +22,6 @@ import { createApplicationRecentImagery } from './layers/recentImagery.js';
 import { createApplicationOsmPlaces } from './layers/osmPlaces.js';
 import { createApplicationTransit } from './layers/transit.js';
 import { createApplicationRail } from './layers/rail.js';
-import { createApplicationInstallations } from './layers/militaryInstallations.js';
 import { createApplicationSatellites } from './layers/satellites.js';
 import { createApplicationLaunches } from './layers/rocketLaunches.js';
 import { createApplicationAlpr } from './layers/alprCameras.js';
@@ -128,10 +127,6 @@ export function createApplicationCatalog({
       displayParams: () => flights.getParams(),
       ...(resolveAsset ? { resolveAsset } : {}),
     });
-    const installations = createApplicationInstallations({
-      surface,
-      source: sources.installations,
-    });
     const satellites = createApplicationSatellites({
       source: sources.satellites,
       ...(resolveAsset ? { resolveAsset } : {}),
@@ -188,12 +183,10 @@ export function createApplicationCatalog({
         createApplicationRecentImagery({ source: sources['recent-imagery'] }),
         createApplicationOsmPlaces(),
         vessels,
-        installations,
         createApplicationAwareness({
           flights,
           military,
           vessels,
-          installations,
         }),
         createWindLayer({ feed: sources.wind, clock: weatherClock }),
         createWeatherLayer({

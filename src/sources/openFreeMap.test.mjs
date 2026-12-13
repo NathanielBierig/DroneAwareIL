@@ -119,24 +119,14 @@ test('tile buffer clipping rejects slivers and does not join disconnected lines'
   );
 });
 
-test('Camp Mabry tile emits an unnamed polygon and its centroid marker', () => {
-  const { military } = decodeOpenFreeMapTile(
+test('a military land-use tile decodes no military polygons', () => {
+  const decoded = decodeOpenFreeMapTile(
     fixture('ofm-camp-mabry-12-935-1685.pbf'),
     12,
     935,
     1685,
   );
-  assert.ok(military.length > 0);
-  const camp = military.find(
-    (record) =>
-      Math.abs(record.latitude - 30.314) < 0.03 &&
-      Math.abs(record.longitude + 97.763) < 0.03,
-  );
-  assert.ok(camp);
-  assert.equal(camp.name, 'Military area');
-  assert.equal(camp.kind, 'installation');
-  assert.equal(camp.class, 'military_land');
-  assert.ok(camp.footprint.length > 3);
+  assert.deepEqual(Object.keys(decoded), ['roads']);
   assert.deepEqual(
     polygonCentroid([
       [0, 0],
@@ -157,7 +147,7 @@ test('a shared consumer is charged only its own slice of each tile', async () =>
   const source = createOpenFreeMapSource({
     template: 'https://tiles.openfreemap.org/planet/v/test/{z}/{x}/{y}.pbf',
     sharedDecodedCache,
-    selectDecoded: ({ military }) => ({ military }),
+    selectDecoded: ({ roads }) => ({ roads: roads.slice(0, 1) }),
     fetchImpl: async () => new Response(bytes),
   });
   try {
