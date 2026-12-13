@@ -127,12 +127,24 @@ function gaugeBlock(title, g, missingNow) {
 </div>`;
 }
 
+/**
+ * A tile's label as HTML. A forecast value carries the same FORECAST word as
+ * the Why section, in place of the label's " · forecast" suffix. A forecast
+ * tile with no value has no suffix to repeat and gets no mark.
+ */
+function labelHtml(tile) {
+  const suffix = ` · ${t('forecast')}`;
+  const label = tile.label.endsWith(suffix) ? tile.label.slice(0, -suffix.length) : tile.label;
+  const mark = tile.forecast ? ` <span class="forecast-mark">${escapeHtml(t('FORECAST'))}</span>` : '';
+  return escapeHtml(label) + mark;
+}
+
 /** One tile per condition: a big word, the number small, the limit smaller. */
 function tilesSection(brief) {
   const tiles = conditionTiles(brief)
     .map(
       (t) =>
-        `<div class="tile sev-${escapeHtml(t.severity)}"><span class="tile-label">${escapeHtml(t.label)}</span><span class="tile-word">${escapeHtml(t.word)}</span><span class="tile-detail">${escapeHtml(t.detail)}</span>${t.limit ? `<span class="tile-limit">${escapeHtml(t.limit)}</span>` : ''}</div>`,
+        `<div class="tile sev-${escapeHtml(t.severity)}"><span class="tile-label">${labelHtml(t)}</span><span class="tile-word">${escapeHtml(t.word)}</span><span class="tile-detail">${escapeHtml(t.detail)}</span>${t.limit ? `<span class="tile-limit">${escapeHtml(t.limit)}</span>` : ''}</div>`,
     )
     .join('');
   return `<section class="tiles" aria-label="${escapeHtml(t('Conditions now'))}">${tiles}</section>`;
@@ -147,16 +159,10 @@ function conditionsFold(brief, gnssLineHtml) {
   const chips = conditionTiles(brief)
     .map(
       (t) =>
-        `<span class="mini sev-${escapeHtml(t.severity)}"><span class="mini-label">${escapeHtml(chipLabel(t.label))}</span> <span class="mini-word">${escapeHtml(t.word)}</span></span>`,
+        `<span class="mini sev-${escapeHtml(t.severity)}"><span class="mini-label">${labelHtml(t)}</span> <span class="mini-word">${escapeHtml(t.word)}</span></span>`,
     )
     .join('');
   return `<details class="conditions fold"><summary title="${escapeHtml(T.conditionsDetail)}"><span class="mini-row">${chips}</span></summary><div class="fold-body">${tilesSection(brief)}${gnssLineHtml}${aircraftSection(brief)}</div></details>`;
-}
-
-/** The tile label without its " · forecast" suffix, for the compact row. */
-function chipLabel(label) {
-  const suffix = ` · ${t('forecast')}`;
-  return label.endsWith(suffix) ? label.slice(0, -suffix.length) : label;
 }
 
 const SEVERITY_ORDER = { 'no-go': 0, caution: 1, 'no-data': 2, ok: 3 };

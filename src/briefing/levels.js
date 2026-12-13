@@ -7,7 +7,7 @@ import { agoText } from '../layers/gnss/explain.js';
 import { isolate, msg, t } from './i18nText.js';
 
 // Tile labels, translated when a tile is made. A forecast tile's label ends in
-// " · forecast" (render.js drops it in the compact row).
+// " · forecast" (render.js shows a FORECAST mark instead).
 const forecastLabel = (label) => `${label} · ${t('forecast')}`;
 const estimateLabel = (label) => `${label} · ${t('model estimate')}`;
 const L = {
@@ -148,6 +148,8 @@ export function conditionTiles(brief) {
             g.wind.noGoKt,
           ),
           detail: isolate(`${num(fw.maxKt)} kt`),
+          // A model value: render.js marks it, so it never reads as observed.
+          forecast: true,
         }
       : {
           id: 'windAloft',

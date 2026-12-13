@@ -1061,6 +1061,14 @@ details.how[open] > :not(summary) {
 .mini-label {
   color: var(--muted);
 }
+/* "FORECAST" beside a model value in the conditions row and tiles. */
+.forecast-mark {
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+}
 .mini-word {
   display: inline-block;
   padding-left: 11px;
