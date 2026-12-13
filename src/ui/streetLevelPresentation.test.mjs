@@ -322,9 +322,9 @@ test('a Street View caption names the place, dates it by month, and offers no FI
   assert.equal(view.viewer.renderModes, false);
 });
 
-test('in Arabic each part of a provider address keeps its own order', () => {
+test('in Hebrew each part of a provider address keeps its own order', () => {
   const previous = getLocale();
-  setLocale('ar');
+  setLocale('he');
   try {
     const view = presentStreetLevelPanel(
       snapshot({
@@ -332,13 +332,13 @@ test('in Arabic each part of a provider address keeps its own order', () => {
         street: {
           open: true,
           imageId: 'pano-1',
-          title: '602 Congress Ave, أوستن, تكساس',
+          title: '602 Congress Ave, אוסטין, טקסס',
         },
       }),
     );
     assert.equal(
       view.viewer.captionLeft,
-      '\u2068602 Congress Ave\u2069, \u2068أوستن\u2069, \u2068تكساس\u2069',
+      '\u2068602 Congress Ave\u2069, \u2068אוסטין\u2069, \u2068טקסס\u2069',
     );
   } finally {
     setLocale(previous);

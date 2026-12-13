@@ -193,11 +193,12 @@ test('transit bracket stroke centres have full pixel coverage at the failing fra
   }
 });
 
-test('formatKnots writes the unit in the UI language', async () => {
+test('formatKnots writes the unit in the UI language, isolated in Hebrew', async () => {
   const { setLocale } = await import('../i18n/index.js');
-  setLocale('ru');
+  setLocale('he');
   try {
-    assert.equal(formatKnots(9.5), '10 уз');
+    // Hebrew keeps the kn symbol; the number and unit read as one unit.
+    assert.equal(formatKnots(9.5), '\u206810\u2069 kn');
   } finally {
     setLocale('en');
   }

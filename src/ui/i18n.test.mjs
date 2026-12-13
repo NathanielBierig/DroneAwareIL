@@ -18,18 +18,18 @@ after(() => {
 });
 
 test('vue-i18n takes the locale set before it and holds the catalogs', () => {
-  i18n.setLocale('ru');
+  i18n.setLocale('he');
   const { global } = applicationI18n();
   assert.equal(applicationI18n(), applicationI18n());
-  assert.equal(global.locale.value, 'ru');
+  assert.equal(global.locale.value, 'he');
   assert.equal(global.te('Settings'), true);
-  assert.equal(global.tm('Settings'), 'Настройки');
-  global.locale.value = 'de';
-  assert.equal(i18n.getLocale(), 'de');
-  global.locale.value = 'ru_RU';
-  assert.equal(i18n.getLocale(), 'ru');
-  assert.equal(i18n.t('Settings'), 'Настройки');
-  assert.equal(i18n.formatNumber(1234.5), '1\u00a0234,5');
+  assert.equal(global.tm('Settings'), 'הגדרות');
+  global.locale.value = 'en';
+  assert.equal(i18n.getLocale(), 'en');
+  global.locale.value = 'he_IL';
+  assert.equal(i18n.getLocale(), 'he');
+  assert.equal(i18n.t('Settings'), 'הגדרות');
+  assert.equal(i18n.formatNumber(1234.5), '1,234.5');
   global.locale.value = 'xx';
   assert.equal(i18n.getLocale(), 'en');
   i18n.setLocale('en');
@@ -54,9 +54,12 @@ test('a view that translates re-renders when the locale changes', async () => {
   }).use(applicationI18n());
   app.mount(host);
   assert.equal(host.textContent, 'Settings / POWER UP · 3 KEYS WAITING');
-  i18n.setLocale('ru');
+  i18n.setLocale('he');
   await nextTick();
-  assert.equal(host.textContent, 'Настройки / ЗАПУСК · 3 КЛЮЧА В ОЖИДАНИИ');
+  assert.equal(
+    host.textContent,
+    'הגדרות / שדרוג · \u20683\u2069 מפתחות בהמתנה',
+  );
   i18n.setLocale('en');
   await nextTick();
   assert.equal(host.textContent, 'Settings / POWER UP · 3 KEYS WAITING');
@@ -84,11 +87,11 @@ test('unmounting one view keeps the page instance for the others', async () => {
   const second = mountView();
   first.app.unmount();
   assert.equal(disposed, 0);
-  i18n.setLocale('ru');
+  i18n.setLocale('he');
   await nextTick();
-  assert.equal(second.host.textContent, 'Настройки');
+  assert.equal(second.host.textContent, 'הגדרות');
   const third = mountView();
-  assert.equal(third.host.textContent, 'Настройки');
+  assert.equal(third.host.textContent, 'הגדרות');
   i18n.setLocale('en');
   second.app.unmount();
   third.app.unmount();

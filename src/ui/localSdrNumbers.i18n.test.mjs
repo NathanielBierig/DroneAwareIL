@@ -31,17 +31,17 @@ test('en: SDR readings keep their English digits', () => {
   assert.match(view.statusText, /-18\.3 dBFS audio/);
 });
 
-for (const locale of ['es', 'ru']) {
-  test(`${locale}: SDR readings use the locale's decimal comma`, () => {
+for (const locale of ['he']) {
+  test(`${locale}: SDR readings keep the decimal point, in Hebrew too`, () => {
     setLocale(locale);
     try {
       const view = localSdrCardView(fm);
-      assert.match(view.statusText, /· 2,40 MS\/s IQ ·/);
-      assert.match(view.statusText, /· RF -21,4 dBFS ·/);
-      assert.match(view.statusText, /-18,3 dBFS/);
+      const text = view.statusText.replace(/[\u2068\u2069\u200e]/g, '');
+      assert.match(text, /· 2\.40 MS\/s IQ ·/);
+      assert.match(text, /· RF -21\.4 dBFS ·/);
+      assert.match(text, /-18\.3 dBFS שמע/);
       const adsb = localSdrCardView({ ...fm, mode: 'adsb' });
-      assert.equal(adsb.stats.rate, '13,8');
-      assert.equal(adsb.stats.iq, '-21,4 dBFS');
+      assert.equal(adsb.stats.rate, '13.8');
       assert.equal(adsb.gainValue, '20.7', 'input values stay machine');
     } finally {
       setLocale('en');

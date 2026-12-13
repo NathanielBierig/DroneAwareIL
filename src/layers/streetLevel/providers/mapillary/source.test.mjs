@@ -206,10 +206,7 @@ test('a nearest-image search that never answers is given up, body included', asy
     translateStreetLevelError(error.message),
     'Mapillary did not answer in time — try again',
   );
-  for (const [locale, expected] of [
-    ['de', /nicht rechtzeitig/],
-    ['ja', /時間内に応答/],
-  ]) {
+  for (const [locale, expected] of [['he', /לא ענה בזמן/]]) {
     setLocale(locale);
     try {
       assert.match(translateStreetLevelError(error.message), expected, locale);

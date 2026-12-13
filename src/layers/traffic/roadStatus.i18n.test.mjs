@@ -39,7 +39,7 @@ test('en: road status notes keep their English wording', () => {
   );
 });
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: road status notes are in the UI language`, () => {
     setLocale(locale);
     try {
@@ -115,10 +115,7 @@ test('en: road-source chips keep their English labels and titles', () => {
   );
 });
 
-for (const [locale, hybrid] of [
-  ['ru', 'Гибрид'],
-  ['es', 'Híbrido'],
-]) {
+for (const [locale, hybrid] of [['he', 'היברידי']]) {
   test(`${locale}: the Hybrid chip and every chip title are translated`, () => {
     setLocale(locale);
     try {
@@ -152,7 +149,7 @@ test('en: the Lines and Dots toggles keep their English labels and titles', () =
   );
 });
 
-for (const locale of ['ru', 'es', 'ja']) {
+for (const locale of ['he']) {
   test(`${locale}: the Lines and Dots toggles are translated`, () => {
     setLocale(locale);
     try {

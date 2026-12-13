@@ -424,13 +424,13 @@ test('a covered fire card does not act, and keeps an existing selection', () => 
 test('fire labels stay English data in a translated interface', () => {
   const h = harness({ fires: [makeFire()], picked: glowPick('firms-7') });
   try {
-    setLocale('ru');
+    setLocale('he');
     h.click();
     assert.equal(getSelectedEntityContext().label, 'Fire · FRP 1520 MW');
     // The card's pattern must match what the producer actually writes.
     assert.equal(
       shownEntityLabel(getSelectedEntityContext().label),
-      'Пожар · FRP 1520 МВт',
+      'שריפה · FRP \u20681520\u2069 MW',
     );
     assert.equal(h.layer.getSelectedInfo().label, 'Fire · FRP 1520 MW');
     assert.equal(h.layer.getStrongestFire().label, 'Fire · FRP 1520 MW');

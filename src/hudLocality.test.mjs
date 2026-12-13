@@ -145,11 +145,11 @@ test('the HUD formatter translates the catalogued city, then upper-cases it', ()
     composeLocalityTag(tokyo, 35.66, 139.75, LOCALIZED_LOCALITY),
     'NEAR TOKYO TOWER (TOKYO) 2KM',
   );
-  setLocale('ru');
+  setLocale('he');
   try {
     assert.match(
       composeLocalityTag(tokyo, 35.66, 139.75, LOCALIZED_LOCALITY),
-      /\(ТОКИО\)/,
+      /\(\u2068טוקיו\u2069\)/,
     );
   } finally {
     setLocale('en');

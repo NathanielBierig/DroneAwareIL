@@ -7,7 +7,7 @@ import { RealtimeCost } from './realtimeCost.js';
 import { createVoiceCostTracker } from './voiceCost.js';
 import { createTestVoiceUi } from '../testSupport/voiceUi.mjs';
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`API-key cost tooltip for an incomplete session has no English (${locale})`, () => {
     setLocale(locale);
     try {

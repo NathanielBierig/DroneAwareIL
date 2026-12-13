@@ -7,7 +7,7 @@ import { deriveAisFeedError } from '../data/aisLiveVessels.js';
 import { createModel } from './traffic/model.js';
 
 test('AIS degraded-feed reasons are localized in es', () => {
-  setLocale('es');
+  setLocale('he');
   try {
     const cases = [
       [
@@ -34,7 +34,7 @@ test('AIS degraded-feed reasons are localized in es', () => {
 });
 
 test('traffic "SIMULATED — <reason>" is localized in es', () => {
-  setLocale('es');
+  setLocale('he');
   try {
     const { trafficFeedPresentation } = createModel({
       state: {},

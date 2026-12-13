@@ -302,7 +302,7 @@ test('long Retry-After and daily-budget deadlines survive source errors and cont
 test('failed-chip titles translate feed error patterns in German', () => {
   const locale = getLocale();
   try {
-    setLocale('de');
+    setLocale('he');
     const h = harness();
     h.state.failedParams = { confirmed: false, taxa: 'all', keys: ['taxa'] };
     for (const error of [
@@ -569,23 +569,17 @@ test('the sightings count takes the plural form of its number', (t) => {
     h.state.sightingCount = count;
     return h.layer.getStats().countLabel;
   };
-  setLocale('ru');
-  assert.equal(label(1), '1 наблюдение в кадре');
-  assert.equal(label(3), '3 наблюдения в кадре');
-  assert.equal(label(5), '5 наблюдений в кадре');
-  setLocale('de');
-  assert.equal(label(1), '1 Beobachtung im Bild');
-  assert.equal(label(2000), '2.000 Beobachtungen im Bild');
+  setLocale('he');
+  assert.equal(label(1), '\u20681\u2069 תצפית בתצוגה');
+  assert.equal(label(3), '\u20683\u2069 תצפיות בתצוגה');
 });
 
 test('the CONFIRMED chip names the sightings, apart from a confirmed launch landing', (t) => {
   t.after(() => setLocale('en'));
   const h = harness();
   assert.equal(h.chip('quality-confirmed').label, 'CONFIRMED');
-  setLocale('sv');
-  assert.equal(h.chip('quality-confirmed').label, 'BEKRÄFTADE');
-  setLocale('es');
-  assert.equal(h.chip('quality-confirmed').label, 'CONFIRMADOS');
+  setLocale('he');
+  assert.equal(h.chip('quality-confirmed').label, 'מאושרות');
 });
 
 test('a stale fallback with a failed-refresh deadline remains DEGRADED, retryable and dated to the cached data', async () => {

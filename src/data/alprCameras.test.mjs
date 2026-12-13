@@ -511,7 +511,7 @@ test('all manufacturers share one ALPR title and color; only supplied metadata a
 test('the camera label stays English data in a translated interface', async () => {
   const h = cameraHarness();
   try {
-    setLocale('ru');
+    setLocale('he');
     h.setFetch(async () =>
       cameraResponse([
         cameraNode(42, { tags: { 'surveillance:type': 'ALPR' } }),
@@ -522,7 +522,7 @@ test('the camera label stays English data in a translated interface', async () =
     assert.equal(getSelectedEntityContext().label, 'ALPR camera');
     assert.equal(
       shownEntityLabel(getSelectedEntityContext().label),
-      'Камера ALPR',
+      'מצלמת ALPR',
     );
   } finally {
     setLocale('en');

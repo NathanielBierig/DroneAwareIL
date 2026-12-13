@@ -3,7 +3,6 @@ import test from 'node:test';
 import { Readable } from 'node:stream';
 import {
   HUD_SUMMARY_INSTRUCTIONS,
-  HUD_SUMMARY_MAX_UNSPACED_CHARS,
   HUD_SUMMARY_RESPONSE_FORMAT,
   HUD_SUMMARY_UNCONFIGURED_CODE,
   hudSummaryInput,
@@ -246,34 +245,26 @@ test('HUD summary instructions ask for the canonical feedState as its own field'
 });
 
 test('the instructions name the UI language, with English as the fallback', () => {
-  assert.match(hudSummaryInstructions('es'), /in Spanish \(es\)/);
-  assert.match(hudSummaryInstructions('ru-RU'), /in Russian \(ru\)/);
+  assert.match(hudSummaryInstructions('he'), /in Hebrew \(he\)/);
+  assert.match(hudSummaryInstructions('he-IL'), /in Hebrew \(he\)/);
   assert.equal(hudSummaryInstructions('en'), HUD_SUMMARY_INSTRUCTIONS);
+  assert.equal(hudSummaryInstructions('ru-RU'), HUD_SUMMARY_INSTRUCTIONS, 'unshipped: English');
   assert.equal(hudSummaryInstructions('xx-YY'), HUD_SUMMARY_INSTRUCTIONS);
   assert.equal(hudSummaryInstructions(undefined), HUD_SUMMARY_INSTRUCTIONS);
-  assert.equal(hudSummaryLocale('es-MX'), 'es');
+  assert.equal(hudSummaryLocale('he-IL'), 'he');
+  assert.equal(hudSummaryLocale('es-MX'), 'en');
   const english = { locale: 'en', placeLabels: ['Austin'] };
   assert.equal(hudSummaryInput(english), JSON.stringify(english));
   assert.match(
-    hudSummaryInput({ locale: 'ru' }),
-    /^Summary language: Russian \(ru\)\.\n\{/,
+    hudSummaryInput({ locale: 'he' }),
+    /^Summary language: Hebrew \(he\)\.\n\{/,
   );
   assert.equal(hudSummaryLocale(42), 'en');
 });
 
-test('shipped catalogs get their exact language, and CJK a character limit', () => {
-  assert.match(hudSummaryInstructions('pt'), /in Brazilian Portuguese \(pt\)/);
-  assert.match(
-    hudSummaryInstructions('zh-Hant'),
-    /in Chinese in Traditional characters \(mainland wording\) \(zh-Hant\)/,
-  );
-  assert.match(hudSummaryInstructions('zh-CN'), /in Simplified Chinese/);
-  assert.match(
-    hudSummaryInstructions('ja'),
-    new RegExp(`at most ${HUD_SUMMARY_MAX_UNSPACED_CHARS} characters`),
-  );
-  assert.doesNotMatch(hudSummaryInstructions('es'), /characters/);
-  assert.match(hudSummaryInstructions('es'), /names in enabledLayerLabels/);
+test('a Hebrew request gets no character limit and names the layers', () => {
+  assert.doesNotMatch(hudSummaryInstructions('he'), /characters/);
+  assert.match(hudSummaryInstructions('he'), /names in enabledLayerLabels/);
 });
 
 let hudSummaryClient = 0;
@@ -325,41 +316,29 @@ async function postHudSummary(context, reply) {
   }
 }
 
-test('an es request reaches the model in Spanish and returns the canonical state', async () => {
+test('a he request reaches the model in Hebrew and returns the canonical state', async () => {
   const { sent, response } = await postHudSummary(
     {
-      locale: 'es',
+      locale: 'he',
       placeLabels: ['Austin'],
       feedProvenance: { overall: 'stale' },
     },
     JSON.stringify({
-      summary: 'Austin vuelos con datos antiguos',
+      summary: 'אוסטין טיסות עם נתונים ישנים',
       feedState: 'stale',
     }),
   );
-  assert.match(sent.instructions, /in Spanish \(es\)/);
+  assert.match(sent.instructions, /in Hebrew \(he\)/);
   assert.equal(sent.text.format.name, 'hud_summary');
   const [lead, json] = sent.input.split('\n');
-  assert.equal(lead, 'Summary language: Spanish (es).');
-  assert.equal(JSON.parse(json).locale, 'es');
+  assert.equal(lead, 'Summary language: Hebrew (he).');
+  assert.equal(JSON.parse(json).locale, 'he');
   assert.equal(response.statusCode, 200);
   assert.deepEqual(response.body, {
-    summary: 'Austin vuelos con datos antiguos',
+    summary: 'אוסטין טיסות עם נתונים ישנים',
     feedState: 'stale',
     error: null,
   });
-});
-
-test('a Japanese summary is capped in characters, not words', async () => {
-  const long = 'テキサス州議会議事堂周辺の航空機データは古くなっています';
-  const { response } = await postHudSummary(
-    { locale: 'ja', feedProvenance: { overall: 'stale' } },
-    JSON.stringify({ summary: long, feedState: 'stale' }),
-  );
-  const shown = response.body.summary;
-  assert.ok(long.startsWith(shown), shown);
-  assert.ok([...shown].length <= HUD_SUMMARY_MAX_UNSPACED_CHARS, shown);
-  assert.ok([...shown].length >= 10, shown);
 });
 
 // Within the cap a reply comes back whole, in NFC: marks, in-word
@@ -396,28 +375,6 @@ test('a summary is capped in characters', async () => {
     JSON.stringify({ summary: `Berlin ${'x'.repeat(200)}`, feedState: null }),
   );
   assert.equal(response.body.summary, 'Berlin');
-});
-
-test('a ja cap steps back to a space instead of cutting a Latin word', async () => {
-  const { response } = await postHudSummary(
-    { locale: 'ja', feedProvenance: { overall: 'stale' } },
-    JSON.stringify({
-      summary: 'San Francisco Bay Area flights',
-      feedState: 'stale',
-    }),
-  );
-  assert.equal(response.body.summary, 'San Francisco Bay');
-});
-
-test('a ja cap keeps the text before a Latin word it would split', async () => {
-  const { response } = await postHudSummary(
-    { locale: 'ja', feedProvenance: { overall: 'stale' } },
-    JSON.stringify({
-      summary: '東京 羽田空港周辺のFlightAware航空情報',
-      feedState: 'stale',
-    }),
-  );
-  assert.equal(response.body.summary, '東京 羽田空港周辺の');
 });
 
 test('a reply that skips the format carries no summary and no state', async () => {

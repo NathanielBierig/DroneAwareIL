@@ -44,14 +44,16 @@ test('en: CAL, SRC and CONTEXT keep their English codes', () => {
   assert.match(summary('upstream-image'), /SRC UPSTREAM-IMAGE/);
 });
 
-test('fr: CAL, SRC and CONTEXT values are translated', () => {
-  setLocale('fr');
+test('he: CAL, SRC and CONTEXT values are translated', () => {
+  setLocale('he');
   try {
+    const line = summary('upstream').replace(/[\u2068\u2069]/g, '');
+    assert.match(line, /CAL הערכה ראשונית · SRC מקור · הקשר /);
+    assert.doesNotMatch(line, /RAW PRIOR|UPSTREAM ·|STREET CONTEXT/);
     assert.match(
-      summary('upstream'),
-      /CAL ESTIM\. INITIALE · SRC AMONT · CONTEXTE RUE/,
+      summary('upstream-image').replace(/[\u2068\u2069]/g, ''),
+      /SRC UPSTREAM-IMAGE/,
     );
-    assert.match(summary('upstream-image'), /SRC UPSTREAM-IMAGE/);
   } finally {
     setLocale('en');
   }

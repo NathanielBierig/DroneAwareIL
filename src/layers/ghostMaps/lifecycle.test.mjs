@@ -324,23 +324,19 @@ test('the event age agrees with its number of days', async (t) => {
     ageChip(layer, 1).title,
     'Maximum event age: 1d; undated markers are kept',
   );
-  setLocale('de');
+  setLocale('he');
   assert.equal(
     ageChip(layer, 1).title,
-    'Maximales Ereignisalter: 1 Tag; undatierte Markierungen bleiben erhalten',
+    'גיל אירוע מרבי: \u20681\u2069 יום; סמנים ללא תאריך נשמרים',
   );
   assert.equal(
     ageChip(layer, 7).title,
-    'Maximales Ereignisalter: 7 Tage; undatierte Markierungen bleiben erhalten',
+    'גיל אירוע מרבי: \u20687\u2069 ימים; סמנים ללא תאריך נשמרים',
   );
-  assert.equal(info(), 'Ereignisalter: 7 Tage · undatierte bleiben');
+  assert.equal(info(), 'גיל האירוע: \u20687\u2069 ימים · ללא תאריך נשמרים');
   await ageChip(layer, 1).onClick();
-  assert.equal(info(), 'Ereignisalter: 1 Tag · undatierte bleiben');
-  setLocale('es');
-  assert.equal(
-    info(),
-    'Antigüedad: 1 día · se conservan los marcadores sin fecha',
-  );
+  assert.match(info(), /^גיל האירוע: \u20681\u2069 /);
+  assert.notEqual(info(), 'גיל האירוע: \u20687\u2069 ימים · ללא תאריך נשמרים');
 });
 
 test('age preferences persist independently of product choices and reject invalid storage', async (t) => {

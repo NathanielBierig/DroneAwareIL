@@ -20,10 +20,7 @@ test('en: place names pass through unchanged', () => {
     assert.equal(localizePlaceName(name), name);
 });
 
-for (const [locale, tokyo, losAngeles] of [
-  ['ru', 'Токио', 'Лос-Анджелес'],
-  ['es', 'Tokio', 'Los Ángeles'],
-]) {
+for (const [locale, tokyo, losAngeles] of [['he', 'טוקיו', 'לוס אנג׳לס']]) {
   test(`${locale}: preset names are translated, other places shown as given`, () => {
     setLocale(locale);
     assert.equal(localizePlaceName('Tokyo'), tokyo);
@@ -49,8 +46,8 @@ function element() {
   };
 }
 
-test('ru: location pills and the mini-status show the translated city', () => {
-  setLocale('ru');
+test('he: location pills and the mini-status show the translated city', () => {
+  setLocale('he');
   const elements = {
     search: element(),
   };
@@ -70,8 +67,8 @@ test('ru: location pills and the mini-status show the translated city', () => {
     requestFrame: () => 0,
     cancelFrame() {},
   });
-  assert.equal(views.at(-1).cities[0].label, 'Токио');
+  assert.equal(views.at(-1).cities[0].label, 'טוקיו');
   controls.renderStatus({ city: CITY_POIS.tokyo, currentPoi: null });
-  assert.equal(views.at(-1).status.city, '📍 Токио');
+  assert.equal(views.at(-1).status.city, '📍 טוקיו');
   assert.equal(CITY_POIS.tokyo.name, 'Tokyo');
 });

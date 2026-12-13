@@ -57,7 +57,7 @@ const radius = {
 };
 
 test('analyst card in es has no English text', () => {
-  setLocale('es');
+  setLocale('he');
   try {
     const { view } = cardFor('analyst_query', analyst);
     assert.doesNotMatch(view.result.title, /anywhere in the loaded data/);
@@ -69,8 +69,8 @@ test('analyst card in es has no English text', () => {
   }
 });
 
-test('analyst scope, window and caveats in ru', () => {
-  setLocale('ru');
+test('analyst scope, window and caveats in he', () => {
+  setLocale('he');
   try {
     const { shaped, view } = cardFor('analyst_query', radius);
     assert.match(shaped.say, /^At least 1,234 aircraft in view/);
@@ -78,7 +78,7 @@ test('analyst scope, window and caveats in ru', () => {
       JSON.stringify(view.result),
       /aircraft|within|view centre|last 24 h|counted|loading|ground distance|loads by viewport/,
     );
-    assert.match(view.result.title, /^1\s234 /);
+    assert.match(view.result.title, /^לפחות 1,234 /);
   } finally {
     setLocale('en');
   }

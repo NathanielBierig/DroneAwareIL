@@ -59,7 +59,7 @@ test('a report 90 seconds old reads as 1 minute, not 2', () => {
   assert.equal(line(120_000), 'Reported 2 min ago');
 });
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: the Transit card is in the UI language`, () => {
     setLocale(locale);
     try {

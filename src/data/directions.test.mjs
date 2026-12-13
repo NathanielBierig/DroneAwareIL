@@ -856,58 +856,32 @@ test('route numbers follow the page language and never break from their unit', (
   assert.equal(routeDistanceText(-1), '');
   assert.equal(routeDurationText(Number.NaN), '');
 
-  setLocale('ru');
-  assert.equal(routeDistanceText(1500), '1,5\u00a0км');
-  assert.equal(routeDurationText(240), '4\u00a0мин');
+  // Hebrew reads right to left: each number keeps its unit as one isolated unit.
+  setLocale('he');
+  assert.equal(routeDistanceText(1500), '\u20681.5\u00a0km\u2069');
+  assert.equal(routeDurationText(240), '\u20684\u00a0min\u2069');
   assert.equal(
     directionsInstruction({
       type: 'turn',
       modifier: 'right',
       name: 'East 7th Street',
     }),
-    'Поверните направо на East 7th Street',
+    'פנה \u2068ימינה\u2069 אל \u2068East 7th Street\u2069',
   );
   assert.equal(
     directionsInstruction({ type: 'roundabout', exit: 2, name: '' }),
-    'На кольце сверните на 2-й съезд',
+    'במעגל התנועה, צא ביציאה \u2068ה-\u20682\u2069\u2069',
   );
-  const list = directionsStepList({ route });
-  assert.equal(list.items[1].lead, '240\u00a0м');
-
-  // Japanese unit words follow the number: 1時間5分, but 1.5 km.
-  setLocale('ja');
-  assert.equal(routeDistanceText(1500), '1.5\u00a0km');
-  assert.equal(routeDurationText(39), '39秒');
-  assert.equal(routeDurationText(3900), '1時間5分');
-  assert.equal(routeDurationText(7200), '2時間');
 });
 
 test('ramp and lane wording stays localized after choosing the maneuver form', (t) => {
   t.after(() => setLocale('en'));
   const cases = [
     [
-      'ru',
-      'Въезжайте по съезду плавно налево на I-95',
-      'Сверните на съезд резко направо',
-      'Займите левую полосу',
-    ],
-    [
-      'es',
-      'Toma la rampa ligeramente a la izquierda hacia I-95',
-      'Toma la salida bruscamente a la derecha',
-      'Toma el carril izquierdo',
-    ],
-    [
-      'ja',
-      'ランプを斜め左に進んでI-95に入る',
-      '出口を急角度で右に出る',
-      '左車線を通行',
-    ],
-    [
-      'zh-CN',
-      '向左前方驶入匝道，进入 I-95',
-      '从出口向右后方驶出',
-      '使用左转车道',
+      'he',
+      'היכנס לכביש הגישה \u2068שמאלה קלות\u2069 אל \u2068I-95\u2069',
+      'צא ביציאה \u2068ימינה בחדות\u2069',
+      'השתמש בנתיב \u2068השמאלי\u2069',
     ],
   ];
   for (const [locale, ramp, exit, lane] of cases) {
@@ -931,19 +905,15 @@ test('ramp and lane wording stays localized after choosing the maneuver form', (
   }
 });
 
-test('the reroute tooltip keeps German mode nouns capitalized', (t) => {
+test('the reroute tooltip names the mode in the page language', (t) => {
   t.after(() => setLocale('en'));
   const title = (id) =>
     directionsRowControls(idle).chips.find((chip) => chip.id === id).title;
   assert.equal(title('mode-foot'), 'Walk — reroute for walk');
-  setLocale('de');
+  setLocale('he');
   assert.equal(
     title('mode-foot'),
-    'Zu Fuß – Route im Modus „Zu Fuß“ neu berechnen',
-  );
-  assert.equal(
-    title('mode-bike'),
-    'Fahrrad – Route im Modus „Fahrrad“ neu berechnen',
+    '\u2068הליכה\u2069 — ניתוב מחדש עבור \u2068הליכה\u2069',
   );
 });
 

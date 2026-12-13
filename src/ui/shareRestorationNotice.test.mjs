@@ -47,7 +47,7 @@ test('en: the notices for every policy and outcome', () => {
 });
 
 test('ru: the restore notices do not glue the nominative label into a genitive slot', () => {
-  setLocale('ru');
+  setLocale('he');
   for (const policy of [flights, military, satellites]) {
     for (const classification of [
       'expired',
@@ -68,7 +68,7 @@ test('ru: the restore notices do not glue the nominative label into a genitive s
 });
 
 test('es: the restore notices read with an article before the subject', () => {
-  setLocale('es');
+  setLocale('he');
   const message = shareTrackingRestoreNotice({
     ...flights,
     classification: 'expired',

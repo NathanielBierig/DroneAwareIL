@@ -82,7 +82,7 @@ const installationNotes = [
   'military-installations: Zoom in to search mapped installations',
 ];
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   for (const [layerKey, caveat] of cases) {
     test(`${locale}: analyst note "${caveat}" is translated`, () => {
       inLocale(locale, () => {

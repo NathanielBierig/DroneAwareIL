@@ -99,7 +99,7 @@ const cases = [
   ],
 ];
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: installation statusMessage stays English data`, () => {
     inLocale(locale, () => {
       for (const [state, english] of cases)

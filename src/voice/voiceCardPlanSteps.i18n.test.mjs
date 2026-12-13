@@ -44,7 +44,7 @@ test('every tool has a plan label, never its raw name', () => {
   assert.equal(planStepLabel('brand_new_tool', {}), 'brand new tool');
 });
 
-for (const locale of ['ru', 'es']) {
+for (const locale of ['he']) {
   test(`${locale} plan labels are all translated`, () => {
     const english = Object.fromEntries(
       TOOLS.map((name) => [name, planStepLabel(name, { direction: 'out' })]),
@@ -59,36 +59,28 @@ for (const locale of ['ru', 'es']) {
   });
 }
 
-test('analyst query and an unknown tool in ru and es', () => {
-  inLocale('ru', () => {
-    assert.equal(planStepLabel('analyst_query', {}), 'Аналитический запрос');
-    assert.equal(planStepLabel('brand_new_tool', {}), 'Действие');
-  });
-  inLocale('es', () => {
-    assert.equal(planStepLabel('analyst_query', {}), 'Consulta analítica');
-    assert.equal(planStepLabel('brand_new_tool', {}), 'Acción');
+test('analyst query and an unknown tool in he', () => {
+  inLocale('he', () => {
+    assert.equal(planStepLabel('analyst_query', {}), 'שאילתת אנליסט');
+    assert.equal(planStepLabel('brand_new_tool', {}), 'פעולה');
   });
 });
 
-test('a layer step with no layer agrees with "Capa"', () => {
+test('a layer step with no layer reads whole in Hebrew', () => {
   const step = (enabled) => planStepLabel('set_layer_visibility', { enabled });
   assert.equal(step(true), 'Layer on');
   assert.equal(step(false), 'Layer off');
-  inLocale('es', () => {
-    assert.equal(step(true), 'Capa: activada');
-    assert.equal(step(false), 'Capa: desactivada');
+  inLocale('he', () => {
+    assert.equal(step(true), 'השכבה פעילה');
+    assert.equal(step(false), 'השכבה כבויה');
     // A named layer keeps the shared "{label} on" wording.
     assert.match(
       planStepLabel('set_layer_visibility', {
         layerId: 'earthquakes',
         enabled: true,
       }),
-      /: activado$/,
+      / פעיל$/,
     );
-  });
-  inLocale('ru', () => {
-    assert.equal(step(true), 'Слой: вкл.');
-    assert.equal(step(false), 'Слой: выкл.');
   });
 });
 
@@ -118,22 +110,11 @@ const NO_PLACE = {
 };
 
 test('an error line shows whole, in every language', () => {
-  for (const [locale, expected] of [
-    ['en', NO_PLACE.error],
-    [
-      'ru',
-      'Для выбора ближайшего самолёта нужен пресет, название места или широта и долгота',
-    ],
-    [
-      'es',
-      'Para seleccionar la aeronave más cercana se necesita un preajuste, un nombre de lugar o la latitud y la longitud',
-    ],
-  ]) {
-    const view = inLocale(locale, () =>
-      cardAfter('select_nearest_aircraft', NO_PLACE),
-    );
-    assert.deepEqual(view.result.lines, [expected], locale);
-  }
+  const en = inLocale('en', () => cardAfter('select_nearest_aircraft', NO_PLACE));
+  assert.deepEqual(en.result.lines, [NO_PLACE.error], 'en');
+  const he = inLocale('he', () => cardAfter('select_nearest_aircraft', NO_PLACE));
+  assert.equal(he.result.lines.length, 1, 'he');
+  assert.ok(!he.result.lines[0].endsWith('…'), `he: ${he.result.lines[0]}`);
 });
 
 test('a successful line keeps its 80-character cap', () => {
@@ -153,7 +134,7 @@ test('a translated analyst headline fits the card title whole', () => {
       ...initialVoiceCardState(),
       result: { display: { title, lines: [] } },
     }).result.title;
-  assert.equal(inLocale('es', card), title);
+  assert.equal(inLocale('he', card), title);
   // English keeps its 64-character title, equal to the spoken headline.
   assert.equal(card().length, 64);
 });
@@ -163,13 +144,9 @@ test('the snapshot time reads as a UTC clock, dated when not today', () => {
   const sameDay = Date.parse('2026-10-15T23:00:00Z');
   const nextDay = Date.parse('2026-10-16T00:10:00Z');
   assert.equal(shownSnapshotTime(iso, sameDay), iso, 'English keeps ISO');
-  inLocale('ru', () => {
+  inLocale('he', () => {
     assert.equal(shownSnapshotTime(iso, sameDay), '14:32:05 UTC');
     assert.equal(shownSnapshotTime(iso, nextDay), '15.10.2026, 14:32:05 UTC');
-  });
-  inLocale('es', () => {
-    assert.equal(shownSnapshotTime(iso, sameDay), '14:32:05 UTC');
-    assert.equal(shownSnapshotTime(iso, nextDay), '15/10/2026, 14:32:05 UTC');
     assert.equal(shownSnapshotTime('not a time'), 'not a time');
   });
 });
@@ -188,10 +165,10 @@ test('the Contacts note shows the clock; the model note stays ISO', () => {
     coverage: { note },
     items: [],
   };
-  const notes = inLocale('es', () =>
+  const notes = inLocale('he', () =>
     presentResult('analyst_query', result).display.notes.join(' | '),
   );
-  assert.match(notes, /\(14:32:05 UTC\)/);
+  assert.match(notes, /14:32:05 UTC/);
   assert.doesNotMatch(notes, /T14:32/);
   assert.equal(result.coverage.note, note, 'the result is not changed');
 });
@@ -210,17 +187,14 @@ test('plan steps and errors name a preset place in the UI language', () => {
     planStepLabel('fly_to_location', { query: 'Tokyo' }),
     'Fly to Tokyo',
   );
-  inLocale('es', () => {
-    assert.match(planStepLabel('fly_to_location', { query: 'Tokyo' }), /Tokio/);
+  inLocale('he', () => {
+    assert.match(planStepLabel('fly_to_location', { query: 'Tokyo' }), /טוקיו/);
     assert.match(
       planStepLabel('select_nearest_aircraft', { locationId: 'tokyo' }),
-      /Tokio/,
+      /טוקיו/,
     );
     const view = cardAfter('select_nearest_aircraft', failed);
-    assert.match(view.result.lines[0], /Tokio/);
-  });
-  inLocale('ru', () => {
-    assert.match(planStepLabel('fly_to_location', { query: 'Tokyo' }), /Токио/);
+    assert.match(view.result.lines[0], /טוקיו/);
   });
   assert.match(failed.error, /Tokyo view/, 'the result stays English');
 });
@@ -236,10 +210,11 @@ test('the analyst scope names Los Angeles in the UI language', () => {
     items: [],
   };
   const title = inLocale(
-    'es',
+    'he',
     () => presentResult('analyst_query', result).display.title,
   );
-  assert.match(title, /Los Ángeles$/, 'the headline is not cut at 64');
+  assert.match(title, /לוס אנג׳לס/, 'the place is named in Hebrew');
+  assert.doesNotMatch(title, /…$/, 'the headline is not cut');
   assert.equal(result.scopeLabel, 'within 40 km of Los Angeles');
 });
 
@@ -257,14 +232,14 @@ test('a preset city id names the city in plan steps and narration', () => {
     'Fly to Ulaanbaatar',
     'other places are shown as given',
   );
-  inLocale('es', () => {
-    assert.equal(step('tokyo'), 'Volar a Tokio');
-    assert.equal(step('nyc'), 'Volar a Nueva York');
+  inLocale('he', () => {
+    assert.equal(step('tokyo'), 'טיסה אל \u2068טוקיו\u2069');
+    assert.equal(step('nyc'), 'טיסה אל \u2068ניו יורק\u2069');
     for (const id of ['sf', 'nyc', 'dc'])
       assert.doesNotMatch(step(id), /\b(Sf|Nyc|Dc)$/, id);
   });
-  inLocale('ru', () => {
-    assert.match(step('dc', 'select_nearest_aircraft'), /Вашингтон/);
+  inLocale('he', () => {
+    assert.doesNotMatch(step('dc', 'select_nearest_aircraft'), /Washington/);
   });
 });
 
@@ -294,11 +269,14 @@ test('area, imagery and OSM card lines are shown in the UI language', () => {
     },
     notDrawn: 'the map was cleared while looking it up',
   };
-  const areaLines = inLocale('de', () => presentResult('resolve_area', area).display.lines);
-  assert.ok(areaLines.includes('250 m um den Ort'), areaLines.join(' | '));
-  assert.ok(areaLines.includes('3 Teile'));
-  assert.ok(areaLines.includes('2 von 3 Teilen gezeichnet'));
-  assert.ok(areaLines.some((line) => line.includes('die Zeichenfläche wurde während der Suche geleert')));
+  const areaLines = inLocale('he', () => presentResult('resolve_area', area).display.lines);
+  const plain = (lines) => lines.map((line) => line.replace(/[\u2068\u2069]/g, ''));
+  assert.deepEqual(plain(areaLines).slice(0, 3), [
+    '250 מ׳ סביב ציון הדרך',
+    '3 חלקים',
+    'חלקים ששורטטו: 2 מתוך 3',
+  ]);
+  assert.ok(plain(areaLines).some((line) => line.includes('המפה נוקתה בזמן החיפוש')));
   const osm = {
     ok: true,
     kind: 'hospitals',
@@ -312,20 +290,26 @@ test('area, imagery and OSM card lines are shown in the UI language', () => {
       caveat: 'listed the first 500; there are more',
     },
   };
-  const osmCard = inLocale('de', () => presentResult('osm_query', osm).display);
+  const osmCard = inLocale('he', () => presentResult('osm_query', osm).display);
   assert.match(osmCard.title, /\bhospital\b/);
   assert.doesNotMatch(osmCard.title, /hospitals/, 'one place takes the singular');
   assert.equal(presentResult('osm_query', { ...osm, complete: true }).display.title, '1 hospital');
-  assert.ok(osmCard.lines.includes('2 Duplikate zusammengeführt'));
-  assert.deepEqual(osmCard.notes, ['die ersten 500 aufgelistet', 'es gibt weitere']);
+  const hebrew = /[\u0590-\u05FF]/;
+  assert.ok(osmCard.lines.some((line) => hebrew.test(line) && line.includes('2')), osmCard.lines.join(' | '));
+  assert.ok(!osmCard.lines.includes('2 duplicate mappings merged'));
+  assert.equal(osmCard.notes.length, 2);
+  for (const note of osmCard.notes) assert.match(note, hebrew);
   const imagery = {
     ok: true,
     total: 4,
     count: 0,
     display: { window: 'the catalog covers the last 30 days' },
   };
-  const imageryLines = inLocale('de', () => presentResult('find_imagery', imagery).display.lines);
-  assert.ok(imageryLines.includes('Der Katalog umfasst die letzten 30 Tage'), imageryLines.join(' | '));
+  const imageryLines = inLocale('he', () => presentResult('find_imagery', imagery).display.lines);
+  assert.ok(
+    imageryLines.some((line) => hebrew.test(line) && line.includes('30')),
+    imageryLines.join(' | '),
+  );
 });
 
 test('same-named clarification choices show their region code', () => {

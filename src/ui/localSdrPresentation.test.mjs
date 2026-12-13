@@ -161,8 +161,9 @@ test('gain option labels follow the page language; values stay numeric', () => {
     setLocale('en');
     assert.equal(localSdrGainOptionLabel('28.0'), '28.0\u00a0dB');
     assert.equal(localSdrGainOptionLabel('0.9'), '0.9\u00a0dB');
-    setLocale('ru');
-    assert.match(localSdrGainOptionLabel('28.0'), /^28,0\u00a0\S+$/);
+    setLocale('he');
+    // Hebrew keeps the dB symbol; number and unit are one isolated unit.
+    assert.equal(localSdrGainOptionLabel('28.0'), '\u206828.0\u00a0dB\u2069');
   } finally {
     setLocale('en');
   }

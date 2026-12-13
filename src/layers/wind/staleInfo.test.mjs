@@ -31,10 +31,7 @@ test('stale wind forecast is marked in the UI language', async () => {
   await layer.update();
   try {
     assert.match(layer.getRowControls().info, / · STALE(\n|$)/);
-    for (const [locale, word] of [
-      ['es', 'DESACTUALIZADO'],
-      ['ru', 'УСТАРЕЛ'],
-    ]) {
+    for (const [locale, word] of [['he', 'מיושן']]) {
       setLocale(locale);
       const info = layer.getRowControls().info;
       assert.doesNotMatch(info, /STALE/);

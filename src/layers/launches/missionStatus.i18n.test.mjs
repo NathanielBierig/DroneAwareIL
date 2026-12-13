@@ -62,11 +62,9 @@ test('the mission panel translates only the fallback status', (t) => {
   t.after(() => setLocale('en'));
   setLocale('en');
   assert.equal(shownStatus(UNKNOWN_LAUNCH_STATUS), 'Unknown');
-  setLocale('ru');
-  assert.equal(shownStatus(UNKNOWN_LAUNCH_STATUS), 'Неизвестно');
+  setLocale('he');
+  assert.equal(shownStatus(UNKNOWN_LAUNCH_STATUS), 'לא ידוע');
   assert.equal(shownStatus('Go for Launch'), 'Go for Launch');
-  setLocale('es');
-  assert.equal(shownStatus(UNKNOWN_LAUNCH_STATUS), 'Desconocido');
   assert.equal(shownStatus('Launch Successful'), 'Launch Successful');
 });
 
@@ -99,8 +97,7 @@ test('a confirmed landing position is worded apart from the CONFIRMED sightings 
       },
     }).presentMission().stages[0].position;
   assert.match(position(), / · CONFIRMED$/);
-  // One landing, singular: sv BEKRÄFTAD, where the sightings chip says
-  // BEKRÄFTADE.
-  setLocale('sv');
-  assert.match(position(), / · BEKRÄFTAD$/);
+  // One landing, singular: he מאושר, where the sightings chip says מאושרות.
+  setLocale('he');
+  assert.match(position(), / · מאושר$/);
 });
