@@ -1114,10 +1114,13 @@ test('the voice TOOL SCHEMA matches the pinned contract — the mission mapping 
   // The CARTO Dark stack was added and then removed again (2026-11-25).
   // Checked: with "outline" taken out of that one enum, the ORIGINAL pre-fork
   // length 31372 and digest 7f593e78... pass again, so nothing else changed.
-  assert.equal(block.length, 31382, 'serialized tool schema length drifted');
+  // Ticket 26 removed the military-installations layer (enums, aliases, tool
+  // hint): 31382 -> 31140. Checked: the schema files from just before it give
+  // the old length and digest again, so nothing else changed (2026-12-13).
+  assert.equal(block.length, 31140, 'serialized tool schema length drifted');
   assert.equal(
     crypto.createHash('sha256').update(block).digest('hex'),
-    '33daf11a4d819a6475610f35158aeb5cbd96d7f76cbaf916fb9d057d8af0171a',
+    '29fdbe40073319cac1128ae28c9784a5147b1310254115d5244fb594d6221b01',
     'the first-run missions must ride EXISTING tools: no schema edit, no cache bust',
   );
   const instructions = fs.readFileSync(

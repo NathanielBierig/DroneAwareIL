@@ -157,7 +157,8 @@ test('wrapped visibility blocks leave the accessible toast to the wrapper token 
 
 test('every user-facing Context exit route settles through the failure surface', () => {
   const initPanel = _initGlobalContextPanel.toString();
-  assert.equal((initPanel.match(/void this\._runUserFacingContextAction/g) || []).length, 2);
+  // Contacts is the only route left: ticket 26 removed the installations search.
+  assert.equal((initPanel.match(/void this\._runUserFacingContextAction/g) || []).length, 1);
   assert.doesNotMatch(initPanel, /falseIsFailure:\s*false/);
   assert.doesNotMatch(initPanel, /void this\._selectContextMode/);
 
