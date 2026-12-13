@@ -197,3 +197,10 @@
   letter-spacing: 0 !important;
   color: var(--text-secondary) !important;
 }
+
+/* A chip that is on shows a tick, so on and off read apart (UX review
+   2026-12-13). */
+.data-toggle-chip.active::before {
+  content: '✓';
+  margin-inline-end: 4px;
+}

@@ -35,7 +35,8 @@ export const MOBILE_SHELL_MEDIA_QUERY = '(max-width: 720px)';
 export const MOBILE_TABS = Object.freeze([
   Object.freeze({ sheet: 'layers', label: msg('Layers'), icon: 'layers' }),
   Object.freeze({ sheet: 'cameras', label: msg('Cameras'), icon: 'videocam' }),
-  Object.freeze({ sheet: 'context', label: msg('Context'), icon: 'radar' }),
+  // It holds the Conditions brief on a phone (UX review 2026-12-13).
+  Object.freeze({ sheet: 'context', label: msg('Briefing'), icon: 'radar' }),
   Object.freeze({
     sheet: 'missions',
     label: msg('Space Missions'),

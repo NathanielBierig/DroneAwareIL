@@ -37,7 +37,9 @@ const W = {
   GOOD: msg('GOOD'),
   REDUCED: msg('REDUCED'),
   POOR: msg('POOR'),
-  CLEAR: msg('CLEAR'),
+  // Not "CLEAR": it read as "airspace clear" (UX review 2026-12-13).
+  NO_LOW_CLOUD: msg('NO LOW CLOUD'),
+  WELL_ABOVE: msg('WELL ABOVE'),
   CLOSE: msg('CLOSE'),
   TOO_LOW: msg('TOO LOW'),
   FLAGGED: msg('FLAGGED'),
@@ -238,7 +240,7 @@ export function conditionTiles(brief) {
     ceiling = {
       id: 'ceiling',
       label: L.ceiling,
-      word: t(W.CLEAR),
+      word: t(W.NO_LOW_CLOUD),
       severity: 'ok',
       detail: t('no ceiling reported'),
     };
@@ -249,7 +251,7 @@ export function conditionTiles(brief) {
         ? W.TOO_LOW
         : margin < R.ceiling.cautionMarginFt
           ? W.CLOSE
-          : W.CLEAR;
+          : W.WELL_ABOVE;
     ceiling = {
       id: 'ceiling',
       label: L.ceiling,

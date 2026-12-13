@@ -328,7 +328,7 @@ test('the phone tab bar joins the end of the page while the shell publishes', as
     [
       'layers:layers:Layers',
       'cameras:videocam:Cameras',
-      'context:radar:Context',
+      'context:radar:Briefing',
       'search:search:Search',
       'more:more_horiz:More',
     ],

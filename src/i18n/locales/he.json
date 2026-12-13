@@ -2688,6 +2688,11 @@
   "highest in our history": "הגבוה ביותר אצלנו",
   "spoofing reported": "דווחה הטעיה",
   "no event on record": "ללא אירוע מתועד",
+  "Airspace": "מרחב אווירי",
+  "Navigation signals": "אותות ניווט",
+  "Briefing": "תדריך",
+  "NO LOW CLOUD": "אין עננות נמוכה",
+  "WELL ABOVE": "גבוהה בהרבה",
   "More detail ({count})": "פרטים נוספים ({count})",
   "{count} hexes": {
     "one": "{count} משושה",
