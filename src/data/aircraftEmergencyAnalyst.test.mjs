@@ -300,7 +300,7 @@ test('OpenSky 7700 and adsb.lol emergency=general differ only in provenance', ()
   assert.equal(military.lastContactAtMs, NOW_MS - 1500, 'snapshot time - seen');
 });
 
-test('the analyst can filter emergencies by source', async () => {
+test('the analyst can filter emergencies by source and never reads the blocked military layer', async () => {
   const records = {
     flights: [civilAnalystRecord()],
     military: [militaryAnalystRecord()],
@@ -324,11 +324,10 @@ test('the analyst can filter emergencies by source', async () => {
     bySquawk.items.map((item) => [item.icao24, item.emergencyBroadcast]),
     [['a1b2c3', 'broadcasting squawk 7700 (general emergency)']],
   );
+  // Hard rule (CLAUDE.md): the military layer is never read, so its ADS-B
+  // emergency stays out of the answer.
   const byAdsb = await query('ads-b');
-  assert.deepEqual(
-    byAdsb.items.map((item) => [item.icao24, item.emergencyBroadcast]),
-    [['ae01ce', 'ADS-B reports general emergency']],
-  );
+  assert.deepEqual(byAdsb.items, []);
 });
 
 test('military status changes retain only the latest known general contact', () => {
