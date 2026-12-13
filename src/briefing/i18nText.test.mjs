@@ -28,7 +28,8 @@ test('in Hebrew a unit stays inside the isolate of its number', () => {
 test('Hebrew side bar text: verdicts, zones, freshness and the AIP note', () => {
   setLocale('he');
   try {
-    assert.equal(verdictLabel('NO-GO'), 'לא לטוס');
+    assert.equal(verdictLabel('NO-GO'), 'אין טיסה');
+    assert.equal(verdictLabel('GO'), 'תקין');
     assert.match(zoneSummary({ status: 'none', zones: [] }), /לא אותו דבר כמו פנוי/);
     const now = Date.parse('2026-12-12T10:00:00Z');
     assert.match(plain(freshnessText({ now, weatherObservedAt: null, gnssAgeMs: NaN })), /^נתונים נכון ל:/);
