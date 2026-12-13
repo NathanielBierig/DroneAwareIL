@@ -267,3 +267,14 @@ html[dir='rtl']
     var(--edge-rail-row)
   );
 }
+
+/* The map credit line is Latin text with a logo and links. Laid out right to
+   left it overflowed past the left edge and the page could slide sideways,
+   cutting off the Conditions sidebar (UX review 2026-12-13). */
+html[dir='rtl'] :is(#cesium-credits, #gev-credits) {
+  direction: ltr;
+  overflow: hidden;
+}
+html[dir='rtl'] body {
+  overflow-x: clip;
+}

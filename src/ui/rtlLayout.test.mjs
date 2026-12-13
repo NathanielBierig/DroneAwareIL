@@ -135,3 +135,16 @@ test('select chevrons and legend ranges follow the field and the ramp in right-t
     /direction: ltr;/,
   );
 });
+
+test('the map credit line stays left-to-right so it never pushes the page sideways', () => {
+  // In Hebrew the credit line (Latin text, a logo, links) overflowed 112 px past
+  // the left edge and the whole page could slide sideways (UX review 2026-12-13).
+  const body = ruleBody(
+    sheet('rtl.css'),
+    "html[dir='rtl'] :is(#cesium-credits, #gev-credits)",
+  );
+  assert.match(body, /direction: ltr;/);
+  assert.match(body, /overflow: hidden;/);
+  const page = ruleBody(sheet('rtl.css'), "html[dir='rtl'] body");
+  assert.match(page, /overflow-x: clip;/);
+});
