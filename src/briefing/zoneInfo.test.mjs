@@ -262,3 +262,12 @@ test('a prohibited area beats a restricted one, and an unconfirmed zone draws or
   for (const status of ['none', 'near', 'no-data', 'unavailable'])
     assert.equal(zoneHeadlineHtml({ status, zones: [] }), '');
 });
+
+test('a zone of type P counts as official in the headline, as on the map', async () => {
+  const { zoneHeadlineHtml } = await import('./zoneInfo.js');
+  const html = zoneHeadlineHtml({
+    status: 'inside',
+    zones: [{ name: 'Prohibited area LLP2', typeCode: 'P', inside: true }],
+  });
+  assert.match(html, /class="zone-headline official"/);
+});

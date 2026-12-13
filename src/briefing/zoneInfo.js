@@ -182,8 +182,10 @@ function zoneItem(zone) {
 }
 
 /** How strict a zone is, for picking the one to name first. */
+const isOfficial = (zone) => zone.typeCode === 'C' || zone.typeCode === 'P';
+
 function strictness(zone) {
-  if (zone.typeCode === 'C') {
+  if (isOfficial(zone)) {
     if (/^Prohibited/i.test(zone.name)) return 5;
     if (/^Restricted/i.test(zone.name)) return 4;
     return 3;
@@ -204,7 +206,7 @@ export function zoneHeadlineHtml(info) {
   const inside = info.zones.filter((z) => z.inside);
   if (!inside.length) return '';
   const zone = inside.reduce((a, b) => (strictness(b) > strictness(a) ? b : a));
-  const official = zone.typeCode === 'C';
+  const official = isOfficial(zone);
   // "Consult NOTAM." stays as written, as in the AIP note.
   return `<p class="zone-headline ${official ? 'official' : 'unconfirmed'}">${esc(t('Inside:'))} <strong dir="auto">${esc(zone.name)}</strong>. ${esc(zoneMeaning(zone))}${official ? ' Consult NOTAM.' : ''}</p>`;
 }
