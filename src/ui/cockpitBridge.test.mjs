@@ -414,23 +414,23 @@ test('the bridge radar shows nearby ships without its own and steps its range', 
   assert.ok(!$('#cockpit-radar') || $('#cockpit-radar').hidden);
 });
 
-test('the radar range and ring spacing agree with their distance (ru)', async (t) => {
+test('the radar range and ring spacing agree with their distance (he)', async (t) => {
   const { $, cockpit } = fixture(t);
   t.after(() => setLocale('en'));
-  setLocale('ru');
+  setLocale('he');
   cockpit.enter();
   await settle();
+  // Hebrew isolates the number in right to left text.
+  const plain = (text) => text.replace(/[\u2068\u2069]/g, '').trim();
   const shown = () => [
-    $('#cockpit-radar-range').textContent.trim(),
-    $('.cockpit-radar-rings').textContent.trim(),
+    plain($('#cockpit-radar-range').textContent),
+    plain($('.cockpit-radar-rings').textContent),
   ];
-  // The ring spacing is a fraction at the short ranges: Intl.PluralRules
-  // gives 0.75 and 1.5 the form of their own.
   const expected = [
-    ['3 МОР. МИЛИ', 'КОЛЬЦА 0,75 МОР. МИЛИ'],
-    ['6 МОР. МИЛЬ', 'КОЛЬЦА 1,5 МОР. МИЛИ'],
-    ['12 МОР. МИЛЬ', 'КОЛЬЦА 3 МОР. МИЛИ'],
-    ['24 МОР. МИЛИ', 'КОЛЬЦА 6 МОР. МИЛЬ'],
+    ['3 NM', 'טבעות 0.75 NM'],
+    ['6 NM', 'טבעות 1.5 NM'],
+    ['12 NM', 'טבעות 3 NM'],
+    ['24 NM', 'טבעות 6 NM'],
   ];
   for (const [index, labels] of expected.entries()) {
     if (index) {
@@ -1304,16 +1304,18 @@ test('a ship with no true heading is held, and labelled, on its course', async (
     signals.some(([, , , detail]) => /COURSE 095°/.test(detail)),
     JSON.stringify(signals),
   );
-  // A ship's course has a word of its own: pt RUMO, an aircraft's CURSO.
+  // The course is worded in the page language.
   t.after(() => setLocale('en'));
-  setLocale('pt');
+  setLocale('he');
   signals.length = 0;
   cockpit.exit();
   await settle();
   cockpit.enter();
   await settle();
   assert.ok(
-    signals.some(([, , , detail]) => /· RUMO 095°$/.test(detail)),
+    signals.some(([, , , detail]) =>
+      /· מהלך 095°$/.test(detail.replace(/[\u2068\u2069]/g, '')),
+    ),
     JSON.stringify(signals),
   );
 });

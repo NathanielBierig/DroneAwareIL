@@ -262,15 +262,18 @@ test('entering asks for a panel layout before Vue shows the cards', async (t) =>
   assert.deepEqual(laid, ['context', 'signals']);
 });
 
-test('an aircraft is acquired on its CURSO in Portuguese; a ship keeps RUMO', async (t) => {
+test('an aircraft is acquired on its course in the page language', async (t) => {
   const { cockpit } = fixture(t);
   t.after(() => setLocale('en'));
-  setLocale('pt');
+  setLocale('he');
   const signals = [];
   cockpit.pushCockpitSignal = (...args) => signals.push(args);
   cockpit.enter();
   await nextTick();
   const acquired = signals.find(([key]) => key === 'track');
   assert.ok(acquired, JSON.stringify(signals));
-  assert.equal(acquired[3], 'UAL123 · CURSO 092°');
+  assert.equal(
+    acquired[3].replace(/[\u2068\u2069]/g, ''),
+    'UAL123 · מהלך 092°',
+  );
 });
