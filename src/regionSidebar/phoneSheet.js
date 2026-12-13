@@ -74,7 +74,10 @@ export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
     if (!isPhone()) {
       body.removeAttribute(FULL_ATTR);
       body.style.removeProperty(HEIGHT_VAR);
-      body.classList.remove(DRAGGING_CLASS);
+      // The observer below runs this on every body class write, and a browser
+      // counts remove() of an absent class as one: unguarded, it loops forever.
+      if (body.classList.contains(DRAGGING_CLASS))
+        body.classList.remove(DRAGGING_CLASS);
       return;
     }
     if (drag?.moving) return;
