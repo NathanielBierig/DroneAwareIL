@@ -187,3 +187,13 @@
   display: flex !important;
   margin-top: 2px;
 }
+
+/* The source line under each layer name carries the AIP wording the CAA
+   asked for (edition, snapshot, gov.il link, Consult NOTAM): readable size
+   and contrast, not 9 px dim grey (UX review 2026-12-13). */
+.data-toggle-meta {
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+  letter-spacing: 0 !important;
+  color: var(--text-secondary) !important;
+}

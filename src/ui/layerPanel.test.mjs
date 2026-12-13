@@ -607,3 +607,10 @@ test('legend rows marked "more" fold away behind a closed "More detail" toggle',
     document.body.replaceChildren();
   }
 });
+
+test('the layer source line is at least 11 px and not dim grey', () => {
+  const css = readFileSync(new URL('./styles/calm.css', import.meta.url), 'utf8');
+  const rule = /\n\.data-toggle-meta \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(rule, /font-size: 11px !important;/);
+  assert.match(rule, /color: var\(--text-secondary\) !important;/);
+});
