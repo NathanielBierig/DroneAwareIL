@@ -40,7 +40,8 @@ export function replayMenuOptions(days, state) {
     ...(Array.isArray(days) ? days : []).map((entry) => ({
       id: entry.day,
       day: entry.day,
-      label: entry.label,
+      // The date and why the day is here ("16 Oct 2023 · spoofing reported").
+      label: entry.reason ? `${entry.label} · ${t(entry.reason)}` : entry.label,
       title:
         entry.kind === 'report'
           ? t(

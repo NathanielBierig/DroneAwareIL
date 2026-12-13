@@ -736,7 +736,8 @@ export function createGnssIntegrityLayer({
           : `${other.label} ${formatNumber(Math.round(shareHigh * 100))}%`;
       });
     return [
-      t('Replay of {when}. Recorded data, not live.', { when }),
+      t('Replay of {when}. Recorded data, not live.', { when }) +
+        (entry?.reason ? ` (${t(entry.reason)})` : ''),
       entry?.kind === 'report'
         ? t(
             'A dated crew report exists for this day (source: {source}). It is a FIR-level report, not a measurement of any one spot.',
@@ -810,11 +811,12 @@ export function createGnssIntegrityLayer({
           id: `replay-${entry.day}`,
           label: entry.label,
           title:
-            entry.kind === 'report'
+            (entry.reason ? `${t(entry.reason)}. ` : '') +
+            (entry.kind === 'report'
               ? t(
                   'Recorded day with a dated crew report (FIR-level, not a measurement of one spot)',
                 )
-              : t('Recorded comparison day, no documented event in our set'),
+              : t('Recorded comparison day, no documented event in our set')),
           active: _replay?.day === entry.day,
           busy: _replayLoading === entry.day,
           onClick: () => trackReplay(setReplay({ day: entry.day })),

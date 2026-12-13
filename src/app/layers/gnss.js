@@ -8,6 +8,7 @@ import { getBaseline } from '../../layers/gnss/baseline.js';
 import { GNSS_LIVE_WINDOW_MS } from '../../layers/gnss/records.js';
 import { importJson } from '../../layers/gnss/jsonModule.js';
 import replayIndex from '../../data/gnss-replay/index.json' with { type: 'json' };
+import { replayDayList } from './gnssReplayDays.js';
 
 /**
  * Recorded days the key row can replay (src/data/gnss-replay, built by
@@ -39,12 +40,7 @@ const PACKS = {
 };
 
 export const GNSS_REPLAY = Object.freeze({
-  days: replayIndex.days.map(({ day, label, kind, source }) => ({
-    day,
-    label,
-    kind,
-    ...(source ? { source } : {}),
-  })),
+  days: replayDayList(replayIndex),
   async loadPack(day) {
     const load = Object.hasOwn(PACKS, day) ? PACKS[day] : null;
     if (!load) throw new Error(`no replay pack for ${day}`);
