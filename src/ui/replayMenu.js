@@ -104,6 +104,8 @@ export function bindReplayMenu({
 
   function render() {
     button.classList.toggle('is-replaying', Boolean(state));
+    // The bottom time bar shows only while a recorded day is on screen.
+    doc.body.classList.toggle('gnss-replaying', Boolean(state));
     list.replaceChildren(
       ...replayMenuOptions(days, state).map((option) => {
         const item = doc.createElement('button');
