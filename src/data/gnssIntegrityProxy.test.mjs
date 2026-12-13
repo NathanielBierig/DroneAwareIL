@@ -5,6 +5,7 @@ import {
   gnssIntegrityProxy,
   gnssRetryCooldownMs,
   gnssPollerFromEnv,
+  adsbLolKeyFromEnv,
   GNSS_POLL_ANCHOR,
   GNSS_POLL_INTERVAL_MS,
 } from '../../server/providers/gnssIntegrity.js';
@@ -504,7 +505,11 @@ function startPolling(options = {}) {
         },
       };
       await handler(
-        { url: '/?lat=31&lon=35', method: 'GET', socket: { remoteAddress: 'x' } },
+        {
+          url: '/?lat=31&lon=35',
+          method: 'GET',
+          socket: { remoteAddress: 'x' },
+        },
         res,
       );
       return res.body.window;
@@ -516,8 +521,14 @@ test('gnssPollerFromEnv: on in hosted mode, off locally, the setting wins', () =
   assert.equal(gnssPollerFromEnv({}), null);
   assert.deepEqual(gnssPollerFromEnv({ GEV_HOSTED: '1' }), {});
   assert.deepEqual(gnssPollerFromEnv({ RAILWAY_PROJECT_ID: 'p' }), {});
-  assert.equal(gnssPollerFromEnv({ GEV_HOSTED: '1', GEV_GNSS_POLLER: 'off' }), null);
-  assert.equal(gnssPollerFromEnv({ RAILWAY_SERVICE_ID: 's', GEV_GNSS_POLLER: '0' }), null);
+  assert.equal(
+    gnssPollerFromEnv({ GEV_HOSTED: '1', GEV_GNSS_POLLER: 'off' }),
+    null,
+  );
+  assert.equal(
+    gnssPollerFromEnv({ RAILWAY_SERVICE_ID: 's', GEV_GNSS_POLLER: '0' }),
+    null,
+  );
   assert.deepEqual(gnssPollerFromEnv({ GEV_GNSS_POLLER: 'on' }), {});
 });
 
@@ -609,4 +620,76 @@ test('poller: the server closing stops it', async () => {
   assert.equal(run.pending().length, 1);
   run.close();
   assert.equal(run.pending().length, 0);
+});
+
+// Issue 30: stay inside adsb.lol's daily limit.
+test('poller: reads every 2 minutes unless GEV_GNSS_POLL_SECONDS says otherwise', () => {
+  assert.equal(GNSS_POLL_INTERVAL_MS, 120_000);
+  const hosted = (value) =>
+    gnssPollerFromEnv({ GEV_HOSTED: '1', GEV_GNSS_POLL_SECONDS: value });
+  assert.deepEqual(hosted(' 180 '), { intervalMs: 180_000 });
+  assert.deepEqual(hosted('60'), { intervalMs: 60_000 });
+  for (const bad of ['', 'soon', '0', '-5', '2', '59', '3601', 'Infinity'])
+    assert.deepEqual(hosted(bad), {}, `ignored: ${bad}`);
+});
+
+test('poller: the next read is scheduled after the set interval', async () => {
+  const run = startPolling({
+    poller: { intervalMs: 180_000 },
+    fetchImpl: async () => Response.json(snapshot),
+  });
+  await run.runNext();
+  assert.equal(run.pending()[0].ms, 180_000);
+  run.plugin.stopPoller();
+});
+
+test('adsbLolKeyFromEnv: trimmed, and unset or unsendable means no key', () => {
+  assert.equal(adsbLolKeyFromEnv({}), null);
+  assert.equal(adsbLolKeyFromEnv({ GEV_ADSBLOL_API_KEY: '  ' }), null);
+  assert.equal(
+    adsbLolKeyFromEnv({ GEV_ADSBLOL_API_KEY: ' test-key\n' }),
+    'test-key',
+  );
+  // A bad character would make fetch throw an error quoting the key.
+  assert.equal(adsbLolKeyFromEnv({ GEV_ADSBLOL_API_KEY: 'te\nst' }), null);
+});
+
+async function pollTwice(options) {
+  const headers = [];
+  let fail = false;
+  const run = startPolling({
+    poller: {},
+    fetchImpl: async (_url, init) => {
+      headers.push(init.headers);
+      if (fail) throw new Error('network down');
+      return Response.json(snapshot);
+    },
+    ...options,
+  });
+  await run.runNext();
+  fail = true;
+  await run.runNext();
+  const view = await run.view();
+  run.plugin.stopPoller();
+  const output = [...run.logs, ...run.warnings].join('\n');
+  return { headers, output, view };
+}
+
+test('adsb.lol key: sent as x-api-key, never logged or passed on', async () => {
+  const { headers, output, view } = await pollTwice({ apiKey: 'test-key' });
+  // Two poller reads, then the browser read behind view().
+  assert.equal(headers.length, 3);
+  for (const sent of headers) assert.equal(sent['x-api-key'], 'test-key');
+  assert.doesNotMatch(output + JSON.stringify(view), /test-key/);
+  assert.doesNotMatch(output, /without an adsb\.lol key/);
+});
+
+test('adsb.lol key: without one no header is sent, and it is logged once', async () => {
+  const { headers, output } = await pollTwice({});
+  // Two poller reads, then the browser read behind view().
+  assert.equal(headers.length, 3);
+  for (const sent of headers) assert.equal('x-api-key' in sent, false);
+  assert.equal(output.match(/without an adsb\.lol key/g).length, 1);
+  assert.match(output, /720 reads a day, the limit without a key is 500/);
+  assert.match(output, /retrying every 120 s/);
 });

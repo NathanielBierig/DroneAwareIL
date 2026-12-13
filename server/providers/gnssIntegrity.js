@@ -9,7 +9,7 @@ import { coalesceProxyRequest, readResponseJsonCapped } from './common/http.js';
 import { makeRateLimiter, clientKey } from './common/rate-limit.js';
 import { isHostedMode } from './hostedMode.js';
 
-// adsb.lol regional snapshot (keyless, ODbL). Only the integrity fields the
+// adsb.lol regional snapshot (ODbL, key optional). Only the integrity fields the
 // GNSS layer needs leave this proxy, so the browser never sees the full feed.
 // This is a separate read from the flights fallback on purpose: that point
 // cache keeps only the fields the flights layer renders (no nic / nac_p), is
@@ -30,14 +30,24 @@ const TIMEOUT_MS = 10_000;
 
 /** Environment variable that switches the server's own GNSS poller. */
 export const GNSS_POLLER_ENV = 'GEV_GNSS_POLLER';
+/** Environment variable for the seconds between two poller reads. */
+export const GNSS_POLL_SECONDS_ENV = 'GEV_GNSS_POLL_SECONDS';
+/** Environment variable for an optional adsb.lol API key. */
+export const ADSBLOL_KEY_ENV = 'GEV_ADSBLOL_API_KEY';
 /**
  * Where the poller reads: the home view (lat 31.4, lon 34.9) snapped to whole
  * degrees, so it shares the cache with a browser on the default view. The
  * 250 nm radius covers the whole coverage region from there.
  */
 export const GNSS_POLL_ANCHOR = Object.freeze({ lat: 31, lon: 35 });
-/** A little over the cache life, so every tick is a fresh upstream read. */
-export const GNSS_POLL_INTERVAL_MS = 65_000;
+/**
+ * Two minutes is 720 reads a day: inside adsb.lol's 1,000 with a free key, over
+ * the 500 without one (docs/sources.md).
+ */
+export const GNSS_POLL_INTERVAL_MS = 120_000;
+/** Bounds for the setting: below the cache life gains nothing; an hour is plenty. */
+const POLL_SECONDS_MIN = 60;
+const POLL_SECONDS_MAX = 3600;
 const POLL_FIRST_DELAY_MS = 5_000;
 /** Rate-limiter key for the poller; never a visitor's address. */
 const POLL_PEER = 'gnss-poller';
@@ -46,7 +56,8 @@ const POLL_PEER = 'gnss-poller';
  * Whether the server polls for GNSS by itself (ticket 25), from the
  * environment. `GEV_GNSS_POLLER` on/1/true/yes or off/0/false/no wins; unset
  * means on in hosted mode (GEV_HOSTED or Railway, the same test as the site
- * password) and off on the owner's own computer.
+ * password) and off on the owner's own computer. `GEV_GNSS_POLL_SECONDS` sets
+ * the interval (60 to 3600); anything else leaves the default.
  *
  * @returns {{} | null} Poller options for gnssIntegrityProxy, or null for off.
  */
@@ -54,9 +65,22 @@ export function gnssPollerFromEnv(env = process.env) {
   const raw = String(env?.[GNSS_POLLER_ENV] ?? '')
     .trim()
     .toLowerCase();
-  if (['1', 'true', 'yes', 'on'].includes(raw)) return {};
   if (['0', 'false', 'no', 'off'].includes(raw)) return null;
-  return isHostedMode(env) ? {} : null;
+  if (!['1', 'true', 'yes', 'on'].includes(raw) && !isHostedMode(env))
+    return null;
+  const seconds = Number(env?.[GNSS_POLL_SECONDS_ENV]);
+  return seconds >= POLL_SECONDS_MIN && seconds <= POLL_SECONDS_MAX
+    ? { intervalMs: seconds * 1000 }
+    : {};
+}
+
+/**
+ * The adsb.lol key from the environment, or null. Anything but printable ASCII
+ * counts as no key, so fetch never throws an error that quotes it.
+ */
+export function adsbLolKeyFromEnv(env = process.env) {
+  const key = String(env?.[ADSBLOL_KEY_ENV] ?? '').trim();
+  return /^[\x21-\x7e]+$/.test(key) ? key : null;
 }
 
 /** Snap a view anchor to a whole degree so nearby views share one upstream read. */
@@ -93,6 +117,9 @@ export function gnssIntegrityProxy({
   // Absolute path to save the 24-hour history at (ticket 13); null keeps it
   // in memory only. local.js sets it from GEV_GNSS_HISTORY_FILE.
   historyFile = null,
+  // adsb.lol API key (issue 30); null reads without one. local.js sets it from
+  // adsbLolKeyFromEnv.
+  apiKey = null,
   // Server-side poller (ticket 25): null is off; an object turns it on, with
   // optional anchor, intervalMs and firstDelayMs. local.js sets it from
   // gnssPollerFromEnv. It starts with the server, never at construction.
@@ -130,6 +157,7 @@ export function gnssIntegrityProxy({
           headers: {
             Accept: 'application/json',
             'User-Agent': 'gods-eye-view-gnss-integrity/1.0',
+            ...(apiKey ? { 'x-api-key': apiKey } : {}),
           },
         },
       );
@@ -308,7 +336,7 @@ export function gnssIntegrityProxy({
   let pollFailing = false;
   let pollOk = 0;
 
-  async function pollOnce(anchor) {
+  async function pollOnce(anchor, intervalMs) {
     try {
       const result = await acquire(anchor, POLL_PEER);
       if (result.error) throw result.error;
@@ -321,7 +349,7 @@ export function gnssIntegrityProxy({
     } catch (error) {
       if (!pollFailing)
         warn(
-          `[gnss-poller] read failed (${error?.message || error}); retrying every minute`,
+          `[gnss-poller] read failed (${error?.message || error}); retrying every ${Math.round(intervalMs / 1000)} s`,
         );
       pollFailing = true;
     }
@@ -341,13 +369,17 @@ export function gnssIntegrityProxy({
     const tick = async () => {
       pollTimer = null;
       if (pollStopped) return;
-      await pollOnce(anchor);
+      await pollOnce(anchor, intervalMs);
       if (!pollStopped) pollTimer = setTimer(tick, intervalMs);
     };
     pollTimer = setTimer(tick, poller.firstDelayMs ?? POLL_FIRST_DELAY_MS);
     log(
       `[gnss-poller] on: reading lat ${anchor.lat} lon ${anchor.lon} every ${Math.round(intervalMs / 1000)} s (${GNSS_POLLER_ENV}=off to stop)`,
     );
+    if (!apiKey)
+      log(
+        `[gnss-poller] running without an adsb.lol key: ${Math.floor(86_400_000 / intervalMs)} reads a day, the limit without a key is 500 (set ${ADSBLOL_KEY_ENV}, or ${GNSS_POLL_SECONDS_ENV} to 180 or more)`,
+      );
     httpServer?.once('close', stopPoller);
   }
 
