@@ -100,12 +100,12 @@ function speedTile(id, label, kt, caution, noGo) {
   const limit = speedLimit(caution, noGo);
   const detail = isolate(`${num(kt)} kt`);
   if (kt >= noGo)
-    return { id, label, word: t(W.HIGH), severity: 'no-go', detail, limit };
+    return { id, label, word: t(W.HIGH), level: 'high', severity: 'no-go', detail, limit };
   if (kt >= caution)
-    return { id, label, word: t(W.HIGH), severity: 'caution', detail, limit };
+    return { id, label, word: t(W.HIGH), level: 'high', severity: 'caution', detail, limit };
   if (kt >= caution * 0.5)
-    return { id, label, word: t(W.MEDIUM), severity: 'ok', detail, limit };
-  return { id, label, word: t(W.LOW), severity: 'ok', detail, limit };
+    return { id, label, word: t(W.MEDIUM), level: 'medium', severity: 'ok', detail, limit };
+  return { id, label, word: t(W.LOW), level: 'low', severity: 'ok', detail, limit };
 }
 
 /** A model estimate is never an observation: it says so and never goes past CAUTION. */
@@ -120,7 +120,7 @@ function estimateTile(tile) {
 /**
  * @param {ReturnType<import('./engine.js').assessBriefing>} brief
  * @returns {{id: string, label: string, word: string, detail: string,
- *   limit?: string, severity: 'ok'|'caution'|'no-go'|'no-data'}[]}
+ *   limit?: string, level?: 'low'|'medium'|'high', severity: 'ok'|'caution'|'no-go'|'no-data'}[]}
  */
 export function conditionTiles(brief) {
   const c = brief.conditions;
@@ -182,6 +182,7 @@ export function conditionTiles(brief) {
             id: 'gust',
             label: L.gust,
             word: t(W.LOW),
+            level: 'low',
             severity: 'ok',
             detail: t('none reported'),
             limit: gustLimit,

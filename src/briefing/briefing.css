@@ -1109,6 +1109,15 @@ details.how[open] > :not(summary) {
 .mini.sev-no-go .mini-word { color: var(--no-go); }
 .mini.sev-no-data .mini-word { color: var(--no-data); }
 
+/* Wind and gust words follow their strength (issue 37): low green, medium
+   amber, high red. After the severity rules, so these win. */
+.mini.level-low .mini-word,
+.tile.level-low .tile-word { color: var(--go); }
+.mini.level-medium .mini-word,
+.tile.level-medium .tile-word { color: var(--caution); }
+.mini.level-high .mini-word,
+.tile.level-high .tile-word { color: var(--no-go); }
+
 /* "Data as of" under the verdict. */
 .freshness {
   margin-top: 6px;
