@@ -59,6 +59,37 @@ test('red and orange never merge into each other', () => {
   assert.equal(merged.orange.length, 1);
   const redXs = merged.red[0][0].map(([x]) => x);
   assert.equal(Math.max(...redXs), 2, 'red keeps its own edge');
+  const orangeXs = merged.orange[0][0].map(([x]) => x);
+  assert.equal(Math.min(...orangeXs), 2, 'orange is cut back to the red edge');
+});
+
+test('orange wholly inside red is not drawn', () => {
+  const merged = mergeByTier([
+    row('r', 'restricted', [square(0, 0, 10)]),
+    row('o', 'control', [square(2, 2)]),
+  ]);
+  assert.deepEqual(merged.orange, []);
+});
+
+test('red inside orange leaves a hole in the orange', () => {
+  const merged = mergeByTier([
+    row('r', 'restricted', [square(2, 2)]),
+    row('o', 'control', [square(0, 0, 10)]),
+  ]);
+  assert.equal(merged.orange.length, 1);
+  assert.equal(merged.orange[0].length, 2, 'exterior plus one hole');
+});
+
+test('if cutting red out throws, orange is kept unclipped', () => {
+  const boom = () => {
+    throw new Error('degenerate geometry');
+  };
+  const merged = mergeByTier(
+    [row('r', 'restricted', [square(0, 0)]), row('o', 'control', [square(1, 0)])],
+    undefined,
+    boom,
+  );
+  assert.deepEqual(merged.orange, [square(1, 0)]);
 });
 
 test('if the merge throws, the tier falls back to the unmerged shapes', () => {
