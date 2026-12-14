@@ -46,7 +46,7 @@ function aircraftAt(lat, lon, n, bad = 0) {
   }));
 }
 
-function setup({ replay = true, loadPack, rows = aircraftAt(32, 35, 6) } = {}) {
+function setup({ replay = true, loadPack, loadRecent, rows = aircraftAt(32, 35, 6) } = {}) {
   const viewer = {};
   const { draw, unbind } = bindFakeDraw(viewer);
   let calls = 0;
@@ -64,6 +64,7 @@ function setup({ replay = true, loadPack, rows = aircraftAt(32, 35, 6) } = {}) {
           replay: {
             days: DAYS,
             loadPack: loadPack ?? (async (day) => PACKS[day]),
+            ...(loadRecent ? { loadRecent } : {}),
           },
         }
       : {}),
@@ -255,5 +256,32 @@ test('the strip greys hours with fewer than 10 observed hexes and states the day
   // Pooled over the day: 1 high of 2 observed cell-hours = 50%.
   assert.match(info, /50% of observed hexes/);
   assert.match(layer.getRowControls().infoTitle, /fewer than 10/);
+  end();
+});
+
+test('an earlier Israel day replays its held hours and says which are missing', async () => {
+  let held = { '2026-12-13': { day: '2026-12-13', hours: { 9: [[busy, 12, 6]] } } };
+  const { layer, end } = setup({ loadRecent: async () => ({ days: held }) });
+  await layer.update({});
+  assert.equal(await layer.setReplay({ day: '2026-12-12' }), false);
+  assert.equal(await layer.setReplay({ day: '2026-12-13' }), true);
+  // Opens on a recorded hour, in Israel time.
+  assert.deepEqual(layer.getReplayState(), {
+    day: '2026-12-13',
+    hour: 9,
+    local: true,
+    recorded: [9],
+    total: 24,
+  });
+  let controls = layer.getRowControls();
+  assert.equal(controls.slider.valueText, '09:00 Israel time');
+  assert.match(controls.info, /Only 09:00–10:00 is recorded/);
+  layer.setParams({ replayHour: 3 });
+  controls = layer.getRowControls();
+  assert.match(controls.info, /No record for this hour\. Not the same as clear\./);
+  // The day is read afresh: once its hours are gone it is gone.
+  await layer.clearReplay();
+  held = {};
+  assert.equal(await layer.setReplay({ day: '2026-12-13' }), false);
   end();
 });

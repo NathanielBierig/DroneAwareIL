@@ -362,3 +362,25 @@ test('the save path comes from GEV_GNSS_HISTORY_FILE', () => {
     path.join(root, 'x', 'g.json'),
   );
 });
+
+test('held hours of earlier Israel days come back as replay hours (issue 38)', () => {
+  // 08:00 in Israel on 14 Dec.
+  let clock = Date.parse('2026-12-14T06:00:00Z');
+  const store = createGnssWindowStore({ now: () => clock, salt: 's', lateMs: 24 * 3600_000 });
+  const rows = (n) =>
+    Array.from({ length: n }, (_, i) => ({ hex: `a${i}`, lat: 32, lon: 35, degraded: i === 0 }));
+  store.add(rows(6), Date.parse('2026-12-13T07:10:00Z')); // yesterday 09:10
+  store.add(rows(2), Date.parse('2026-12-13T08:10:00Z')); // yesterday 10:10
+  store.add(rows(6), Date.parse('2026-12-13T22:30:00Z')); // today 00:30
+  const { days } = store.recentDays();
+  assert.deepEqual(Object.keys(days), ['2026-12-13']);
+  const { hours } = days['2026-12-13'];
+  assert.deepEqual(Object.keys(hours).sort(), ['10', '9']);
+  assert.deepEqual(hours[9][0].slice(1), [6, 1]);
+  // Under five aircraft: no degraded count leaves the server.
+  assert.deepEqual(hours[10][0].slice(1), [2, 0]);
+  assert.ok(!JSON.stringify(days).includes('a0'));
+  // A day later nothing from the 13th is held any more.
+  clock += 24 * 3600_000;
+  assert.equal(store.recentDays().days['2026-12-13'], undefined);
+});

@@ -1,4 +1,6 @@
 import { t } from '../i18n/index.js';
+import { recentDayPicks } from '../layers/gnss/recentDays.js';
+import { recentDateText } from '../layers/gnss/recentDayText.js';
 
 /**
  * "Replay a recorded day" in the side menu (ticket 19): a button in the side
@@ -54,12 +56,41 @@ export function replayMenuOptions(days, state) {
 }
 
 /**
+ * The quick picks (issue 38). `recent` is the server's answer, or null while
+ * it has not been read: then a pick says nothing about its record.
+ */
+export function recentMenuOptions(nowMs, recent, state) {
+  const names = [t('Yesterday'), t('2 days ago'), t('3 days ago')];
+  return recentDayPicks(nowMs, recent).map(({ back, day, hours, total }) => {
+    const date = recentDateText(day);
+    const held = !recent
+      ? ''
+      : hours.length === 0
+        ? t('no record')
+        : hours.length < total
+          ? t('{count} of {total} hours', { count: hours.length, total })
+          : t('full day');
+    return {
+      id: `recent-${back}`,
+      day,
+      recent: true,
+      date,
+      label: [names[back - 1], date, held].filter(Boolean).join(' · '),
+      title: t('A whole day in Israel time, as far as this site recorded it'),
+      active: state?.day === day,
+    };
+  });
+}
+
+/**
  * Put the replay menu on the page and keep it in step with the layer.
  * Returns a function that removes it. Missing document or layer: does nothing.
  * @param {{
  *   layer: {setReplay: Function, clearReplay: Function, onReplayChange: Function, getReplayState?: Function},
  *   days: Array<{day: string, label: string, kind?: string}>,
  *   ensureLayerOn?: () => Promise<unknown> | unknown,
+ *   loadRecent?: (() => Promise<{days: object}>) | null,
+ *   now?: () => number,
  *   document?: Document,
  * }} options
  */
@@ -67,6 +98,8 @@ export function bindReplayMenu({
   layer,
   days,
   ensureLayerOn = () => {},
+  loadRecent = null,
+  now = () => Date.now(),
   document: doc = globalThis.document,
 }) {
   if (!doc?.body || typeof layer?.onReplayChange !== 'function') return () => {};
@@ -75,6 +108,9 @@ export function bindReplayMenu({
   let state = layer.getReplayState?.() ?? null;
   let busyDay = null;
   let failed = false;
+  // The server's held hours, and what to say when a pick has none.
+  let recent = null;
+  let note = '';
 
   const button = doc.createElement('button');
   button.type = 'button';
@@ -107,8 +143,10 @@ export function bindReplayMenu({
     button.classList.toggle('is-replaying', Boolean(state));
     // The bottom time bar shows only while a recorded day is on screen.
     doc.body.classList.toggle('gnss-replaying', Boolean(state));
+    const [live, ...recorded] = replayMenuOptions(days, state);
+    const picks = loadRecent ? recentMenuOptions(now(), recent, state) : [];
     list.replaceChildren(
-      ...replayMenuOptions(days, state).map((option) => {
+      ...[live, ...picks, ...recorded].map((option) => {
         const item = doc.createElement('button');
         item.type = 'button';
         item.className = 'side-replay-option';
@@ -117,7 +155,9 @@ export function bindReplayMenu({
         item.title = option.title;
         item.setAttribute('aria-pressed', String(option.active));
         if (busyDay && busyDay === option.day) item.setAttribute('aria-busy', 'true');
-        item.addEventListener('click', () => pick(option.day));
+        item.addEventListener('click', () =>
+          option.recent ? pickRecent(option) : pick(option.day),
+        );
         return item;
       }),
     );
@@ -125,7 +165,7 @@ export function bindReplayMenu({
       ? t('Loading the recorded day…')
       : failed
         ? t('The recorded day could not be loaded. Live data is shown.')
-        : '';
+        : note;
     status.hidden = !status.textContent;
   }
 
@@ -133,10 +173,49 @@ export function bindReplayMenu({
     menu.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
     button.classList.toggle('is-open', open);
+    if (!open) return;
+    note = '';
+    render();
+    if (loadRecent) void readRecent().then(render);
+  }
+
+  async function readRecent() {
+    try {
+      recent = await loadRecent();
+    } catch {
+      recent = null;
+    }
+    return recent;
+  }
+
+  async function pickRecent(option) {
+    failed = false;
+    note = '';
+    busyDay = option.day;
+    render();
+    const read = await readRecent();
+    if (busyDay !== option.day) return;
+    // Never call a day empty when the server could not be asked.
+    const held = read
+      ? recentDayPicks(now(), read).find((p) => p.day === option.day)
+      : null;
+    if (!held?.hours.length) {
+      busyDay = null;
+      note = read
+        ? t(
+            'No record for {date}. The server keeps only the last 24 hours. No record does not mean it was clear.',
+            { date: option.date },
+          )
+        : t('The recorded days could not be read. Try again.');
+      render();
+      return;
+    }
+    await pick(option.day);
   }
 
   async function pick(day) {
     failed = false;
+    note = '';
     if (day === null) {
       busyDay = null;
       render();

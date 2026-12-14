@@ -53,6 +53,12 @@ import {
   startHour,
   stripTrack,
 } from './replay.js';
+import {
+  israelClockHours,
+  recordedHours,
+  recordedRanges,
+} from './recentDays.js';
+import { recentDateText } from './recentDayText.js';
 
 /**
  * The draw set the cells are drawn in starts with this; each layer has its
@@ -609,8 +615,27 @@ export function createGnssIntegrityLayer({
     Boolean(pack.hours) &&
     typeof pack.hours === 'object' &&
     !Array.isArray(pack.hours);
-  const replayState = () =>
-    _replay ? { day: _replay.day, hour: _replay.hour } : null;
+  // Yesterday and the days before (issue 38): not in the day list, read from
+  // the server's held hours, and shown in Israel clock time.
+  const isRecentDay = (day) =>
+    Boolean(replay?.loadRecent) &&
+    !knownDay(day) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(day ?? '');
+  async function loadRecentPack(day) {
+    const pack = (await replay.loadRecent())?.days?.[day];
+    return recordedHours(pack).length ? pack : null;
+  }
+  const replayState = () => {
+    if (!_replay) return null;
+    const state = { day: _replay.day, hour: _replay.hour };
+    if (!isRecentDay(_replay.day)) return state;
+    return {
+      ...state,
+      local: true,
+      recorded: recordedHours(_packs.get(_replay.day)),
+      total: israelClockHours(_replay.day).length,
+    };
+  };
 
   function notifyRowControls() {
     try {
@@ -688,16 +713,18 @@ export function createGnssIntegrityLayer({
   }
 
   async function setReplay({ day, hour } = {}) {
-    if (!replay || !knownDay(day)) return false;
+    const recent = isRecentDay(day);
+    if (!replay || !(recent || knownDay(day))) return false;
     if (hour !== undefined && !isHourValue(hour)) return false;
     const token = ++_replayToken;
     _replayError = false;
-    let pack = _packs.get(day);
+    // A recent day is read afresh each time: its oldest hours keep dropping.
+    let pack = recent ? null : _packs.get(day);
     if (!pack) {
       _replayLoading = day;
       notifyRowControls();
       try {
-        pack = await replay.loadPack(day);
+        pack = await (recent ? loadRecentPack(day) : replay.loadPack(day));
       } catch (e) {
         console.warn('[Data:GNSS] replay pack load error:', e);
         pack = null;
@@ -722,7 +749,11 @@ export function createGnssIntegrityLayer({
       }
       if (token !== _replayToken) return false;
     }
-    _replay = { day, hour: hour ?? startHour(pack) };
+    let first = hour ?? startHour(pack);
+    // Never open a part day on one of its missing hours.
+    if (recent && hour === undefined && !recordedHours(pack).includes(first))
+      first = recordedHours(pack)[0];
+    _replay = { day, hour: first };
     showReplayHour();
     notifyReplay();
     void preloadOthers();
@@ -737,6 +768,7 @@ export function createGnssIntegrityLayer({
 
   /** The words and numbers about the recorded day shown in the key row. */
   function replayInfo() {
+    if (isRecentDay(_replay.day)) return recentInfo();
     const entry = knownDay(_replay.day);
     const pack = _packs.get(_replay.day);
     const when = replayLabel(_replay.day, _replay.hour);
@@ -785,16 +817,54 @@ export function createGnssIntegrityLayer({
     ].join(' · ');
   }
 
+  /** The same words for yesterday and the days before: no curated day facts. */
+  function recentInfo() {
+    const { day, hour, recorded, total } = replayState();
+    const pack = _packs.get(day);
+    const seen = hourShares(pack)[hour];
+    return [
+      t('Replay of {when}. Recorded data, not live.', {
+        when: t('{date}, {time} Israel time', {
+          date: recentDateText(day),
+          time: `${String(hour).padStart(2, '0')}:00`,
+        }),
+      }),
+      ...(recorded.length < total
+        ? [
+            t('Only {ranges} is recorded; the other hours have no data.', {
+              ranges: recordedRanges(recorded),
+            }),
+          ]
+        : []),
+      !recorded.includes(hour)
+        ? t('No record for this hour. Not the same as clear.')
+        : seen.observed > 0
+          ? t('This hour: {high} of {observed} observed hexes read high.', {
+              high: formatNumber(seen.high),
+              observed: formatNumber(seen.observed),
+            })
+          : t(
+              'This hour: no hex had enough aircraft to read. Not the same as clear.',
+            ),
+    ].join(' · ');
+  }
+
   /** The hour slider under the day menu; its track is the per-hour strip. */
   function replaySlider() {
     const pack = _packs.get(_replay.day);
+    const local = isRecentDay(_replay.day);
+    const time = `${String(_replay.hour).padStart(2, '0')}:00`;
     return {
       id: 'replay-hour',
-      label: t('Hour of the recorded day (UTC)'),
-      ariaLabel: t('Hour of the recorded day, UTC'),
-      valueText: t('{time} UTC', {
-        time: `${String(_replay.hour).padStart(2, '0')}:00`,
-      }),
+      label: local
+        ? t('Hour of the recorded day (Israel time)')
+        : t('Hour of the recorded day (UTC)'),
+      ariaLabel: local
+        ? t('Hour of the recorded day, Israel time')
+        : t('Hour of the recorded day, UTC'),
+      valueText: local
+        ? t('{time} Israel time', { time })
+        : t('{time} UTC', { time }),
       min: 0,
       max: REPLAY_HOURS - 1,
       step: 1,
@@ -822,6 +892,17 @@ export function createGnssIntegrityLayer({
           active: _replay === null,
           onClick: () => trackReplay(clearReplay()),
         },
+        ...(_replay && isRecentDay(_replay.day)
+          ? [
+              {
+                id: `replay-${_replay.day}`,
+                label: recentDateText(_replay.day),
+                title: t('Replay of an earlier day, Israel time'),
+                active: true,
+                onClick: () => {},
+              },
+            ]
+          : []),
         ...replayDays.map((entry) => ({
           id: `replay-${entry.day}`,
           label: entry.label,

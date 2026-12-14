@@ -1,5 +1,7 @@
 import { t } from '../i18n/index.js';
 import { replayLabel } from '../layers/gnss/replay.js';
+import { recordedRanges } from '../layers/gnss/recentDays.js';
+import { recentDateText } from '../layers/gnss/recentDayText.js';
 
 /**
  * The map banner that says a recorded day is on screen, so replayed cells can
@@ -9,12 +11,34 @@ import { replayLabel } from '../layers/gnss/replay.js';
 
 /** The words of the banner for a replay state, or null when there is nothing to say. */
 export function replayBannerParts(state) {
+  if (state?.local) return recentBannerParts(state);
   const when = state ? replayLabel(state.day, state.hour) : null;
   if (!when) return null;
   return {
     tag: t('REPLAY'),
     when,
     note: t('Recorded data, not live. Source: adsb.lol history (ODbL).'),
+  };
+}
+
+/** An earlier day in Israel time: says which hours are missing. */
+function recentBannerParts({ day, hour, recorded, total }) {
+  const note = [t('Recorded by this site from adsb.lol (ODbL), not live.')];
+  if (!recorded.includes(hour))
+    note.push(t('No record for this hour. Not the same as clear.'));
+  else if (recorded.length < total)
+    note.push(
+      t('Only {ranges} is recorded; the other hours have no data.', {
+        ranges: recordedRanges(recorded),
+      }),
+    );
+  return {
+    tag: t('REPLAY'),
+    when: t('{date}, {time} Israel time', {
+      date: recentDateText(day),
+      time: `${String(hour).padStart(2, '0')}:00`,
+    }),
+    note: note.join(' '),
   };
 }
 

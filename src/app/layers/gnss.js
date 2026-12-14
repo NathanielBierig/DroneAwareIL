@@ -41,6 +41,14 @@ const PACKS = {
 
 export const GNSS_REPLAY = Object.freeze({
   days: replayDayList(replayIndex),
+  // The hours of earlier days the server still holds (issue 38).
+  async loadRecent() {
+    const response = await fetch('/api/gnss-integrity/recent', {
+      cache: 'no-store',
+    });
+    if (!response.ok) throw new Error(`recent days: HTTP ${response.status}`);
+    return response.json();
+  },
   async loadPack(day) {
     const load = Object.hasOwn(PACKS, day) ? PACKS[day] : null;
     if (!load) throw new Error(`no replay pack for ${day}`);
@@ -96,6 +104,7 @@ export function createApplicationGnssIntegrity(options) {
     bindReplayMenu({
       layer,
       days: GNSS_REPLAY.days,
+      loadRecent: GNSS_REPLAY.loadRecent,
       ensureLayerOn: async () => {
         if (manager && !manager.isEffectivelyEnabled?.(layer.id))
           await manager.toggle(layer.id, { origin: 'user' });

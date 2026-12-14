@@ -8,6 +8,8 @@ import {
   gnssIntegrityLevel,
 } from '../../src/layers/gnss/records.js';
 import { GNSS_RECENT_MS } from '../../src/layers/gnss/look.js';
+import { COVERAGE_MIN_AIRCRAFT } from '../../src/layers/gnss/coverage.js';
+import { israelDayKey, israelHour } from '../../src/layers/gnss/recentDays.js';
 
 /** Length of one tally bucket. */
 export const GNSS_HISTORY_BUCKET_MS = 60 * 60_000;
@@ -307,6 +309,44 @@ export function createGnssWindowStore({
         filling: filledMs < windowMs,
         cells: out.sort((a, b) => a.id.localeCompare(b.id)),
       };
+    },
+
+    /**
+     * The hours still held from Israel days before today (issue 38), shaped
+     * like replay packs: day -> clock hour -> [cell, aircraft, degraded].
+     * Nothing extra is kept for this: at most the part of yesterday inside the
+     * last 24 hours. A hex under five aircraft carries no degraded count, as
+     * in the recorded packs, so one aircraft's state cannot be read off it.
+     */
+    recentDays() {
+      const at = now();
+      prune(at);
+      const today = israelDayKey(at);
+      const found = new Map();
+      for (const [id, hours] of cells) {
+        for (const [start, tally] of hours) {
+          const day = israelDayKey(start);
+          if (day >= today) continue;
+          const counts = countsOf(tally);
+          if (counts.aircraft === 0) continue;
+          const key = `${day}|${israelHour(start)}|${id}`;
+          // The autumn clock change repeats an hour: keep the fuller tally,
+          // never a sum, so no aircraft counts twice.
+          if ((found.get(key)?.aircraft ?? 0) < counts.aircraft)
+            found.set(key, counts);
+        }
+      }
+      const days = {};
+      for (const [key, { aircraft, degraded }] of found) {
+        const [day, hour, id] = key.split('|');
+        days[day] ??= { day, hours: {} };
+        (days[day].hours[hour] ??= []).push([
+          id,
+          aircraft,
+          aircraft >= COVERAGE_MIN_AIRCRAFT ? degraded : 0,
+        ]);
+      }
+      return { days };
     },
 
     /** Number of hourly tallies held (the store's size). */

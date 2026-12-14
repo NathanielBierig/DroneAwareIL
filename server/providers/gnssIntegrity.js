@@ -276,6 +276,8 @@ export function gnssIntegrityProxy({
     };
     if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
     const path = (req.url || '/').split('?')[0];
+    // Held hours of earlier Israel days, for the quick picks (issue 38).
+    if (path === '/recent') return json(200, windowStore.recentDays());
     if (path !== '/' && path !== '')
       return json(404, { error: 'unknown_route' });
     const asked = gnssIntegrityAnchor(req.url);

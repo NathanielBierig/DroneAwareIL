@@ -4599,5 +4599,22 @@
   "Press the clock button in the side strip (on a phone, the clock tile at the top left) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.": "לחצו על כפתור השעון בפס הצד (בטלפון, אריח השעון בפינה השמאלית העליונה) ובחרו יום. כל עוד יום מוקלט מוצג, מופיע פס הודעה. בחרו \"בזמן אמת\" כדי לחזור.",
   "How we tested the GNSS warning": "איך בדקנו את אזהרת ה-GNSS",
   "No interference indicators seen in the last {hours} h. Not a clearance.": "לא נראו אינדיקציות להפרעה ב-{hours} השעות האחרונות. זה לא אישור טיסה.",
-  "{count} areas with interference indicators in the last {hours} h": {"one": "אזור אחד ({count}) עם אינדיקציות להפרעה ב-{hours} השעות האחרונות", "two": "{count} אזורים עם אינדיקציות להפרעה ב-{hours} השעות האחרונות", "other": "{count} אזורים עם אינדיקציות להפרעה ב-{hours} השעות האחרונות"}
+  "{count} areas with interference indicators in the last {hours} h": {"one": "אזור אחד ({count}) עם אינדיקציות להפרעה ב-{hours} השעות האחרונות", "two": "{count} אזורים עם אינדיקציות להפרעה ב-{hours} השעות האחרונות", "other": "{count} אזורים עם אינדיקציות להפרעה ב-{hours} השעות האחרונות"},
+  "Yesterday": "אתמול",
+  "2 days ago": "לפני יומיים",
+  "3 days ago": "לפני 3 ימים",
+  "no record": "אין תיעוד",
+  "{count} of {total} hours": "{count} מתוך {total} שעות",
+  "full day": "יום מלא",
+  "A whole day in Israel time, as far as this site recorded it": "יום שלם לפי שעון ישראל, ככל שהאתר תיעד אותו",
+  "No record for {date}. The server keeps only the last 24 hours. No record does not mean it was clear.": "אין תיעוד ל-{date}. השרת שומר רק את 24 השעות האחרונות. היעדר תיעוד לא אומר שהיה נקי.",
+  "The recorded days could not be read. Try again.": "לא ניתן היה לקרוא את הימים המוקלטים. נסו שוב.",
+  "{date}, {time} Israel time": "{date}, {time} שעון ישראל",
+  "{time} Israel time": "{time} שעון ישראל",
+  "Recorded by this site from adsb.lol (ODbL), not live.": "תועד על ידי האתר מתוך adsb.lol (ODbL), לא בזמן אמת.",
+  "Only {ranges} is recorded; the other hours have no data.": "תועדו רק {ranges}; לשאר השעות אין נתונים.",
+  "No record for this hour. Not the same as clear.": "אין תיעוד לשעה זו. זה לא אומר שהיה נקי.",
+  "Hour of the recorded day (Israel time)": "שעה ביום המוקלט (שעון ישראל)",
+  "Hour of the recorded day, Israel time": "שעה ביום המוקלט, שעון ישראל",
+  "Replay of an earlier day, Israel time": "הפעלה חוזרת של יום קודם, שעון ישראל"
 }
