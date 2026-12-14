@@ -415,7 +415,7 @@ test('the HUD reads in the UI language', async (t) => {
     $('#cockpit-altitude-value').children[1].className,
     'cockpit-roll-token is-separator',
   );
-  assert.match(text('#cockpit-position'), /°N/);
+  assert.match(text('#cockpit-position'), /°\u2069 צ׳/);
   assert.match(
     $('#cockpit-vision-current').getAttribute('aria-label'),
     /[\u0590-\u05FF]/,
