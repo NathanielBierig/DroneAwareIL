@@ -38,7 +38,7 @@ test('the "?" button is on the page from the start and opens and closes the pane
   assert.equal(document.getElementById('side-help-panel'), null);
 });
 
-test('the help covers briefing, verdicts, zones, the five hex looks, no data and replay', () => {
+test('the help covers briefing, verdicts, zones, the six hex looks, no data and replay', () => {
   fresh();
   const stop = bindHelpPanel();
   document.getElementById('side-help-button').click();
@@ -56,16 +56,16 @@ test('the help covers briefing, verdicts, zones, the five hex looks, no data and
     'Indicators earlier in 24 h, no aircraft since',
     'Indicators earlier in 24 h, newer reports looked normal',
     'Aircraft seen, no indicators in 24 h',
-    'Too thin to call clear',
+    'too thin to call clear',
     'What "no data" means',
     'Replay a recorded day',
   ])
     assert.ok(all.includes(part), `help says: ${part}`);
-  // Five hex looks, three zone colours.
+  // Six hex looks (the map key's), three zone colours.
   const keys = document.querySelectorAll('.help-key');
   assert.equal(keys.length, 2);
   assert.equal(keys[0].children.length, 3);
-  assert.equal(keys[1].children.length, 5);
+  assert.equal(keys[1].children.length, 6);
   stop();
 });
 
@@ -137,4 +137,15 @@ test('on a phone the help leaves the layers panel alone', () => {
 test('the map page loads the help', () => {
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="\/src\/ui\/helpBoot\.js"><\/script>/);
+});
+
+test('the help key matches the map key for thin and empty hexes', () => {
+  // UX review 2026-12-13: help said "Nothing drawn" while the map and its key
+  // draw faint outlines for those hexes.
+  fresh();
+  bindHelpPanel();
+  document.getElementById('side-help-button').click();
+  assert.match(text(), /Fewer than 5 aircraft: too thin to call clear/);
+  assert.match(text(), /No aircraft seen: not the same as clear/);
+  assert.doesNotMatch(text(), /Nothing drawn/);
 });

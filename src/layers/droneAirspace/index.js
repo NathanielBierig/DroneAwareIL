@@ -3,7 +3,7 @@ import { drawOf, findCamera } from '../../render/rendererOf.js';
 import { mergeByTier } from './merge.js';
 import { cssColor } from '../../render/color.js';
 import { inputFor as defaultInputFor } from '../../input/dispatcher.js';
-import { msg, t } from '../../i18n/index.js';
+import { formatNumber, msg, t, tn } from '../../i18n/index.js';
 import {
   DRONE_AIRSPACE_OVERLAY_SOURCE_ID,
   droneAirspaceAnchorDegrees,
@@ -592,6 +592,8 @@ export function createDroneAirspaceLayer({
           count: _rows.filter(
             (row) => zoneAccent(row) === band.color,
           ).length,
+          unit: (n) =>
+            tn(n, '{count} zone', '{count} zones', { count: formatNumber(n) }),
           ...(index === 0
             ? {
                 blurb: t(

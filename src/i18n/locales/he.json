@@ -2685,6 +2685,20 @@
   "natural region": "אזור טבעי",
   "Which {place}?": "איזו {place}?",
   "Which place?": "איזה מקום?",
+  "highest in our history": "הגבוה ביותר אצלנו",
+  "spoofing reported": "דווחה הטעיה",
+  "no event on record": "ללא אירוע מתועד",
+  "More detail ({count})": "פרטים נוספים ({count})",
+  "{count} hexes": {
+    "one": "{count} משושה",
+    "two": "{count} משושים",
+    "other": "{count} משושים"
+  },
+  "{count} zones": {
+    "one": "{count} אזור",
+    "two": "{count} אזורים",
+    "other": "{count} אזורים"
+  },
   "{n} aircraft": {
     "one": "{n} מטוס",
     "two": "{n} מטוסים",
@@ -4184,7 +4198,7 @@
   "Jordan": "ירדן",
   "Syria": "סוריה",
   "Lebanon": "לבנון",
-  "GNSS coverage: {observed} of {total} hexes have enough aircraft": "כיסוי GNSS: ב-{observed} מתוך {total} משושים יש מספיק כלי טיס",
+  "GNSS coverage in the map region: {observed} of {total} hexes have enough aircraft": "כיסוי GNSS באזור המפה: ב-{observed} מתוך {total} משושים יש מספיק כלי טיס",
   "REPLAY": "הפעלה חוזרת",
   "Recorded data, not live. Source: adsb.lol history (ODbL).": "נתונים מוקלטים, לא בזמן אמת. מקור: ההיסטוריה של adsb.lol‏ (ODbL).",
   "Replay of {when}. Recorded data, not live.": "הפעלה חוזרת של {when}. נתונים מוקלטים, לא בזמן אמת.",
@@ -4574,7 +4588,6 @@
   "Zone colours": "צבעי האזורים",
   "Grey area: we hold no zone data there": "אזור אפור: אין בידינו שם נתוני אזורים",
   "GNSS hexes": "משושי GNSS",
-  "Nothing drawn: fewer than 5 aircraft or none seen. Too thin to call clear.": "לא מצויר דבר: פחות מ-5 כלי טיס או שלא נראו כלל. דליל מכדי לקבוע שזה נקי.",
   "A replayed day uses the score key instead: solid for a score over 10%, dots for 2 to 10%, an outline below 2%.": "יום מוקלט בהפעלה חוזרת משתמש במקרא הציון: מלא לציון מעל 10%, נקודות ל-2 עד 10%, מסגרת מתחת ל-2%.",
   "What \"no data\" means": "מה פירוש \"אין נתונים\"",
   "We hold nothing for that place or time: no zone data, too few aircraft for the GNSS check, or a feed that did not answer. No data is not the same as clear.": "אין בידינו דבר למקום או לזמן הזה: אין נתוני אזורים, יש מעט מדי כלי טיס לבדיקת GNSS, או שמקור נתונים לא ענה. היעדר נתונים אינו זהה לנקי.",

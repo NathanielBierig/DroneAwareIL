@@ -154,3 +154,46 @@
 [data-mobile-sheet='more'] {
   display: none !important;
 }
+
+/* Legend counts in their own right-hand column, with their unit
+   (UX review 2026-12-13). */
+.data-toggle-legend-item:has(.data-toggle-legend-count) {
+  display: flex !important;
+  width: 100%;
+  align-items: flex-start;
+}
+.data-toggle-legend-item .data-toggle-legend-label {
+  flex: 1 1 auto;
+}
+.data-toggle-legend-item .data-toggle-legend-count {
+  flex: 0 0 auto;
+  margin-inline-start: 8px;
+  color: var(--text-secondary) !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The folded legend rows ("More detail"). */
+.data-toggle-legend-more {
+  width: 100%;
+  margin-top: 2px;
+}
+.data-toggle-legend-more > summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.data-toggle-legend-more > .data-toggle-legend-item {
+  display: flex !important;
+  margin-top: 2px;
+}
+
+/* The source line under each layer name carries the AIP wording the CAA
+   asked for (edition, snapshot, gov.il link, Consult NOTAM): readable size
+   and contrast, not 9 px dim grey (UX review 2026-12-13). */
+.data-toggle-meta {
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+  letter-spacing: 0 !important;
+  color: var(--text-secondary) !important;
+}

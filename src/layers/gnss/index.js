@@ -2,7 +2,11 @@ import { fromDegrees, rayEllipsoid, toLonLatH } from '../../geo/ellipsoid.js';
 import { rectangleCenter } from '../../geo/rectangle.js';
 import { toDegrees, toRadians } from '../../geo/vector.js';
 import { drawOf, findCamera } from '../../render/rendererOf.js';
-import { formatNumber, msg, t } from '../../i18n/index.js';
+import { formatNumber, msg, t, tn } from '../../i18n/index.js';
+
+/** Legend counts are hexes: say so (UX review 2026-12-13). */
+const hexUnit = (n) =>
+  tn(n, '{count} hex', '{count} hexes', { count: formatNumber(n) });
 import { translateFeedError } from '../../ui/statusText.js';
 import {
   GNSS_WINDOW_MS,
@@ -732,7 +736,8 @@ export function createGnssIntegrityLayer({
           : `${other.label} ${formatNumber(Math.round(shareHigh * 100))}%`;
       });
     return [
-      t('Replay of {when}. Recorded data, not live.', { when }),
+      t('Replay of {when}. Recorded data, not live.', { when }) +
+        (entry?.reason ? ` (${t(entry.reason)})` : ''),
       entry?.kind === 'report'
         ? t(
             'A dated crew report exists for this day (source: {source}). It is a FIR-level report, not a measurement of any one spot.',
@@ -806,11 +811,12 @@ export function createGnssIntegrityLayer({
           id: `replay-${entry.day}`,
           label: entry.label,
           title:
-            entry.kind === 'report'
+            (entry.reason ? `${t(entry.reason)}. ` : '') +
+            (entry.kind === 'report'
               ? t(
                   'Recorded day with a dated crew report (FIR-level, not a measurement of one spot)',
                 )
-              : t('Recorded comparison day, no documented event in our set'),
+              : t('Recorded comparison day, no documented event in our set')),
           active: _replay?.day === entry.day,
           busy: _replayLoading === entry.day,
           onClick: () => trackReplay(setReplay({ day: entry.day })),
@@ -906,6 +912,7 @@ export function createGnssIntegrityLayer({
           color: TONE_COLORS[tone],
           pattern,
           count: counts.get(label) ?? 0,
+          unit: hexUnit,
           ...(index === 0
             ? {
                 blurb: t(
@@ -929,6 +936,7 @@ export function createGnssIntegrityLayer({
         color: UNUSUAL_ACCENT,
         pattern: 'none',
         count: _view.unusualCells.size,
+        unit: hexUnit,
       });
     return rows;
   }
@@ -1233,6 +1241,7 @@ export function createGnssIntegrityLayer({
           color: row.color,
           pattern: row.pattern,
           count: kinds.filter((kind) => kind === row.kind).length,
+          unit: hexUnit,
           ...(index === 0
             ? {
                 blurb: t(
@@ -1258,16 +1267,18 @@ export function createGnssIntegrityLayer({
           color: GNSS_VIOLET.sparse,
           pattern: 'none',
           count: greyCellIds.size,
+          unit: hexUnit,
         },
         {
           label: t('No aircraft seen: not the same as clear'),
           color: GNSS_VIOLET.noData,
           pattern: 'none',
           count: view.filter((entry) => entry.state === 'no-data').length,
+          unit: hexUnit,
         },
       ];
       const coverageLine = view
-        ? t('GNSS coverage: {observed} of {total} hexes have enough aircraft', {
+        ? t('GNSS coverage in the map region: {observed} of {total} hexes have enough aircraft', {
             observed: formatNumber(coverage.observed),
             total: formatNumber(coverage.total),
           }) + ' · '
@@ -1348,6 +1359,7 @@ export function createGnssIntegrityLayer({
             count: _cells.filter(
               (cell) => cell.level === level && !greyCellIds.has(cell.id),
             ).length,
+            unit: hexUnit,
             ...(index === 0
               ? {
                   blurb: t(
@@ -1357,7 +1369,9 @@ export function createGnssIntegrityLayer({
               : {}),
           })),
           ...(coverageLegend ?? []),
-          ...indicatorLegend(),
+          // The replay's label, cluster and unusual rows fold behind "More
+          // detail"; the score and the not-clear rows stay in view.
+          ...indicatorLegend().map((row) => ({ ...row, more: true })),
         ],
       };
     },

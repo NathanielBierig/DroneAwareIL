@@ -254,7 +254,7 @@ test('live: a short episode on a busy hex is solid and counted, though its 24-ho
   const info = layer.getRowControls().info;
   done();
   assert.deepEqual(item.fill, hexColor(GNSS_VIOLET.high, 0.55));
-  assert.match(info, /^GNSS coverage: 1 of \d+ hexes have enough aircraft · 1 of 1 observed hexes/);
+  assert.match(info, /^GNSS coverage in the map region: 1 of \d+ hexes have enough aircraft · 1 of 1 observed hexes/);
 });
 
 test('live: a hex never flagged in any hour shows no purple and is not counted, even at a 24-hour medium', async () => {
@@ -265,4 +265,10 @@ test('live: a hex never flagged in any hour shows no purple and is not counted, 
   done();
   assert.equal(item.fill, null);
   assert.match(info, / · 0 of 1 observed hexes/);
+});
+
+test('the replay key folds its label rows behind More detail', async () => {
+  // UX review 2026-12-13: the replay key ran to 12 rows.
+  const src = (await import('node:fs')).readFileSync(new URL('./index.js', import.meta.url), 'utf8');
+  assert.match(src, /\.\.\.indicatorLegend\(\)\.map\(\(row\) => \(\{ \.\.\.row, more: true \}\)\)/);
 });

@@ -533,3 +533,84 @@ test('a layer with no feed in view says why instead of "never"', async () => {
     setLocale('en');
   }
 });
+
+test('a legend count sits in its own column with its unit, apart from the label', async () => {
+  // UX review 2026-12-13: "in the last 3 h 2" read as part of the sentence.
+  const { LayerPanel } = await import('./layerPanel.js');
+  document.body.replaceChildren();
+  const container = document.body.appendChild(document.createElement('div'));
+  const layers = [
+    { id: 'other', name: 'other', icon: '*', source: 'S', enabled: true, showInTogglePanel: true, stats: {} },
+  ];
+  const panel = new LayerPanel({
+    getLayers: () => layers,
+    isEnabled: () => true,
+    setEnabled: () => {},
+    setLayerParams: () => {},
+    hasRowControls: () => true,
+    subscribeRowControls: () => {},
+    getRowControls: () => ({
+      legend: [
+        { label: 'Interference in the last 3 h', color: '#6d28d9', count: 2, unit: { one: '{count} hex', other: '{count} hexes' } },
+        { label: 'Plain', color: '#000', count: 1 },
+      ],
+    }),
+  });
+  try {
+    panel.mount(container);
+    const items = [...container.querySelectorAll('.data-toggle-legend-item')];
+    assert.equal(items[0].querySelector('.data-toggle-legend-label').textContent, 'Interference in the last 3 h');
+    assert.equal(items[0].querySelector('.data-toggle-legend-count').textContent, '2 hexes');
+    assert.equal(items[1].querySelector('.data-toggle-legend-count').textContent, '1');
+  } finally {
+    panel.destroy();
+    document.body.replaceChildren();
+  }
+});
+
+test('legend rows marked "more" fold away behind a closed "More detail" toggle', async () => {
+  // UX review 2026-12-13: the replay key ran to 12 rows of small grey text.
+  const { LayerPanel } = await import('./layerPanel.js');
+  document.body.replaceChildren();
+  const container = document.body.appendChild(document.createElement('div'));
+  const layers = [
+    { id: 'other', name: 'other', icon: '*', source: 'S', enabled: true, showInTogglePanel: true, stats: {} },
+  ];
+  const panel = new LayerPanel({
+    getLayers: () => layers,
+    isEnabled: () => true,
+    setEnabled: () => {},
+    setLayerParams: () => {},
+    hasRowControls: () => true,
+    subscribeRowControls: () => {},
+    getRowControls: () => ({
+      legend: [
+        { label: 'Main', color: '#000' },
+        { label: 'Extra one', color: '#111', more: true },
+        { label: 'Extra two', color: '#222', more: true },
+      ],
+    }),
+  });
+  try {
+    panel.mount(container);
+    const fold = container.querySelector('details.data-toggle-legend-more');
+    assert.ok(fold);
+    assert.equal(fold.open, false);
+    assert.equal(fold.querySelector('summary').textContent, 'More detail (2)');
+    assert.equal(fold.querySelectorAll('.data-toggle-legend-item').length, 2);
+    const outside = [...container.querySelectorAll('.data-toggle-legend-item')].filter(
+      (item) => !fold.contains(item),
+    );
+    assert.deepEqual(outside.map((item) => item.textContent), ['Main']);
+  } finally {
+    panel.destroy();
+    document.body.replaceChildren();
+  }
+});
+
+test('the layer source line is at least 11 px and not dim grey', () => {
+  const css = readFileSync(new URL('./styles/calm.css', import.meta.url), 'utf8');
+  const rule = /\n\.data-toggle-meta \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(rule, /font-size: 11px !important;/);
+  assert.match(rule, /color: var\(--text-secondary\) !important;/);
+});
