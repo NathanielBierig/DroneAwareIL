@@ -207,8 +207,16 @@ export function zoneHeadlineHtml(info) {
   if (!inside.length) return '';
   const zone = inside.reduce((a, b) => (strictness(b) > strictness(a) ? b : a));
   const official = isOfficial(zone);
-  // "Consult NOTAM." stays as written, as in the AIP note.
-  return `<p class="zone-headline ${official ? 'official' : 'unconfirmed'}">${esc(t('Inside:'))} <strong dir="auto">${esc(zone.name)}</strong>. ${esc(zoneMeaning(zone))}${official ? ' Consult NOTAM.' : ''}</p>`;
+  // An official area never appears without the CAA's wording (edition,
+  // snapshot, gov.il link, "Consult NOTAM"), and the fold below starts closed,
+  // so the headline carries it: the zone's own source line, as published.
+  let text = (zone.source ?? '').replace(/^Source: /, '');
+  // A source line without the link does not carry the whole wording.
+  if (!text.includes('gov.il/en/pages/electronic-aip')) text = `${text} ${aipNote()}`.trim();
+  const wording = official
+    ? `<span class="zone-headline-source" dir="auto">${esc(text)}</span>`
+    : '';
+  return `<p class="zone-headline ${official ? 'official' : 'unconfirmed'}">${esc(t('Inside:'))} <strong dir="auto">${esc(zone.name)}</strong>. ${esc(zoneMeaning(zone))}${wording}</p>`;
 }
 
 /**
