@@ -93,6 +93,27 @@ The idea: every small hex within R km of an aircraft gets that aircraft's readin
 
 **View:** not as a statement about where interference is. If the rounder look is wanted, the defensible wording is "display choice, not a measured range", with a radius of about 24 km so each aircraft covers the same area as one gpsjam hex. gpsjam is a public method, not an official authority.
 
+### Second test: radius with a share score (owner: 20 to 25 km)
+
+The table above keeps today's rule (2 degraded aircraft turn a hex purple). A better use of a radius is a **share**: of the aircraft within R km, how many reported low accuracy. To test it, a fifth of the aircraft were hidden at a time and predicted from the others in the same hour (`tools/gnss-research/measure-radius-skill.mjs`, 56,144 hidden reports). Lower error is better (Brier score).
+
+| Rule | Error, all reports | Error, where every rule has data | Reports with any data |
+| --- | --- | --- | --- |
+| Day average everywhere (no map) | 0.0939 | 0.0867 | 100% |
+| Today's big hex | 0.0844 | 0.0766 | 91% |
+| Small hex only | 0.0869 | 0.0773 | 74% |
+| Radius 10 km | 0.0863 | 0.0776 | 78% |
+| Radius 15 km | 0.0848 | 0.0764 | 86% |
+| Radius 20 km | 0.0841 | 0.0762 | 90% |
+| Radius 25 km | 0.0836 | 0.0762 | 92% |
+| Radius 30 km | 0.0838 | 0.0770 | 94% |
+| Radius 50 km | 0.0861 | 0.0809 | 97% |
+
+- **20 to 25 km with a share score is at least as accurate as today's hex, and can be drawn on small hexes.** It also has data where plain small hexes do not (90 to 92% against 74%). This is a measured reason for the radius, from our own data, not an official one.
+- The gain over today's hex is about 1% or less: treat it as "as good", not "better". No significance test was run, and the radius was picked on the same 8 days.
+- Detail finer than about the radius is smoothing, not measurement.
+- It changes the rule from purple or not to a strength scale, so it needs a design note.
+
 ## Limits of this measurement
 
 - The archive is not the live feed. Reads were simulated from recorded traces.
