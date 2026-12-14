@@ -202,9 +202,10 @@ const H = 3_600_000;
 const live = (look, flaggedAgoMs, over = {}) =>
   gnss({ aircraft: 200, degraded: 3, percent: 1, look, flaggedAgoMs, ...over });
 
-test('GNSS tile: flagged within 3 h is FLAGGED and a caution, even at a low 24 h level', () => {
-  const t = tiles({ gnss: live('recent', H) }).gnss;
-  assert.equal(t.word, 'FLAGGED');
+test('GNSS tile: flagged within 3 h shows that hour\'s level, even at a low 24 h level', () => {
+  const t = tiles({ gnss: live('recent', H, { recentLevel: 'medium' }) }).gnss;
+  assert.equal(t.word, 'MEDIUM');
+  assert.equal(t.level, 'medium');
   assert.equal(t.severity, 'caution');
   assert.match(t.detail, /flagged 60m ago/);
 });
@@ -233,4 +234,56 @@ test('GNSS tile: never flagged is LOW even at a medium 24 h level; thin is THIN 
   const thin = tiles({ gnss: live('sparse', null, { coverage: 'sparse', aircraft: 3 }) }).gnss;
   assert.equal(thin.word, 'THIN DATA');
   assert.equal(thin.severity, 'caution');
+});
+
+test('GNSS is the first tile', () => {
+  assert.equal(Object.keys(tiles())[0], 'gnss');
+});
+
+test('GNSS tile: a recent high hour is HIGH and red, also for a class that only gets a caution', () => {
+  for (const aircraft of ['small-quad', 'fpv']) {
+    const t = tiles({ aircraft, gnss: live('recent', H, { recentLevel: 'high' }) }).gnss;
+    assert.equal(t.word, 'HIGH');
+    assert.equal(t.level, 'high');
+  }
+});
+
+test('GNSS tile: a recent flag with no level from the server invents none', () => {
+  const t = tiles({ gnss: live('recent', H) }).gnss;
+  assert.equal(t.word, 'FLAGGED');
+  assert.equal(t.level, undefined);
+});
+
+test('GNSS tile: thin, unseen since and no data are never a LOW or coloured level', () => {
+  const cases = [
+    live('sparse', null, { coverage: 'sparse', aircraft: 3 }),
+    live('earlier-unseen', 5 * H),
+    gnss({ aircraft: 3, coverage: 'sparse' }),
+    gnss({ aircraft: 0, coverage: 'no-data' }),
+    null,
+  ];
+  for (const g of cases) {
+    const t = tiles({ gnss: g }).gnss;
+    assert.notEqual(t.word, 'LOW');
+    assert.equal(t.level, undefined);
+    assert.match(t.lines.join(' '), /Interference indicators, not a diagnosis\./);
+  }
+  assert.match(tiles({ gnss: null }).gnss.lines.join(' '), /Not the same as clear/);
+});
+
+test('GNSS tile: low and the older 24 h levels carry their level', () => {
+  assert.equal(tiles({ gnss: live('normal', null) }).gnss.level, 'low');
+  assert.equal(tiles().gnss.level, 'low');
+  assert.equal(tiles({ gnss: gnss({ level: 'high', percent: 30 }) }).gnss.level, 'high');
+});
+
+test('GNSS tile lines: aircraft, low accuracy, share, and last 3 h against earlier', () => {
+  const lines = (g) => tiles({ gnss: g }).gnss.lines.join(' | ');
+  const recent = lines(live('recent', H, { recentLevel: 'high' }));
+  assert.match(recent, /200 aircraft in 24 h, 3 with low accuracy/);
+  assert.match(recent, /1% \(one aircraft discounted\)/);
+  assert.match(recent, /Last 3 h: high indicators/);
+  assert.match(lines(live('earlier-cleared', 5 * H)), /Last 3 h: not flagged\. Earlier in 24 h: flagged, normal reports since/);
+  assert.match(lines(live('earlier-unseen', 5 * H)), /Earlier in 24 h: flagged, no aircraft since/);
+  assert.match(lines(live('normal', null)), /Last 3 h: not flagged\. Earlier in 24 h: not flagged/);
 });

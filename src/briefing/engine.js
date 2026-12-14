@@ -701,6 +701,7 @@ export function assessBriefing({
               level: gnss.level,
               percent: gnss.percent,
               aircraft: gnss.aircraft,
+              degraded: gnss.degraded,
               thin: reasons.some((r) => r.id === 'gnss-sparse'),
               look: gnss.look ?? null,
               flaggedAgoMs: gnss.flaggedAgoMs,

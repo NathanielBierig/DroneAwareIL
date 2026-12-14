@@ -56,7 +56,8 @@ const num = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 const ago = (ms) => agoText(ms, t);
 
 // The live map's recency look (issue 17). Severity is the GNSS reason's, so the
-// tile and the verdict can never disagree.
+// tile and the verdict can never disagree. A recent flag shows a level instead
+// (issue 40): the worst hour flagged in the last 3 hours, scored by the server.
 const RECENCY_WORD = {
   recent: W.FLAGGED,
   'earlier-unseen': W.NO_DATA_SINCE,
@@ -65,24 +66,91 @@ const RECENCY_WORD = {
   normal: W.LOW,
 };
 
+/** A level word and its colour. Only for readings that are a level. */
+const levelled = (level) => ({
+  word: t({ low: W.LOW, medium: W.MEDIUM, high: W.HIGH }[level]),
+  level,
+});
+
+const notDiagnosis = () => t('Interference indicators, not a diagnosis.');
+
+/** The last 3 hours against the rest of the 24. Says only what the server sent. */
+function recencyLine(g) {
+  switch (g.look) {
+    case 'recent':
+      if (g.recentLevel === 'high') return t('Last 3 h: high indicators');
+      if (g.recentLevel === 'medium') return t('Last 3 h: medium indicators');
+      return t('Last 3 h: flagged');
+    case 'earlier-unseen':
+      return t('Last 3 h: not flagged. Earlier in 24 h: flagged, no aircraft since');
+    case 'earlier-cleared':
+      return t('Last 3 h: not flagged. Earlier in 24 h: flagged, normal reports since');
+    case 'normal':
+      return t('Last 3 h: not flagged. Earlier in 24 h: not flagged');
+    case 'sparse':
+      return t('Fewer than {min} aircraft reported here, too few to call the area clear.', { min: BRIEFING_RULES.gnss.minAircraft });
+    default:
+      return null;
+  }
+}
+
+/** The numbers behind the word, one line each (issue 40). */
+const gnssLines = (g) =>
+  [
+    t('{aircraft} aircraft in 24 h, {degraded} with low accuracy', { aircraft: g.aircraft, degraded: g.degraded }),
+    t('24 h share {percent}% (one aircraft discounted)', { percent: num(g.percent) }),
+    recencyLine(g),
+    notDiagnosis(),
+  ].filter(Boolean);
+
 function recencyTile(g, brief) {
   const reason = brief.reasons.find((r) => r.component === 'gnss');
-  const when = Number.isFinite(g.flaggedAgoMs)
+  const detail = Number.isFinite(g.flaggedAgoMs)
     ? t('flagged {ago}', { ago: ago(g.flaggedAgoMs) })
     : t('none flagged in 24 h');
-  const since =
-    g.look === 'earlier-unseen'
-      ? t(', no aircraft since')
-      : g.look === 'earlier-cleared'
-        ? t(', normal since')
-        : '';
+  const recent =
+    g.look === 'recent' && (g.recentLevel === 'high' || g.recentLevel === 'medium')
+      ? g.recentLevel
+      : null;
+  const level = recent ?? (g.look === 'normal' ? 'low' : null);
   return {
     id: 'gnss',
     label: L.gnss,
-    word: t(RECENCY_WORD[g.look] ?? W.LOW),
+    ...(level ? levelled(level) : { word: t(RECENCY_WORD[g.look] ?? W.THIN_DATA) }),
     severity: reason?.severity ?? 'caution',
-    detail: t('{when}{since}, {aircraft} aircraft in 24 h', { when, since, aircraft: g.aircraft }),
+    detail,
+    lines: gnssLines(g),
   };
+}
+
+/** The GNSS tile: the flagship condition, so it leads the list (issue 40). */
+function gnssTile(brief) {
+  const g = brief.conditions.gnss;
+  if (g === null)
+    return {
+      id: 'gnss',
+      label: L.gnss,
+      ...noData(),
+      detail: t('no aircraft data'),
+      lines: [t('No aircraft data here. Not the same as clear.'), notDiagnosis()],
+    };
+  if (g.look) return recencyTile(g, brief);
+  const base = {
+    id: 'gnss',
+    label: L.gnss,
+    detail: t('{percent}% of {aircraft} aircraft low accuracy', { percent: num(g.percent), aircraft: g.aircraft }),
+    lines: gnssLines(g),
+  };
+  if (g.level === 'high')
+    return {
+      ...base,
+      ...levelled('high'),
+      severity: brief.reasons.find((r) => r.id === 'gnss-high')?.severity ?? 'no-go',
+    };
+  if (g.level === 'medium')
+    return { ...base, ...levelled('medium'), severity: 'caution' };
+  if (g.thin) return { ...base, word: t(W.THIN_DATA), severity: 'caution' };
+  return { ...base, ...levelled('low'), severity: 'ok' };
 }
 
 const speedLimit = (caution, noGo) =>
@@ -120,7 +188,7 @@ function estimateTile(tile) {
 /**
  * @param {ReturnType<import('./engine.js').assessBriefing>} brief
  * @returns {{id: string, label: string, word: string, detail: string,
- *   limit?: string, level?: 'low'|'medium'|'high', severity: 'ok'|'caution'|'no-go'|'no-data'}[]}
+ *   limit?: string, lines?: string[], level?: 'low'|'medium'|'high', severity: 'ok'|'caution'|'no-go'|'no-data'}[]}
  */
 export function conditionTiles(brief) {
   const c = brief.conditions;
@@ -264,52 +332,5 @@ export function conditionTiles(brief) {
     };
   }
 
-  let gnss;
-  if (c.gnss === null) {
-    gnss = {
-      id: 'gnss',
-      label: L.gnss,
-      ...noData(),
-      detail: t('no aircraft data'),
-    };
-  } else if (c.gnss.look) {
-    gnss = recencyTile(c.gnss, brief);
-  } else {
-    const detail = t('{percent}% of {aircraft} aircraft low accuracy', { percent: num(c.gnss.percent), aircraft: c.gnss.aircraft });
-    if (c.gnss.level === 'high')
-      gnss = {
-        id: 'gnss',
-        label: L.gnss,
-        word: t(W.HIGH),
-        severity:
-          brief.reasons.find((r) => r.id === 'gnss-high')?.severity ?? 'no-go',
-        detail,
-      };
-    else if (c.gnss.level === 'medium')
-      gnss = {
-        id: 'gnss',
-        label: L.gnss,
-        word: t(W.MEDIUM),
-        severity: 'caution',
-        detail,
-      };
-    else if (c.gnss.thin)
-      gnss = {
-        id: 'gnss',
-        label: L.gnss,
-        word: t(W.THIN_DATA),
-        severity: 'caution',
-        detail,
-      };
-    else
-      gnss = {
-        id: 'gnss',
-        label: L.gnss,
-        word: t(W.LOW),
-        severity: 'ok',
-        detail,
-      };
-  }
-
-  return [wind, windAloft, gust, visibility, ceiling, gnss];
+  return [gnssTile(brief), wind, windAloft, gust, visibility, ceiling];
 }

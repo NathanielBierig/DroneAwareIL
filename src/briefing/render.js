@@ -139,15 +139,20 @@ function labelHtml(tile) {
   return escapeHtml(label) + mark;
 }
 
-// Wind and gust words are coloured by their strength, not by the limit reached.
+// Wind, gust and GNSS words are coloured by their strength, not by the limit reached.
 const levelClass = (tile) => (tile.level ? ` level-${escapeHtml(tile.level)}` : '');
+
+const linesHtml = (tile) =>
+  tile.lines
+    ? `<ul class="tile-lines">${tile.lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
+    : '';
 
 /** One tile per condition: a big word, the number small, the limit smaller. */
 function tilesSection(brief) {
   const tiles = conditionTiles(brief)
     .map(
       (t) =>
-        `<div class="tile sev-${escapeHtml(t.severity)}${levelClass(t)}"><span class="tile-label">${labelHtml(t)}</span><span class="tile-word">${escapeHtml(t.word)}</span><span class="tile-detail">${escapeHtml(t.detail)}</span>${t.limit ? `<span class="tile-limit">${escapeHtml(t.limit)}</span>` : ''}</div>`,
+        `<div class="tile sev-${escapeHtml(t.severity)}${levelClass(t)}"><span class="tile-label">${labelHtml(t)}</span><span class="tile-word">${escapeHtml(t.word)}</span><span class="tile-detail">${escapeHtml(t.detail)}</span>${t.limit ? `<span class="tile-limit">${escapeHtml(t.limit)}</span>` : ''}${linesHtml(t)}</div>`,
     )
     .join('');
   return `<section class="tiles" aria-label="${escapeHtml(t('Conditions now'))}">${tiles}</section>`;
@@ -162,7 +167,7 @@ function conditionsFold(brief, gnssLineHtml) {
   const chips = conditionTiles(brief)
     .map(
       (t) =>
-        `<span class="mini sev-${escapeHtml(t.severity)}${levelClass(t)}"><span class="mini-label">${labelHtml(t)}</span> <span class="mini-word">${escapeHtml(t.word)}</span></span>`,
+        `<span class="mini sev-${escapeHtml(t.severity)}${levelClass(t)}" data-condition="${escapeHtml(t.id)}"><span class="mini-label">${labelHtml(t)}</span> <span class="mini-word">${escapeHtml(t.word)}</span></span>`,
     )
     .join('');
   return `<details class="conditions fold"><summary title="${escapeHtml(T.conditionsDetail)}"><span class="mini-row">${chips}</span></summary><div class="fold-body">${tilesSection(brief)}${gnssLineHtml}${aircraftSection(brief)}</div></details>`;
