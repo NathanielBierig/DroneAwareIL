@@ -95,7 +95,7 @@ defineProps({
               "
             ></span
             ><span class="data-toggle-legend-label">{{ entry.text }}</span
-            ><span
+            >{{ entry.countText ? ' ' : '' }}<span
               v-if="entry.countText"
               class="data-toggle-legend-count"
               >{{ entry.countText }}</span
@@ -119,7 +119,7 @@ defineProps({
                 "
               ></span
               ><span class="data-toggle-legend-label">{{ entry.text }}</span
-              ><span
+              >{{ entry.countText ? ' ' : '' }}<span
                 v-if="entry.countText"
                 class="data-toggle-legend-count"
                 >{{ entry.countText }}</span

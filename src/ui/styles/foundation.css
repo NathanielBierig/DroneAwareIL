@@ -339,7 +339,6 @@ body.cockpit-mode #cockpit-cloud-effects.active {
 #cesium-credits .cesium-credit-logoContainer img {
   height: 12px;
   width: auto;
-  opacity: 0.55;
 }
 
 /* The application's own attribution line (src/ui/creditsView.js), for a
