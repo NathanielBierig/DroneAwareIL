@@ -3,44 +3,44 @@ import test from 'node:test';
 import { getResolution, latLngToCell } from 'h3-js';
 import { REGION_BBOX } from '../../config/region.js';
 import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
-import { createGnssIntegrityLayer } from './index.js';
+import {
+  SMALL_EMPTY,
+  SMALL_REPLAY_NOTE,
+  createGnssIntegrityLayer,
+} from './index.js';
 import { createAdsbGnssSource } from './source.js';
 
-const NOTE = 'More detail, fewer aircraft per hex. Blank is not clear.';
-const REPLAY_NOTE = 'Recorded days are shown with the larger hexes.';
+const HOUR = 3_600_000;
+const tally = (lat, aircraft, degraded, flagged) => ({
+  id: latLngToCell(lat, 34.9, 5),
+  aircraft,
+  degraded,
+  flaggedAgoMs: flagged ? HOUR : null,
+  observedAgoMs: 0,
+  recentLevel: null,
+});
 
 function setup() {
   const asked = [];
-  const source = {
-    async getSnapshot(anchor, { small } = {}) {
-      asked.push(Boolean(small));
-      const resolution = small ? 5 : 4;
-      return {
-        rows: [],
-        ageMs: 0,
-        window: {
-          windowMs: 86_400_000,
-          filledMs: 86_400_000,
-          filling: false,
-          resolution,
-          cells: [
-            {
-              id: latLngToCell(32, 34.9, resolution),
-              aircraft: 8,
-              degraded: 4,
-              flaggedAgoMs: 1000,
-              observedAgoMs: 1000,
-              recentLevel: 'high',
-            },
-          ],
-        },
-      };
-    },
-  };
+  const cells = [
+    tally(32, 20, 8, true),
+    tally(31.5, 20, 0, false),
+    // Bad plane-hours but never two aircraft at once: not shaded.
+    tally(31, 20, 8, false),
+  ];
   const viewer = {};
   const { draw, unbind } = bindFakeDraw(viewer);
   const layer = createGnssIntegrityLayer({
-    source,
+    source: {
+      async getSnapshot(anchor, { small } = {}) {
+        asked.push(small);
+        return {
+          rows: [],
+          ageMs: 0,
+          window: { filledMs: 0, filling: false, resolution: 5, cells },
+        };
+      },
+    },
     viewAnchor: () => ({ latitude: 32, longitude: 35 }),
     coverageBbox: REGION_BBOX,
     replay: {
@@ -53,65 +53,41 @@ function setup() {
   });
   layer.init(viewer);
   layer.enable();
-  const controls = () => layer.getRowControls();
-  const chip = () => controls().chips.find((c) => c.id === 'gnss-small');
-  const drawnIds = () =>
+  const drawn = () =>
     [...[...draw.sets.values()]
       .find((r) => /gnss-integrity:\d+$/.test(r.spec.id))
-      .items.keys()].map((id) => id.split(':').at(-1));
-  const noData = () =>
-    controls().legend.find((row) => row.label.startsWith('No aircraft seen')).count;
+      .items.values()].map((item) => ({ ...item, cell: item.id.split(':').at(-1) }));
   const end = () => {
     layer.disable();
     unbind();
   };
-  return { layer, asked, controls, chip, drawnIds, noData, end };
+  return { layer, asked, cells, drawn, end };
 }
 
-const settle = () => new Promise((resolve) => setImmediate(resolve));
-
-test('the switch is off by default and draws res 4 hexes', async () => {
+test('small hexes are the default: shaded by share, no grey, empty explained', async () => {
   const s = setup();
   await s.layer.update();
-  assert.equal(s.chip().active, false);
-  assert.deepEqual(s.asked, [false]);
-  assert.deepEqual(s.drawnIds().map(getResolution), [4]);
-  assert.ok(!s.controls().info.includes(NOTE));
+  assert.deepEqual(s.asked, [true]);
+  const drawn = new Map(s.drawn().map((item) => [item.cell, item]));
+  assert.equal(drawn.size, 3, 'only hexes with data are drawn');
+  assert.ok(drawn.get(s.cells[0].id).fill);
+  assert.equal(drawn.get(s.cells[1].id).fill, null);
+  assert.equal(drawn.get(s.cells[2].id).fill, null);
+  const controls = s.layer.getRowControls();
+  assert.ok(controls.info.startsWith(SMALL_EMPTY));
+  assert.deepEqual(controls.legend.map((row) => row.count), [1, 0, 0, 2]);
+  assert.ok(!controls.chips.some((c) => c.id === 'gnss-small'), 'no switch');
   s.end();
 });
 
-test('switching it on draws res 5 hexes, says so, and the counts follow', async () => {
+test('a recorded day keeps the large hexes and says so; live comes back small', async () => {
   const s = setup();
   await s.layer.update();
-  const big = s.noData();
-  s.chip().onClick();
-  await settle();
-  assert.equal(s.chip().active, true);
-  assert.deepEqual(s.asked, [false, true]);
-  assert.deepEqual(s.drawnIds().map(getResolution), [5]);
-  assert.ok(s.controls().info.startsWith(NOTE));
-  assert.ok(s.noData() > big * 5, 'about seven times more hexes to count');
-  s.chip().onClick();
-  await settle();
-  assert.deepEqual(s.drawnIds().map(getResolution), [4]);
-  assert.equal(s.noData(), big);
-  s.end();
-});
-
-test('a recorded day keeps the larger hexes and says so while the switch is on', async () => {
-  const s = setup();
-  await s.layer.update();
-  const big = s.noData();
-  s.chip().onClick();
-  await settle();
   await s.layer.setReplay({ day: '2023-10-16' });
-  assert.deepEqual(s.drawnIds().map(getResolution), [4]);
-  assert.ok(s.controls().info.startsWith(REPLAY_NOTE));
-  assert.ok(!s.controls().info.includes(NOTE));
-  assert.ok(s.noData() <= big);
+  assert.ok(s.drawn().every((item) => getResolution(item.cell) === 4));
+  assert.ok(s.layer.getRowControls().info.startsWith(SMALL_REPLAY_NOTE));
   await s.layer.clearReplay();
-  await settle();
-  assert.deepEqual(s.drawnIds().map(getResolution), [5]);
+  assert.ok(s.drawn().every((item) => getResolution(item.cell) === 5));
   s.end();
 });
 

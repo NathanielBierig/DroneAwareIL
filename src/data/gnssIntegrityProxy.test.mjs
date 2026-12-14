@@ -694,18 +694,32 @@ test('adsb.lol key: without one no header is sent, and it is logged once', async
   assert.match(output, /retrying every 120 s/);
 });
 
-test('?res=5 answers with the small-hex tallies; without it, res 4', async () => {
+test('?res=5 answers with small hexes; without it, the res 4 tallies', async () => {
+  const clock = 4_000_000_000_000;
   const request = install({
-    now: () => 4_000_000_000_000,
-    fetchImpl: async () => new Response(JSON.stringify(snapshot)),
+    now: () => clock,
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({
+          now: clock,
+          ac: Array.from({ length: 6 }, (_, i) => ({
+            hex: `4ca7b${i}`,
+            type: 'adsb_icao',
+            version: 2,
+            alt_baro: 30000,
+            lat: 32,
+            lon: 34.9,
+            nic: 8,
+            nac_p: 9,
+            seen_pos: 1,
+          })),
+        }),
+      ),
   });
-  const big = await request();
-  const small = await request('/?lat=50&lon=20&res=5');
-  assert.equal(big.body.window.resolution, 4);
+  const big = await request('/?lat=31&lon=35');
+  const small = await request('/?lat=31&lon=35&res=5');
+  assert.equal(big.body.window.resolution, undefined);
+  assert.deepEqual(big.body.window.cells.map((c) => c.id), [gnssCellKey(32, 34.9)]);
   assert.equal(small.body.window.resolution, 5);
-  assert.deepEqual(
-    small.body.window.cells.map((c) => c.id),
-    [gnssCellKey(50.1, 19.9, 5)],
-  );
-  assert.equal(big.body.window.cells[0].id, gnssCellKey(50.1, 19.9));
+  assert.ok(small.body.window.cells.length > 1);
 });

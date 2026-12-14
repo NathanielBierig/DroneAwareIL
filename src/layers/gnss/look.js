@@ -62,6 +62,25 @@ export const GNSS_LOOK_KINDS = Object.freeze([
  * (docs/superpowers/specs/2026-12-14-gnss-three-days-design.md). */
 const SOLID_ALPHA = Object.freeze({ high: 0.38, medium: 0.3 });
 
+/** Small hexes (issue 41): the stronger the share, the more solid. */
+export const SHARE_ALPHA = Object.freeze({
+  'share-low': 0.16,
+  'share-mid': 0.3,
+  'share-high': 0.46,
+});
+
+/**
+ * A small hex's look from its share of low-accuracy aircraft. Without one
+ * flagged hour (two degraded aircraft at once) it is never shaded, so one
+ * faulty aircraft seen for hours cannot colour the map.
+ */
+export function shareKind(cell, flagged) {
+  const percent = cell.percentDegraded;
+  if (!flagged || percent < 2) return 'share-normal';
+  if (percent > 20) return 'share-high';
+  return percent > 10 ? 'share-mid' : 'share-low';
+}
+
 /** A pattern tile is a power of two so it repeats without a seam. */
 const TILE = 16;
 /** How many times a tile repeats across a hex (about 12 px a tile at the home zoom). */
@@ -191,6 +210,21 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
      */
     style(kind) {
       switch (kind) {
+        case 'share-low':
+        case 'share-mid':
+        case 'share-high':
+          return {
+            fill: hexColor(GNSS_VIOLET.high, SHARE_ALPHA[kind]),
+            outline: hexColor(GNSS_VIOLET.medium, 0.25),
+            outlineWidth: 1,
+          };
+        case 'share-normal':
+          // Seen, under 2%: a hairline at most, never a fill.
+          return {
+            fill: null,
+            outline: hexColor(GNSS_VIOLET.normal, 0.22),
+            outlineWidth: 1,
+          };
         case 'earlier-unseen':
           return {
             fill: patterned('earlier-unseen'),

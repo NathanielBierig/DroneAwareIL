@@ -1,10 +1,13 @@
 import {
   GNSS_CLASSIFIER,
+  GNSS_SMALL_H3_RESOLUTION,
   GNSS_WINDOW_MS,
   normalizeGnssAircraft,
 } from '../../src/layers/gnss/records.js';
 import { adsbLolFallbackAnchor } from './aircraft/opensky.js';
 import { createGnssWindowStore } from './gnssWindowStore.js';
+import { smallCellsNear } from './gnssSmallHexes.js';
+import { COVERAGE_MIN_AIRCRAFT } from '../../src/layers/gnss/coverage.js';
 import { coalesceProxyRequest, readResponseJsonCapped } from './common/http.js';
 import { makeRateLimiter, clientKey } from './common/rate-limit.js';
 import { acceptsGzip, gzipBody } from './common/compress.js';
@@ -134,6 +137,17 @@ export function gnssIntegrityProxy({
   // One shared rolling window for every view: each fresh upstream read is
   // folded in once, so the window fills from server time, not from a tab.
   const windowStore = createGnssWindowStore({ now, historyFile, warn });
+  // The map's small hexes (issue 41): the live window only, in its own file,
+  // saved less often because it holds several times more tallies.
+  const smallStore = createGnssWindowStore({
+    now,
+    warn,
+    historyFile: historyFile && historyFile.replace(/(\.json)?$/, '.res5.json'),
+    pastDays: 0,
+    cellsFor: smallCellsNear,
+    minAircraft: COVERAGE_MIN_AIRCRAFT,
+    saveEveryMs: 10 * 60_000,
+  });
   const allow = makeRateLimiter({ windowMs: 60_000, max: 30, globalMax: 600 });
   let cooldownUntil = 0;
   let cooldownStatus = 429;
@@ -236,6 +250,7 @@ export function gnssIntegrityProxy({
           });
         const value = await load(anchor);
         windowStore.add(value.rows, value.fetchedAt);
+        smallStore.add(value.rows, value.fetchedAt);
         const entry = {
           value,
           savedAt: monotonicNow(),
@@ -275,9 +290,10 @@ export function gnssIntegrityProxy({
   }
 
   async function handler(req, res) {
-    const json = (status, value, stale = false, retryAfterS = 60) => {
+    const json = (status, value, stale = false, retryAfterS = 60, packed = null) => {
       if (res.destroyed) return;
       res.writeHead(status, {
+        ...(packed ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
         'Content-Type': 'application/json',
         'Cache-Control': 'no-store',
         ...(status === 405 ? { Allow: 'GET' } : {}),
@@ -286,7 +302,7 @@ export function gnssIntegrityProxy({
           : {}),
         ...(stale ? { 'X-Data-Stale': 'true' } : {}),
       });
-      res.end(JSON.stringify(value));
+      res.end(packed ?? JSON.stringify(value));
     };
     if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
     const path = (req.url || '/').split('?')[0];
@@ -304,18 +320,24 @@ export function gnssIntegrityProxy({
       // Per-aircraft rows (with ICAO hex ids) stay on the server; the browser
       // gets cell tallies only.
       const { rows: _privateRows, ...publicValue } = value;
-      json(
-        200,
-        {
+      // `res=5` (the map) gets the small hexes; the briefing gets res 4.
+      const small =
+        new URL(req.url, 'http://x').searchParams.get('res') ===
+        String(GNSS_SMALL_H3_RESOLUTION);
+      const body = {
           ...publicValue,
           ageMs,
           // Cell tallies of the last 24 hours with how long ago each was
           // last flagged and observed; no aircraft ids.
-          window: windowStore.view(),
+          window: small
+            ? { ...smallStore.view(), resolution: GNSS_SMALL_H3_RESOLUTION }
+            : windowStore.view(),
           ...(stale ? { stale: true } : {}),
-        },
-        stale,
-      );
+      };
+      // Well over a thousand small hexes a minute: compress them.
+      const packed =
+        small && acceptsGzip(req) ? await gzipBody(JSON.stringify(body)) : null;
+      json(200, body, stale, 60, packed);
     } catch (error) {
       if (error.status === 429) {
         // Tell the browser how long the shared upstream cooldown has left.
@@ -402,7 +424,10 @@ export function gnssIntegrityProxy({
   function attach({ middlewares, httpServer }) {
     middlewares.use('/api/gnss-integrity', handler);
     // Save the last minute of history on a clean shutdown too.
-    httpServer?.once('close', () => windowStore.save());
+    httpServer?.once('close', () => {
+      windowStore.save();
+      smallStore.save();
+    });
     startPoller(httpServer);
   }
 

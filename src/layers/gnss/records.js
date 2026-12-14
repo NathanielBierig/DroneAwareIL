@@ -35,6 +35,9 @@ export const GNSS_NACP_THRESHOLD = 8;
 const MAX_POSITION_AGE_S = 60;
 /** H3 resolution of the cells, gpsjam.org's grid: hexagons of about 1,770 km² (22.6 km edge). */
 export const GNSS_H3_RESOLUTION = 4;
+/** The live map's small hexes (issue 41), each scored from the aircraft near it. */
+export const GNSS_SMALL_H3_RESOLUTION = 5;
+export const GNSS_SMALL_RADIUS_KM = 20;
 /** Rolling window over which aircraft seen in a cell are counted. */
 export const GNSS_WINDOW_MS = 30 * 60_000;
 /**
@@ -351,6 +354,27 @@ export function binGnssCells(store) {
     });
   }
   return cells.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/**
+ * Display cells straight from the server's small-hex counts (issue 41), with
+ * the same score as `binGnssCells`.
+ */
+export function cellsFromTallies(tallies) {
+  return tallies.map(({ id, aircraft, degraded }) => {
+    const [lat, lon] = cellToLatLng(id);
+    const { percent, level } = gnssIntegrityLevel(aircraft, degraded);
+    return {
+      id,
+      lat,
+      lon,
+      boundary: cellToBoundary(id).map(([lat, lon]) => ({ lat, lon })),
+      aircraft,
+      degraded,
+      percentDegraded: Math.round(percent * 10) / 10,
+      level,
+    };
+  });
 }
 
 /** Legend colors: gpsjam's green / amber / red convention. */

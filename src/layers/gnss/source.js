@@ -32,6 +32,7 @@ function validWindow(raw) {
     filledMs: Number.isFinite(raw.filledMs) ? raw.filledMs : 0,
     filling: raw.filling === true,
     cells,
+    ...(raw.resolution === 5 ? { resolution: 5 } : {}),
   };
 }
 
@@ -41,7 +42,7 @@ export function createAdsbGnssSource({
   now = () => Date.now(),
 } = {}) {
   return {
-    async getSnapshot({ latitude, longitude } = {}, { signal } = {}) {
+    async getSnapshot({ latitude, longitude } = {}, { signal, small } = {}) {
       signal?.throwIfAborted();
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude))
         throw new Error(msg('GNSS snapshot needs a view anchor'));
@@ -49,6 +50,7 @@ export function createAdsbGnssSource({
         lat: String(Math.round(latitude)),
         lon: String(Math.round(longitude)),
       });
+      if (small) params.set('res', '5');
       const response = await fetchImpl(`/api/gnss-integrity?${params}`, {
         signal,
       });

@@ -1,4 +1,5 @@
-import { getResolution } from 'h3-js';
+import { cellToLatLng, getResolution, greatCircleDistance } from 'h3-js';
+import { smallCellsNear } from './gnssSmallHexes.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -438,11 +439,23 @@ test('an unwritable history folder falls back to the default and says so', () =>
   assert.equal(usableGnssHistoryFile(null, root, quiet), null);
 });
 
-test('a store can tally smaller (res 5) hexes', () => {
+test('small hexes: one aircraft counts in every hex within 20 km of it', () => {
   const clock = clocked();
-  const store = createGnssWindowStore({ now: clock.now, salt: 's', resolution: 5 });
-  store.add([at('aaaaaa'), at('bbbbbb', true)], clock.now());
-  const [cell] = store.view().cells;
-  assert.equal(getResolution(cell.id), 5);
-  assert.equal(cell.aircraft, 2);
+  const store = createGnssWindowStore({
+    now: clock.now,
+    salt: 's',
+    cellsFor: smallCellsNear,
+    minAircraft: 2,
+  });
+  store.add([at('aaaaaa')], clock.now());
+  assert.equal(store.view().cells.length, 0, 'too few aircraft: left out');
+  store.add([at('bbbbbb', true)], clock.now());
+  const { cells } = store.view();
+  assert.ok(cells.length > 2);
+  const { lat, lon } = at('aaaaaa');
+  for (const cell of cells) {
+    assert.equal(getResolution(cell.id), 5);
+    assert.equal(cell.aircraft, 2);
+    assert.ok(greatCircleDistance([lat, lon], cellToLatLng(cell.id), 'km') <= 20);
+  }
 });

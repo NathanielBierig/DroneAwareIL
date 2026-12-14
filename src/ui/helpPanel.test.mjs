@@ -38,7 +38,7 @@ test('the "?" button is on the page from the start and opens and closes the pane
   assert.equal(document.getElementById('side-help-panel'), null);
 });
 
-test('the help covers briefing, verdicts, zones, the six hex looks, no data and replay', () => {
+test('the help covers briefing, verdicts, zones, the five hex looks, no data and replay', () => {
   fresh();
   const stop = bindHelpPanel();
   document.getElementById('side-help-button').click();
@@ -52,20 +52,20 @@ test('the help covers briefing, verdicts, zones, the six hex looks, no data and 
     'Official restriction (AIP Israel, CAA)',
     'Unconfirmed zone',
     'Grey area: we hold no zone data there',
-    'Interference indicators in the last 3 h',
-    'Indicators earlier in 24 h, no aircraft since',
-    'Indicators earlier in 24 h, newer reports looked normal',
-    'Aircraft seen, no indicators in 24 h',
-    'too thin to call clear',
+    'Share with low accuracy over 20%',
+    'Share with low accuracy 10–20%',
+    'Share with low accuracy 2–10%',
+    'Aircraft seen, under 2%',
+    'Not the same as clear',
     'What "no data" means',
     'Replay a recorded day',
   ])
     assert.ok(all.includes(part), `help says: ${part}`);
-  // Six hex looks (the map key's), three zone colours.
+  // Five hex looks (the map key's), three zone colours.
   const keys = document.querySelectorAll('.help-key');
   assert.equal(keys.length, 2);
   assert.equal(keys[0].children.length, 3);
-  assert.equal(keys[1].children.length, 6);
+  assert.equal(keys[1].children.length, 5);
   stop();
 });
 
@@ -145,7 +145,6 @@ test('the help key matches the map key for thin and empty hexes', () => {
   fresh();
   bindHelpPanel();
   document.getElementById('side-help-button').click();
-  assert.match(text(), /Fewer than 5 aircraft: too thin to call clear/);
-  assert.match(text(), /No aircraft seen: not the same as clear/);
+  assert.match(text(), /Empty: not enough aircraft\. Not the same as clear\./);
   assert.doesNotMatch(text(), /Nothing drawn/);
 });

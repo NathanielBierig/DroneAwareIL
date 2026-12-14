@@ -9,6 +9,7 @@ const hexUnit = (n) =>
   tn(n, '{count} hex', '{count} hexes', { count: formatNumber(n) });
 import { translateFeedError } from '../../ui/statusText.js';
 import {
+  GNSS_SMALL_H3_RESOLUTION,
   GNSS_WINDOW_MS,
   accumulateGnssObservations,
   binGnssCells,
@@ -17,6 +18,7 @@ import {
   gnssProvenance,
   pruneGnssObservations,
   replaceWithCellTallies,
+  cellsFromTallies,
 } from './records.js';
 export * from './records.js';
 export { createAdsbGnssSource } from './source.js';
@@ -24,6 +26,7 @@ import {
   coverageCellShape,
   coverageCells,
   coverageSummary,
+  regionCells,
 } from './coverage.js';
 import {
   GNSS_RECENT_MS,
@@ -31,6 +34,7 @@ import {
   createGnssLook,
   lookKind,
   recencyKind,
+  shareKind,
 } from './look.js';
 import { hexColor } from '../../render/color.js';
 import { inputFor as defaultInputFor } from '../../input/dispatcher.js';
@@ -111,6 +115,29 @@ const RECENCY_LEGEND = Object.freeze([
     label: msg('Aircraft seen, no indicators in 24 h'),
   },
 ]);
+/** The live key of the small hexes. Empty is explained in words, not drawn. */
+const SHARE_LEGEND = Object.freeze([
+  ['share-high', msg('Share with low accuracy over 20%')],
+  ['share-mid', msg('Share with low accuracy 10–20%')],
+  ['share-low', msg('Share with low accuracy 2–10%')],
+  ['share-normal', msg('Aircraft seen, under 2% or one aircraft only')],
+]);
+const SHARE_SWATCH = Object.freeze({
+  'share-high': GNSS_VIOLET.high,
+  'share-mid': `${GNSS_VIOLET.high}aa`,
+  'share-low': `${GNSS_VIOLET.high}66`,
+  'share-normal': GNSS_VIOLET.normal,
+});
+export const SMALL_BLURB = msg(
+  'Each small hex shows the share of aircraft within 20 km that reported low accuracy in the last 24 h. One degraded aircraft is discounted. Not a detection of jamming or spoofing.',
+);
+export const SMALL_EMPTY = msg(
+  'Empty: not enough aircraft. Not the same as clear.',
+);
+export const SMALL_REPLAY_NOTE = msg(
+  'Recorded days are shown with the larger hexes.',
+);
+const SHARE_CARD = msg('Low-accuracy share {percent}% within 20 km');
 const HOUR_MS = 3_600_000;
 /** Hours in the info line: "24 h", or "0.8 h" while the window fills. */
 const HOURS_FORMAT = Object.freeze({ maximumFractionDigits: 1 });
@@ -291,6 +318,9 @@ export function createGnssIntegrityLayer({
   let _request = null;
   let _enabled = false;
   let _cells = [];
+  // The server's small hexes (issue 41), or null when it sends big ones.
+  let _smallCells = null;
+  let _smallTotal = null;
   let _signature = null;
   let _lastUpdate = null;
   let _lastError = null;
@@ -395,7 +425,9 @@ export function createGnssIntegrityLayer({
     // A replayed hour is recorded history: the live window never ages it.
     if (_replay) return;
     pruneGnssObservations(_observations, worldNow(), { windowMs });
-    _cells = binGnssCells(_observations);
+    // Small hexes are dated by the answer they came in.
+    if (_smallCells && now() - _agesAt > windowMs) _smallCells = [];
+    _cells = _smallCells ?? binGnssCells(_observations);
     render();
   }
 
@@ -406,6 +438,12 @@ export function createGnssIntegrityLayer({
 
   /** Live with the server's ages: the recency looks. Otherwise the level looks. */
   const recencyMode = () => Boolean(_ages) && !_replay;
+
+  /** Live small hexes are on screen (a recorded day keeps the big ones). */
+  const smallMode = () => Boolean(_smallCells) && !_replay;
+
+  const smallKind = (cell) =>
+    shareKind(cell, _ages?.get(cell.id)?.flaggedAgoMs != null);
 
   /** The look of one hex; `entry` is its coverage entry, if any. */
   function kindOf(entry, cell) {
@@ -533,11 +571,23 @@ export function createGnssIntegrityLayer({
   function reportLive() {
     const view = !_replay && _enabled && !_stale ? coverageView() : null;
     const byId = new Map(_cells.map((cell) => [cell.id, cell]));
-    const detail = view && {
+    let detail = view && {
       observed: view.filter((entry) => entry.state === 'observed').length,
       recent: view.filter((entry) => kindOf(entry, byId.get(entry.id)) === 'recent').length,
       hours: recentMs / 3_600_000,
     };
+    if (smallMode() && _enabled && !_stale) {
+      const since = Math.max(0, now() - _agesAt);
+      detail = {
+        observed: _cells.length,
+        recent: _cells.filter(
+          (cell) =>
+            smallKind(cell) !== 'share-normal' &&
+            _ages.get(cell.id).flaggedAgoMs + since <= recentMs,
+        ).length,
+        hours: recentMs / 3_600_000,
+      };
+    }
     globalThis.window?.dispatchEvent(
       new CustomEvent('gnss:live-summary', { detail }),
     );
@@ -546,6 +596,22 @@ export function createGnssIntegrityLayer({
   function render() {
     syncOverlays();
     reportLive();
+    if (smallMode()) {
+      const kinds = _cells.map(smallKind);
+      _drawnKinds = new Map(_cells.map((cell, n) => [cell.id, kinds[n]]));
+      const signature = JSON.stringify(_cells.map((cell, n) => [cell.id, kinds[n]]));
+      if (signature === _signature) return;
+      _signature = signature;
+      _fills.set(
+        _cells.map((cell, n) => ({
+          id: `${layer.id}:${cell.id}`,
+          geometry: { kind: 'polygon', rings: [ringPositions(cell.id, cell)] },
+          ...look.style(kinds[n]),
+          height: 'clampGround',
+        })),
+      );
+      return;
+    }
     const view = coverageView();
     const byId = new Map(_cells.map((cell) => [cell.id, cell]));
     const kinds = view
@@ -1056,6 +1122,7 @@ export function createGnssIntegrityLayer({
 
   /** The card for the purple hex at a point, or null. */
   function hexCardAt(lat, lon) {
+    if (smallMode()) return smallCardAt(lat, lon);
     const id = gnssCellKey(lat, lon);
     const kind = _drawnKinds.get(id);
     const age = recencyMode() ? _ages.get(id) : null;
@@ -1071,13 +1138,37 @@ export function createGnssIntegrityLayer({
       t,
     );
     if (!words) return null;
+    return cardFor(id, lat, lon, words, kind === 'earlier-cleared');
+  }
+
+  /** The card for a shaded small hex, or null. */
+  function smallCardAt(lat, lon) {
+    const id = gnssCellKey(lat, lon, GNSS_SMALL_H3_RESOLUTION);
+    const kind = _drawnKinds.get(id);
+    if (!kind || kind === 'share-normal') return null;
+    const cell = _cells.find((c) => c.id === id);
+    const words = explainGnssHex(
+      {
+        kind: 'recent',
+        flaggedAgoMs: _ages.get(id).flaggedAgoMs + Math.max(0, now() - _agesAt),
+        recentMs,
+      },
+      t,
+    );
+    return cardFor(id, lat, lon, {
+      ...words,
+      title: t(SHARE_CARD, { percent: formatNumber(Math.round(cell.percentDegraded)) }),
+    });
+  }
+
+  function cardFor(id, lat, lon, words, faint = false) {
     return {
       id: `gnss-hex-card:${id}`,
       selected: true,
       interactive: false,
       title: words.title,
       details: [words.lastSeen, words.note].filter(Boolean),
-      accent: kind === 'earlier-cleared' ? GNSS_VIOLET.faint : GNSS_VIOLET.high,
+      accent: faint ? GNSS_VIOLET.faint : GNSS_VIOLET.high,
       priority: Number.MAX_SAFE_INTEGER,
       gapPx: 15,
       verticalOnly: true,
@@ -1225,6 +1316,7 @@ export function createGnssIntegrityLayer({
       try {
         const snapshot = await source.getSnapshot(anchor, {
           signal: request.signal,
+          small: true,
         });
         if (request.signal.aborted || _request !== request || !_enabled)
           return false;
@@ -1233,10 +1325,17 @@ export function createGnssIntegrityLayer({
         // replay keeps its original age instead of restarting the window.
         // The proxy reports that age, so client and server clocks never mix.
         const at = now();
+        _smallCells = null;
         if (snapshot.window) {
           // The server already holds the rolling window for every view: use
           // its tallies as they are rather than rebuilding a shorter one here.
-          replaceWithCellTallies(_observations, snapshot.window.cells, at);
+          // Small hexes are drawn straight from their counts: thousands of
+          // aircraft-hours are too many to rebuild one by one.
+          if (snapshot.window.resolution === GNSS_SMALL_H3_RESOLUTION) {
+            _observations.clear();
+            _smallCells = cellsFromTallies(snapshot.window.cells);
+          } else
+            replaceWithCellTallies(_observations, snapshot.window.cells, at);
           _ages = new Map(
             snapshot.window.cells.map(({ id, flaggedAgoMs, observedAgoMs }) => [
               id,
@@ -1260,7 +1359,7 @@ export function createGnssIntegrityLayer({
             observedAt: at - snapshot.ageMs,
           });
         }
-        _cells = binGnssCells(_observations);
+        _cells = _smallCells ?? binGnssCells(_observations);
         render();
         _stale = snapshot.stale === true;
         _lastUpdate = at - snapshot.ageMs;
@@ -1311,6 +1410,7 @@ export function createGnssIntegrityLayer({
       _windowState = null;
       _ages = null;
       _cells = [];
+      _smallCells = null;
       _signature = null;
       _fills?.dispose();
       _fills = null;
@@ -1331,6 +1431,83 @@ export function createGnssIntegrityLayer({
     },
 
     getRowControls() {
+      function smallControls() {
+        _smallTotal ??= coverageBbox
+          ? regionCells(coverageBbox, GNSS_SMALL_H3_RESOLUTION).length
+          : null;
+        const counts = new Map();
+        for (const cell of _cells) {
+          const kind = smallKind(cell);
+          counts.set(kind, (counts.get(kind) ?? 0) + 1);
+        }
+        return {
+          chips: liveChips(),
+          ...(replay ? { segmented: replayMenu() } : {}),
+          info: [
+            t(SMALL_EMPTY),
+            ...(_smallTotal
+              ? [
+                  t('GNSS coverage in the map region: {observed} of {total} hexes have enough aircraft', {
+                    observed: formatNumber(_cells.length),
+                    total: formatNumber(_smallTotal),
+                  }),
+                ]
+              : []),
+            t(LABEL_DISCLAIMER),
+            t('Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.'),
+            t('Regional sample · 250 nm radius · last {hours} h', {
+              hours: formatNumber(provenance.window.minutes / 60, HOURS_FORMAT),
+            }),
+            ...(_windowState?.filling
+              ? [
+                  t('Window still filling: {have} of {total} h', {
+                    have: formatNumber(_windowState.filledMs / HOUR_MS, HOURS_FORMAT),
+                    total: formatNumber(_windowState.windowMs / HOUR_MS, HOURS_FORMAT),
+                  }),
+                ]
+              : []),
+            ...(_lastError && _retryAt ? [translateFeedError(_lastError)] : []),
+            ...(_replayLoading
+              ? [t('Loading the recorded day…')]
+              : _replayError
+                ? [t('The recorded day could not be loaded. Live data is shown.')]
+                : []),
+          ].join(' · '),
+          infoTitle: t(SMALL_BLURB),
+          legend: SHARE_LEGEND.map(([kind, label], index) => ({
+            label: t(label),
+            // Swatch strength follows the map; the normal row is an outline.
+            color: SHARE_SWATCH[kind],
+            pattern: kind === 'share-normal' ? 'none' : 'solid',
+            count: counts.get(kind) ?? 0,
+            unit: hexUnit,
+            ...(index === 0 ? { blurb: t(SMALL_BLURB) } : {}),
+          })),
+        };
+      }
+      function liveChips() {
+        return [
+          {
+            id: 'gnss-clusters',
+            label: t('Position clusters'),
+            title: t(
+              'Show or hide reported-position clusters: places where 5 or more aircraft reported the same position',
+            ),
+            active: _clustersOn,
+            onClick: () => setClusters(!_clustersOn),
+          },
+          {
+            id: 'gnss-unusual',
+            label: t('Unusual for this area'),
+            title: t(
+              'Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.',
+              { baseline: t(BASELINE_MESSAGE) },
+            ),
+            active: _unusualOn,
+            onClick: () => setUnusual(!_unusualOn),
+          },
+        ];
+      }
       function recencyLegend(view, byId) {
         const kinds = view
           ? view.map((entry) => kindOf(entry, byId.get(entry.id)))
@@ -1350,6 +1527,7 @@ export function createGnssIntegrityLayer({
             : {}),
         }));
       }
+      if (smallMode()) return smallControls();
       const view = coverageView();
       const byId = new Map(_cells.map((cell) => [cell.id, cell]));
       const greyCellIds = new Set(
@@ -1383,27 +1561,7 @@ export function createGnssIntegrityLayer({
           }) + ' · '
         : '';
       return {
-        chips: [
-          {
-            id: 'gnss-clusters',
-            label: t('Position clusters'),
-            title: t(
-              'Show or hide reported-position clusters: places where 5 or more aircraft reported the same position',
-            ),
-            active: _clustersOn,
-            onClick: () => setClusters(!_clustersOn),
-          },
-          {
-            id: 'gnss-unusual',
-            label: t('Unusual for this area'),
-            title: t(
-              'Outline hexes that read much worse than usual for that hex, {baseline}. Shown beside the absolute level, never instead of it.',
-              { baseline: t(BASELINE_MESSAGE) },
-            ),
-            active: _unusualOn,
-            onClick: () => setUnusual(!_unusualOn),
-          },
-        ],
+        chips: liveChips(),
         ...(replay
           ? {
               segmented: replayMenu(),
@@ -1411,7 +1569,8 @@ export function createGnssIntegrityLayer({
             }
           : {}),
         info: _replay
-          ? coverageLine + replayInfo() + ' · ' + indicatorInfo()
+          ? (_smallCells ? t(SMALL_REPLAY_NOTE) + ' · ' : '') +
+            coverageLine + replayInfo() + ' · ' + indicatorInfo()
           : coverageLine +
             indicatorInfo() +
             ' · ' +
