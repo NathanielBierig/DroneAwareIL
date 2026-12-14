@@ -351,6 +351,7 @@ export const globeMapEngine = Object.freeze({
   addImageryLayer(host, handle, index) {
     const globe = findGlobe(host);
     if (!globe || released.has(handle)) return;
+    handle.offLocale?.();
     handle.layer = globe.imagery.add(handle.spec, index);
     layers.set(handle.spec, handle.layer);
     if (!handle.spec.redrawOnLocaleChange) return;
