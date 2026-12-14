@@ -234,3 +234,16 @@ test('a city of 500000 outside the capitals is below the bar, 600000 is above it
   );
   assert.deepEqual(out.map((p) => p.name), ['Larger']);
 });
+
+test('an OSM place keeps its Hebrew name when OSM gives one', async () => {
+  const { pickOsmPlaces } = await import('./select.js');
+  const kept = pickOsmPlaces(
+    [
+      { place: 'town', name: 'יבנאל', name_en: 'Yavneel', lat: 32.705, lon: 35.505 },
+      { place: 'town', name: 'قرية', name_en: 'Qarya', lat: 31.9, lon: 35.2 },
+    ],
+    [],
+  );
+  assert.equal(kept.find((p) => p.name === 'Yavneel').nameHe, 'יבנאל');
+  assert.equal(kept.find((p) => p.name === 'Qarya').nameHe, undefined);
+});
