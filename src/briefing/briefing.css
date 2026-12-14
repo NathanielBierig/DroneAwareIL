@@ -1189,3 +1189,9 @@ details.how[open] > :not(summary) {
 }
 /* "120 m" in a right-to-left select would show as "m 120". */
 :dir(rtl) select { unicode-bidi: plaintext; }
+
+/* A brief being replaced: dimmed, so it is not read as the new spot's. */
+#result[aria-busy='true'] {
+  opacity: 0.4;
+  transition: opacity 0.15s;
+}
