@@ -334,6 +334,13 @@ body.cockpit-mode #cockpit-cloud-effects.active {
 #cesium-credits .cesium-credit-expand-link {
   color: rgba(232, 234, 237, 0.7);
 }
+/* The Cesium logo, much smaller and quieter: it sat on the "Eilat" label
+   (UX review 2026-12-13). Kept, not removed: it credits the renderer. */
+#cesium-credits .cesium-credit-logoContainer img {
+  height: 12px;
+  width: auto;
+  opacity: 0.55;
+}
 
 /* The application's own attribution line (src/ui/creditsView.js), for a
    renderer without a credit display of its own: the same place and look. */

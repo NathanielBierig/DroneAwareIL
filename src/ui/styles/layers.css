@@ -1386,3 +1386,10 @@ body.recording-mode #right-context-rail > [data-panel-id] {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
+/* The bottom time bar (play, Real-time, slider, Live) came with the upstream
+   app. On this map it only matters while a recorded day is replayed; live, it
+   covered the Negev and doubled the replay controls (UX review 2026-12-13). */
+body:not(.gnss-replaying) #world-timeline {
+  display: none !important;
+}

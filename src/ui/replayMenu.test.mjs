@@ -1,6 +1,7 @@
 import '../testSupport/registerDom.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { bindReplayMenu, replayMenuOptions } from './replayMenu.js';
 
 const DAYS = [
@@ -134,4 +135,19 @@ test('Escape closes the menu and the unbind removes it', () => {
   assert.equal(document.getElementById('side-replay-menu').hidden, true);
   stop();
   assert.equal(document.getElementById('side-replay-button'), null);
+});
+
+test('the page carries a replay class only while a recorded day is on screen', async () => {
+  // UX review 2026-12-13: the bottom time bar is hidden outside a replay.
+  fresh();
+  const layer = fakeLayer();
+  bindReplayMenu({ layer, days: DAYS, document });
+  assert.equal(document.body.classList.contains('gnss-replaying'), false);
+  await layer.setReplay({ day: '2025-06-13' });
+  assert.equal(document.body.classList.contains('gnss-replaying'), true);
+  document.querySelector('[data-day="live"]').click();
+  await settle();
+  assert.equal(document.body.classList.contains('gnss-replaying'), false);
+  const css = readFileSync(new URL('./styles/layers.css', import.meta.url), 'utf8');
+  assert.match(css, /body:not\(\.gnss-replaying\) #world-timeline \{\s*display: none !important;/);
 });
