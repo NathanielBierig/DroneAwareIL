@@ -40,6 +40,15 @@ function distanceKm(lat1, lon1, lat2, lon2) {
  *   `window.cells` of the /api/gnss-integrity response.
  * @param {{ageMs?: number}} meta `ageMs` of that response.
  */
+/**
+ * Where the brief asks the GNSS proxy. The 24-hour cell window is shared by
+ * every anchor, so the brief asks where the poller (and the home view) reads
+ * and hits the cache. A read at the clicked spot needed a fresh upstream call,
+ * which the per-visitor limit refused, and the brief said "feed unavailable"
+ * (UX review 2026-12-13). Same value as the server's GNSS_POLL_ANCHOR.
+ */
+export const GNSS_BRIEF_ANCHOR = Object.freeze({ lat: 31, lon: 35 });
+
 export function gnssAround(cells, lat, lon, { ageMs } = {}) {
   if (!Array.isArray(cells) || cells.length === 0) return null;
   const id = latLngToCell(lat, lon, GNSS_H3_RESOLUTION);

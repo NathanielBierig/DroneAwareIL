@@ -830,6 +830,27 @@ button:hover {
   font-size: 1.05rem;
   font-weight: 500;
 }
+/* The strictest zone the spot is inside, coloured as on the map. */
+.zone-headline {
+  margin: 0.35rem 0;
+  padding: 0.4rem 0.6rem;
+  border-inline-start: 3px solid var(--zone-colour);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--zone-colour) 12%, transparent);
+  font-size: 0.9rem;
+}
+.zone-headline.official {
+  --zone-colour: #ff3b30;
+}
+.zone-headline.unconfirmed {
+  --zone-colour: #ff7a00;
+}
+/* "Partial data": a verdict made without GNSS and without a station nearby. */
+.partial {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
 .coords {
   font-family: var(--mono);
   font-size: 0.8rem;

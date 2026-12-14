@@ -79,9 +79,11 @@ function gnssReasons(gnss, profile) {
         id: 'gnss-no-data',
         component: 'gnss',
         severity: 'no-data',
-        text: gnss
-          ? t('No aircraft reported navigation accuracy around this location. No data is not the same as clear.')
-          : t('The GNSS feed is unavailable, so interference cannot be assessed. No data is not the same as clear.'),
+        text: !gnss
+          ? t('The GNSS feed is unavailable, so interference cannot be assessed. No data is not the same as clear.')
+          : gnss.outsideCore
+            ? t('Outside Israel, Gaza and the West Bank we hold little GNSS data, and none for this spot. No data is not the same as clear.')
+            : t('No aircraft reported navigation accuracy around this location. No data is not the same as clear.'),
         evidence: gnss
           ? t('0 aircraft seen, {age}', { age: feedAge(gnss.ageMs) })
           : t('GNSS feed unavailable'),
@@ -641,13 +643,19 @@ export function assessBriefing({
   const weatherMissing = reasons.some((r) => r.id === 'weather-no-data');
   const worst = reasons.reduce((m, r) => Math.max(m, RANK[r.severity]), 0);
   let verdict;
-  if (gnssMissing && weatherMissing) verdict = 'NO DATA';
+  // Both main feeds missing is NO DATA only when nothing else (a model
+  // estimate, a forecast) raised a caution: a title of "No data" above
+  // CAUTION reasons read as nothing to worry about (UX review 2026-12-13).
+  const bothMissing = gnssMissing && weatherMissing;
+  if (bothMissing && worst < RANK.caution) verdict = 'NO DATA';
   else if (worst >= RANK['no-go']) verdict = 'NO-GO';
   else if (worst >= RANK['no-data']) verdict = 'CAUTION';
   else verdict = 'GO';
 
   return {
     verdict,
+    // A verdict made without GNSS and without a weather station nearby.
+    partialData: bothMissing && verdict !== 'NO DATA',
     asOf: now,
     altitudeM,
     aircraft: profile

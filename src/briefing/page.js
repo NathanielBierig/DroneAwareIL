@@ -1,10 +1,20 @@
 // The briefing page: pick a place, fetch two cached feeds, assess, render.
 // Everything that decides anything lives in engine.js; this file only wires it.
 import { assessBriefing } from './engine.js';
-import { gnssAround, nearestMetar, outlookAround } from './inputs.js';
+import {
+  GNSS_BRIEF_ANCHOR,
+  gnssAround,
+  nearestMetar,
+  outlookAround,
+} from './inputs.js';
 import { PLACES, describeSpot, parseCoordinates, placeName } from './places.js';
 import { onLocaleChange, t } from '../i18n/index.js';
-import { zoneInfoAround, zoneSectionHtml } from './zoneInfo.js';
+import {
+  inZoneDataCoverage,
+  zoneHeadlineHtml,
+  zoneInfoAround,
+  zoneSectionHtml,
+} from './zoneInfo.js';
 import { advisoriesCheckedOn, advisorySectionHtml, latestAdvisoryHtml } from './advisories.js';
 import { freshnessText } from './sidebarText.js';
 import { bindPinnedVerdict } from './pinnedVerdict.js';
@@ -28,18 +38,25 @@ async function getJson(url) {
 export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
   const [gnssResult, weatherResult, tafResult, windResult, zonesResult] =
     await Promise.allSettled([
-      getJson(`/api/gnss-integrity?lat=${lat}&lon=${lon}`),
+      getJson(
+        `/api/gnss-integrity?lat=${GNSS_BRIEF_ANCHOR.lat}&lon=${GNSS_BRIEF_ANCHOR.lon}`,
+      ),
       getJson('/api/aviation-weather/metar'),
       getJson('/api/aviation-weather/taf'),
       getJson('/api/open-meteo/wind'),
       getJson('/api/drone-airspace'),
     ]);
-  const gnss =
+  const gnssCell =
     gnssResult.status === 'fulfilled'
       ? gnssAround(gnssResult.value?.window?.cells, lat, lon, {
           ageMs: gnssResult.value?.ageMs,
         })
       : null;
+  // Outside the core area the no-data reason says we hold little data there.
+  const gnss = gnssCell && {
+    ...gnssCell,
+    outsideCore: !inZoneDataCoverage(lat, lon),
+  };
   const weather =
     weatherResult.status === 'fulfilled'
       ? nearestMetar(weatherResult.value.rows, lat, lon)
@@ -62,9 +79,10 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
   });
   const zones =
     zonesResult.status === 'fulfilled' ? zonesResult.value : null;
-  const zoneHtml = zoneSectionHtml(
-    zoneInfoAround(zones?.rows ?? null, lat, lon, { asOf: zones?.asOf ?? null }),
-  );
+  const zoneInfo = zoneInfoAround(zones?.rows ?? null, lat, lon, {
+    asOf: zones?.asOf ?? null,
+  });
+  const zoneHtml = zoneSectionHtml(zoneInfo);
   // Published advisories are region-wide context: shown for any spot, never part of the verdict.
   const now = Date.now();
   const advisoryHtml = advisorySectionHtml(advisoryData, now);
@@ -80,6 +98,7 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
     lat,
     lon,
     zoneHtml,
+    zoneHeadlineHtml: zoneHeadlineHtml(zoneInfo),
     advisoryHtml,
     latestAdvisoryHtml: latestAdvisoryHtml(advisoryData, now),
     gnssLineHtml: gnssIndicatorHtml(gnss),

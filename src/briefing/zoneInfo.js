@@ -181,6 +181,36 @@ function zoneItem(zone) {
   return `<li class="zone-item"><p><strong dir="auto">${esc(zone.name)}</strong> <span class="tag">${esc(official ? t('Official restriction') : t('Unconfirmed'))}</span></p><p>${esc(zoneMeaning(zone))}</p><p>${esc(where)} ${esc(limits)}.${esc(active)}</p>${zone.source ? `<p class="evidence">${esc(t('Where this comes from:'))} ${esc(zone.source.replace(/^Source: /, ''))}</p>` : ''}</li>`;
 }
 
+/** How strict a zone is, for picking the one to name first. */
+const isOfficial = (zone) => zone.typeCode === 'C' || zone.typeCode === 'P';
+
+function strictness(zone) {
+  if (isOfficial(zone)) {
+    if (/^Prohibited/i.test(zone.name)) return 5;
+    if (/^Restricted/i.test(zone.name)) return 4;
+    return 3;
+  }
+  if (zone.category === 'control') return 2;
+  return 1;
+}
+
+/**
+ * One line right under the verdict naming the strictest zone the spot is
+ * inside, and only that one (owner, UX review 2026-12-13): the fold below
+ * still lists every zone with its source and the AIP wording. Red for an
+ * official area, orange for an unconfirmed one, as on the map. Empty when
+ * the spot is not inside a zone.
+ */
+export function zoneHeadlineHtml(info) {
+  if (info?.status !== 'inside') return '';
+  const inside = info.zones.filter((z) => z.inside);
+  if (!inside.length) return '';
+  const zone = inside.reduce((a, b) => (strictness(b) > strictness(a) ? b : a));
+  const official = isOfficial(zone);
+  // "Consult NOTAM." stays as written, as in the AIP note.
+  return `<p class="zone-headline ${official ? 'official' : 'unconfirmed'}">${esc(t('Inside:'))} <strong dir="auto">${esc(zone.name)}</strong>. ${esc(zoneMeaning(zone))}${official ? ' Consult NOTAM.' : ''}</p>`;
+}
+
 /**
  * What the Civil Aviation Authority of Israel asked us to say when its AIP is
  * used (2026-11-29): not only the source, but where the most up-to-date

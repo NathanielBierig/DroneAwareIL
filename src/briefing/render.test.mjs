@@ -296,3 +296,12 @@ test('the forecast mark is in Hebrew too', () => {
     setLocale('en');
   }
 });
+
+test('a partial-data verdict says so right under the verdict', () => {
+  const brief = { ...assessBriefing(goInput()), verdict: 'CAUTION', partialData: true };
+  const out = renderBriefing(brief, { place: 'Sea', lat: 32.3, lon: 34.05 });
+  const verdict = out.slice(out.indexOf('class="verdict"'), out.indexOf('class="where"'));
+  assert.match(verdict, /class="partial"/);
+  assert.match(verdict, /Partial data: no GNSS reading and no weather station nearby/);
+  assert.doesNotMatch(html(), /class="partial"/);
+});

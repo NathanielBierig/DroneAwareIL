@@ -128,3 +128,20 @@ test('the observed wind tile is unchanged when a station is near', () => {
   assert.equal(t.wind.label, 'Wind');
   assert.doesNotMatch(t.wind.detail, /model/i);
 });
+
+test('no GNSS and no station but a model caution: CAUTION with partial data, never NO DATA', () => {
+  // UX review 2026-12-13: over the sea the title said "No data" above two CAUTION reasons.
+  const b = brief({ gnss: null });
+  assert.equal(b.verdict, 'CAUTION');
+  assert.equal(b.partialData, true);
+});
+
+test('no GNSS, no station and nothing else raised: still NO DATA', () => {
+  const b = brief({ gnss: null, outlook: { wind: modelWind({ speed10: 4, gust: 6 }), taf: null } });
+  assert.equal(b.verdict, 'NO DATA');
+  assert.equal(b.partialData, false);
+});
+
+test('a full brief is not partial', () => {
+  assert.equal(brief({ weather: nearMetar }).partialData, false);
+});
