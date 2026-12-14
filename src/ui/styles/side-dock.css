@@ -107,25 +107,38 @@ body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mo
 
 /*
  * Popups attached to the dock: the zone card and the GNSS hex card show here,
- * stacked at the top of the map, just right of the dock, never over the
- * middle of the map. The reticle on the map still marks the clicked spot.
+ * side by side along the top edge of the map between the side panels, and
+ * stacked at its top left when the map is too narrow for two (issue 43). The
+ * reticle on the map still marks the clicked spot. The column itself takes no
+ * clicks, only the cards do.
  */
 .side-cards {
   position: fixed;
-  top: 96px;
+  top: 12px;
   left: calc(var(--side-dock-edge) + 12px);
+  /* the body ends at the brief panel; leave room for its hide button */
+  right: 48px;
   z-index: 99;
   display: flex;
-  flex-direction: column;
+  flex-flow: row wrap;
+  align-items: flex-start;
   gap: 8px;
-  width: min(320px, calc(100% - var(--side-dock-edge) - 24px));
   pointer-events: none;
+}
+/* Hebrew: the cards still start at the left; each card reads right to left. */
+html[dir='rtl'] .side-cards {
+  flex-direction: row-reverse;
 }
 .side-cards[hidden] {
   display: none;
 }
 .side-card {
   position: relative;
+  box-sizing: border-box;
+  /* shares the row: two fit from 528px of map, else they stack */
+  flex: 1 1 260px;
+  max-width: 300px;
+  min-width: 0;
   padding: 10px 34px 10px 14px;
   border: 1px solid var(--glass-border);
   border-inline-start: 3px solid var(--side-card-accent, #6ea0ff);
@@ -169,8 +182,11 @@ body.mobile-shell .side-cards {
   top: calc(10px + env(safe-area-inset-top, 0px));
   left: 10px;
   right: 10px;
-  width: auto;
   z-index: 170;
+}
+body.mobile-shell .side-card {
+  flex-basis: 100%;
+  max-width: none;
 }
 
 /*
