@@ -151,3 +151,55 @@ test('the page carries a replay class only while a recorded day is on screen', a
   const css = readFileSync(new URL('./styles/layers.css', import.meta.url), 'utf8');
   assert.match(css, /body:not\(\.gnss-replaying\) #world-timeline \{\s*display: none !important;/);
 });
+
+const NOW = () => Date.parse('2026-12-14T06:00:00Z'); // 8 a.m. in Israel
+const HELD = { days: { '2026-12-13': { hours: { 9: [['x', 6, 1]], 10: [['x', 6, 0]] } } } };
+const texts = () => options().map(([text]) => text);
+
+test('yesterday sits next to Live and says what is recorded', async () => {
+  fresh();
+  const layer = fakeLayer();
+  bindReplayMenu({ layer, days: DAYS, document, now: NOW, loadRecent: async () => HELD });
+  // Before the server is asked, a pick claims nothing about its record.
+  assert.deepEqual(texts().slice(0, 3), ['Live', 'Yesterday · Dec 13', '13 Jun 2025']);
+  document.getElementById('side-replay-button').click();
+  await settle();
+  assert.equal(texts()[1], 'Yesterday · Dec 13 · 2 of 24 hours');
+  document.querySelector('[data-day="recent-1"]').click();
+  await settle();
+  assert.deepEqual(layer.calls, [['set', '2026-12-13']]);
+});
+
+test('a day with no record says so, never clear, and leaves the map alone', async () => {
+  fresh();
+  const layer = fakeLayer();
+  const loadRecent = async () => ({ days: {} });
+  bindReplayMenu({ layer, days: DAYS, document, now: NOW, loadRecent });
+  document.getElementById('side-replay-button').click();
+  await settle();
+  assert.equal(texts()[1], 'Yesterday · Dec 13 · no record');
+  document.querySelector('[data-day="recent-1"]').click();
+  await settle();
+  assert.match(
+    document.querySelector('.side-replay-status').textContent,
+    /^No record for Dec 13\. .*does not mean it was clear\.$/,
+  );
+  assert.deepEqual(layer.calls, []);
+});
+
+test('an unreachable server is not reported as an empty day', async () => {
+  fresh();
+  const layer = fakeLayer();
+  const loadRecent = async () => {
+    throw new Error('offline');
+  };
+  bindReplayMenu({ layer, days: DAYS, document, now: NOW, loadRecent });
+  document.getElementById('side-replay-button').click();
+  document.querySelector('[data-day="recent-1"]').click();
+  await settle();
+  assert.equal(
+    document.querySelector('.side-replay-status').textContent,
+    'The recorded days could not be read. Try again.',
+  );
+  assert.equal(texts()[1], 'Yesterday · Dec 13');
+});
