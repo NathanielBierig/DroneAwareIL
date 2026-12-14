@@ -4634,5 +4634,9 @@
   "Last 3 h: not flagged. Earlier in 24 h: not flagged": "3 השעות האחרונות: לא סומן. מוקדם יותר ב-24 השעות: לא סומן",
   "{aircraft} aircraft in 24 h, {degraded} with low accuracy": "{aircraft} כלי טיס ב-24 שעות, {degraded} עם דיוק נמוך",
   "24 h share {percent}% (one aircraft discounted)": "שיעור ב-24 שעות {percent}% (בניכוי כלי טיס אחד)",
-  "No aircraft data here. Not the same as clear.": "אין כאן נתוני כלי טיס. זה לא אותו דבר כמו תקין."
+  "No aircraft data here. Not the same as clear.": "אין כאן נתוני כלי טיס. זה לא אותו דבר כמו תקין.",
+  "You are inside {name}, and your planned altitude is not clearly outside its limits.": "אתם בתוך {name}, וגובה הטיסה המתוכנן אינו מחוץ לגבולותיו באופן ברור.",
+  "Drone zones": "אזורי רחפנים",
+  "inside any other official or unconfirmed zone": "בתוך כל אזור רשמי אחר או אזור לא מאומת",
+  "inside an official prohibited or restricted area: NO-GO. A zone counts unless the planned altitude is clearly outside its limits": "בתוך אזור רשמי אסור או מוגבל: אין טיסה. אזור נחשב, אלא אם הגובה המתוכנן מחוץ לגבולותיו באופן ברור"
 }

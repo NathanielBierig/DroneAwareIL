@@ -5,6 +5,7 @@
 import { profileById } from './profiles.js';
 import { agoText } from '../layers/gnss/explain.js';
 import { isolate, msg, t } from './i18nText.js';
+import { zoneReasons } from './zoneInfo.js';
 
 /** Required wording wherever a briefing or forecast appears. */
 export const AWARENESS_NOTICE = msg('Awareness only, not for flight decisions.');
@@ -601,7 +602,8 @@ function modelWindReasons(model, limits, profile) {
  *   weather: null | {icao: string, distanceKm: number, observedAt: number,
  *     windKt: number|null, gustKt: number|null, visibilityM: number|null,
  *     visibilityAtLeast?: boolean, ceilingFt: number|null,
- *     flightCategory: string|null}}} input
+ *     flightCategory: string|null},
+ *   zones?: null | object[]}} input `zones` as from zoneInfoAround
  * @returns {{verdict: 'GO'|'CAUTION'|'NO-GO'|'NO DATA', asOf: number,
  *   altitudeM: number, reasons: object[], notices: string[]}}
  */
@@ -612,6 +614,7 @@ export function assessBriefing({
   weather,
   outlook = null,
   aircraft = null,
+  zones = null,
 }) {
   if (!Number.isFinite(altitudeM) || altitudeM < 0)
     throw new RangeError('altitudeM must be a non-negative number');
@@ -632,7 +635,9 @@ export function assessBriefing({
     now - weather.observedAt <= BRIEFING_RULES.weather.maxAgeMs;
   // An observation always wins. Without a usable one, the model's current hour.
   const modelWind = usable ? null : modelWindNow(outlook, now);
+  // Zones first: the sort is stable, so a zone NO-GO leads the other reasons.
   const reasons = [
+    ...zoneReasons(zones, altitudeM),
     ...gnssReasons(gnss, profile),
     ...weatherReasons(weather, now, altitudeM, limits, profile),
     ...modelWindReasons(modelWind, limits, profile),
