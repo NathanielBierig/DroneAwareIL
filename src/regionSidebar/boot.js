@@ -70,3 +70,4 @@ if (sidebar) {
     sync();
   });
 }
+import('../ui/gnssNote.js').then((note) => note.setupGnssNote());

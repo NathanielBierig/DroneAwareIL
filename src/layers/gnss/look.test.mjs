@@ -220,3 +220,16 @@ test('the three days: a see-through fill, and coverage outlines stay ranked', ()
   assert.ok(edge('normal') > edge('sparse'));
   assert.ok(edge('sparse') > edge('no-data'));
 });
+
+test('the quiet-day note counts flagged hexes and never says clear', async () => {
+  const { gnssNoteText } = await import('../../ui/gnssNote.js');
+  const quiet = gnssNoteText({ observed: 20, recent: 0, hours: 3 });
+  assert.match(quiet, /No interference indicators seen in the last 3 h/);
+  assert.match(quiet, /Not a clearance/);
+  assert.match(gnssNoteText({ observed: 20, recent: 2, hours: 3 }), /2 areas/);
+  assert.match(gnssNoteText({ observed: 20, recent: 1, hours: 3 }), /1 area\b/);
+  // Busy days speak for themselves, and no data is never a quiet day.
+  assert.equal(gnssNoteText({ observed: 20, recent: 3, hours: 3 }), '');
+  assert.equal(gnssNoteText({ observed: 0, recent: 0, hours: 3 }), '');
+  assert.equal(gnssNoteText(null), '');
+});

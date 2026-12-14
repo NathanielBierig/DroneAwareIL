@@ -4597,5 +4597,7 @@
   "What \"no data\" means": "מה פירוש \"אין נתונים\"",
   "We hold nothing for that place or time: no zone data, too few aircraft for the GNSS check, or a feed that did not answer. No data is not the same as clear.": "אין בידינו נתונים למקום או לזמן הזה: אין נתוני אזורים, יש מעט מדי כלי טיס לבדיקת GNSS, או שפיד לא הגיב. היעדר נתונים אינו אותו דבר כמו תקין.",
   "Press the clock button in the side strip (on a phone, the clock tile at the top left) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.": "לחצו על כפתור השעון בפס הצד (בטלפון, אריח השעון בפינה השמאלית העליונה) ובחרו יום. כל עוד יום מוקלט מוצג, מופיע פס הודעה. בחרו \"בזמן אמת\" כדי לחזור.",
-  "How we tested the GNSS warning": "איך בדקנו את אזהרת ה-GNSS"
+  "How we tested the GNSS warning": "איך בדקנו את אזהרת ה-GNSS",
+  "No interference indicators seen in the last {hours} h. Not a clearance.": "לא נראו אינדיקציות להפרעה ב-{hours} השעות האחרונות. זה לא אישור טיסה.",
+  "{count} areas with interference indicators in the last {hours} h": {"one": "אזור אחד ({count}) עם אינדיקציות להפרעה ב-{hours} השעות האחרונות", "two": "{count} אזורים עם אינדיקציות להפרעה ב-{hours} השעות האחרונות", "other": "{count} אזורים עם אינדיקציות להפרעה ב-{hours} השעות האחרונות"}
 }
