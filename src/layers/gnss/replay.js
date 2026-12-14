@@ -1,16 +1,22 @@
-import { cellToBoundary, cellToLatLng, isValidCell } from 'h3-js';
 import { REGION_BBOX } from '../../config/region.js';
-import { COVERAGE_MIN_AIRCRAFT, regionCells } from './coverage.js';
-import { gnssIntegrityLevel } from './records.js';
+import { regionCells } from './coverage.js';
+import { GNSS_RECENT_MS } from './look.js';
+import {
+  GNSS_SMALL_H3_RESOLUTION,
+  GNSS_SMALL_RADIUS_KM,
+  cellsFromTallies,
+} from './records.js';
 
 /**
- * Replay of recorded GNSS indicator days (design:
- * docs/superpowers/specs/2026-11-25-gnss-replay-design.md). A pack holds, per
- * UTC hour and H3 cell, the distinct aircraft seen and how many of them
- * reported low navigation accuracy. This module turns one hour of a pack into
- * the same cell entries the live binning returns, so the look and the legend
- * need no change. Pure: no files, no network, no clock.
+ * Replay of recorded days on the map's small hexes (issue 48). A pack holds,
+ * per hour of one day, the hexes with five or more aircraft since the day
+ * began: `[cell, aircraft, degraded, hoursSinceFlagged?]`, the same counts the
+ * live view sends, taken at the end of that hour. `cell` is a place in
+ * `smallReplayCellIds()`; no report time is kept. Built by
+ * `dayReplay` in server/providers/gnssWindowStore.js. Pure: no files, no
+ * network, no clock.
  */
+export const REPLAY_PACK_FORMAT = 'gnss-replay-pack/2';
 export const REPLAY_HOURS = 24;
 
 const MONTHS = [
@@ -31,104 +37,90 @@ const MONTHS = [
 const isHour = (hour) =>
   Number.isInteger(hour) && hour >= 0 && hour < REPLAY_HOURS;
 
-/**
- * One hour of a pack as live-style cell entries. A cell with fewer than five
- * aircraft carries no degraded count in the pack (so one aircraft's state
- * cannot be read off it): it reads as zero degraded, level low, and the
- * coverage view then calls it sparse, never clear. An hour with no rows gives
- * no cells, so every region cell shows as no data.
- *
- * Bad input gives no cells rather than an error: a damaged pack must never
- * paint a cell as clear.
- *
- * @returns {{id: string, lat: number, lon: number, boundary: {lat: number, lon: number}[], aircraft: number, degraded: number, percentDegraded: number, level: 'low'|'medium'|'high', state: string, interpretation: string|null}[]}
- */
-export function replayCells(pack, hour) {
-  if (!isHour(hour)) return [];
-  const rows = pack?.hours?.[String(hour)];
-  if (!Array.isArray(rows)) return [];
-  const cells = [];
-  const seen = new Set();
-  for (const row of rows) {
-    if (!Array.isArray(row)) continue;
-    const [id, aircraft, degradedRaw] = row;
-    if (typeof id !== 'string' || !isValidCell(id) || seen.has(id)) continue;
-    if (!Number.isInteger(aircraft) || aircraft < 1) continue;
-    const degraded =
-      aircraft >= COVERAGE_MIN_AIRCRAFT &&
-      Number.isInteger(degradedRaw) &&
-      degradedRaw >= 0 &&
-      degradedRaw <= aircraft
-        ? degradedRaw
-        : 0;
-    seen.add(id);
-    const [lat, lon] = cellToLatLng(id);
-    const { percent, level, state, interpretation } = gnssIntegrityLevel(
-      aircraft,
-      degraded,
-    );
-    cells.push({
-      id,
-      lat,
-      lon,
-      boundary: cellToBoundary(id).map(([la, lo]) => ({ lat: la, lon: lo })),
-      aircraft,
-      degraded,
-      percentDegraded: Math.round(percent * 10) / 10,
-      level,
-      state,
-      interpretation,
-    });
-  }
-  return cells.sort((a, b) => a.id.localeCompare(b.id));
+const HOUR_MS = 60 * 60_000;
+
+let cellIds = null;
+/** Every small hex of the region, in the fixed order packs point into. */
+export function smallReplayCellIds() {
+  cellIds ??= regionCells(REGION_BBOX, GNSS_SMALL_H3_RESOLUTION).sort();
+  return cellIds;
 }
 
-const tallyHour = (pack, hour, inRegion) => {
-  const tally = { observed: 0, high: 0, medium: 0, normal: 0 };
-  for (const cell of replayCells(pack, hour)) {
-    if (!inRegion.has(cell.id) || cell.aircraft < COVERAGE_MIN_AIRCRAFT)
-      continue;
-    tally.observed += 1;
-    if (cell.level === 'high') tally.high += 1;
-    else if (cell.level === 'medium') tally.medium += 1;
-    else tally.normal += 1;
-  }
-  return tally;
-};
-
-/** `null` when nothing was observed: no data is not 0% high. */
-const share = ({ observed, high }) => (observed > 0 ? high / observed : null);
+/** The fields that say which grid a pack was built on. */
+export const replayPackGrid = () => ({
+  format: REPLAY_PACK_FORMAT,
+  h3Resolution: GNSS_SMALL_H3_RESOLUTION,
+  radiusKm: GNSS_SMALL_RADIUS_KM,
+  cells: smallReplayCellIds().length,
+});
 
 /**
- * For each UTC hour, how many region cells had enough aircraft to read
- * (five or more) and how many of those read high, medium or normal. Counts
- * the same cells the key card's coverage line counts. `shareHigh` is the
- * fraction of observed cells reading high, or null when none were observed.
+ * One hour of a pack as the live layer's small-hex entries, each with
+ * `flaggedAgoMs` counted back from that hour. A pack built on another grid,
+ * or a damaged row, gives no cell: nothing may be painted in the wrong place.
  */
-export function hourShares(pack, bbox = REGION_BBOX) {
-  const inRegion = new Set(regionCells(bbox));
+export function replayCells(pack, hour) {
+  const ids = smallReplayCellIds();
+  if (!isHour(hour)) return [];
+  if (pack?.format !== REPLAY_PACK_FORMAT || pack.cells !== ids.length)
+    return [];
+  const rows = pack.hours?.[String(hour)];
+  if (!Array.isArray(rows)) return [];
+  const tallies = [];
+  const ages = [];
+  for (const row of rows) {
+    if (!Array.isArray(row)) continue;
+    const [index, aircraft, degraded, ago] = row;
+    const id = ids[index];
+    if (!id || !Number.isInteger(aircraft) || aircraft < 1) continue;
+    if (!Number.isInteger(degraded) || degraded < 0 || degraded > aircraft)
+      continue;
+    tallies.push({ id, aircraft, degraded });
+    // Whole hours back: the middle of that hour, so "3 h" splits as live does.
+    ages.push(Number.isInteger(ago) && ago >= 0 ? (ago + 0.5) * HOUR_MS : null);
+  }
+  return cellsFromTallies(tallies).map((cell, n) => ({
+    ...cell,
+    flaggedAgoMs: ages[n],
+  }));
+}
+
+const tallyHour = (pack, hour, recentMs) => {
+  const cells = replayCells(pack, hour);
+  return {
+    observed: cells.length,
+    recent: cells.filter(
+      (c) => c.flaggedAgoMs !== null && c.flaggedAgoMs <= recentMs,
+    ).length,
+    aircraft: cells.reduce((n, c) => n + c.aircraft, 0),
+  };
+};
+
+/** `null` when nothing was observed: no data is not 0%. */
+const share = ({ observed, recent }) =>
+  observed > 0 ? recent / observed : null;
+
+/**
+ * For each hour, how many hexes had enough aircraft to read and how many of
+ * those showed indicators in the hours just before (drawn solid).
+ */
+export function hourShares(pack, recentMs = GNSS_RECENT_MS) {
   return Array.from({ length: REPLAY_HOURS }, (_, hour) => {
-    const tally = tallyHour(pack, hour, inRegion);
-    return { hour, ...tally, shareHigh: share(tally) };
+    const tally = tallyHour(pack, hour, recentMs);
+    return { hour, ...tally, shareRecent: share(tally) };
   });
 }
 
-/**
- * The whole day pooled: observed cell-hours and how many read high, medium
- * or normal. The share is high cell-hours over observed cell-hours. A single
- * busy hour does not separate an event day from a quiet one; the share does.
- */
-export function dayShare(pack, bbox = REGION_BBOX) {
-  const total = { observed: 0, high: 0, medium: 0, normal: 0 };
+/** The whole day pooled, as hex-hours. */
+export function dayShare(pack, recentMs = GNSS_RECENT_MS) {
+  const total = { observed: 0, recent: 0 };
   if (pack?.hours) {
-    for (const row of hourShares(pack, bbox)) {
+    for (const row of hourShares(pack, recentMs)) {
       total.observed += row.observed;
-      total.high += row.high;
-      total.medium += row.medium;
-      total.normal += row.normal;
+      total.recent += row.recent;
     }
   }
-  return { ...total, shareHigh: share(total) };
+  return { ...total, shareRecent: share(total) };
 }
 
 /**
@@ -149,17 +141,23 @@ export function replayLabel(day, hour) {
 export const REPLAY_STRIP_MIN_OBSERVED = 10;
 /** The hour shown when a day has no observed hex at all. */
 const FALLBACK_HOUR = 12;
+/** A share this high already draws the strip at full strength. */
+const STRIP_FULL_SHARE = 0.3;
 
 /**
- * The hour a day opens on: the one with the most observed hexes (the most
- * data, a neutral rule that does not pick the most dramatic hour); earliest
- * on a tie.
+ * The hour a day opens on: the one that added the most data (a neutral rule
+ * that does not pick the most dramatic hour); earliest on a tie. The counts
+ * run from the start of the day, so "most hexes" would always be the last.
  */
-export function startHour(pack, bbox = REGION_BBOX) {
-  if (!pack?.hours) return FALLBACK_HOUR;
+export function startHour(pack) {
   let best = null;
-  for (const row of hourShares(pack, bbox))
-    if (row.observed > 0 && (!best || row.observed > best.observed)) best = row;
+  let before = 0;
+  for (const row of hourShares(pack)) {
+    if (!row.observed) continue;
+    const added = row.aircraft - before;
+    before = row.aircraft;
+    if (!best || added > best.added) best = { hour: row.hour, added };
+  }
   return best ? best.hour : FALLBACK_HOUR;
 }
 
@@ -167,8 +165,8 @@ const VIOLET_RGB = '109,40,217'; // GNSS_VIOLET.high
 const THIN_STRIP_COLOR = 'rgba(110,118,129,0.25)';
 
 /**
- * A CSS gradient with one block per UTC hour for the slider track: violet,
- * stronger where more of the observed hexes read high; grey where too few
+ * A CSS gradient with one block per hour for the slider track: violet,
+ * stronger where more of the observed hexes show recent indicators; grey where too few
  * hexes were observed to say (never shaded as quiet).
  *
  * @param {ReturnType<typeof hourShares>} shares
@@ -180,9 +178,11 @@ export function stripTrack(shares) {
     const from = ((hour / REPLAY_HOURS) * 100).toFixed(3);
     const to = (((hour + 1) / REPLAY_HOURS) * 100).toFixed(3);
     const color =
-      !row || row.observed < REPLAY_STRIP_MIN_OBSERVED || row.shareHigh === null
+      !row ||
+      row.observed < REPLAY_STRIP_MIN_OBSERVED ||
+      row.shareRecent === null
         ? THIN_STRIP_COLOR
-        : `rgba(${VIOLET_RGB},${(0.12 + 0.88 * row.shareHigh).toFixed(2)})`;
+        : `rgba(${VIOLET_RGB},${(0.12 + 0.88 * Math.min(1, row.shareRecent / STRIP_FULL_SHARE)).toFixed(2)})`;
     stops.push(`${color} ${from}% ${to}%`);
   }
   return `linear-gradient(to right, ${stops.join(', ')})`;

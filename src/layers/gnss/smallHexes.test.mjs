@@ -5,10 +5,10 @@ import { REGION_BBOX } from '../../config/region.js';
 import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
 import {
   SMALL_EMPTY,
-  SMALL_REPLAY_NOTE,
   createGnssIntegrityLayer,
 } from './index.js';
 import { gnssAround } from '../../briefing/inputs.js';
+import { replayPackGrid } from './replay.js';
 import { createAdsbGnssSource } from './source.js';
 
 const HOUR = 3_600_000;
@@ -54,8 +54,9 @@ function setup() {
     replay: {
       days: [{ day: '2023-10-16', label: '16 Oct 2023', kind: 'comparison' }],
       loadPack: async (day) => ({
+        ...replayPackGrid(),
         day,
-        hours: { 7: [[latLngToCell(32, 34.9, 4), 30, 21]] },
+        hours: { 7: [[0, 30, 21, 0]] },
       }),
     },
   });
@@ -89,14 +90,18 @@ test('small hexes are the default: shaded by share, no grey, empty explained', a
   s.end();
 });
 
-test('a recorded day keeps the large hexes and says so; live comes back small', async () => {
+test('a recorded day is drawn on the same small hexes, then live comes back', async () => {
   const s = setup();
   await s.layer.update();
   await s.layer.setReplay({ day: '2023-10-16' });
-  assert.ok(s.drawn().every((item) => getResolution(item.cell) === 4));
-  assert.ok(s.layer.getRowControls().info.startsWith(SMALL_REPLAY_NOTE));
-  await s.layer.clearReplay();
+  assert.equal(s.drawn().length, 1);
   assert.ok(s.drawn().every((item) => getResolution(item.cell) === 5));
+  const controls = s.layer.getRowControls();
+  assert.ok(!/larger hexes/.test(controls.info));
+  assert.deepEqual(controls.legend.map((row) => row.count).slice(0, 5), [1, 0, 0, 0, 0]);
+  assert.match(controls.legend[4].label, /so far that day/);
+  await s.layer.clearReplay();
+  assert.equal(s.drawn().length, 4);
   s.end();
 });
 

@@ -374,10 +374,35 @@ test('the save path comes from GEV_GNSS_HISTORY_FILE', () => {
   );
 });
 
+test('a hex under five aircraft so far that day is not sent', () => {
+  let clock = Date.parse('2026-12-14T06:00:00Z');
+  const store = createGnssWindowStore({
+    now: () => clock,
+    salt: 's',
+    lateMs: 48 * 3600_000,
+    cellsFor: smallCellsNear,
+  });
+  const two = (from) =>
+    [from, from + 1].map((i) => ({ hex: `b${i}`, lat: 32, lon: 35, degraded: true }));
+  store.add(two(0), Date.parse('2026-12-13T07:10:00Z'));
+  store.add(two(2), Date.parse('2026-12-13T08:10:00Z'));
+  store.add(two(4), Date.parse('2026-12-13T11:10:00Z'));
+  const { hours } = store.recentDays().days['2026-12-13'];
+  assert.deepEqual(hours[9], []);
+  assert.deepEqual(hours[10], []);
+  // Flagged in this hour (two degraded at once): zero hours ago.
+  assert.deepEqual(hours[13][0].slice(1), [6, 6, 0]);
+});
+
 test('held hours of earlier Israel days come back as replay hours (issue 38)', () => {
   // 08:00 in Israel on 14 Dec.
   let clock = Date.parse('2026-12-14T06:00:00Z');
-  const store = createGnssWindowStore({ now: () => clock, salt: 's', lateMs: 24 * 3600_000 });
+  const store = createGnssWindowStore({
+    now: () => clock,
+    salt: 's',
+    lateMs: 24 * 3600_000,
+    cellsFor: smallCellsNear,
+  });
   const rows = (n) =>
     Array.from({ length: n }, (_, i) => ({ hex: `a${i}`, lat: 32, lon: 35, degraded: i === 0 }));
   store.add(rows(6), Date.parse('2026-12-13T07:10:00Z')); // yesterday 09:10
@@ -385,11 +410,12 @@ test('held hours of earlier Israel days come back as replay hours (issue 38)', (
   store.add(rows(6), Date.parse('2026-12-13T22:30:00Z')); // today 00:30
   const { days } = store.recentDays();
   assert.deepEqual(Object.keys(days), ['2026-12-13']);
-  const { hours } = days['2026-12-13'];
+  const { hours, format } = days['2026-12-13'];
+  assert.equal(format, 'gnss-replay-pack/2');
   assert.deepEqual(Object.keys(hours).sort(), ['10', '9']);
+  // Counts run from the start of the day, as the live view counts them.
   assert.deepEqual(hours[9][0].slice(1), [6, 1]);
-  // Under five aircraft: no degraded count leaves the server.
-  assert.deepEqual(hours[10][0].slice(1), [2, 0]);
+  assert.deepEqual(hours[10][0].slice(1), [8, 2]);
   assert.ok(!JSON.stringify(days).includes('a0'));
   // Three days later the 13th is "3 days ago" and still held; then it goes.
   clock = Date.parse('2026-12-16T21:30:00Z'); // 23:30 on 16 Dec
@@ -402,7 +428,12 @@ test('held hours of earlier Israel days come back as replay hours (issue 38)', (
 test('three days of history survive a restart', () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gnss3-')), 'h.json');
   let clock = Date.parse('2026-12-11T06:00:00Z');
-  const options = { now: () => clock, salt: 's', historyFile: file };
+  const options = {
+    now: () => clock,
+    salt: 's',
+    historyFile: file,
+    cellsFor: smallCellsNear,
+  };
   const first = createGnssWindowStore(options);
   first.add([at('aaaaaa')], clock);
   first.save();

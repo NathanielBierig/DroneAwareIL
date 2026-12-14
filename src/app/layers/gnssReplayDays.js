@@ -5,7 +5,6 @@ import { msg } from '../../i18n/index.js';
  * src/data/gnss-replay/index.json, wrapped for the translation catalogue.
  */
 export const REPLAY_REASONS = Object.freeze({
-  'highest in our history': msg('highest in our history'),
   'spoofing reported': msg('spoofing reported'),
   'no event on record': msg('no event on record'),
 });

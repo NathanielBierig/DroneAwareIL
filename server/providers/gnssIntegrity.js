@@ -136,13 +136,13 @@ export function gnssIntegrityProxy({
   // One shared rolling window for every view: each fresh upstream read is
   // folded in once, so the window fills from server time, not from a tab.
   const windowStore = createGnssWindowStore({ now, historyFile, warn });
-  // The map's small hexes (issue 41): the live window only, in its own file,
-  // saved less often because it holds several times more tallies.
+  // The map's small hexes (issue 41), with the same past days for the replay
+  // picks (issue 48), in their own file, saved less often because it holds
+  // several times more tallies.
   const smallStore = createGnssWindowStore({
     now,
     warn,
     historyFile: historyFile && historyFile.replace(/(\.json)?$/, '.res5.json'),
-    pastDays: 0,
     cellsFor: smallCellsNear,
     saveEveryMs: 10 * 60_000,
   });
@@ -276,7 +276,7 @@ export function gnssIntegrityProxy({
 
   /** Three days of hourly rows run to hundreds of KB, so gzip them. */
   async function sendRecent(req, res) {
-    const body = JSON.stringify(windowStore.recentDays());
+    const body = JSON.stringify(smallStore.recentDays());
     const packed = acceptsGzip(req) ? await gzipBody(body) : null;
     if (res.destroyed) return;
     res.writeHead(200, {

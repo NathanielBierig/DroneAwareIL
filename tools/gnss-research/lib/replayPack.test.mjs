@@ -1,90 +1,151 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { GNSS_CLASSIFIER, GNSS_H3_RESOLUTION } from '../../../src/layers/gnss/records.js';
+import { createGnssWindowStore } from '../../../server/providers/gnssWindowStore.js';
+import { smallCellsNear } from '../../../server/providers/gnssSmallHexes.js';
+import { shareKind } from '../../../src/layers/gnss/look.js';
 import {
-  MIN_PUBLISHED_AIRCRAFT,
+  GNSS_CLASSIFIER,
+  cellsFromTallies,
+  normalizeGnssAircraft,
+} from '../../../src/layers/gnss/records.js';
+import {
   REPLAY_PACK_FORMAT,
-  buildReplayPack,
-} from './replayPack.mjs';
+  replayCells,
+  smallReplayCellIds,
+} from '../../../src/layers/gnss/replay.js';
+import { buildReplayPack } from './replayPack.mjs';
 
-const CELL_A = '842db05ffffffff';
-const CELL_B = '843e631ffffffff';
-const meta = { day: '2025-06-13', region: 'israel' };
-const row = (icao, hour, cell, degraded = 0) => ({ icao, hour, cell, degraded });
-// n distinct aircraft in a cell-hour, the first `bad` of them degraded
-const crowd = (n, bad, hour = 7, cell = CELL_A, prefix = 'ac') =>
-  Array.from({ length: n }, (_, i) => row(`${prefix}${i}`, hour, cell, i < bad ? 1 : 0));
+const meta = { day: '2023-10-16', region: 'israel' };
+const DAY_START = Date.parse('2023-10-16T00:00:00Z') / 1000;
+const report = (icao, t, degraded = false) => ({
+  icao,
+  t,
+  lat: 32,
+  lon: 34.9,
+  altFt: 30000,
+  type: 'adsb_icao',
+  version: 2,
+  nic: degraded ? 0 : 8,
+  nacp: degraded ? 0 : 10,
+});
+/** `n` aircraft read at one time of the day, the first `bad` degraded. */
+const crowd = (n, bad, t = DAY_START + 7 * 3600, prefix = 'ac00') =>
+  Array.from({ length: n }, (_, i) => report(`${prefix}${i.toString(16).padStart(2, '0')}`, t, i < bad));
 
-test('the pack names its format, day, region, grid, rule, licence and the 5-aircraft floor', () => {
+test('the pack names its format, day, grid, rule, source and licence', () => {
   const pack = buildReplayPack(crowd(6, 0), meta);
   assert.equal(pack.format, REPLAY_PACK_FORMAT);
-  assert.equal(pack.day, '2025-06-13');
+  assert.equal(pack.day, '2023-10-16');
   assert.equal(pack.region, 'israel');
-  assert.equal(pack.h3Resolution, GNSS_H3_RESOLUTION);
+  assert.equal(pack.h3Resolution, 5);
+  assert.equal(pack.radiusKm, 20);
+  assert.equal(pack.cells, smallReplayCellIds().length);
   assert.equal(pack.classifier, GNSS_CLASSIFIER.id);
-  assert.equal(pack.minAircraft, MIN_PUBLISHED_AIRCRAFT);
-  assert.equal(MIN_PUBLISHED_AIRCRAFT, 5);
   assert.match(pack.licence, /ODbL/);
   assert.match(pack.source, /adsb\.lol/);
   assert.match(pack.limits, /history, not live/i);
 });
 
-test('aircraft are counted once per hour and cell, however many reports they sent', () => {
-  const rows = [...crowd(6, 0), row('ac0', 7, CELL_A), row('ac0', 7, CELL_A), row('ac1', 7, CELL_A)];
-  const [entry] = buildReplayPack(rows, meta).hours['7'];
-  assert.equal(entry[0], CELL_A);
-  assert.equal(entry[1], 6, 'six distinct aircraft');
+test('a hex appears once five aircraft were counted since the day began', () => {
+  const pack = buildReplayPack(
+    [...crowd(3, 0), ...crowd(2, 0, DAY_START + 9 * 3600, 'bb00')],
+    meta,
+  );
+  assert.deepEqual(pack.hours[7], []);
+  assert.equal(replayCells(pack, 9)[0].aircraft, 5);
 });
 
-test('a degraded aircraft is one aircraft, even with several degraded reports or mixed reports', () => {
-  const rows = [
-    ...crowd(6, 0),
-    row('ac0', 7, CELL_A, 1), row('ac0', 7, CELL_A, 1), row('ac0', 7, CELL_A, 1), // 3 degraded reports, 1 aircraft
-    row('ac1', 7, CELL_A, 1), row('ac1', 7, CELL_A, 0), // mixed: still degraded once
-  ];
-  const [entry] = buildReplayPack(rows, meta).hours['7'];
-  assert.equal(entry[1], 6);
-  assert.equal(entry[2], 2, 'ac0 and ac1');
-});
-
-test('a cell-hour under the floor is published with no degraded count at all', () => {
-  const pack = buildReplayPack([...crowd(4, 3, 7, CELL_A), ...crowd(5, 2, 7, CELL_B, 'zz')], meta);
-  const byCell = Object.fromEntries(pack.hours['7'].map((e) => [e[0], e]));
-  assert.deepEqual(byCell[CELL_A], [CELL_A, 4], 'sparse: aircraft count only');
-  assert.equal(byCell[CELL_B].length, 3, 'at the floor: aircraft and degraded');
-});
-
-test('no aircraft identifier appears anywhere in the pack', () => {
-  const rows = [row('abc123', 3, CELL_A), row('def456', 3, CELL_A, 1), ...crowd(6, 1, 4)];
-  const text = JSON.stringify(buildReplayPack(rows, meta));
-  assert.doesNotMatch(text, /abc123|def456|\bac0\b/);
-});
-
-test('the same rows in any order give byte-identical output; cells and hours are sorted', () => {
-  const rows = [...crowd(6, 1, 9, CELL_B, 'q'), ...crowd(7, 2, 7, CELL_A), ...crowd(5, 0, 7, CELL_B, 'r')];
-  const a = JSON.stringify(buildReplayPack(rows, meta));
-  const b = JSON.stringify(buildReplayPack([...rows].reverse(), meta));
-  assert.equal(a, b);
-  const pack = JSON.parse(a);
-  assert.deepEqual(Object.keys(pack.hours), ['7', '9']);
-  assert.deepEqual(pack.hours['7'].map((e) => e[0]), [CELL_A, CELL_B].sort());
-});
-
-test('hours with no rows are left out, not written as empty', () => {
-  const pack = buildReplayPack(crowd(6, 0, 12), meta);
-  assert.deepEqual(Object.keys(pack.hours), ['12']);
-});
-
-test('bad input fails loudly: an hour outside 0 to 23, a missing cell or icao', () => {
-  assert.throws(() => buildReplayPack([row('a', 24, CELL_A)], meta), /hour/);
-  assert.throws(() => buildReplayPack([row('a', -1, CELL_A)], meta), /hour/);
-  assert.throws(() => buildReplayPack([row('a', 3, '')], meta), /cell/);
-  assert.throws(() => buildReplayPack([row('', 3, CELL_A)], meta), /icao/);
-  assert.throws(() => buildReplayPack([], { region: 'israel' }), /day/);
+test('no aircraft identifier and no report time appears in the pack', () => {
+  const text = JSON.stringify(
+    buildReplayPack(crowd(6, 2, DAY_START + 7 * 3600, 'abc1'), meta),
+  );
+  assert.doesNotMatch(text, /abc1|1697/);
 });
 
 test('an injected exclusion drops matching aircraft before counting', () => {
-  const pack = buildReplayPack(crowd(7, 0), meta, { exclude: (icao) => icao === 'ac0' || icao === 'ac1' });
-  assert.equal(pack.hours['7'][0][1], 5);
+  const pack = buildReplayPack(crowd(7, 0), meta, {
+    exclude: (icao) => icao === 'ac0000' || icao === 'ac0001',
+  });
+  assert.equal(replayCells(pack, 7)[0].aircraft, 5);
   assert.equal(pack.excluded, 2);
+});
+
+test('bad input fails loudly: no day, no icao, a report from another day', () => {
+  assert.throws(() => buildReplayPack([], { region: 'israel' }), /day/);
+  assert.throws(() => buildReplayPack([report('', DAY_START)], meta), /icao/);
+  assert.throws(
+    () => buildReplayPack([report('a', DAY_START - 5)], meta),
+    /not from 2023-10-16/,
+  );
+});
+
+test('each replay hour equals what the live map would show at its end', () => {
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../../src/data/testFixtures/gnss-2023-10-16-0600z.json',
+        import.meta.url,
+      ),
+    ),
+  );
+  const rows = fixture.reads.flatMap(([offset, list]) =>
+    list.map(([id, lat, lon, version, nic, nacp]) => ({
+      icao: id.toString(16).padStart(6, '0'),
+      t: fixture.start + offset,
+      lat,
+      lon,
+      altFt: 30000,
+      type: 'adsb_icao',
+      version,
+      nic,
+      nacp,
+    })),
+  );
+  const pack = buildReplayPack(rows, meta);
+
+  let compared = 0;
+  for (const hour of [6, 7, 8]) {
+    const end = (DAY_START + (hour + 1) * 3600) * 1000 - 1;
+    let clock = 0;
+    const live = createGnssWindowStore({
+      now: () => clock,
+      cellsFor: smallCellsNear,
+      pastDays: 0,
+    });
+    for (const [offset] of fixture.reads) {
+      clock = (fixture.start + offset) * 1000;
+      if (clock > end) break;
+      const read = rows.filter((r) => r.t === fixture.start + offset);
+      live.add(
+        normalizeGnssAircraft({
+          ac: read.map((r) => ({
+            hex: r.icao,
+            type: r.type,
+            version: r.version,
+            alt_baro: r.altFt,
+            lat: r.lat,
+            lon: r.lon,
+            nic: r.nic,
+            nac_p: r.nacp,
+            seen_pos: 0,
+          })),
+        }),
+        clock,
+      );
+    }
+    clock = end;
+    const seen = live.view().cells.filter((c) => c.aircraft >= 5);
+    const ago = new Map(seen.map((c) => [c.id, c.flaggedAgoMs]));
+    const look = (cells, agoOf) =>
+      cells
+        .map((c) => [c.id, c.aircraft, c.degraded, shareKind(c, agoOf(c))])
+        .sort(([a], [b]) => a.localeCompare(b));
+    assert.deepEqual(
+      look(replayCells(pack, hour), (c) => c.flaggedAgoMs),
+      look(cellsFromTallies(seen), (c) => ago.get(c.id)),
+    );
+    compared += seen.length;
+  }
+  assert.ok(compared > 50, `hexes compared: ${compared}`);
 });
