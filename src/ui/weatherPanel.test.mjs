@@ -2,7 +2,7 @@ import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { assertSameNode } from '../testSupport/domAssert.mjs';
-import { setLocale } from '../i18n/index.js';
+import { setLocale, t as translate } from '../i18n/index.js';
 import { createWeatherPanel } from './weatherPanel.js';
 import { railDocumentFixture as railFixture } from './railTestFixture.mjs';
 import { createAirQualityLayer } from '../layers/airQuality/index.js';
@@ -686,7 +686,7 @@ test('a change of open card scrolls its header into view once; refreshes never m
   view.destroy();
 });
 test('history time keeps the hour whatever the length of the localized date', () => {
-  for (const locale of ['en', 'es', 'ru']) {
+  for (const locale of ['en', 'he']) {
     setLocale(locale);
     try {
       const f = fixture();
@@ -778,7 +778,7 @@ test('air-quality readout renders its band legend, Canada coverage and worst-fir
   layer.destroy();
 });
 test('source-supplied legend units are shown as given; catalog units are translated', () => {
-  setLocale('ru');
+  setLocale('he');
   try {
     const f = fixture();
     const view = createWeatherPanel(f);
@@ -791,11 +791,14 @@ test('source-supplied legend units are shown as given; catalog units are transla
       ],
     });
     const scale = () =>
-      f.find((n) => n.className === 'rail-card-scale').textContent;
+      f
+        .find((n) => n.className === 'rail-card-scale')
+        .textContent.replace(/[\u2068\u2069]/g, '')
+        .replace(/\s/g, ' ');
     view.update([row()]);
-    assert.equal(scale(), '1 — 2 км/ч');
+    assert.equal(scale(), `1 — 2 ${translate('km/h')}`);
     view.update([row({ unitsVerbatim: true })]);
-    assert.equal(scale(), '1 — 2 km/h');
+    assert.equal(scale(), '1 — 2 km/h');
     view.destroy();
   } finally {
     setLocale('en');

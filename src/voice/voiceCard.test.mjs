@@ -6,7 +6,7 @@ import { createTestVoiceUi } from '../testSupport/voiceUi.mjs';
 import { mountVoiceView } from '../testSupport/voiceView.mjs';
 import { readStylesheet } from '../testSupport/readStylesheet.mjs';
 import { VoiceCardControls } from './voiceCard.js';
-import { getLocale, setLocale } from '../i18n/index.js';
+import { getLocale, setLocale, t as translate } from '../i18n/index.js';
 import {
   initialVoiceCardState,
   reduceVoiceCard,
@@ -512,7 +512,7 @@ test('a new hidden reply with identical words is still a fresh announcement', ()
 test('additive presentation gates retain the current localized reducer labels', () => {
   const previous = getLocale();
   try {
-    setLocale('es');
+    setLocale('he');
     const ui = createTestVoiceUi();
     const card = new VoiceCardControls({
       ui,
@@ -526,7 +526,7 @@ test('additive presentation gates retain the current localized reducer labels', 
       callId: 'a',
       arguments: {},
     });
-    assert.equal(card.snapshot().phase, 'EN CURSO');
+    assert.equal(card.snapshot().phase, translate('WORKING'));
     const steps = card.state.steps;
     const result = card.state.result;
     const who = () => ui.state.card.user.label;
@@ -537,21 +537,21 @@ test('additive presentation gates retain the current localized reducer labels', 
       attribution: 'unverified',
     });
     assert.equal(card.state.userAttribution, 'unverified');
-    assert.equal(card.snapshot().user.label, 'Habla reciente');
-    assert.equal(who(), 'Habla reciente');
+    assert.equal(card.snapshot().user.label, translate('Recent speech'));
+    assert.equal(who(), translate('Recent speech'));
     card.handle({ type: 'transcript', role: 'user', text: 'Same words' });
     assert.equal(card.state.userAttribution, null);
-    assert.equal(card.snapshot().user.label, 'TÚ');
-    assert.equal(who(), 'TÚ');
+    assert.equal(card.snapshot().user.label, translate('YOU'));
+    assert.equal(who(), translate('YOU'));
     assert.equal(card.state.steps, steps);
     assert.equal(card.state.result, result);
 
     card.setPresented(false);
     card.setPresented(true);
-    assert.equal(card.snapshot().phase, 'EN CURSO');
+    assert.equal(card.snapshot().phase, translate('WORKING'));
     card.setEnabled(false);
     card.setEnabled(true);
-    assert.equal(card.snapshot().phase, 'EN CURSO');
+    assert.equal(card.snapshot().phase, translate('WORKING'));
     card.destroy();
   } finally {
     setLocale(previous);

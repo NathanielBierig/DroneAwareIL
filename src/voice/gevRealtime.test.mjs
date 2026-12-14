@@ -3791,7 +3791,7 @@ test('a missing server key says where to add it, without the microphone hint, in
     assert.equal(ui.state.error.text, 'Needs OPENAI_API_KEY — add it in Provider Settings');
     assert.equal(ui.state.error.hint, false);
 
-    setLocale('es');
+    setLocale('he');
     assert.notEqual(ui.state.error.text, 'Needs OPENAI_API_KEY — add it in Provider Settings');
     assert.match(ui.state.error.text, /OPENAI_API_KEY/);
     assert.equal(ui.state.error.hint, false);
@@ -3815,7 +3815,7 @@ test('a status from a shared helper is worded again after a language change', ()
   try {
     controller.setStatus('listening', 'Radio did not start');
     assert.equal(ui.state.detail.text, 'Radio did not start');
-    setLocale('es');
+    setLocale('he');
     assert.equal(ui.state.detail.text, t('Radio did not start'));
     assert.notEqual(ui.state.detail.text, 'Radio did not start');
   } finally {

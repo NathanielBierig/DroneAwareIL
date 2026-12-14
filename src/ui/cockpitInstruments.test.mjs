@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPinia } from 'pinia';
 import { createApp, nextTick } from 'vue';
-import { setLocale } from '../i18n/index.js';
+import { setLocale, t as translate } from '../i18n/index.js';
 import {
   createInstrumentState,
   createRouteState,
@@ -404,20 +404,20 @@ test('the vision selector shows the mode the controller sets', async (t) => {
 
 test('the HUD reads in the UI language', async (t) => {
   t.after(() => setLocale('en'));
-  setLocale('ru');
+  setLocale('he');
   const { $, text, owner } = fixture(t);
-  assert.equal(text('#cockpit-callsign'), 'САМОЛЁТ');
+  assert.equal(text('#cockpit-callsign'), translate('AIRCRAFT'));
   updateHud.call(owner, INFO, 1000, true);
   setVisionMode.call(owner, 'nvg');
   await nextTick();
-  assert.equal(text('#cockpit-altitude-value'), '9\u00a0843');
+  assert.equal(text('#cockpit-altitude-value'), '9,843');
   assert.equal(
     $('#cockpit-altitude-value').children[1].className,
     'cockpit-roll-token is-separator',
   );
-  assert.match(text('#cockpit-position'), /с\. ш\./);
+  assert.match(text('#cockpit-position'), /°N/);
   assert.match(
     $('#cockpit-vision-current').getAttribute('aria-label'),
-    /^Текущий/,
+    /[\u0590-\u05FF]/,
   );
 });

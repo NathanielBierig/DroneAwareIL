@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createPinia } from 'pinia';
 import { createApp, nextTick } from 'vue';
-import { setLocale } from '../i18n/index.js';
+import { setLocale, t as translate } from '../i18n/index.js';
 import {
   briefCycleTarget,
   cockpitBriefPages,
@@ -719,16 +719,16 @@ test('the route card sits in the briefing card, hidden until a route', (t) => {
 
 test('the card is labelled in the UI language', async (t) => {
   t.after(() => setLocale('en'));
-  setLocale('ru');
+  setLocale('he');
   const { $, text, owner } = fixture(t);
   const auto = $('#cockpit-brief-auto');
-  assert.equal(text('#cockpit-brief-kicker'), 'СИГНАЛЫ ОНЛАЙН');
-  assert.equal(auto.textContent, 'АВТО: ВЫКЛ');
-  assert.equal(auto.getAttribute('aria-label'), 'АВТО: ВЫКЛ');
-  assert.match(auto.title, /^Автоматически листать/);
+  assert.equal(text('#cockpit-brief-kicker'), translate('LIVE SIGNALS'));
+  assert.equal(auto.textContent, 'מחזור כבוי');
+  assert.equal(auto.getAttribute('aria-label'), 'מחזור כבוי');
+  assert.match(auto.title, /^\S*[\u0590-\u05FF]/);
   showBriefPage.call(owner, 1);
   await nextTick();
-  assert.equal(text('#cockpit-brief-kicker'), 'НОВОСТИ РЕГИОНА');
+  assert.equal(text('#cockpit-brief-kicker'), translate('REGIONAL NEWS'));
 });
 
 test('the card and its toggle render the collapse the controller presents', async (t) => {

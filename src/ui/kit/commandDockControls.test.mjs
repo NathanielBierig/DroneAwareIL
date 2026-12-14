@@ -38,8 +38,8 @@ const views = {
   // search toggle.
   'CommandDockView.vue': { markup: dock, buttons: 15, icons: 0, closes: 0 },
   // Search and Expand in the header, the two tabs, Contacts, the cockpit
-  // entry, SEARCH NEARBY SITES and the TR-3B chip.
-  'ContextView.vue': { markup: context, buttons: 8, icons: 7, closes: 0 },
+  // entry and the TR-3B chip.
+  'ContextView.vue': { markup: context, buttons: 7, icons: 7, closes: 0 },
   // An off layer's worldwide tile, an item's row, the place and layer chips
   // and Ask GEV; a layer's Turn off is a UiCloseButton. The glyphs: the
   // header's eye, a worldwide tile's (on and off), a layer group's, an

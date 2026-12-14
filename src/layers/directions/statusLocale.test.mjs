@@ -62,7 +62,7 @@ const failures = () => [
   ],
 ];
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: Directions errors stay English in stats and read translated in the row`, (t) => {
     t.after(() => setLocale('en'));
     setLocale(locale);
@@ -76,7 +76,7 @@ for (const locale of ['es', 'ru']) {
   });
 }
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: route request failures stay English in stats and read translated in the row`, (t) => {
     t.after(() => setLocale('en'));
     setLocale(locale);

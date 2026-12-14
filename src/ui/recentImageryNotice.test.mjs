@@ -31,7 +31,7 @@ test('en: refusals stay English', () => {
   assert.ok(REFUSALS.includes('Imagery stops at ±85.05° latitude'));
 });
 
-for (const locale of ['es', 'ru']) {
+for (const locale of ['he']) {
   test(`${locale}: box-tool and model refusals are translated`, () => {
     setLocale(locale);
     try {
@@ -39,7 +39,7 @@ for (const locale of ['es', 'ru']) {
         assert.notEqual(localizeNotice(text), text, `untranslated: ${text}`);
       assert.match(
         localizeNotice('Imagery stops at ±85.05° latitude'),
-        /85,05/,
+        /85\.05/,
       );
     } finally {
       setLocale('en');

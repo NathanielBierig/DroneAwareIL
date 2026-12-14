@@ -28,7 +28,7 @@ function renderSwitch() {
     querySelectorAll: () => [],
   };
   globalThis.location = {
-    href: 'https://gev.example/?lang=ru#v=2',
+    href: 'https://gev.example/?lang=en#v=2',
     assign: () => reloads.push('assign'),
     reload: () => reloads.push('reload'),
   };
@@ -66,14 +66,14 @@ test('another language applies in place, is stored and leaves the address', asyn
   const heard = [];
   const off = onLocaleChange(() => heard.push(getLocale()));
   try {
-    assert.equal(view.choose('es'), 'switched');
-    assert.equal(getLocale(), 'es');
-    assert.deepEqual(heard, ['es'], 'owners word their text again');
+    assert.equal(view.choose('he'), 'switched');
+    assert.equal(getLocale(), 'he');
+    assert.deepEqual(heard, ['he'], 'owners word their text again');
     assert.deepEqual(view.reloads, [], 'no reload');
-    assert.equal(view.stored.at(-1)[1], 'es');
+    assert.equal(view.stored.at(-1)[1], 'he');
     assert.deepEqual(view.addresses, ['https://gev.example/#v=2']);
     const picker = useLocaleStore(applicationPinia()).picker;
-    assert.equal(picker.current, 'es');
+    assert.equal(picker.current, 'he');
     assert.equal(picker.focus, true, 'the redrawn picker keeps focus');
     await nextTick();
     assert.equal(
@@ -120,8 +120,8 @@ test('a host without Core locales shows no picker; otherwise the shell publishes
     StyleManager.prototype._initLocaleSelector.call(enabled);
     assert.equal(store.picker.current, 'en');
     assert.equal(store.picker.focus, false);
-    store.picker.onSelect('fr');
-    assert.deepEqual(chosen, ['fr']);
+    store.picker.onSelect('he');
+    assert.deepEqual(chosen, ['he']);
   } finally {
     store.publishPicker(null);
     disabled._lifetime.destroy();

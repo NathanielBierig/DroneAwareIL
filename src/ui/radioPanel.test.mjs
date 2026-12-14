@@ -196,12 +196,16 @@ test('a Radio lifecycle in transition marks Enable busy without disabling it', a
 
 test('tag options show localized text and names', async (t) => {
   const { $, render } = fixture(t);
-  setLocale('zh-CN');
+  setLocale('he');
   t.after(() => setLocale('en'));
-  await render({ categories: [{ id: 'all', label: '全部', count: 750, color: '' }] });
+  await render({
+    categories: [{ id: 'all', label: 'הכול', count: 750, color: '' }],
+  });
   const [option] = $('radio-filter').options;
-  assert.equal(option.textContent, '● 全部（750）');
-  assert.equal(option.getAttribute('aria-label'), '全部（750）');
+  // Hebrew isolates the name and the count in right to left text.
+  const plain = (text) => text.replace(/[\u2068\u2069]/g, '');
+  assert.equal(plain(option.textContent), '● הכול (750)');
+  assert.equal(plain(option.getAttribute('aria-label')), 'הכול (750)');
 });
 
 test('a toggle that ends mid-transition does not leave Enable marked idle', async (t) => {

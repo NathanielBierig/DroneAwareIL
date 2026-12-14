@@ -1039,19 +1039,19 @@ test('a provider’s labels, entry face and look follow a change of language', a
   const clock = manualClock(t, 10_000);
   const words = {
     en: { view: 'Ride view', exit: 'Exit ride view', exitText: 'EXIT RIDE' },
-    de: {
-      view: 'Fahrtansicht',
-      exit: 'Fahrtansicht verlassen',
-      exitText: 'VERLASSEN',
+    he: {
+      view: 'תצוגת נסיעה',
+      exit: 'יציאה מתצוגת נסיעה',
+      exitText: 'יציאה',
     },
   };
-  const german = () => getLocale().startsWith('de');
+  const hebrew = () => getLocale().startsWith('he');
   const ride = subjectProvider({
-    labels: () => words[german() ? 'de' : 'en'],
-    entryFace: () => ({ icon: 'commute', label: german() ? 'FAHRT' : 'RIDE' }),
+    labels: () => words[hebrew() ? 'he' : 'en'],
+    entryFace: () => ({ icon: 'commute', label: hebrew() ? 'נסיעה' : 'RIDE' }),
     look: () => ({
       restPitchDeg: -3,
-      aheadLabel: german() ? 'Nach vorn sehen' : 'Look ahead',
+      aheadLabel: hebrew() ? 'מבט קדימה' : 'Look ahead',
     }),
   });
   const { $, cockpit } = fixture(t, { providers: [ride] });
@@ -1059,9 +1059,9 @@ test('a provider’s labels, entry face and look follow a change of language', a
   await nextTick();
   assert.match($('#cockpit-entry').textContent, /RIDE/);
   // On the entry, before the view.
-  setLocale('de');
+  setLocale('he');
   await settle();
-  assert.match($('#cockpit-entry').textContent, /FAHRT/);
+  assert.match($('#cockpit-entry').textContent, /נסיעה/);
   setLocale('en');
   await settle();
   assert.equal(cockpit.enter(), true);
@@ -1070,17 +1070,17 @@ test('a provider’s labels, entry face and look follow a change of language', a
   await settle();
   assert.match($('#map-view-switch').textContent, /EXIT RIDE/);
   // While riding.
-  setLocale('de');
+  setLocale('he');
   await settle();
-  assert.match($('#map-view-switch').textContent, /VERLASSEN/);
+  assert.match($('#map-view-switch').textContent, /יציאה/);
   assert.equal(
     $('#map-view-switch').getAttribute('aria-label'),
-    'Fahrtansicht verlassen',
+    'יציאה מתצוגת נסיעה',
   );
-  assert.equal($('#cockpit-hud').getAttribute('aria-label'), 'Fahrtansicht');
+  assert.equal($('#cockpit-hud').getAttribute('aria-label'), 'תצוגת נסיעה');
   assert.equal(
     $('#cockpit-look-ahead').getAttribute('aria-label'),
-    'Nach vorn sehen',
+    'מבט קדימה',
   );
 });
 

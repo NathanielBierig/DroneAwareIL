@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mountCreditsView } from './creditsView.js';
 import { bindRenderer } from '../render/rendererOf.js';
 import { createStubRenderer } from '../render/stub/index.js';
-import { setLocale } from '../i18n/index.js';
+import { setLocale, t as translate } from '../i18n/index.js';
 
 function scene() {
   document.body.replaceChildren();
@@ -163,15 +163,15 @@ test('the line and its list follow the locale', () => {
   const expand = document.querySelector('.gev-credits-expand');
   const close = document.querySelector('.gev-credits-close');
   try {
-    setLocale('fr');
-    assert.equal(expand.textContent, 'Attribution des données');
+    setLocale('he');
+    assert.equal(expand.textContent, translate('Data attribution'));
     assert.equal(
       document.getElementById('gev-credits-panel-title').textContent,
-      'Données fournies par\u202f:',
+      translate('Data provided by:'),
     );
     assert.equal(
       close.getAttribute('aria-label'),
-      "Fermer l'attribution des données",
+      translate('Close data attribution'),
     );
   } finally {
     setLocale('en');

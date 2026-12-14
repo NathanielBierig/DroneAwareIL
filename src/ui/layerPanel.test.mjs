@@ -522,7 +522,7 @@ test('a layer with no feed in view says why instead of "never"', async () => {
     assert.equal(panel._buildMetaText(layer), layer.meta);
   }
 
-  setLocale('ru');
+  setLocale('he');
   try {
     for (const layer of rows) {
       const meta = panel._buildMetaText(layer);

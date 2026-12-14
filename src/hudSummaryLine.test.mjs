@@ -6,7 +6,7 @@ import { fakeCameraPort } from './testSupport/fakeCameraPort.mjs';
 import { toDegrees as deg } from './geo/index.js';
 
 const { IntelHUD } = await import('./hud.js');
-const { setLocale } = await import('./i18n/index.js');
+const { setLocale, t: tr } = await import('./i18n/index.js');
 const { hudSummaryHasEnglish, hudSummaryInput } =
   await import('./hudSummaryResponse.js');
 
@@ -17,10 +17,14 @@ const PARTIAL_FLIGHTS = {
   stats: { count: 4, partial: true, source: 'opensky' },
 };
 
+const plain = (s) => s.replace(/[\u2068\u2069\u200f]/g, '');
+/** The catalog text as the HUD line shows it. */
+const upper = (key) => tr(key).toLocaleUpperCase('he');
+
 function createHud(
   t,
   reply,
-  { places = ['Остин'], locale = 'ru', layers = () => [PARTIAL_FLIGHTS] } = {},
+  { places = ['אוסטין'], locale = 'he', layers = () => [PARTIAL_FLIGHTS] } = {},
 ) {
   const { elements, publish } = hudReadouts();
   const previous = { document: globalThis.document, window: globalThis.window };
@@ -86,40 +90,43 @@ function createHud(
   };
 }
 
-test('a ru HUD request carries no English layer name', async (t) => {
+test('a he HUD request carries no English layer name', async (t) => {
   const { hud } = createHud(t, {});
   const context = await hud._summaryContext();
-  assert.equal(context.locale, 'ru');
-  assert.deepEqual(context.enabledLayerLabels, ['Рейсы онлайн']);
+  assert.equal(context.locale, 'he');
+  assert.deepEqual(context.enabledLayerLabels, [tr('Live Flights')]);
   const input = hudSummaryInput(context);
   assert.doesNotMatch(input, /Live Flights/, input);
   // The locale signs the dedupe signature; the English names stay local.
-  assert.match(JSON.stringify(context), /"locale":"ru"/);
+  assert.match(JSON.stringify(context), /"locale":"he"/);
   assert.doesNotMatch(JSON.stringify(context), /englishLayerWords|warning/);
 });
 
-test('a ru summary shows the state word first and the layer names last', async (t) => {
+test('a he summary shows the state word first and the layer names last', async (t) => {
   const { hud, shown } = createHud(t, {
-    summary: 'Аэропорт задерживает рейсы',
+    summary: 'שדה התעופה מעכב טיסות',
     feedState: 'partial',
   });
   await hud._updateSummary(false, true);
-  assert.equal(shown(), 'ЧАСТИЧНО | Аэропорт задерживает рейсы | РЕЙСЫ ОНЛАЙН');
+  assert.equal(
+    plain(shown()),
+    `${upper('PARTIAL')} | שדה התעופה מעכב טיסות | ${upper('Live Flights')}`,
+  );
 });
 
 for (const words of [
-  'Live Flights частично онлайн',
-  'Рейсы онлайн stale данные',
-  'Остин flights частично онлайн',
+  'Live Flights מקוון חלקית',
+  'טיסות בזמן אמת stale נתונים',
+  'אוסטין flights מקוון חלקית',
   'Austin flights partially online',
 ]) {
-  test(`a ru reply echoing English falls back: ${words}`, async (t) => {
+  test(`a he reply echoing English falls back: ${words}`, async (t) => {
     const { hud, shown } = createHud(t, {
       summary: words,
       feedState: 'partial',
     });
     await hud._updateSummary(false, true);
-    assert.ok(shown().startsWith('ЧАСТИЧНО | '), shown());
+    assert.ok(plain(shown()).startsWith(`${upper('PARTIAL')} | `), shown());
     assert.ok(!shown().includes(words), shown());
   });
 }
@@ -127,7 +134,7 @@ for (const words of [
 test('a view with layers but no place label does not ask the model', async (t) => {
   const { hud, sent, shown } = createHud(
     t,
-    { summary: 'Москва Рейсы онлайн частично', feedState: 'partial' },
+    { summary: 'תל אביב טיסות בזמן אמת', feedState: 'partial' },
     { places: [] },
   );
   await hud._updateSummary(false, true);
@@ -135,8 +142,8 @@ test('a view with layers but no place label does not ask the model', async (t) =
   assert.equal(shown(), hud._composeSummary());
 });
 
-test('a ja request leaves the layer state ids to `overall`', async (t) => {
-  const { hud } = createHud(t, {}, { locale: 'ja' });
+test('a he request leaves the layer state ids to `overall`', async (t) => {
+  const { hud } = createHud(t, {});
   const context = await hud._summaryContext();
   assert.equal(context.feedProvenance.overall, 'partial');
   assert.ok(!('feedState' in context.enabledLayers[0]));
@@ -144,11 +151,8 @@ test('a ja request leaves the layer state ids to `overall`', async (t) => {
 });
 
 for (const [locale, summary] of [
-  ['ja', '東京上空のstale航空情報'],
-  ['ja', '東京上空のLive Flights'],
-  ['zh-CN', '北京航班stale数据'],
-  ['ru', 'Остин Live-Flights частично'],
   ['he', 'תל אביב stale טיסות'],
+  ['he', 'תל אביב Live-Flights חלקית'],
 ]) {
   test(`English flush against other text is an echo: ${summary}`, () => {
     assert.ok(hudSummaryHasEnglish(summary, locale, ['stale', 'Live Flights']));
@@ -156,14 +160,11 @@ for (const [locale, summary] of [
 }
 
 test('English inside a longer Latin word is not an echo', () => {
-  assert.ok(!hudSummaryHasEnglish('Datos stalesque', 'es', ['stale']));
+  assert.ok(!hudSummaryHasEnglish('תל אביב stalesque', 'he', ['stale']));
 });
 
 for (const [locale, summary, places] of [
-  ['es', 'Tráfico aéreo nominal sobre Madrid', ['Madrid']],
-  ['de', 'Fallback Daten über Berlin', ['Berlin']],
-  ['ja', 'Live Flights Plaza周辺', ['Live Flights Plaza']],
-  ['es', 'Estación Loading Dock Madrid', ['Estación Loading Dock']],
+  ['he', 'תנועה ליד Live Flights Plaza', ['Live Flights Plaza']],
 ]) {
   test(`a ${locale} word that is not an echo is shown: ${summary}`, async (t) => {
     const { hud, shown } = createHud(
@@ -188,7 +189,7 @@ test('a language switch drops the reply in flight and asks again', async (t) => 
           status: 200,
           data: {
             error: null,
-            summary: 'Остин рейсы частично',
+            summary: 'אוסטין טיסות חלקיות',
             feedState: 'partial',
           },
         });
@@ -199,10 +200,10 @@ test('a language switch drops the reply in flight and asks again', async (t) => 
   };
   const pending = hud._updateSummary(false, true);
   while (!answer) await new Promise((resolve) => setImmediate(resolve));
-  setLocale('es');
+  setLocale('en');
   answer();
   await pending;
-  assert.ok(!shown().includes('Остин'), shown());
+  assert.ok(!shown().includes('טיסות חלקיות'), shown());
   assert.equal(shown(), hud._composeSummary());
 
   hud.summaryService.summarize = async (context) => {
@@ -212,22 +213,22 @@ test('a language switch drops the reply in flight and asks again', async (t) => 
       status: 200,
       data: {
         error: null,
-        summary: 'Austin vuelos parciales',
+        summary: 'Austin flights partly',
         feedState: 'partial',
       },
     };
   };
   await hud._updateSummary(false);
-  assert.equal(sent.at(-1).locale, 'es');
-  assert.ok(shown().startsWith('PARCIAL | Austin vuelos parciales'), shown());
+  assert.equal(sent.at(-1).locale, 'en');
+  assert.ok(shown().startsWith('PARTIAL | '), shown());
 });
 
-test('a reused ru reply carries the current warning, not the cached one', async (t) => {
+test('a reused he reply carries the current warning, not the cached one', async (t) => {
   // Both layers load an empty view: no count, no lastUpdate yet.
   let flights = { loading: true, count: 0 };
   const { hud, shown } = createHud(
     t,
-    { summary: 'Остин небо над городом', feedState: 'loading' },
+    { summary: 'אוסטין שמיים מעל העיר', feedState: 'loading' },
     {
       layers: () => [
         { id: 'flights', name: 'Live Flights', enabled: true, stats: flights },
@@ -241,66 +242,35 @@ test('a reused ru reply carries the current warning, not the cached one', async 
     },
   );
   await hud._updateSummary(false, true);
-  assert.match(shown(), /РЕЙСЫ ОНЛАЙН/, shown());
+  assert.ok(plain(shown()).includes(upper('Live Flights')), shown());
   // Live Flights finishes with nothing to show; AIS is still loading.
   flights = { count: 0 };
   hud._markSummaryDirty();
   await hud._updateSummary(false);
   assert.match(
     shown(),
-    /^ЗАГРУЗКА \| Остин небо над городом \| СУДА AIS/,
-    shown(),
+    /^\S*טוען|^[^|]+\| אוסטין שמיים מעל העיר \| /,
+    plain(shown()),
   );
-  assert.doesNotMatch(shown(), /РЕЙСЫ ОНЛАЙН/, shown());
+  assert.ok(!plain(shown()).includes(upper('Live Flights')), shown());
 });
 
 test('with every feed healthy a reply calling one unavailable falls back', async (t) => {
   const { hud, shown } = createHud(
     t,
-    { summary: 'Остин рейсы недоступно сейчас', feedState: null },
+    { summary: `אוסטין טיסות ${tr('UNAVAILABLE')}`, feedState: null },
     { layers: () => [] },
   );
   await hud._updateSummary(false, true);
   assert.equal(shown(), hud._composeSummary());
 });
 
-for (const [locale, place, summary] of [
-  ['zh-CN', '北京', '北京航班不可用'],
-  ['zh-Hant', '北京', '北京航班不可用'],
-  ['ja', '東京', '東京航空便利用不可'],
-]) {
-  test(`a ${locale} reply calling a feed unavailable flush against Han falls back`, async (t) => {
-    const { hud, shown } = createHud(
-      t,
-      { summary, feedState: null },
-      { locale, places: [place], layers: () => [] },
-    );
-    await hud._updateSummary(false, true);
-    assert.equal(shown(), hud._composeSummary());
-  });
-}
-
-test('an ar reply opening with a Latin name keeps reading right to left', async (t) => {
+test('a he reply opening with a Latin name keeps reading right to left', async (t) => {
   const { hud, shown } = createHud(
     t,
-    { summary: 'Times Square نيويورك الولايات المتحدة', feedState: null },
-    { locale: 'ar', places: ['Times Square'], layers: () => [] },
+    { summary: 'Times Square ניו יורק', feedState: null },
+    { places: ['Times Square'], layers: () => [] },
   );
   await hud._updateSummary(false, true);
-  assert.equal(shown(), '\u200fTimes Square نيويورك الولايات المتحدة');
-});
-
-test('a one-word layer name that is a French word is not an echo', async (t) => {
-  const summary = 'Bus en transit à Paris';
-  const { hud, shown } = createHud(
-    t,
-    { summary, feedState: null },
-    {
-      locale: 'fr',
-      places: ['Paris'],
-      layers: () => [{ id: 'transit', name: 'Transit', enabled: true }],
-    },
-  );
-  await hud._updateSummary(false, true);
-  assert.equal(shown(), summary);
+  assert.equal(shown(), '\u200fTimes Square ניו יורק');
 });

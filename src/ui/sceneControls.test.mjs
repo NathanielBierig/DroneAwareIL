@@ -2,7 +2,7 @@ import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { assertSameNode } from '../testSupport/domAssert.mjs';
 import { createStateChannel } from '../app/stateChannel.js';
-import { setLocale } from '../i18n/index.js';
+import { setLocale, t as translate } from '../i18n/index.js';
 import { installVueDom } from '../testSupport/vueDom.mjs';
 
 // Vue binds the document when it loads, so it loads after the DOM.
@@ -814,11 +814,11 @@ test('Authoring refreshes idle buttons from published changes', async () => {
 
 test('Authoring PLAY uses the scene context, not the radio PLAY', async (context) => {
   context.after(() => setLocale('en'));
-  setLocale('es');
+  setLocale('he');
   const f = fixture();
   try {
     await nextTick();
-    assert.equal(f.elements.start.textContent, 'REPRODUCIR');
+    assert.equal(f.elements.start.textContent, translate('PLAY'));
   } finally {
     f.restore();
   }

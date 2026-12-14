@@ -213,17 +213,15 @@ test('each count names the provider its snapshot reports, with its feed state', 
   reported.cohorts[0].source = 'adsb.lol';
   reported.cohorts[0].sourceStatus = 'fallback';
   reported.cohorts[1].source = 'Plane Finder';
-  reported.cohorts.push(
-    {
-      id: 'ais-live-vessels',
-      label: 'AIS vessels',
-      source: 'Datalastic',
-      sourceStatus: 'stale',
-      count: 3,
-      relationship: 'OBSERVED',
-      nearest: [],
-    },
-  );
+  reported.cohorts.push({
+    id: 'ais-live-vessels',
+    label: 'AIS vessels',
+    source: 'Datalastic',
+    sourceStatus: 'stale',
+    count: 3,
+    relationship: 'OBSERVED',
+    nearest: [],
+  });
   const { $, owner } = fixture(t, reported);
   updateContext.call(owner, INFO, 0);
   await nextTick();
@@ -431,7 +429,7 @@ test('re-renders keep the collapse the controller presents and leave it the layo
 
 test('the card is labelled in the UI language', async (t) => {
   t.after(() => setLocale('en'));
-  setLocale('ru');
+  setLocale('he');
   const { $, text, owner } = fixture(t);
   const subject = translate('CONTACTS · 250 KM');
   assert.notEqual(subject, 'CONTACTS · 250 KM');

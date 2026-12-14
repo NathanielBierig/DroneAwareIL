@@ -250,7 +250,7 @@ test('a language switch relabels the open dialog and keeps its filters', async (
   search.value = 'eonet';
   search.dispatchEvent(new Event('input'));
   await settle();
-  setLocale('de');
+  setLocale('he');
   await settle();
   const title = $('#data-library-title').textContent.trim();
   assert.equal(title, t('DATA LIBRARY'));
