@@ -11,7 +11,8 @@
       "url": "https://www.easa.europa.eu/en/conflict-zone-status/active",
       "accessed": "2026-12-13",
       "verified": "list-page",
-      "summary": "Advisory text only: operators are told to take the potential risk into account in routing decisions."
+      "summary": "Advisory text only: operators are told to take the potential risk into account in routing decisions.",
+      "summaryHe": "טקסט הנחיה בלבד: המפעילים מתבקשים להביא בחשבון את הסיכון האפשרי בהחלטות על נתיבי טיסה."
     },
     {
       "id": "easa-czib-2026-06-r3-lebanon",
@@ -22,7 +23,8 @@
       "url": "https://www.easa.europa.eu/en/domains/air-operations/czibs/czib-2026-06-r3",
       "accessed": "2026-12-13",
       "verified": "page",
-      "summary": "Advisory text only: operators are told to take the potential risk into account in routing decisions. First issued 8 July 2026; revised 16 November 2026 to extend validity to 31 January 2027, with no change to the advice."
+      "summary": "Advisory text only: operators are told to take the potential risk into account in routing decisions. First issued 8 July 2026; revised 16 November 2026 to extend validity to 31 January 2027, with no change to the advice.",
+      "summaryHe": "טקסט הנחיה בלבד: המפעילים מתבקשים להביא בחשבון את הסיכון האפשרי בהחלטות על נתיבי טיסה. פורסם לראשונה ב-8 ביולי 2026; עודכן ב-16 בנובמבר 2026 להארכת התוקף עד 31 בינואר 2027, ללא שינוי בהנחיה."
     },
     {
       "id": "easa-czib-2026-08-r4-jordan",
@@ -33,7 +35,8 @@
       "url": "https://www.easa.europa.eu/en/domains/air-operations/czibs/czib-2026-08-r4",
       "accessed": "2026-12-13",
       "verified": "page",
-      "summary": "Advisory text only: operators are told to take the potential risk into account in routing decisions. First issued 22 July 2026; revised 16 November 2026 to extend validity to 31 January 2027, with no change to the advice."
+      "summary": "Advisory text only: operators are told to take the potential risk into account in routing decisions. First issued 22 July 2026; revised 16 November 2026 to extend validity to 31 January 2027, with no change to the advice.",
+      "summaryHe": "טקסט הנחיה בלבד: המפעילים מתבקשים להביא בחשבון את הסיכון האפשרי בהחלטות על נתיבי טיסה. פורסם לראשונה ב-22 ביולי 2026; עודכן ב-16 בנובמבר 2026 להארכת התוקף עד 31 בינואר 2027, ללא שינוי בהנחיה."
     },
     {
       "id": "easa-czib-2017-03-r21-syria",
@@ -44,7 +47,8 @@
       "url": "https://www.easa.europa.eu/en/domains/air-operations/czibs/czib-2017-03r21",
       "accessed": "2026-12-13",
       "verified": "page",
-      "summary": "Operators are told not to operate west of a published line in FIR Damascus, and not below FL260 in the rest of it. Valid until 30 April 2027."
+      "summary": "Operators are told not to operate west of a published line in FIR Damascus, and not below FL260 in the rest of it. Valid until 30 April 2027.",
+      "summaryHe": "המפעילים מתבקשים לא לטוס מערבית לקו שפורסם ב-FIR דמשק, ולא מתחת ל-FL260 בשאר שטחו. בתוקף עד 30 באפריל 2027."
     },
     {
       "id": "caa-gnss-ap-2-1-058a",
@@ -55,7 +59,8 @@
       "url": "https://www.gov.il/en/pages/global-navigation-satellite-system",
       "accessed": "2026-12-13",
       "verified": "page",
-      "summary": "Says GNSS jamming and spoofing have risen since February 2022, citing EASA analysis."
+      "summary": "Says GNSS jamming and spoofing have risen since February 2022, citing EASA analysis.",
+      "summaryHe": "נאמר בו ששיבושי GNSS והטעיות גברו מאז פברואר 2022, בהסתמך על ניתוח של EASA."
     }
   ]
 }

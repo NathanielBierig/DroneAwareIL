@@ -52,8 +52,9 @@ const LABEL_REACH = 130;
  * @param {{x: number, y: number, level: number, size?: number}} tile
  * @param {object} data The outline base map data.
  * @param {typeof OUTLINE_STYLE} [style]
+ * @param {{hebrew?: boolean}} [options] Hebrew place names where known.
  */
-export function drawOutlineTile(ctx, tile, data, style = OUTLINE_STYLE) {
+export function drawOutlineTile(ctx, tile, data, style = OUTLINE_STYLE, { hebrew = false } = {}) {
   const { x: tx, y: ty, level } = tile;
   const size = tile.size ?? 512;
   const project = ([lon, lat]) => tilePixel(lon, lat, tx, ty, level, size);
@@ -117,7 +118,7 @@ export function drawOutlineTile(ctx, tile, data, style = OUTLINE_STYLE) {
     ctx.restore();
   }
 
-  drawLabels(ctx, data.osm ? [...data.places, ...data.osm.places] : data.places, project, level, size, style);
+  drawLabels(ctx, data.osm ? [...data.places, ...data.osm.places] : data.places, project, level, size, style, hebrew);
 }
 
 /** Each list of lines' bounding boxes, worked out once: `[west, south, east, north]` per line, flat. */
@@ -174,9 +175,10 @@ function tracePath(ctx, points, project, close) {
   if (close) ctx.closePath();
 }
 
-function drawLabels(ctx, places, project, level, size, style) {
+function drawLabels(ctx, places, project, level, size, style, hebrew) {
   const reach = LABEL_REACH;
   for (const place of places) {
+    const label = (hebrew && place.nameHe) || place.name;
     if (level < place.minZoom) continue;
     if (place.kind === 'country' && level > COUNTRY_MAX_LEVEL) continue;
     const p = project([place.lon, place.lat]);
@@ -196,15 +198,15 @@ function drawLabels(ctx, places, project, level, size, style) {
       ctx.lineJoin = 'round';
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = style.halo;
-      ctx.strokeText(place.name, p.x + 7, p.y + 4);
+      ctx.strokeText(label, p.x + 7, p.y + 4);
       ctx.fillStyle = colour;
-      ctx.fillText(place.name, p.x + 7, p.y + 4);
+      ctx.fillText(label, p.x + 7, p.y + 4);
     } else {
       ctx.font = `400 ${12}px system-ui, "Segoe UI", sans-serif`;
       ctx.textAlign = 'center';
       if ('letterSpacing' in ctx) ctx.letterSpacing = `${3}px`;
       ctx.fillStyle = style.country;
-      ctx.fillText(place.name, p.x, p.y);
+      ctx.fillText(label, p.x, p.y);
       if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     }
   }

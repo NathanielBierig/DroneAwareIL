@@ -192,7 +192,9 @@ export function pickOsmPlaces(rows, existing) {
     const name = osmLabelName(row);
     if (!name) continue;
     if (placed.some((e) => e.name === name || apart(e, row) < 0.06)) continue;
-    candidates.push({ name, kind, lat: row.lat, lon: row.lon, pop: Number.parseInt(row.population, 10) || 0 });
+    // The OSM name when it is Hebrew, for the Hebrew page (UX review 2026-12-13).
+    const nameHe = /[\u0590-\u05FF]/.test(row.name ?? '') ? row.name : null;
+    candidates.push({ name, nameHe, kind, lat: row.lat, lon: row.lon, pop: Number.parseInt(row.population, 10) || 0 });
   }
   candidates.sort(
     (a, b) => OSM_RANK[a.kind] - OSM_RANK[b.kind] || b.pop - a.pop || a.name.localeCompare(b.name),
@@ -206,7 +208,14 @@ export function pickOsmPlaces(rows, existing) {
         (other) => other.minZoom <= level && overlap(box, labelBox(other, level), 4),
       );
       if (clash) continue;
-      kept.push({ name: c.name, kind: c.kind, lat: c.lat, lon: c.lon, minZoom: level });
+      kept.push({
+        name: c.name,
+        ...(c.nameHe ? { nameHe: c.nameHe } : {}),
+        kind: c.kind,
+        lat: c.lat,
+        lon: c.lon,
+        minZoom: level,
+      });
       break;
     }
   }

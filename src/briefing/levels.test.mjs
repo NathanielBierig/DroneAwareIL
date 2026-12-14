@@ -104,8 +104,10 @@ test('visibility reads GOOD, REDUCED or POOR, with miles', () => {
   assert.match(tiles().visibility.detail, /^10\+? mi$|^at least 10\.0 mi$|10/);
 });
 
-test('cloud ceiling reads CLEAR, CLOSE or TOO LOW against the planned altitude', () => {
-  assert.equal(tiles().ceiling.word, 'CLEAR');
+test('cloud ceiling reads NO LOW CLOUD, WELL ABOVE, CLOSE or TOO LOW against the planned altitude', () => {
+  // Not "CLEAR": in green next to the other checks it read as "airspace clear"
+  // (UX review 2026-12-13).
+  assert.equal(tiles().ceiling.word, 'NO LOW CLOUD');
   // plan 120 m = 394 ft
   assert.equal(
     tiles({ weather: metar({ ceilingFt: 1200 }) }).ceiling.word,
@@ -117,7 +119,7 @@ test('cloud ceiling reads CLEAR, CLOSE or TOO LOW against the planned altitude',
   );
   assert.equal(
     tiles({ weather: metar({ ceilingFt: 8000 }) }).ceiling.word,
-    'CLEAR',
+    'WELL ABOVE',
   );
 });
 

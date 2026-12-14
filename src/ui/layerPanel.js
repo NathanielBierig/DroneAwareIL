@@ -41,11 +41,11 @@ function lifecycleStateLabel(lifecycleState) {
 }
 
 // Presentation order is independent of catalog registration and startup order.
-// This fork's key reads zones (Infrastructure), GNSS (Events), wind and
+// This fork's key reads zones (Airspace), GNSS (Navigation signals), wind and
 // weather, then aircraft (Movement): the owner's order, 2026-11-25.
 const PANEL_GROUPS = [
   {
-    label: msg('Infrastructure'),
+    label: msg('Airspace'),
     ids: [
       'alpr-cameras',
       'drone-airspace',
@@ -57,7 +57,7 @@ const PANEL_GROUPS = [
     ],
   },
   {
-    label: msg('Events'),
+    label: msg('Navigation signals'),
     ids: [
       'rocket-launches',
       'earthquakes',

@@ -251,3 +251,20 @@ test('the outline map is dark, with light labels (owner, 2026-12-10, black-and-b
   assert.notEqual(OUTLINE_STYLE.sea, OUTLINE_STYLE.land, 'sea and land stay apart');
   assert.notEqual(OUTLINE_STYLE.road, OUTLINE_STYLE.osmMain, 'the two road sources stay apart');
 });
+
+test('on a Hebrew page the map labels are in Hebrew where we have a Hebrew name', () => {
+  // UX review 2026-12-13: place names stayed English on the Hebrew page.
+  const t = tileOf(34.7818, 32.0853, 8);
+  const ctx = fakeCtx();
+  drawOutlineTile(ctx, t, data, OUTLINE_STYLE, { hebrew: true });
+  const texts = calls(ctx, 'fillText').map((c) => c.a[0]);
+  assert.ok(texts.includes('תל אביב'), texts.join(', '));
+  assert.ok(!texts.includes('Tel Aviv'));
+  const english = fakeCtx();
+  drawOutlineTile(english, t, data);
+  assert.ok(calls(english, 'fillText').some((c) => c.a[0] === 'Tel Aviv'));
+});
+
+test('every base place has a Hebrew name', () => {
+  for (const place of data.places) assert.ok(place.nameHe, place.name);
+});

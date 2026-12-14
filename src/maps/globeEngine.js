@@ -18,6 +18,7 @@ import { KEYLESS_TERRAIN_URL } from './keylessTerrain.js';
 import baseOutlineData from '../data/basemap/outlineBasemap.json' with { type: 'json' };
 import osmDetail from '../data/basemap/osmDetail.json' with { type: 'json' };
 import { drawOutlineTile } from './outlineBasemap/draw.js';
+import { getLocale } from '../i18n/index.js';
 
 /**
  * The outline map's tiles are 512 px: a quarter as many tiles to draw and
@@ -261,6 +262,10 @@ export const globeMapEngine = Object.freeze({
             canvas.getContext('2d'),
             { x, y, level, size: OUTLINE_TILE_SIZE },
             outlineData,
+            undefined,
+            // Hebrew place names on a Hebrew page (tiles already drawn keep
+            // the language they were drawn in until the map moves).
+            { hebrew: getLocale().startsWith('he') },
           ),
       }),
     esri: () =>
