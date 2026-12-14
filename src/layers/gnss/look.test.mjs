@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { hexColor } from '../../render/color.js';
 import {
   GNSS_LOOK_KINDS,
@@ -232,4 +233,17 @@ test('the quiet-day note counts flagged hexes and never says clear', async () =>
   assert.equal(gnssNoteText({ observed: 20, recent: 3, hours: 3 }), '');
   assert.equal(gnssNoteText({ observed: 0, recent: 0, hours: 3 }), '');
   assert.equal(gnssNoteText(null), '');
+});
+
+// Issue 34: on desktop `body` is the map pane, so an offset that adds the
+// Conditions sidebar's width pushes the note off the left edge.
+test('the map note is placed from the map pane and clear of the dock', () => {
+  const css = readFileSync(
+    new URL('../../ui/styles/calm.css', import.meta.url),
+    'utf8',
+  ).replace(/\r\n/g, '\n');
+  const rule = css.match(/\n\.gnss-note \{[^}]*\}/)[0];
+  assert.match(rule, /\n\s*right: 12px;/);
+  assert.match(rule, /max-width:[^;]*--side-dock-edge/);
+  assert.match(css, /#left-panel-stack \{\n\s*bottom: 112px !important;/);
 });

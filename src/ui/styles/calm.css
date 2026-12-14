@@ -217,12 +217,13 @@
 /* The GNSS note on a quiet or spotty live day (ui/gnssNote.js). */
 .gnss-note {
   position: fixed;
-  /* Bottom corner of the map, beside the Conditions sidebar (440 px), so it
-     stays clear of the layers panel on the other side. */
+  /* Bottom corner of the map, clear of the layers dock. On desktop `body` is
+     the map pane (region-sidebar.css gives it a transform), so fixed offsets
+     and percentages here are measured from the pane, not the window. */
   bottom: 56px;
-  right: 452px;
+  right: 12px;
   z-index: 54;
-  max-width: 240px;
+  max-width: min(240px, calc(100% - var(--side-dock-edge, 0px) - 24px));
   padding: 6px 12px;
   border: 1px solid #8b5cf6;
   border-radius: 10px;
@@ -246,6 +247,29 @@ body.gnss-replaying .gnss-note {
     text-align: start;
   }
   body:has(#click-hint:not([hidden])) .gnss-note {
+    display: none;
+  }
+}
+
+/* Narrow desktop window: the Conditions sidebar leaves too little map beside
+   the open layers dock, so the dock stops short and the note sits under it. */
+@media (min-width: 721px) and (max-width: 1023px) {
+  body:not(.mobile-shell):not(.cockpit-mode):not(.region-sidebar-collapsed):not(
+      .gnss-replaying
+    ):has(#data-panel.active:not(.collapsed)):has(#gnss-note:not([hidden]))
+    #left-panel-stack {
+    bottom: 112px !important;
+  }
+  body:not(.mobile-shell):not(.cockpit-mode):not(.region-sidebar-collapsed):has(
+      #data-panel.active:not(.collapsed)
+    )
+    .gnss-note {
+    right: auto;
+    left: calc(var(--side-dock-strip) + 8px);
+    max-width: min(284px, calc(100% - var(--side-dock-strip) - 16px));
+  }
+  /* The help panel is a full-height overlay in the dock column. */
+  body.help-open:not(.mobile-shell):not(.region-sidebar-collapsed) .gnss-note {
     display: none;
   }
 }
