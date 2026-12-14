@@ -1,3 +1,4 @@
+import { getResolution } from 'h3-js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -435,4 +436,13 @@ test('an unwritable history folder falls back to the default and says so', () =>
   const fine = path.join(root, 'vol', 'h.json');
   assert.equal(usableGnssHistoryFile(fine, root, quiet), fine);
   assert.equal(usableGnssHistoryFile(null, root, quiet), null);
+});
+
+test('a store can tally smaller (res 5) hexes', () => {
+  const clock = clocked();
+  const store = createGnssWindowStore({ now: clock.now, salt: 's', resolution: 5 });
+  store.add([at('aaaaaa'), at('bbbbbb', true)], clock.now());
+  const [cell] = store.view().cells;
+  assert.equal(getResolution(cell.id), 5);
+  assert.equal(cell.aircraft, 2);
 });

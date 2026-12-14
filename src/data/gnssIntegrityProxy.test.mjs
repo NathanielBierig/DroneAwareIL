@@ -693,3 +693,19 @@ test('adsb.lol key: without one no header is sent, and it is logged once', async
   assert.match(output, /720 reads a day, the limit without a key is 500/);
   assert.match(output, /retrying every 120 s/);
 });
+
+test('?res=5 answers with the small-hex tallies; without it, res 4', async () => {
+  const request = install({
+    now: () => 4_000_000_000_000,
+    fetchImpl: async () => new Response(JSON.stringify(snapshot)),
+  });
+  const big = await request();
+  const small = await request('/?lat=50&lon=20&res=5');
+  assert.equal(big.body.window.resolution, 4);
+  assert.equal(small.body.window.resolution, 5);
+  assert.deepEqual(
+    small.body.window.cells.map((c) => c.id),
+    [gnssCellKey(50.1, 19.9, 5)],
+  );
+  assert.equal(big.body.window.cells[0].id, gnssCellKey(50.1, 19.9));
+});
