@@ -523,8 +523,23 @@ export function createGnssIntegrityLayer({
     notifyRowControls();
   }
 
+  /** The quiet-day note's numbers (ui/gnssNote.js); null when it must hide. */
+  function reportLive() {
+    const view = !_replay && _enabled && !_stale ? coverageView() : null;
+    const byId = new Map(_cells.map((cell) => [cell.id, cell]));
+    const detail = view && {
+      observed: view.filter((entry) => entry.state === 'observed').length,
+      recent: view.filter((entry) => kindOf(entry, byId.get(entry.id)) === 'recent').length,
+      hours: recentMs / 3_600_000,
+    };
+    globalThis.window?.dispatchEvent(
+      new CustomEvent('gnss:live-summary', { detail }),
+    );
+  }
+
   function render() {
     syncOverlays();
+    reportLive();
     const view = coverageView();
     const byId = new Map(_cells.map((cell) => [cell.id, cell]));
     const kinds = view
@@ -1088,6 +1103,7 @@ export function createGnssIntegrityLayer({
       if (_fills) _fills.show = false;
       if (_markers) _markers.show = false;
       if (_unusual) _unusual.show = false;
+      reportLive();
     },
 
     async update(_viewerArg, { signal } = {}) {
@@ -1199,6 +1215,8 @@ export function createGnssIntegrityLayer({
         if (_request === request) _request = null;
         scheduleCameraRefresh();
         scheduleRetry();
+        // A failed feed hides the note: an old 'none seen' must not linger.
+        reportLive();
       }
     },
 
