@@ -58,7 +58,9 @@ export const GNSS_LOOK_KINDS = Object.freeze([
 ]);
 
 /** Fill opacity of the solid kinds and the flat-colour fallback. */
-const SOLID_ALPHA = Object.freeze({ high: 0.55, medium: 0.42 });
+/* Low enough that place names and red/orange zones read through a heavy day
+ * (docs/superpowers/specs/2026-12-14-gnss-three-days-design.md). */
+const SOLID_ALPHA = Object.freeze({ high: 0.38, medium: 0.3 });
 
 /** A pattern tile is a power of two so it repeats without a seam. */
 const TILE = 16;
@@ -111,8 +113,8 @@ const rgba = (hex, alpha) => {
 
 /** The patterned kinds (medium: dots; earlier, no aircraft since: stripes). */
 const PATTERNS = Object.freeze({
-  medium: { name: 'dots', color: GNSS_VIOLET.medium, alpha: 0.95 },
-  'earlier-unseen': { name: 'stripes', color: GNSS_VIOLET.medium, alpha: 0.9 },
+  medium: { name: 'dots', color: GNSS_VIOLET.medium, alpha: 0.7 },
+  'earlier-unseen': { name: 'stripes', color: GNSS_VIOLET.medium, alpha: 0.7 },
 });
 
 function drawPattern(ctx, { name, color, alpha }) {
@@ -130,7 +132,7 @@ function drawPattern(ctx, { name, color, alpha }) {
     return;
   }
   ctx.fillStyle = rgba(color, alpha);
-  for (const [x, y] of [[4, 4], [12, 12]]) {
+  for (const [x, y] of [[8, 8]]) {
     ctx.beginPath();
     ctx.arc(x, y, 2.2, 0, Math.PI * 2);
     ctx.fill();
@@ -207,8 +209,8 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
         case 'high':
           return {
             fill: hexColor(GNSS_VIOLET.high, SOLID_ALPHA.high),
-            outline: hexColor(GNSS_VIOLET.high, 0.9),
-            outlineWidth: 1.5,
+            outline: hexColor(GNSS_VIOLET.high, 0.95),
+            outlineWidth: 2,
           };
         case 'medium':
           return {
@@ -220,24 +222,24 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
           // Thin evidence: a hairline, never a fill (it hid the map).
           return {
             fill: null,
-            outline: hexColor(GNSS_VIOLET.sparse, 0.35),
+            outline: hexColor(GNSS_VIOLET.sparse, 0.3),
             outlineWidth: 1,
           };
         case 'no-data':
           // No aircraft seen: a fainter hairline. Drawn, so empty is not blank.
           return {
             fill: null,
-            outline: hexColor(GNSS_VIOLET.noData, 0.2),
+            outline: hexColor(GNSS_VIOLET.noData, 0.15),
             outlineWidth: 1,
           };
         case 'normal':
         default:
-          // Aircraft seen, nothing flagged: a plain slate outline, bright
-          // enough to read on the dark map (it shows there is data).
+          // Aircraft seen, nothing flagged: a quiet slate outline (it shows
+          // there is data), so a quiet day is not a bright honeycomb.
           return {
             fill: null,
-            outline: hexColor(GNSS_VIOLET.normal, 0.85),
-            outlineWidth: 1.2,
+            outline: hexColor(GNSS_VIOLET.normal, 0.45),
+            outlineWidth: 1,
           };
       }
     },

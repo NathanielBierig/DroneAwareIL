@@ -90,7 +90,7 @@ test('a medium reading is violet dots', async () => {
 test('a high reading is solid deep violet', async () => {
   const result = await drawn({ rows: aircraftAt(32, 35, 6, 5), coverageBbox: REGION_BBOX });
   const item = cellItem(result, 32, 35);
-  assert.deepEqual(item.fill, hexColor(GNSS_VIOLET.high, 0.55));
+  assert.deepEqual(item.fill, hexColor(GNSS_VIOLET.high, 0.38));
 });
 
 test('a thin sample that is clearly degraded keeps its violet, not the thin-evidence outline', async () => {
@@ -103,7 +103,7 @@ test('without a coverage bbox (upstream mode) the same looks apply to the observ
   const result = await drawn({ rows: aircraftAt(32, 35, 6, 5) });
   assert.equal(result.items.size, 1);
   const [item] = result.items.values();
-  assert.deepEqual(item.fill, hexColor(GNSS_VIOLET.high, 0.55));
+  assert.deepEqual(item.fill, hexColor(GNSS_VIOLET.high, 0.38));
 });
 
 test('every drawn hex stays ground-clamped and unpickable-friendly (no height added)', async () => {
@@ -197,7 +197,7 @@ test('live: the five recency looks are all distinct, and too few aircraft is not
   const cleared = at(map, layer, 30, 35);
   const normal = at(map, layer, 33, 35.5);
   done();
-  assert.deepEqual(recent.fill, hexColor(GNSS_VIOLET.high, 0.55));
+  assert.deepEqual(recent.fill, hexColor(GNSS_VIOLET.high, 0.38));
   assert.match(unseen.fill.image.key, /stripes/);
   assert.equal(cleared.fill, null);
   assert.equal(normal.fill, null);
@@ -228,7 +228,7 @@ test('live: a hex ages from solid to striped when a later answer is past 3 hours
   const cell = { id: gnssCellKey(32, 35), aircraft: 12, degraded: 6, flaggedAgoMs: 2 * HOUR, observedAgoMs: 2 * HOUR };
   const cells = [cell];
   const { layer, items, done } = await liveLayer({ cells });
-  assert.deepEqual(at(items(), layer, 32, 35).fill, hexColor(GNSS_VIOLET.high, 0.55), 'solid at 2 h');
+  assert.deepEqual(at(items(), layer, 32, 35).fill, hexColor(GNSS_VIOLET.high, 0.38), 'solid at 2 h');
   // Same counts, two hours on: only the look changes, and that alone redraws.
   cell.flaggedAgoMs = 4 * HOUR;
   cell.observedAgoMs = 4 * HOUR;
@@ -243,7 +243,7 @@ test('live: the recent window is tunable on the layer', async () => {
   const map = items();
   const legend = layer.getRowControls().legend;
   done();
-  assert.deepEqual(at(map, layer, 31, 35).fill, hexColor(GNSS_VIOLET.high, 0.55));
+  assert.deepEqual(at(map, layer, 31, 35).fill, hexColor(GNSS_VIOLET.high, 0.38));
   assert.match(legend[0].label, /last 12 h/);
 });
 
@@ -253,7 +253,7 @@ test('live: a short episode on a busy hex is solid and counted, though its 24-ho
   const item = at(items(), layer, 32, 35);
   const info = layer.getRowControls().info;
   done();
-  assert.deepEqual(item.fill, hexColor(GNSS_VIOLET.high, 0.55));
+  assert.deepEqual(item.fill, hexColor(GNSS_VIOLET.high, 0.38));
   assert.match(info, /^GNSS coverage in the map region: 1 of \d+ hexes have enough aircraft · 1 of 1 observed hexes/);
 });
 

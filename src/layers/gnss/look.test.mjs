@@ -130,7 +130,7 @@ test('the four drawn recency looks are told apart by fill, pattern and outline',
   const unseen = look.style('earlier-unseen');
   const cleared = look.style('earlier-cleared');
   const normal = look.style('normal');
-  assert.deepEqual(recent.fill, hexColor(GNSS_VIOLET.high, 0.55));
+  assert.deepEqual(recent.fill, hexColor(GNSS_VIOLET.high, 0.38));
   assert.match(unseen.fill.image.key, /stripes/);
   assert.equal(cleared.fill, null);
   assert.equal(normal.fill, null);
@@ -144,7 +144,7 @@ test('high is a solid violet fill and medium is dots; sparse and no-data are fai
   const { createCanvas } = fakeCanvasFactory();
   const look = createGnssLook({ createCanvas });
   const high = look.style('high');
-  assert.deepEqual(high.fill, hexColor(GNSS_VIOLET.high, 0.55));
+  assert.deepEqual(high.fill, hexColor(GNSS_VIOLET.high, 0.38));
   assert.ok(high.outline, 'high has an outline');
   const dots = look.style('medium');
   assert.ok(dots.fill?.image?.canvas, 'medium fills with an image');
@@ -207,4 +207,16 @@ test('with no canvas available it falls back to flat colour, never throws', () =
   const dots = look.style('medium');
   assert.ok(dots.fill && !dots.fill.image, 'medium is a flat colour');
   for (const kind of ['sparse', 'no-data', 'normal']) assert.equal(look.style(kind).fill, null, kind);
+});
+
+test('the three days: a see-through fill, and coverage outlines stay ranked', () => {
+  // docs/superpowers/specs/2026-12-14-gnss-three-days-design.md
+  const look = createGnssLook({ createCanvas: () => null });
+  const high = look.style('recent');
+  assert.equal(high.fill[3], 0.38);
+  assert.equal(high.outlineWidth, 2);
+  const edge = (kind) => look.style(kind).outline[3];
+  assert.ok(edge('normal') <= 0.5, 'a quiet day is not a bright honeycomb');
+  assert.ok(edge('normal') > edge('sparse'));
+  assert.ok(edge('sparse') > edge('no-data'));
 });
