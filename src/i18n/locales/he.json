@@ -4406,9 +4406,6 @@
   "THIN DATA": "נתונים דלים",
   "flagged {ago}": "סומן {ago}",
   "none flagged in 24 h": "לא סומן דבר ב-24 שעות",
-  ", no aircraft since": ", אין כלי טיס מאז",
-  ", normal since": ", רגיל מאז",
-  "{when}{since}, {aircraft} aircraft in 24 h": "{when}{since}, {aircraft} כלי טיס ב-24 שעות",
   "caution {caution} kt, no-go {noGo} kt": "זהירות {caution} kt, אין טיסה {noGo} kt",
   "no data": "אין נתונים",
   "{detail}, model estimate": "{detail}, הערכת מודל",
@@ -4620,5 +4617,14 @@
   "Replay of an earlier day, Israel time": "הפעלה חוזרת של יום קודם, שעון ישראל",
   "2 days ago": "לפני יומיים",
   "3 days ago": "לפני 3 ימים",
-  "No record for {date}. This site has no history for that day. No record does not mean it was clear.": "אין תיעוד ל-{date}. אין לאתר היסטוריה ליום הזה. היעדר תיעוד לא אומר שהיה נקי."
+  "No record for {date}. This site has no history for that day. No record does not mean it was clear.": "אין תיעוד ל-{date}. אין לאתר היסטוריה ליום הזה. היעדר תיעוד לא אומר שהיה נקי.",
+  "Last 3 h: high indicators": "3 השעות האחרונות: אינדיקציות גבוהות",
+  "Last 3 h: medium indicators": "3 השעות האחרונות: אינדיקציות בינוניות",
+  "Last 3 h: flagged": "3 השעות האחרונות: סומן",
+  "Last 3 h: not flagged. Earlier in 24 h: flagged, no aircraft since": "3 השעות האחרונות: לא סומן. מוקדם יותר ב-24 השעות: סומן, ללא כלי טיס מאז",
+  "Last 3 h: not flagged. Earlier in 24 h: flagged, normal reports since": "3 השעות האחרונות: לא סומן. מוקדם יותר ב-24 השעות: סומן, ומאז דיווחים תקינים",
+  "Last 3 h: not flagged. Earlier in 24 h: not flagged": "3 השעות האחרונות: לא סומן. מוקדם יותר ב-24 השעות: לא סומן",
+  "{aircraft} aircraft in 24 h, {degraded} with low accuracy": "{aircraft} כלי טיס ב-24 שעות, {degraded} עם דיוק נמוך",
+  "24 h share {percent}% (one aircraft discounted)": "שיעור ב-24 שעות {percent}% (בניכוי כלי טיס אחד)",
+  "No aircraft data here. Not the same as clear.": "אין כאן נתוני כלי טיס. זה לא אותו דבר כמו תקין."
 }

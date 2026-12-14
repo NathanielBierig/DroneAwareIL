@@ -1089,6 +1089,18 @@ details.how[open] > :not(summary) {
 .mini-label {
   color: var(--muted);
 }
+/* GNSS leads the conditions on a line of its own (issue 40). */
+.mini[data-condition='gnss'] {
+  flex-basis: 100%;
+}
+.tile-lines {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
 /* "FORECAST" beside a model value in the conditions row and tiles. */
 .forecast-mark {
   padding: 0 5px;
