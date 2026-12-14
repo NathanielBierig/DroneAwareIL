@@ -89,8 +89,6 @@ export function createGnssWindowStore({
   historyFile = null,
   // The hexes one aircraft report counts in.
   cellsFor = (row) => [gnssCellKey(row.lat, row.lon)],
-  // Hexes with fewer aircraft than this are left out of `view()`.
-  minAircraft = 1,
   saveEveryMs = SAVE_EVERY_MS,
   warn = (...args) => console.warn(...args),
 } = {}) {
@@ -324,7 +322,7 @@ export function createGnssWindowStore({
           if (at - tally.lastDegradedAt <= GNSS_RECENT_MS && recentLevel !== 'high')
             recentLevel = level;
         }
-        if (aircraft < minAircraft) continue;
+        if (aircraft === 0) continue;
         out.push({
           id,
           aircraft,

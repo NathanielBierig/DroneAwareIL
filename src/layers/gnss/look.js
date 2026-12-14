@@ -70,13 +70,14 @@ export const SHARE_ALPHA = Object.freeze({
 });
 
 /**
- * A small hex's look from its share of low-accuracy aircraft. Without one
- * flagged hour (two degraded aircraft at once) it is never shaded, so one
- * faulty aircraft seen for hours cannot colour the map.
+ * A small hex's live look. Never flagged (no hour with two degraded aircraft
+ * at once): outline only. Flagged in the last few hours: solid, stronger with
+ * the 24 h share. Flagged earlier only: stripes.
  */
-export function shareKind(cell, flagged) {
+export function shareKind(cell, flaggedAgoMs, recentMs = GNSS_RECENT_MS) {
+  if (!Number.isFinite(flaggedAgoMs)) return 'share-normal';
+  if (flaggedAgoMs > recentMs) return 'share-earlier';
   const percent = cell.percentDegraded;
-  if (!flagged || percent < 2) return 'share-normal';
   if (percent > 20) return 'share-high';
   return percent > 10 ? 'share-mid' : 'share-low';
 }
@@ -210,6 +211,12 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
      */
     style(kind) {
       switch (kind) {
+        case 'share-earlier':
+          return {
+            fill: patterned('earlier-unseen'),
+            outline: hexColor(GNSS_VIOLET.medium, 0.4),
+            outlineWidth: 1,
+          };
         case 'share-low':
         case 'share-mid':
         case 'share-high':

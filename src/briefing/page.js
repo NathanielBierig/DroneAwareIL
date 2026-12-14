@@ -39,7 +39,7 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
   const [gnssResult, weatherResult, tafResult, windResult, zonesResult] =
     await Promise.allSettled([
       getJson(
-        `/api/gnss-integrity?lat=${GNSS_BRIEF_ANCHOR.lat}&lon=${GNSS_BRIEF_ANCHOR.lon}`,
+        `/api/gnss-integrity?lat=${GNSS_BRIEF_ANCHOR.lat}&lon=${GNSS_BRIEF_ANCHOR.lon}&res=5`,
       ),
       getJson('/api/aviation-weather/metar'),
       getJson('/api/aviation-weather/taf'),
@@ -50,6 +50,7 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
     gnssResult.status === 'fulfilled'
       ? gnssAround(gnssResult.value?.window?.cells, lat, lon, {
           ageMs: gnssResult.value?.ageMs,
+          resolution: gnssResult.value?.window?.resolution,
         })
       : null;
   // Outside the core area the no-data reason says we hold little data there.

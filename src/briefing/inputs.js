@@ -3,6 +3,7 @@
 import { latLngToCell } from 'h3-js';
 import {
   GNSS_H3_RESOLUTION,
+  GNSS_SMALL_H3_RESOLUTION,
   gnssIntegrityLevel,
 } from '../layers/gnss/records.js';
 import { recencyKind } from '../layers/gnss/look.js';
@@ -22,9 +23,8 @@ function distanceKm(lat1, lon1, lat2, lon2) {
 
 /**
  * Navigation accuracy at a location, read from the same server cell tallies
- * the map draws: the one H3 cell (resolution 4, about 22 km edge) holding the
- * spot. Tallies carry no aircraft ids, so neighbouring cells cannot be merged
- * without counting an aircraft twice. A cell list that is missing or empty
+ * the map draws: the one H3 cell holding the spot, at the resolution of the
+ * answer (the map's small hexes already count the aircraft within 20 km). A cell list that is missing or empty
  * is `null` (the source is unavailable); a spot with no cell is `no-data`.
  * Neither is ever "clear".
  *
@@ -49,9 +49,14 @@ function distanceKm(lat1, lon1, lat2, lon2) {
  */
 export const GNSS_BRIEF_ANCHOR = Object.freeze({ lat: 31, lon: 35 });
 
-export function gnssAround(cells, lat, lon, { ageMs } = {}) {
+export function gnssAround(
+  cells,
+  lat,
+  lon,
+  { ageMs, resolution = GNSS_H3_RESOLUTION } = {},
+) {
   if (!Array.isArray(cells) || cells.length === 0) return null;
-  const id = latLngToCell(lat, lon, GNSS_H3_RESOLUTION);
+  const id = latLngToCell(lat, lon, resolution);
   const cell = cells.find((c) => c?.id === id);
   const aircraft =
     Number.isFinite(cell?.aircraft) && cell.aircraft > 0 ? cell.aircraft : 0;
@@ -86,7 +91,12 @@ export function gnssAround(cells, lat, lon, { ageMs } = {}) {
       : null
     : undefined;
   // Ages as the server sent them, which is how the map dates them on arrival.
-  const look = known
+  // The map draws no small hex with too few aircraft, flagged or not.
+  const thinSmall =
+    resolution === GNSS_SMALL_H3_RESOLUTION && coverage === 'sparse';
+  const look = thinSmall
+    ? 'sparse'
+    : known
     ? recencyKind({ state: coverage }, cell, {
         flaggedAgoMs,
         observedAgoMs: Number.isFinite(cell.observedAgoMs)

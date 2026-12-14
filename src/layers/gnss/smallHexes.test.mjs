@@ -8,6 +8,7 @@ import {
   SMALL_REPLAY_NOTE,
   createGnssIntegrityLayer,
 } from './index.js';
+import { gnssAround } from '../../briefing/inputs.js';
 import { createAdsbGnssSource } from './source.js';
 
 const HOUR = 3_600_000;
@@ -27,10 +28,17 @@ function setup() {
     tally(31.5, 20, 0, false),
     // Bad plane-hours but never two aircraft at once: not shaded.
     tally(31, 20, 8, false),
+    { ...tally(30.5, 20, 8, true), flaggedAgoMs: 9 * HOUR },
+    // Flagged but too few aircraft: not drawn.
+    tally(33, 3, 3, true),
   ];
   const viewer = {};
   const { draw, unbind } = bindFakeDraw(viewer);
   const layer = createGnssIntegrityLayer({
+    createCanvas: () => ({
+      getContext: () =>
+        new Proxy({}, { get: () => () => {}, set: () => true }),
+    }),
     source: {
       async getSnapshot(anchor, { small } = {}) {
         asked.push(small);
@@ -69,13 +77,14 @@ test('small hexes are the default: shaded by share, no grey, empty explained', a
   await s.layer.update();
   assert.deepEqual(s.asked, [true]);
   const drawn = new Map(s.drawn().map((item) => [item.cell, item]));
-  assert.equal(drawn.size, 3, 'only hexes with data are drawn');
+  assert.equal(drawn.size, 4, 'only hexes with 5+ aircraft are drawn');
+  assert.ok(drawn.get(s.cells[3].id).fill.image, 'earlier in 24 h: striped');
   assert.ok(drawn.get(s.cells[0].id).fill);
   assert.equal(drawn.get(s.cells[1].id).fill, null);
   assert.equal(drawn.get(s.cells[2].id).fill, null);
   const controls = s.layer.getRowControls();
   assert.ok(controls.info.startsWith(SMALL_EMPTY));
-  assert.deepEqual(controls.legend.map((row) => row.count), [1, 0, 0, 2]);
+  assert.deepEqual(controls.legend.map((row) => row.count), [1, 0, 0, 1, 2]);
   assert.ok(!controls.chips.some((c) => c.id === 'gnss-small'), 'no switch');
   s.end();
 });
@@ -107,4 +116,14 @@ test('the source asks for res 5 only when told to, and reports what it got', asy
   assert.equal(urls[0], '/api/gnss-integrity?lat=31&lon=35&res=5');
   assert.equal(urls[1], '/api/gnss-integrity?lat=31&lon=35');
   assert.equal(out.window.resolution, 5);
+});
+
+test('the brief reads the same small hex as the map', () => {
+  const read = (cell) =>
+    gnssAround([cell], 32, 34.9, { resolution: 5 });
+  const flagged = read(tally(32, 20, 8, true));
+  assert.equal(flagged.look, 'recent');
+  assert.equal(flagged.percent, 35);
+  assert.equal(read({ ...tally(32, 20, 8, true), flaggedAgoMs: 9 * HOUR }).look, 'earlier-cleared');
+  assert.equal(read(tally(32, 3, 3, true)).look, 'sparse', 'not drawn on the map');
 });

@@ -445,10 +445,8 @@ test('small hexes: one aircraft counts in every hex within 20 km of it', () => {
     now: clock.now,
     salt: 's',
     cellsFor: smallCellsNear,
-    minAircraft: 2,
   });
   store.add([at('aaaaaa')], clock.now());
-  assert.equal(store.view().cells.length, 0, 'too few aircraft: left out');
   store.add([at('bbbbbb', true)], clock.now());
   const { cells } = store.view();
   assert.ok(cells.length > 2);

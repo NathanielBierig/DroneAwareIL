@@ -23,6 +23,7 @@ import {
 export * from './records.js';
 export { createAdsbGnssSource } from './source.js';
 import {
+  COVERAGE_MIN_AIRCRAFT,
   coverageCellShape,
   coverageCells,
   coverageSummary,
@@ -117,15 +118,20 @@ const RECENCY_LEGEND = Object.freeze([
 ]);
 /** The live key of the small hexes. Empty is explained in words, not drawn. */
 const SHARE_LEGEND = Object.freeze([
-  ['share-high', msg('Share with low accuracy over 20%')],
-  ['share-mid', msg('Share with low accuracy 10–20%')],
-  ['share-low', msg('Share with low accuracy 2–10%')],
-  ['share-normal', msg('Aircraft seen, under 2% or one aircraft only')],
+  ['share-high', msg('Last {hours} h: low-accuracy share over 20%')],
+  ['share-mid', msg('Last {hours} h: low-accuracy share 10–20%')],
+  ['share-low', msg('Last {hours} h: low-accuracy share up to 10%')],
+  ['share-earlier', msg('Indicators earlier in 24 h')],
+  ['share-normal', msg('Aircraft seen, no indicators in 24 h')],
 ]);
+const SHARE_RECENT_KINDS = Object.freeze(
+  new Set(['share-high', 'share-mid', 'share-low']),
+);
 const SHARE_SWATCH = Object.freeze({
   'share-high': GNSS_VIOLET.high,
   'share-mid': `${GNSS_VIOLET.high}aa`,
   'share-low': `${GNSS_VIOLET.high}66`,
+  'share-earlier': GNSS_VIOLET.medium,
   'share-normal': GNSS_VIOLET.normal,
 });
 export const SMALL_BLURB = msg(
@@ -137,7 +143,7 @@ export const SMALL_EMPTY = msg(
 export const SMALL_REPLAY_NOTE = msg(
   'Recorded days are shown with the larger hexes.',
 );
-const SHARE_CARD = msg('Low-accuracy share {percent}% within 20 km');
+const SHARE_CARD = msg('Low-accuracy share {percent}% within 20 km in 24 h');
 const HOUR_MS = 3_600_000;
 /** Hours in the info line: "24 h", or "0.8 h" while the window fills. */
 const HOURS_FORMAT = Object.freeze({ maximumFractionDigits: 1 });
@@ -442,8 +448,16 @@ export function createGnssIntegrityLayer({
   /** Live small hexes are on screen (a recorded day keeps the big ones). */
   const smallMode = () => Boolean(_smallCells) && !_replay;
 
-  const smallKind = (cell) =>
-    shareKind(cell, _ages?.get(cell.id)?.flaggedAgoMs != null);
+  const smallKind = (cell) => {
+    const age = _ages?.get(cell.id);
+    // The ages were measured when the answer came; they grow since then.
+    const since = Math.max(0, now() - _agesAt);
+    return shareKind(
+      cell,
+      age?.flaggedAgoMs == null ? null : age.flaggedAgoMs + since,
+      recentMs,
+    );
+  };
 
   /** The look of one hex; `entry` is its coverage entry, if any. */
   function kindOf(entry, cell) {
@@ -577,13 +591,10 @@ export function createGnssIntegrityLayer({
       hours: recentMs / 3_600_000,
     };
     if (smallMode() && _enabled && !_stale) {
-      const since = Math.max(0, now() - _agesAt);
       detail = {
         observed: _cells.length,
-        recent: _cells.filter(
-          (cell) =>
-            smallKind(cell) !== 'share-normal' &&
-            _ages.get(cell.id).flaggedAgoMs + since <= recentMs,
+        recent: _cells.filter((cell) =>
+          SHARE_RECENT_KINDS.has(smallKind(cell)),
         ).length,
         hours: recentMs / 3_600_000,
       };
@@ -1147,18 +1158,27 @@ export function createGnssIntegrityLayer({
     const kind = _drawnKinds.get(id);
     if (!kind || kind === 'share-normal') return null;
     const cell = _cells.find((c) => c.id === id);
+    // The same recency words as the brief (explain.js, recencyKind).
+    const age = _ages.get(id);
+    const since = Math.max(0, now() - _agesAt);
+    const recency = recencyKind(
+      undefined,
+      cell,
+      { flaggedAgoMs: age.flaggedAgoMs + since, observedAgoMs: age.observedAgoMs + since },
+      recentMs,
+    );
     const words = explainGnssHex(
-      {
-        kind: 'recent',
-        flaggedAgoMs: _ages.get(id).flaggedAgoMs + Math.max(0, now() - _agesAt),
-        recentMs,
-      },
+      { kind: recency, flaggedAgoMs: age.flaggedAgoMs + since, recentMs },
       t,
     );
-    return cardFor(id, lat, lon, {
-      ...words,
-      title: t(SHARE_CARD, { percent: formatNumber(Math.round(cell.percentDegraded)) }),
-    });
+    const share = t(SHARE_CARD, { percent: formatNumber(Math.round(cell.percentDegraded)) });
+    return cardFor(
+      id,
+      lat,
+      lon,
+      { ...words, note: `${share}. ${words.note}` },
+      recency !== 'recent',
+    );
   }
 
   function cardFor(id, lat, lon, words, faint = false) {
@@ -1333,7 +1353,10 @@ export function createGnssIntegrityLayer({
           // aircraft-hours are too many to rebuild one by one.
           if (snapshot.window.resolution === GNSS_SMALL_H3_RESOLUTION) {
             _observations.clear();
-            _smallCells = cellsFromTallies(snapshot.window.cells);
+            // Too thin to call anything: not drawn, counted as empty.
+            _smallCells = cellsFromTallies(
+              snapshot.window.cells.filter((c) => c.aircraft >= COVERAGE_MIN_AIRCRAFT),
+            );
           } else
             replaceWithCellTallies(_observations, snapshot.window.cells, at);
           _ages = new Map(
@@ -1475,10 +1498,15 @@ export function createGnssIntegrityLayer({
           ].join(' · '),
           infoTitle: t(SMALL_BLURB),
           legend: SHARE_LEGEND.map(([kind, label], index) => ({
-            label: t(label),
+            label: t(label, { hours: formatNumber(recentMs / 3_600_000) }),
             // Swatch strength follows the map; the normal row is an outline.
             color: SHARE_SWATCH[kind],
-            pattern: kind === 'share-normal' ? 'none' : 'solid',
+            pattern:
+              kind === 'share-normal'
+                ? 'none'
+                : kind === 'share-earlier'
+                  ? 'hatch'
+                  : 'solid',
             count: counts.get(kind) ?? 0,
             unit: hexUnit,
             ...(index === 0 ? { blurb: t(SMALL_BLURB) } : {}),

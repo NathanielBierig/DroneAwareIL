@@ -7,7 +7,6 @@ import {
 import { adsbLolFallbackAnchor } from './aircraft/opensky.js';
 import { createGnssWindowStore } from './gnssWindowStore.js';
 import { smallCellsNear } from './gnssSmallHexes.js';
-import { COVERAGE_MIN_AIRCRAFT } from '../../src/layers/gnss/coverage.js';
 import { coalesceProxyRequest, readResponseJsonCapped } from './common/http.js';
 import { makeRateLimiter, clientKey } from './common/rate-limit.js';
 import { acceptsGzip, gzipBody } from './common/compress.js';
@@ -145,7 +144,6 @@ export function gnssIntegrityProxy({
     historyFile: historyFile && historyFile.replace(/(\.json)?$/, '.res5.json'),
     pastDays: 0,
     cellsFor: smallCellsNear,
-    minAircraft: COVERAGE_MIN_AIRCRAFT,
     saveEveryMs: 10 * 60_000,
   });
   const allow = makeRateLimiter({ windowMs: 60_000, max: 30, globalMax: 600 });

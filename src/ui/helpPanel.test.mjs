@@ -38,7 +38,7 @@ test('the "?" button is on the page from the start and opens and closes the pane
   assert.equal(document.getElementById('side-help-panel'), null);
 });
 
-test('the help covers briefing, verdicts, zones, the five hex looks, no data and replay', () => {
+test('the help covers briefing, verdicts, zones, the six hex looks, no data and replay', () => {
   fresh();
   const stop = bindHelpPanel();
   document.getElementById('side-help-button').click();
@@ -52,20 +52,21 @@ test('the help covers briefing, verdicts, zones, the five hex looks, no data and
     'Official restriction (AIP Israel, CAA)',
     'Unconfirmed zone',
     'Grey area: we hold no zone data there',
-    'Share with low accuracy over 20%',
-    'Share with low accuracy 10–20%',
-    'Share with low accuracy 2–10%',
-    'Aircraft seen, under 2%',
+    'Last 3 h: low-accuracy share over 20%',
+    'Last 3 h: low-accuracy share 10–20%',
+    'Last 3 h: low-accuracy share up to 10%',
+    'Indicators earlier in 24 h',
+    'Aircraft seen, no indicators in 24 h',
     'Not the same as clear',
     'What "no data" means',
     'Replay a recorded day',
   ])
     assert.ok(all.includes(part), `help says: ${part}`);
-  // Five hex looks (the map key's), three zone colours.
+  // Six hex looks (the map key's), three zone colours.
   const keys = document.querySelectorAll('.help-key');
   assert.equal(keys.length, 2);
   assert.equal(keys[0].children.length, 3);
-  assert.equal(keys[1].children.length, 5);
+  assert.equal(keys[1].children.length, 6);
   stop();
 });
 
