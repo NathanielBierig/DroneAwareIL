@@ -9,7 +9,15 @@ import {
 } from './recentDays.js';
 
 const at = (iso) => Date.parse(iso);
-const days = (now) => recentDayPicks(at(now)).map((pick) => pick.day);
+const days = (now) =>
+  recentDayPicks(at(now), null, [1, 2, 3]).map((pick) => pick.day);
+
+test('only yesterday is offered: nothing older is kept', () => {
+  assert.deepEqual(
+    recentDayPicks(at('2026-12-14T06:00:00Z')).map((pick) => pick.day),
+    ['2026-12-13'],
+  );
+});
 
 test('yesterday, 2 and 3 days ago are Israel days, not UTC or browser days', () => {
   // 8 a.m. in Israel.
@@ -44,7 +52,11 @@ test('a pick says how much of its day is recorded, or nothing at all', () => {
   const recent = {
     days: { '2026-12-13': { hours: { 9: [['x', 1, 0]], 10: [['x', 1, 0]], 14: [] } } },
   };
-  const [yesterday, two] = recentDayPicks(at('2026-12-14T06:00:00Z'), recent);
+  const [yesterday, two] = recentDayPicks(
+    at('2026-12-14T06:00:00Z'),
+    recent,
+    [1, 2],
+  );
   assert.deepEqual(yesterday.hours, [9, 10]);
   assert.equal(yesterday.total, 24);
   assert.deepEqual(two.hours, []);

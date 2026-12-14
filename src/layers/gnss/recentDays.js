@@ -1,10 +1,15 @@
 /**
- * "Yesterday, 2 days ago, 3 days ago" (issue 38): which Israel days those are
- * and which of their hours the server holds. Days and hours are Israel clock
+ * Quick picks for earlier days (issue 38): which Israel days those are and
+ * which of their hours the server holds. Days and hours are Israel clock
  * time, never the browser's zone or the UTC date. Pure: no clock, no network.
  */
 export const ISRAEL_TIME_ZONE = 'Asia/Jerusalem';
-export const RECENT_DAYS_BACK = Object.freeze([1, 2, 3]);
+/**
+ * Yesterday only: the server keeps a rolling 24 hours, so 2 and 3 days ago
+ * can never have a record. Offering them needs the server to keep about 97
+ * hours (gnssWindowStore.js, its load check too) and their names in the menu.
+ */
+export const RECENT_DAYS_BACK = Object.freeze([1]);
 
 const HOUR_MS = 60 * 60_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -57,12 +62,12 @@ export function recordedHours(pack) {
 }
 
 /**
- * The three picks for a moment, newest first. `recent` is the server's answer
+ * The picks for a moment, newest first. `recent` is the server's answer
  * (`{days: {day: pack}}`) or null when not asked yet.
  */
-export function recentDayPicks(nowMs, recent = null) {
+export function recentDayPicks(nowMs, recent = null, daysBack = RECENT_DAYS_BACK) {
   const today = dayKeyUtcMs(israelDayKey(nowMs));
-  return RECENT_DAYS_BACK.map((back) => {
+  return daysBack.map((back) => {
     const day = new Date(today - back * DAY_MS).toISOString().slice(0, 10);
     return {
       back,

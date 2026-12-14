@@ -7,7 +7,9 @@ import { recentDateText } from '../layers/gnss/recentDayText.js';
  * dock's edge strip, under the layers button, opens the same choice as the
  * GNSS layer's key row (Live, then each recorded day). It drives the layer
  * through its public replay calls, so the key row, the banner and this menu
- * always agree. Picking a day while the GNSS layer is off turns it on first.
+ * always agree. The quick pick for yesterday (issue 38) is offered here only;
+ * the key row shows it while it is replayed. Picking a day while the GNSS
+ * layer is off turns it on first.
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -56,11 +58,11 @@ export function replayMenuOptions(days, state) {
 }
 
 /**
- * The quick picks (issue 38). `recent` is the server's answer, or null while
+ * The quick picks (issue 38), in this menu only. `recent` is the server's answer, or null while
  * it has not been read: then a pick says nothing about its record.
  */
 export function recentMenuOptions(nowMs, recent, state) {
-  const names = [t('Yesterday'), t('2 days ago'), t('3 days ago')];
+  const names = [t('Yesterday')];
   return recentDayPicks(nowMs, recent).map(({ back, day, hours, total }) => {
     const date = recentDateText(day);
     const held = !recent

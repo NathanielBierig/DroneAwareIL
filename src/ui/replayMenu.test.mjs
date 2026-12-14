@@ -156,24 +156,15 @@ const NOW = () => Date.parse('2026-12-14T06:00:00Z'); // 8 a.m. in Israel
 const HELD = { days: { '2026-12-13': { hours: { 9: [['x', 6, 1]], 10: [['x', 6, 0]] } } } };
 const texts = () => options().map(([text]) => text);
 
-test('yesterday, 2 and 3 days ago sit next to Live and say what is recorded', async () => {
+test('yesterday sits next to Live and says what is recorded', async () => {
   fresh();
   const layer = fakeLayer();
   bindReplayMenu({ layer, days: DAYS, document, now: NOW, loadRecent: async () => HELD });
   // Before the server is asked, a pick claims nothing about its record.
-  assert.deepEqual(texts().slice(0, 4), [
-    'Live',
-    'Yesterday · Dec 13',
-    '2 days ago · Dec 12',
-    '3 days ago · Dec 11',
-  ]);
+  assert.deepEqual(texts().slice(0, 3), ['Live', 'Yesterday · Dec 13', '13 Jun 2025']);
   document.getElementById('side-replay-button').click();
   await settle();
-  assert.deepEqual(texts().slice(1, 4), [
-    'Yesterday · Dec 13 · 2 of 24 hours',
-    '2 days ago · Dec 12 · no record',
-    '3 days ago · Dec 11 · no record',
-  ]);
+  assert.equal(texts()[1], 'Yesterday · Dec 13 · 2 of 24 hours');
   document.querySelector('[data-day="recent-1"]').click();
   await settle();
   assert.deepEqual(layer.calls, [['set', '2026-12-13']]);
@@ -182,14 +173,16 @@ test('yesterday, 2 and 3 days ago sit next to Live and say what is recorded', as
 test('a day with no record says so, never clear, and leaves the map alone', async () => {
   fresh();
   const layer = fakeLayer();
-  bindReplayMenu({ layer, days: DAYS, document, now: NOW, loadRecent: async () => HELD });
+  const loadRecent = async () => ({ days: {} });
+  bindReplayMenu({ layer, days: DAYS, document, now: NOW, loadRecent });
   document.getElementById('side-replay-button').click();
   await settle();
-  document.querySelector('[data-day="recent-2"]').click();
+  assert.equal(texts()[1], 'Yesterday · Dec 13 · no record');
+  document.querySelector('[data-day="recent-1"]').click();
   await settle();
   assert.match(
     document.querySelector('.side-replay-status').textContent,
-    /^No record for Dec 12\. .*does not mean it was clear\.$/,
+    /^No record for Dec 13\. .*does not mean it was clear\.$/,
   );
   assert.deepEqual(layer.calls, []);
 });
