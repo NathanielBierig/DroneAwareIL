@@ -52,11 +52,12 @@ test('the help covers briefing, verdicts, zones, the six hex looks, no data and 
     'Official restriction (AIP Israel, CAA)',
     'Unconfirmed zone',
     'Grey area: we hold no zone data there',
-    'Interference indicators in the last 3 h',
-    'Indicators earlier in 24 h, no aircraft since',
-    'Indicators earlier in 24 h, newer reports looked normal',
+    'Last 3 h: low-accuracy share over 20%',
+    'Last 3 h: low-accuracy share 10–20%',
+    'Last 3 h: low-accuracy share up to 10%',
+    'Indicators earlier in 24 h',
     'Aircraft seen, no indicators in 24 h',
-    'too thin to call clear',
+    'Not the same as clear',
     'What "no data" means',
     'Replay a recorded day',
   ])
@@ -145,7 +146,6 @@ test('the help key matches the map key for thin and empty hexes', () => {
   fresh();
   bindHelpPanel();
   document.getElementById('side-help-button').click();
-  assert.match(text(), /Fewer than 5 aircraft: too thin to call clear/);
-  assert.match(text(), /No aircraft seen: not the same as clear/);
+  assert.match(text(), /Empty: not enough aircraft\. Not the same as clear\./);
   assert.doesNotMatch(text(), /Nothing drawn/);
 });

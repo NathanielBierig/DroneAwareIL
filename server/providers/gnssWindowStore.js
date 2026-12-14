@@ -87,6 +87,9 @@ export function createGnssWindowStore({
   lateMs = GNSS_WINDOW_MS,
   // Absolute path to save history at; null keeps it in memory only.
   historyFile = null,
+  // The hexes one aircraft report counts in.
+  cellsFor = (row) => [gnssCellKey(row.lat, row.lon)],
+  saveEveryMs = SAVE_EVERY_MS,
   warn = (...args) => console.warn(...args),
 } = {}) {
   /**
@@ -259,7 +262,8 @@ export function createGnssWindowStore({
       if (!keys) open.set(hour, (keys = new Map()));
       for (const row of rows || []) {
         if (!Number.isFinite(row?.lat) || !Number.isFinite(row?.lon)) continue;
-        const cell = gnssCellKey(row.lat, row.lon);
+        const id = hide(row.hex);
+        for (const cell of cellsFor(row)) {
         let hours = cells.get(cell);
         if (!hours) cells.set(cell, (hours = new Map()));
         let tally = hours.get(hour);
@@ -268,7 +272,7 @@ export function createGnssWindowStore({
             hour,
             (tally = { aircraft: 0, degraded: 0, lastSeenAt: seenAt, lastDegradedAt: null }),
           );
-        const key = `${cell}|${hide(row.hex)}`;
+        const key = `${cell}|${id}`;
         const was = keys.get(key);
         if (was === undefined) tally.aircraft += 1;
         if (row.degraded && was !== true) tally.degraded += 1;
@@ -276,9 +280,10 @@ export function createGnssWindowStore({
         tally.lastSeenAt = Math.max(tally.lastSeenAt, seenAt);
         if (row.degraded)
           tally.lastDegradedAt = Math.max(tally.lastDegradedAt ?? seenAt, seenAt);
+        }
       }
       dirty = true;
-      if (historyFile && at - lastSavedAt >= SAVE_EVERY_MS) save(at);
+      if (historyFile && at - lastSavedAt >= saveEveryMs) save(at);
     },
 
     /** Save history now (no-op without `historyFile`). Never throws. */

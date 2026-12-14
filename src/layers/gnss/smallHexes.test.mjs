@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { getResolution, latLngToCell } from 'h3-js';
+import { REGION_BBOX } from '../../config/region.js';
+import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
+import {
+  SMALL_EMPTY,
+  SMALL_REPLAY_NOTE,
+  createGnssIntegrityLayer,
+} from './index.js';
+import { gnssAround } from '../../briefing/inputs.js';
+import { createAdsbGnssSource } from './source.js';
+
+const HOUR = 3_600_000;
+const tally = (lat, aircraft, degraded, flagged) => ({
+  id: latLngToCell(lat, 34.9, 5),
+  aircraft,
+  degraded,
+  flaggedAgoMs: flagged ? HOUR : null,
+  observedAgoMs: 0,
+  recentLevel: null,
+});
+
+function setup() {
+  const asked = [];
+  const cells = [
+    tally(32, 20, 8, true),
+    tally(31.5, 20, 0, false),
+    // Bad plane-hours but never two aircraft at once: not shaded.
+    tally(31, 20, 8, false),
+    { ...tally(30.5, 20, 8, true), flaggedAgoMs: 9 * HOUR },
+    // Flagged but too few aircraft: not drawn.
+    tally(33, 3, 3, true),
+  ];
+  const viewer = {};
+  const { draw, unbind } = bindFakeDraw(viewer);
+  const layer = createGnssIntegrityLayer({
+    createCanvas: () => ({
+      getContext: () =>
+        new Proxy({}, { get: () => () => {}, set: () => true }),
+    }),
+    source: {
+      async getSnapshot(anchor, { small } = {}) {
+        asked.push(small);
+        return {
+          rows: [],
+          ageMs: 0,
+          window: { filledMs: 0, filling: false, resolution: 5, cells },
+        };
+      },
+    },
+    viewAnchor: () => ({ latitude: 32, longitude: 35 }),
+    coverageBbox: REGION_BBOX,
+    replay: {
+      days: [{ day: '2023-10-16', label: '16 Oct 2023', kind: 'comparison' }],
+      loadPack: async (day) => ({
+        day,
+        hours: { 7: [[latLngToCell(32, 34.9, 4), 30, 21]] },
+      }),
+    },
+  });
+  layer.init(viewer);
+  layer.enable();
+  const drawn = () =>
+    [...[...draw.sets.values()]
+      .find((r) => /gnss-integrity:\d+$/.test(r.spec.id))
+      .items.values()].map((item) => ({ ...item, cell: item.id.split(':').at(-1) }));
+  const end = () => {
+    layer.disable();
+    unbind();
+  };
+  return { layer, asked, cells, drawn, end };
+}
+
+test('small hexes are the default: shaded by share, no grey, empty explained', async () => {
+  const s = setup();
+  await s.layer.update();
+  assert.deepEqual(s.asked, [true]);
+  const drawn = new Map(s.drawn().map((item) => [item.cell, item]));
+  assert.equal(drawn.size, 4, 'only hexes with 5+ aircraft are drawn');
+  assert.ok(drawn.get(s.cells[3].id).fill.image, 'earlier in 24 h: striped');
+  assert.ok(drawn.get(s.cells[0].id).fill);
+  assert.equal(drawn.get(s.cells[1].id).fill, null);
+  assert.equal(drawn.get(s.cells[2].id).fill, null);
+  const controls = s.layer.getRowControls();
+  assert.ok(controls.info.startsWith(SMALL_EMPTY));
+  assert.deepEqual(controls.legend.map((row) => row.count), [1, 0, 0, 1, 2]);
+  assert.ok(!controls.chips.some((c) => c.id === 'gnss-small'), 'no switch');
+  s.end();
+});
+
+test('a recorded day keeps the large hexes and says so; live comes back small', async () => {
+  const s = setup();
+  await s.layer.update();
+  await s.layer.setReplay({ day: '2023-10-16' });
+  assert.ok(s.drawn().every((item) => getResolution(item.cell) === 4));
+  assert.ok(s.layer.getRowControls().info.startsWith(SMALL_REPLAY_NOTE));
+  await s.layer.clearReplay();
+  assert.ok(s.drawn().every((item) => getResolution(item.cell) === 5));
+  s.end();
+});
+
+test('the source asks for res 5 only when told to, and reports what it got', async () => {
+  const urls = [];
+  const source = createAdsbGnssSource({
+    fetchImpl: async (url) => {
+      urls.push(url);
+      return new Response(
+        JSON.stringify({ ageMs: 0, window: { resolution: 5, cells: [] } }),
+      );
+    },
+  });
+  const anchor = { latitude: 31, longitude: 35 };
+  const out = await source.getSnapshot(anchor, { small: true });
+  await source.getSnapshot(anchor);
+  assert.equal(urls[0], '/api/gnss-integrity?lat=31&lon=35&res=5');
+  assert.equal(urls[1], '/api/gnss-integrity?lat=31&lon=35');
+  assert.equal(out.window.resolution, 5);
+});
+
+test('the brief reads the same small hex as the map', () => {
+  const read = (cell) =>
+    gnssAround([cell], 32, 34.9, { resolution: 5 });
+  const flagged = read(tally(32, 20, 8, true));
+  assert.equal(flagged.look, 'recent');
+  assert.equal(flagged.percent, 35);
+  assert.equal(read({ ...tally(32, 20, 8, true), flaggedAgoMs: 9 * HOUR }).look, 'earlier-cleared');
+  assert.equal(read(tally(32, 3, 3, true)).look, 'sparse', 'not drawn on the map');
+});

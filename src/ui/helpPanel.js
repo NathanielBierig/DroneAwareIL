@@ -68,38 +68,37 @@ const ZONES = Object.freeze([
   },
 ]);
 
-/** The five live hex looks, in the words of the GNSS layer's own key. */
+/** The live hex looks, in the words of the GNSS layer's own key. */
 const HEX_LOOKS = Object.freeze([
   {
     swatch: 'solid',
     color: GNSS_VIOLET.high,
-    label: msg('Interference indicators in the last {hours} h'),
+    label: msg('Last {hours} h: low-accuracy share over 20%'),
+  },
+  {
+    swatch: 'fill',
+    color: GNSS_VIOLET.medium,
+    label: msg('Last {hours} h: low-accuracy share 10–20%'),
+  },
+  {
+    swatch: 'fill',
+    color: GNSS_VIOLET.faint,
+    label: msg('Last {hours} h: low-accuracy share up to 10%'),
   },
   {
     swatch: 'stripes',
     color: GNSS_VIOLET.medium,
-    label: msg('Indicators earlier in 24 h, no aircraft since'),
-  },
-  {
-    swatch: 'outline',
-    color: GNSS_VIOLET.faint,
-    label: msg('Indicators earlier in 24 h, newer reports looked normal'),
+    label: msg('Indicators earlier in 24 h'),
   },
   {
     swatch: 'outline',
     color: GNSS_VIOLET.normal,
     label: msg('Aircraft seen, no indicators in 24 h'),
   },
-  // The same faint outlines and words as the map's key (UX review 2026-12-13).
-  {
-    swatch: 'outline',
-    color: GNSS_VIOLET.sparse,
-    label: msg('Fewer than 5 aircraft: too thin to call clear'),
-  },
   {
     swatch: 'outline',
     color: GNSS_VIOLET.noData,
-    label: msg('No aircraft seen: not the same as clear'),
+    label: msg('Empty: not enough aircraft. Not the same as clear.'),
   },
 ]);
 
