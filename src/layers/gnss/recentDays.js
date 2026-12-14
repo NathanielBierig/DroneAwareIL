@@ -5,11 +5,10 @@
  */
 export const ISRAEL_TIME_ZONE = 'Asia/Jerusalem';
 /**
- * Yesterday only: the server keeps a rolling 24 hours, so 2 and 3 days ago
- * can never have a record. Offering them needs the server to keep about 97
- * hours (gnssWindowStore.js, its load check too) and their names in the menu.
+ * The days offered. The server keeps the same number of whole past days
+ * (gnssWindowStore.js), so change both together, with the menu's names.
  */
-export const RECENT_DAYS_BACK = Object.freeze([1]);
+export const RECENT_DAYS_BACK = Object.freeze([1, 2, 3]);
 
 const HOUR_MS = 60 * 60_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -43,6 +42,18 @@ export function israelHour(ms) {
 /** Midnight UTC of a day key, for calendar arithmetic only. */
 export const dayKeyUtcMs = (day) => Date.parse(`${day}T00:00:00Z`);
 
+/** The calendar day `back` days before a day key. */
+export function dayKeyBefore(day, back) {
+  return new Date(dayKeyUtcMs(day) - back * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** The moment an Israel day begins: 21:00 or 22:00 UTC the day before. */
+export function israelDayStartMs(day) {
+  let ms = dayKeyUtcMs(day) - 4 * HOUR_MS;
+  while (israelDayKey(ms) < day) ms += HOUR_MS;
+  return ms;
+}
+
 /** The clock hours that exist on an Israel day (the spring change skips one). */
 export function israelClockHours(day) {
   const hours = new Set();
@@ -66,9 +77,9 @@ export function recordedHours(pack) {
  * (`{days: {day: pack}}`) or null when not asked yet.
  */
 export function recentDayPicks(nowMs, recent = null, daysBack = RECENT_DAYS_BACK) {
-  const today = dayKeyUtcMs(israelDayKey(nowMs));
+  const today = israelDayKey(nowMs);
   return daysBack.map((back) => {
-    const day = new Date(today - back * DAY_MS).toISOString().slice(0, 10);
+    const day = dayKeyBefore(today, back);
     return {
       back,
       day,

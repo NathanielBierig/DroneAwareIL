@@ -12,7 +12,8 @@ How it works: `server/standalone/site-password.js` puts a browser password promp
 | `GEV_SITE_PASSWORD` | a long random password, 12 characters or more (20+ is better) | The lock. Keep it in your password manager only |
 | `GEV_ALLOWED_HOSTS` | the site's address, e.g. `yourapp.up.railway.app` | Otherwise the server refuses the host's address |
 | `GEV_KEY_SETUP_TRUSTED_PEERS` | `none` | Nobody on the host can reach Provider Settings (hosted mode already defaults to this; setting it makes it explicit) |
-| `GEV_GNSS_HISTORY_FILE` | a path on the volume, e.g. `/data/gnss-history.json` | GNSS history survives a restart |
+| `RAILWAY_RUN_UID` | `0`, only with a volume | Lets the server write the volume; it drops back to the normal user at once |
+| `GEV_GNSS_HISTORY_FILE` | leave unset (the volume is used by itself) | Only to save GNSS history somewhere else |
 | `GEV_GNSS_POLLER` | leave unset (on in hosted mode); `off` to stop it | The server reads the aircraft feed by itself, so GNSS history fills with no browser open. That outgoing traffic also keeps Railway from putting the service to sleep. Off on your own computer unless set to `on` |
 | `GEV_GNSS_POLL_SECONDS` | leave unset (120); 60 to 3600 | Seconds between two reads. 120 is 720 reads a day. adsb.lol allows 500 a day without a key, so without one set 180 or more (480 a day). With the 1,000 a day key, keep it at 87 or more. A long gap may let Railway put the service to sleep |
 | `GEV_ADSBLOL_API_KEY` | your free adsb.lol key | Raises the limit to 1,000 a day with the free "adhoc" key (request form), or 7,200 with a feeder key. The 30-day anonymous key stays at 500. How to get one: https://www.adsb.lol/docs/open-data/api/. Without it the server logs once that it has no key |
@@ -21,17 +22,26 @@ Never put the password in `.env.example`, a commit, an issue or a chat. If it le
 
 ## Switch on
 
-1. In the host's settings for the service, set the first five settings above and `GEV_ADSBLOL_API_KEY`; until you have a key, set `GEV_GNSS_POLL_SECONDS` to `180` (`GEV_GNSS_POLLER` can stay unset) (on Railway, the service's variables; exact screens to confirm in issue 16).
+1. In the host's settings for the service, set `GEV_HOSTED`, `GEV_SITE_PASSWORD`, `GEV_ALLOWED_HOSTS` and `GEV_KEY_SETUP_TRUSTED_PEERS` from the table and `GEV_ADSBLOL_API_KEY`; until you have a key, set `GEV_GNSS_POLL_SECONDS` to `180` (`GEV_GNSS_POLLER` can stay unset) (on Railway, the service's variables; exact screens to confirm in issue 16).
 2. Start (or redeploy) the service. If the log says `GEV_HOSTED is on but GEV_SITE_PASSWORD is not set`, the password is missing: add it and start again.
 3. Open the site. The browser asks for a user name and password. Type anything as the name and the password.
 4. Check it is locked: open the site in a private window and press Cancel at the prompt. You should see "Password required." and no map.
 5. Check the log shows `[gnss-poller] on` and, a few seconds later, `[gnss-poller] read ok`. A `read failed` line means the feed could not be read; the server keeps trying at each interval. A `running without an adsb.lol key` line means no usable key is set: add one, or keep the interval at 180 or more.
-6. Leave it running. GNSS history fills from then on, with or without anyone on the page; a full 24 hours shows a day later.
+6. Leave it running. GNSS history fills from then on, with or without anyone on the page; a full 24 hours shows a day later, and "3 days ago" after three.
+
+## Keeping GNSS history across redeploys (Railway volume)
+
+1. On the project canvas, right-click, choose Volume, and pick this service.
+2. Set its mount path to `/data`.
+3. In the service's variables add `RAILWAY_RUN_UID` = `0`, then redeploy.
+4. The deploy log should say `[gnss-history] saving to /data/gnss-history.json`.
+
+Without a volume the site works, but every redeploy erases the history.
 
 ## Switch off
 
 1. Stop the service on the host (exact Railway steps to confirm in issue 16). The site is then unreachable.
-2. Keep the volume if you want the GNSS history next time. History older than 24 hours is dropped on the next start anyway.
+2. Keep the volume if you want the GNSS history next time. History older than 3 days plus today is dropped on the next start anyway.
 3. Do not switch off by removing the password. With `GEV_HOSTED=1` the server refuses to start without it, on purpose.
 
 ## On your own computer

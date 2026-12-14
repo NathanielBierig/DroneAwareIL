@@ -3,15 +3,18 @@ import path from 'node:path';
 
 /** Environment variable that sets where GNSS history is saved. */
 export const GNSS_HISTORY_FILE_ENV = 'GEV_GNSS_HISTORY_FILE';
+/** Set by Railway when a volume is attached to the service. */
+export const VOLUME_MOUNT_ENV = 'RAILWAY_VOLUME_MOUNT_PATH';
 
 /**
  * Where to save the GNSS hourly summaries (ticket 13), from the environment.
  *
- * - unset or blank: `.gev-cache/gnss-history.json` under `root` (git-ignored
- *   and kept out of the Docker image);
  * - `off`: keep history in memory only;
- * - anything else: that path, relative paths taken from `root`. On a host
- *   with a volume, point it into the volume.
+ * - any other value: that path, relative paths taken from `root`;
+ * - unset or blank, on a host with a volume (Railway sets
+ *   RAILWAY_VOLUME_MOUNT_PATH): `gnss-history.json` on the volume;
+ * - otherwise: `.gev-cache/gnss-history.json` under `root` (git-ignored and
+ *   kept out of the Docker image).
  *
  * @param {Record<string, string|undefined>} env
  * @param {string} root Absolute directory relative paths start from.
@@ -20,8 +23,40 @@ export const GNSS_HISTORY_FILE_ENV = 'GEV_GNSS_HISTORY_FILE';
 export function gnssHistoryFileFromEnv(env, root) {
   const raw = String(env?.[GNSS_HISTORY_FILE_ENV] ?? '').trim();
   if (raw.toLowerCase() === 'off') return null;
-  if (!raw) return path.join(root, '.gev-cache', 'gnss-history.json');
-  return path.resolve(root, raw);
+  if (raw) return path.resolve(root, raw);
+  const volume = String(env?.[VOLUME_MOUNT_ENV] ?? '').trim();
+  if (volume) return path.resolve(root, volume, 'gnss-history.json');
+  return defaultHistoryFile(root);
+}
+
+const defaultHistoryFile = (root) =>
+  path.join(root, '.gev-cache', 'gnss-history.json');
+
+/**
+ * The path to really use: `file` if its folder can be written, else the
+ * default one with a warning that history will not survive a redeploy. Says
+ * where history goes, so the host's log shows whether the volume is in use.
+ *
+ * @returns {string|null}
+ */
+export function usableGnssHistoryFile(
+  file,
+  root,
+  { warn = console.warn, log = console.log } = {},
+) {
+  if (file === null) return null;
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.accessSync(path.dirname(file), fs.constants.W_OK);
+    log(`[gnss-history] saving to ${file}`);
+    return file;
+  } catch (error) {
+    const fallback = defaultHistoryFile(root);
+    warn(
+      `[gnss-history] cannot write ${file} (${error?.code || error}); saving to ${fallback} instead, which a redeploy erases`,
+    );
+    return fallback;
+  }
 }
 
 /**

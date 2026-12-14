@@ -161,10 +161,23 @@ test('yesterday sits next to Live and says what is recorded', async () => {
   const layer = fakeLayer();
   bindReplayMenu({ layer, days: DAYS, document, now: NOW, loadRecent: async () => HELD });
   // Before the server is asked, a pick claims nothing about its record.
-  assert.deepEqual(texts().slice(0, 3), ['Live', 'Yesterday · Dec 13', '13 Jun 2025']);
+  assert.deepEqual(texts().slice(0, 5), [
+    'Live',
+    'Yesterday · Dec 13',
+    '2 days ago · Dec 12',
+    '3 days ago · Dec 11',
+    '13 Jun 2025',
+  ]);
   document.getElementById('side-replay-button').click();
   await settle();
-  assert.equal(texts()[1], 'Yesterday · Dec 13 · 2 of 24 hours');
+  assert.deepEqual(
+    texts().slice(1, 4).map((text) => text.replace(/[\u2066-\u2069]/g, '')),
+    [
+      'Yesterday · Dec 13 · 2 of 24 hours (09:00–11:00)',
+      '2 days ago · Dec 12 · no record',
+      '3 days ago · Dec 11 · no record',
+    ],
+  );
   document.querySelector('[data-day="recent-1"]').click();
   await settle();
   assert.deepEqual(layer.calls, [['set', '2026-12-13']]);

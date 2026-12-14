@@ -7,6 +7,7 @@ import { adsbLolFallbackAnchor } from './aircraft/opensky.js';
 import { createGnssWindowStore } from './gnssWindowStore.js';
 import { coalesceProxyRequest, readResponseJsonCapped } from './common/http.js';
 import { makeRateLimiter, clientKey } from './common/rate-limit.js';
+import { acceptsGzip, gzipBody } from './common/compress.js';
 import { isHostedMode } from './hostedMode.js';
 import { ADSBLOL_KEY_ENV, adsbLolKeyFromEnv } from './aircraft/adsbLolKey.js';
 
@@ -260,6 +261,19 @@ export function gnssIntegrityProxy({
     }
   }
 
+  /** Three days of hourly rows run to hundreds of KB, so gzip them. */
+  async function sendRecent(req, res) {
+    const body = JSON.stringify(windowStore.recentDays());
+    const packed = acceptsGzip(req) ? await gzipBody(body) : null;
+    if (res.destroyed) return;
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      ...(packed ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
+    });
+    res.end(packed ?? body);
+  }
+
   async function handler(req, res) {
     const json = (status, value, stale = false, retryAfterS = 60) => {
       if (res.destroyed) return;
@@ -277,7 +291,7 @@ export function gnssIntegrityProxy({
     if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
     const path = (req.url || '/').split('?')[0];
     // Held hours of earlier Israel days, for the quick picks (issue 38).
-    if (path === '/recent') return json(200, windowStore.recentDays());
+    if (path === '/recent') return sendRecent(req, res);
     if (path !== '/' && path !== '')
       return json(404, { error: 'unknown_route' });
     const asked = gnssIntegrityAnchor(req.url);

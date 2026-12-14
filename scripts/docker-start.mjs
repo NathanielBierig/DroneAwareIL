@@ -12,6 +12,7 @@
  */
 import {
   accessSync,
+  chownSync,
   constants,
   existsSync,
   readFileSync,
@@ -126,7 +127,43 @@ function readRouteTable() {
   }
 }
 
+/** The image's own unprivileged user (`node`). */
+const NODE_USER = 1000;
+
+/**
+ * Railway mounts volumes as root, so the owner sets RAILWAY_RUN_UID=0 to make
+ * the history volume usable. That starts us as root: hand the volume to the
+ * image's user and become that user before anything else runs.
+ * @returns {boolean} Whether privileges were dropped.
+ */
+export function dropRootAfterVolume({
+  env = process.env,
+  proc = process,
+  chown = chownSync,
+  exists = existsSync,
+  warn = console.warn,
+} = {}) {
+  if (proc.getuid?.() !== 0) return false;
+  const volume = String(env.RAILWAY_VOLUME_MOUNT_PATH ?? '').trim();
+  if (!isHostedMode(env) && !volume) return false;
+  if (volume) {
+    for (const target of [volume, path.join(volume, 'gnss-history.json')]) {
+      try {
+        if (exists(target)) chown(target, NODE_USER, NODE_USER);
+      } catch (error) {
+        warn(`[Docker] Could not hand ${target} to the node user (${error?.code || error}).`);
+      }
+    }
+  }
+  proc.setgroups([NODE_USER]);
+  proc.setgid(NODE_USER);
+  proc.setuid(NODE_USER);
+  env.HOME = '/home/node';
+  return true;
+}
+
 async function start() {
+  dropRootAfterVolume();
   let writable = true;
   try {
     accessSync(ROOT, constants.W_OK);
