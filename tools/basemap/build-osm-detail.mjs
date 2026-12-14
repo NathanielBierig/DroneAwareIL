@@ -23,8 +23,9 @@ const rect = {
 };
 /** The size budget for the committed file: it is bundled with the map. Raised
  * from 600 KB to 900 KB for the secondary roads (owner, 2026-12-11; about
- * 190 KB gzipped). */
-const BUDGET_BYTES = 900 * 1024;
+ * 190 KB gzipped), then to 950 KB for Hebrew place names (2026-12-14,
+ * about 200 KB gzipped). */
+const BUDGET_BYTES = 950 * 1024;
 
 const base = JSON.parse(readFileSync(path.join(root, 'src/data/basemap/outlineBasemap.json'), 'utf8'));
 const rawPlaces = JSON.parse(readFileSync(path.join(rawDir, 'places.json'), 'utf8'));

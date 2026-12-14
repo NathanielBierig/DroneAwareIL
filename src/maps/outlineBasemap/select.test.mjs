@@ -247,3 +247,12 @@ test('an OSM place keeps its Hebrew name when OSM gives one', async () => {
   assert.equal(kept.find((p) => p.name === 'Yavneel').nameHe, 'יבנאל');
   assert.equal(kept.find((p) => p.name === 'Qarya').nameHe, undefined);
 });
+
+test('a town whose main name is Arabic takes OSM name:he', () => {
+  const [town] = pickOsmPlaces(
+    [{ place: 'town', name: 'طولكرم', name_en: 'Tulkarm', name_he: 'טולכרם', lat: 32.31, lon: 35.03 }],
+    [],
+  );
+  assert.equal(town.name, 'Tulkarm');
+  assert.equal(town.nameHe, 'טולכרם');
+});

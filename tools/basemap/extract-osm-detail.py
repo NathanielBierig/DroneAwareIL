@@ -51,6 +51,7 @@ class Handler(osmium.SimpleHandler):
                 "place": place,
                 "name": n.tags.get("name"),
                 "name_en": n.tags.get("name:en"),
+                "name_he": n.tags.get("name:he"),
                 "int_name": n.tags.get("int_name"),
                 "population": n.tags.get("population"),
                 "lat": round(n.location.lat, 5),

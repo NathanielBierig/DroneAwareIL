@@ -192,8 +192,8 @@ export function pickOsmPlaces(rows, existing) {
     const name = osmLabelName(row);
     if (!name) continue;
     if (placed.some((e) => e.name === name || apart(e, row) < 0.06)) continue;
-    // The OSM name when it is Hebrew, for the Hebrew page (UX review 2026-12-13).
-    const nameHe = /[\u0590-\u05FF]/.test(row.name ?? '') ? row.name : null;
+    // For the Hebrew page: OSM's name:he, else the OSM name when it is Hebrew.
+    const nameHe = [row.name_he, row.name].find((n) => /[\u0590-\u05FF]/.test(n ?? '')) ?? null;
     candidates.push({ name, nameHe, kind, lat: row.lat, lon: row.lon, pop: Number.parseInt(row.population, 10) || 0 });
   }
   candidates.sort(
