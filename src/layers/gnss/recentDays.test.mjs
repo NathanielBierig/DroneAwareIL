@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   israelClockHours,
   israelDayKey,
+  israelDayStartMs,
   israelHour,
   recentDayPicks,
   recordedRanges,
@@ -12,11 +13,10 @@ const at = (iso) => Date.parse(iso);
 const days = (now) =>
   recentDayPicks(at(now), null, [1, 2, 3]).map((pick) => pick.day);
 
-test('only yesterday is offered: nothing older is kept', () => {
-  assert.deepEqual(
-    recentDayPicks(at('2026-12-14T06:00:00Z')).map((pick) => pick.day),
-    ['2026-12-13'],
-  );
+test('three past days are offered, and each day starts at Israel midnight', () => {
+  assert.equal(recentDayPicks(at('2026-12-14T06:00:00Z')).length, 3);
+  assert.equal(israelDayStartMs('2026-12-13'), at('2026-12-12T22:00:00Z'));
+  assert.equal(israelDayStartMs('2026-03-28'), at('2026-03-27T21:00:00Z'));
 });
 
 test('yesterday, 2 and 3 days ago are Israel days, not UTC or browser days', () => {

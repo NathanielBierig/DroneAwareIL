@@ -1,5 +1,8 @@
-import { t } from '../i18n/index.js';
-import { recentDayPicks } from '../layers/gnss/recentDays.js';
+import { isolate, t } from '../i18n/index.js';
+import {
+  recentDayPicks,
+  recordedRanges,
+} from '../layers/gnss/recentDays.js';
 import { recentDateText } from '../layers/gnss/recentDayText.js';
 
 /**
@@ -7,8 +10,8 @@ import { recentDateText } from '../layers/gnss/recentDayText.js';
  * dock's edge strip, under the layers button, opens the same choice as the
  * GNSS layer's key row (Live, then each recorded day). It drives the layer
  * through its public replay calls, so the key row, the banner and this menu
- * always agree. The quick pick for yesterday (issue 38) is offered here only;
- * the key row shows it while it is replayed. Picking a day while the GNSS
+ * always agree. The quick picks for earlier days (issue 38) are offered here only;
+ * the key row shows one while it is replayed. Picking a day while the GNSS
  * layer is off turns it on first.
  */
 
@@ -62,7 +65,7 @@ export function replayMenuOptions(days, state) {
  * it has not been read: then a pick says nothing about its record.
  */
 export function recentMenuOptions(nowMs, recent, state) {
-  const names = [t('Yesterday')];
+  const names = [t('Yesterday'), t('2 days ago'), t('3 days ago')];
   return recentDayPicks(nowMs, recent).map(({ back, day, hours, total }) => {
     const date = recentDateText(day);
     const held = !recent
@@ -70,7 +73,7 @@ export function recentMenuOptions(nowMs, recent, state) {
       : hours.length === 0
         ? t('no record')
         : hours.length < total
-          ? t('{count} of {total} hours', { count: hours.length, total })
+          ? `${t('{count} of {total} hours', { count: hours.length, total })} (${isolate(recordedRanges(hours))})`
           : t('full day');
     return {
       id: `recent-${back}`,
@@ -205,7 +208,7 @@ export function bindReplayMenu({
       busyDay = null;
       note = read
         ? t(
-            'No record for {date}. The server keeps only the last 24 hours. No record does not mean it was clear.',
+            'No record for {date}. This site has no history for that day. No record does not mean it was clear.',
             { date: option.date },
           )
         : t('The recorded days could not be read. Try again.');

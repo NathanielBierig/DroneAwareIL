@@ -5,7 +5,10 @@ import path from 'node:path';
 import test from 'node:test';
 import { gnssCellKey } from '../../src/layers/gnss/records.js';
 import { createGnssWindowStore } from './gnssWindowStore.js';
-import { gnssHistoryFileFromEnv } from './gnssHistoryFile.js';
+import {
+  gnssHistoryFileFromEnv,
+  usableGnssHistoryFile,
+} from './gnssHistoryFile.js';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -48,7 +51,7 @@ test('an aircraft that stays across two hours counts once in each', () => {
   assert.equal(store.view().cells[0].aircraft, 2);
 });
 
-test('history lasts 24 hours, then the old hour is pruned', () => {
+test('the live view lasts 24 hours; the hour itself is kept for the past-day picks', () => {
   const clock = clocked();
   const store = fresh(clock);
   store.add([at('aaaaaa')], clock.now());
@@ -56,6 +59,9 @@ test('history lasts 24 hours, then the old hour is pruned', () => {
   assert.equal(store.view().cells[0].aircraft, 1);
   clock.advance(MIN + 1);
   assert.equal(store.view().cells.length, 0);
+  assert.equal(store.size(), 1);
+  clock.advance(4 * 24 * HOUR);
+  store.view();
   assert.equal(store.size(), 0);
 });
 
@@ -263,11 +269,14 @@ test('stale hours are pruned on load', () => {
   before.add([at('bbbbbb')], clock.now());
   clock.advance(20 * HOUR);
   const after = saved(clock, file, 'two');
-  assert.equal(after.size(), 1);
   assert.equal(after.view().cells[0].aircraft, 1);
   clock.advance(5 * HOUR);
-  assert.equal(saved(clock, file, 'three').size(), 0);
-  assert.equal(saved(clock, file, 'three').view().filledMs, 0);
+  // Out of the live 24 hours: not counted, and not called a full window.
+  const later = saved(clock, file, 'three');
+  assert.equal(later.view().cells.length, 0);
+  assert.equal(later.view().filledMs, 0);
+  clock.advance(4 * 24 * HOUR);
+  assert.equal(saved(clock, file, 'four').size(), 0);
 });
 
 test('a missing file is a quiet empty start', () => {
@@ -380,7 +389,50 @@ test('held hours of earlier Israel days come back as replay hours (issue 38)', (
   // Under five aircraft: no degraded count leaves the server.
   assert.deepEqual(hours[10][0].slice(1), [2, 0]);
   assert.ok(!JSON.stringify(days).includes('a0'));
-  // A day later nothing from the 13th is held any more.
-  clock += 24 * 3600_000;
+  // Three days later the 13th is "3 days ago" and still held; then it goes.
+  clock = Date.parse('2026-12-16T21:30:00Z'); // 23:30 on 16 Dec
+  assert.ok(store.recentDays().days['2026-12-13']);
+  assert.equal(store.view().cells.length, 0);
+  clock = Date.parse('2026-12-16T22:30:00Z'); // 00:30 on 17 Dec
   assert.equal(store.recentDays().days['2026-12-13'], undefined);
+});
+
+test('three days of history survive a restart', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gnss3-')), 'h.json');
+  let clock = Date.parse('2026-12-11T06:00:00Z');
+  const options = { now: () => clock, salt: 's', historyFile: file };
+  const first = createGnssWindowStore(options);
+  first.add([at('aaaaaa')], clock);
+  first.save();
+  clock = Date.parse('2026-12-14T06:00:00Z');
+  const second = createGnssWindowStore(options);
+  assert.deepEqual(Object.keys(second.recentDays().days), ['2026-12-11']);
+  // Old hours never leak into the live 24 hours.
+  assert.equal(second.view().cells.length, 0);
+});
+
+test('history goes on the host volume when there is one, unless told otherwise', () => {
+  const root = path.resolve('/app');
+  const env = { RAILWAY_VOLUME_MOUNT_PATH: '/data' };
+  assert.equal(gnssHistoryFileFromEnv(env, root), path.resolve('/data/gnss-history.json'));
+  assert.equal(gnssHistoryFileFromEnv({ ...env, GEV_GNSS_HISTORY_FILE: 'off' }, root), null);
+  assert.equal(
+    gnssHistoryFileFromEnv({ ...env, GEV_GNSS_HISTORY_FILE: 'x.json' }, root),
+    path.join(root, 'x.json'),
+  );
+});
+
+test('an unwritable history folder falls back to the default and says so', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gnss-root-'));
+  // A file where the folder should be: nothing can be created under it.
+  const blocker = path.join(root, 'blocked');
+  fs.writeFileSync(blocker, '');
+  const warnings = [];
+  const quiet = { warn: (m) => warnings.push(m), log: () => {} };
+  const used = usableGnssHistoryFile(path.join(blocker, 'h.json'), root, quiet);
+  assert.equal(used, path.join(root, '.gev-cache', 'gnss-history.json'));
+  assert.match(warnings[0], /a redeploy erases/);
+  const fine = path.join(root, 'vol', 'h.json');
+  assert.equal(usableGnssHistoryFile(fine, root, quiet), fine);
+  assert.equal(usableGnssHistoryFile(null, root, quiet), null);
 });

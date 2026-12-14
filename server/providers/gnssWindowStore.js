@@ -9,10 +9,18 @@ import {
 } from '../../src/layers/gnss/records.js';
 import { GNSS_RECENT_MS } from '../../src/layers/gnss/look.js';
 import { COVERAGE_MIN_AIRCRAFT } from '../../src/layers/gnss/coverage.js';
-import { israelDayKey, israelHour } from '../../src/layers/gnss/recentDays.js';
+import {
+  RECENT_DAYS_BACK,
+  dayKeyBefore,
+  israelDayKey,
+  israelDayStartMs,
+  israelHour,
+} from '../../src/layers/gnss/recentDays.js';
 
 /** Length of one tally bucket. */
 export const GNSS_HISTORY_BUCKET_MS = 60 * 60_000;
+/** Whole Israel days kept before today, for the quick picks (issue 38). */
+export const GNSS_HISTORY_PAST_DAYS = Math.max(...RECENT_DAYS_BACK);
 /** Format version of the saved history file. */
 export const GNSS_HISTORY_FILE_VERSION = 1;
 /** Fewest milliseconds between two saves of the history file. */
@@ -22,8 +30,9 @@ const isCount = (n) => Number.isInteger(n) && n >= 0;
 const isTime = (n) => Number.isFinite(n) && n > 0;
 
 /**
- * Server-side 24-hour GNSS history, kept as per-hex summaries (owner decision
- * 2026-12-10, ticket 9).
+ * Server-side GNSS history, kept as per-hex summaries (owner decision
+ * 2026-12-10, ticket 9): the last 24 hours for the live view, and whole past
+ * days for the quick picks (owner decision 2026-12-14, issue 38).
  *
  * For each H3 cell the store keeps one tally per hour: how many aircraft were
  * seen there, how many of them reported degraded integrity, and when the last
@@ -43,13 +52,13 @@ const isTime = (n) => Number.isFinite(n) && n > 0;
  * `GNSS_RECENT_MS` (the map's "recent" look), so the briefing can tell a
  * strong recent flag from a mild one (issue 23).
  *
- * History is pruned by bucket start: an hour that started more than
- * `windowMs` ago is dropped, so nothing older than 24 hours is kept and the
- * oldest hour is dropped whole (the history spans 23 to 24 hours).
+ * The live view counts only hours that started within `windowMs`, so it spans
+ * 23 to 24 hours. History is pruned by bucket start: hours from before the
+ * Israel day `pastDays` days before today are dropped (72 hours plus today's).
  *
  * With `historyFile` set, the hourly summaries are saved there (at most once
  * a minute, after new evidence) and read back on start, so a restart keeps
- * the last 24 hours (ticket 13). Only the summaries and the start time are
+ * the history (ticket 13). Only the summaries and the start time are
  * written: never the salt or the dedupe keys. A missing or broken file is an
  * empty start, and hours older than the window are dropped on load.
  *
@@ -61,6 +70,7 @@ const isTime = (n) => Number.isFinite(n) && n > 0;
  *
  * @param {{
  *   windowMs?: number,
+ *   pastDays?: number,
  *   now?: () => number,
  *   salt?: string,
  *   lateMs?: number,
@@ -70,6 +80,7 @@ const isTime = (n) => Number.isFinite(n) && n > 0;
  */
 export function createGnssWindowStore({
   windowMs = GNSS_LIVE_WINDOW_MS,
+  pastDays = GNSS_HISTORY_PAST_DAYS,
   now = () => Date.now(),
   salt = randomBytes(16).toString('hex'),
   // How old a snapshot may be when it arrives; the proxy rejects older ones.
@@ -106,10 +117,22 @@ export function createGnssWindowStore({
     degraded: Math.max(tally.degraded, tally.carried?.degraded ?? 0),
   });
 
+  // Worked out once per Israel day: the oldest moment still kept.
+  let keptDay = null;
+  let keptDayStart = 0;
+  function keepFrom(at) {
+    const day = dayKeyBefore(israelDayKey(at), pastDays);
+    if (day !== keptDay) {
+      keptDay = day;
+      keptDayStart = israelDayStartMs(day);
+    }
+    return Math.min(keptDayStart, at - windowMs);
+  }
+
   function prune(at) {
+    const from = keepFrom(at);
     for (const [id, hours] of cells) {
-      for (const hour of hours.keys())
-        if (at - hour > windowMs) hours.delete(hour);
+      for (const hour of hours.keys()) if (hour < from) hours.delete(hour);
       if (hours.size === 0) cells.delete(id);
     }
     for (const hour of open.keys()) if (isClosed(hour, at)) open.delete(hour);
@@ -160,7 +183,7 @@ export function createGnssWindowStore({
       )
         return null;
       // Stale or future hours are dropped, not treated as a broken file.
-      if (at - t.hour > windowMs || t.hour > at) continue;
+      if (t.hour < keepFrom(at) || t.hour > at) continue;
       if (t.aircraft === 0) continue;
       out.push(t);
     }
@@ -191,9 +214,10 @@ export function createGnssWindowStore({
           ? { ...counts, lastSeenAt, lastDegradedAt }
           : { aircraft: 0, degraded: 0, lastSeenAt, lastDegradedAt, carried: counts },
       );
-      earliest = Math.min(earliest, t.hour);
+      // Only the live window's hours count towards how full it is.
+      if (at - t.hour <= windowMs) earliest = Math.min(earliest, t.hour);
     }
-    if (tallies.length === 0) return;
+    if (earliest === Infinity) return;
     const saved = data.startedAt;
     startedAt = Math.max(
       isTime(saved) && saved <= at ? saved : earliest,
@@ -279,7 +303,9 @@ export function createGnssWindowStore({
         let lastSeenAt = -Infinity;
         let lastFlaggedAt = -Infinity;
         let recentLevel = null;
-        for (const tally of hours.values()) {
+        for (const [hour, tally] of hours) {
+          // Older hours are kept for the past-day picks, not for "live".
+          if (at - hour > windowMs) continue;
           const counts = countsOf(tally);
           aircraft += counts.aircraft;
           degraded += counts.degraded;
@@ -312,10 +338,9 @@ export function createGnssWindowStore({
     },
 
     /**
-     * The hours still held from Israel days before today (issue 38), shaped
-     * like replay packs: day -> clock hour -> [cell, aircraft, degraded].
-     * Nothing extra is kept for this: at most the part of yesterday inside the
-     * last 24 hours. A hex under five aircraft carries no degraded count, as
+     * The hours held from Israel days before today (issue 38), shaped like
+     * replay packs: day -> clock hour -> [cell, aircraft, degraded].
+     * A hex under five aircraft carries no degraded count, as
      * in the recorded packs, so one aircraft's state cannot be read off it.
      */
     recentDays() {
@@ -323,13 +348,21 @@ export function createGnssWindowStore({
       prune(at);
       const today = israelDayKey(at);
       const found = new Map();
+      // Thousands of tallies share under a hundred hours: date each hour once.
+      const dated = new Map();
       for (const [id, hours] of cells) {
         for (const [start, tally] of hours) {
-          const day = israelDayKey(start);
+          let when = dated.get(start);
+          if (!when)
+            dated.set(
+              start,
+              (when = { day: israelDayKey(start), clock: israelHour(start) }),
+            );
+          const { day, clock } = when;
           if (day >= today) continue;
           const counts = countsOf(tally);
           if (counts.aircraft === 0) continue;
-          const key = `${day}|${israelHour(start)}|${id}`;
+          const key = `${day}|${clock}|${id}`;
           // The autumn clock change repeats an hour: keep the fuller tally,
           // never a sum, so no aircraft counts twice.
           if ((found.get(key)?.aircraft ?? 0) < counts.aircraft)

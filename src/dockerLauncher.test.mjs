@@ -6,6 +6,7 @@ import {
   unwritableRootWarning,
   resolveTrustedPeers,
   hostedNodeFlags,
+  dropRootAfterVolume,
   HOSTED_HEAP_MB,
 } from '../scripts/docker-start.mjs';
 
@@ -101,4 +102,37 @@ test('the image carries the built site that hosted mode serves', () => {
   const build = dockerfile.indexOf('RUN npx vite build');
   assert.ok(build > dockerfile.indexOf('COPY --chown=node:node . .'), 'built after the source is copied');
   assert.ok(build < dockerfile.indexOf('CMD ['), 'built before the launcher runs');
+});
+
+function fakeProc(uid) {
+  const calls = [];
+  return {
+    calls,
+    getuid: () => uid,
+    setgroups: (g) => calls.push(['groups', ...g]),
+    setgid: (g) => calls.push(['gid', g]),
+    setuid: (u) => calls.push(['uid', u]),
+  };
+}
+
+test('started as root with a volume: hand it to the node user, then become them', () => {
+  const proc = fakeProc(0);
+  const env = { RAILWAY_VOLUME_MOUNT_PATH: '/data', RAILWAY_SERVICE_ID: 's' };
+  const owned = [];
+  const chown = (target) => owned.push(target.replaceAll('\\', '/'));
+  assert.equal(dropRootAfterVolume({ env, proc, chown, exists: () => true }), true);
+  assert.deepEqual(owned, ['/data', '/data/gnss-history.json']);
+  assert.deepEqual(proc.calls, [['groups', 1000], ['gid', 1000], ['uid', 1000]]);
+  assert.equal(env.HOME, '/home/node');
+});
+
+test('not root, or root outside a host: privileges are left alone', () => {
+  for (const [uid, env] of [
+    [1000, { RAILWAY_VOLUME_MOUNT_PATH: '/data' }],
+    [0, {}],
+  ]) {
+    const proc = fakeProc(uid);
+    assert.equal(dropRootAfterVolume({ env, proc }), false);
+    assert.deepEqual(proc.calls, []);
+  }
 });

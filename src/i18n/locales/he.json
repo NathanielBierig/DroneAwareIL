@@ -4609,7 +4609,6 @@
   "{count} of {total} hours": "{count} מתוך {total} שעות",
   "full day": "יום מלא",
   "A whole day in Israel time, as far as this site recorded it": "יום שלם לפי שעון ישראל, ככל שהאתר תיעד אותו",
-  "No record for {date}. The server keeps only the last 24 hours. No record does not mean it was clear.": "אין תיעוד ל-{date}. השרת שומר רק את 24 השעות האחרונות. היעדר תיעוד לא אומר שהיה נקי.",
   "The recorded days could not be read. Try again.": "לא ניתן היה לקרוא את הימים המוקלטים. נסו שוב.",
   "{date}, {time} Israel time": "{date}, {time} שעון ישראל",
   "{time} Israel time": "{time} שעון ישראל",
@@ -4618,5 +4617,8 @@
   "No record for this hour. Not the same as clear.": "אין תיעוד לשעה זו. זה לא אומר שהיה נקי.",
   "Hour of the recorded day (Israel time)": "שעה ביום המוקלט (שעון ישראל)",
   "Hour of the recorded day, Israel time": "שעה ביום המוקלט, שעון ישראל",
-  "Replay of an earlier day, Israel time": "הפעלה חוזרת של יום קודם, שעון ישראל"
+  "Replay of an earlier day, Israel time": "הפעלה חוזרת של יום קודם, שעון ישראל",
+  "2 days ago": "לפני יומיים",
+  "3 days ago": "לפני 3 ימים",
+  "No record for {date}. This site has no history for that day. No record does not mean it was clear.": "אין תיעוד ל-{date}. אין לאתר היסטוריה ליום הזה. היעדר תיעוד לא אומר שהיה נקי."
 }
