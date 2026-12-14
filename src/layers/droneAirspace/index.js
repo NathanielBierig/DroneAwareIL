@@ -303,7 +303,8 @@ export function createDroneAirspaceLayer({
     // What you see: one merged shape per tier (red, orange), never picked.
     const nextMerged = [];
     const merged = mergeByTier(drawn);
-    for (const tier of ['red', 'orange']) {
+    // Red last, so it paints over orange on a shared edge.
+    for (const tier of ['orange', 'red']) {
       const color = cssColor(
         droneAirspaceAccent(tier === 'red' ? 'C' : 'U'),
       );
