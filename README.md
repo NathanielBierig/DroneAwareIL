@@ -56,24 +56,6 @@ No military aircraft (their anonymous reports still count toward GNSS), no milit
 
 JavaScript with Vue and Pinia, CesiumJS for the map, H3 hexes for GNSS, and a small Node server (Vite) that reads flights, works out the GNSS answer, keeps the 24-hour history and caches every outside source. Aircraft identifiers never leave the server.
 
-## Development
-
-Needs Node 24.14 or later on 24.x, or 26.x (not 25).
-
-```
-npm ci
-npm run doctor   # setup check
-npm run dev      # http://localhost:4173, no API keys needed
-```
-
-To use another port, set `PORT` first (PowerShell: `$env:PORT=4190; npm run dev`). `npm test` runs every test; the failures already known are listed in [docs/KNOWN-TEST-FAILURES.md](docs/KNOWN-TEST-FAILURES.md).
-
-Research and validation tools are in `tools/gnss-research/`; zone builders are in `tools/zones/`.
-
-## Deployment
-
-The hosted copy is set up for Railway, built from the `Dockerfile` and run in hosted mode: every page and data request asks for a password, and the server refuses to start without one. How to switch it on and off, and which settings to set on the host, is in [docs/HOSTED-PASSWORD.md](docs/HOSTED-PASSWORD.md). Nothing goes public before the steps in [docs/PUBLIC-RELEASE-CHECKLIST.md](docs/PUBLIC-RELEASE-CHECKLIST.md) are done.
-
 ## Data and credit
 
 Flights from adsb.lol (live and history), zones from the Israeli AIP (used with the written permission of the Civil Aviation Authority of Israel; always check the [official AIP](https://www.gov.il/en/pages/electronic-aip) and NOTAM) and OpenAIP, weather from AviationWeather.gov, wind forecasts from [Open-Meteo.com](https://open-meteo.com), space weather (Kp index) from GFZ Potsdam (CC BY 4.0), map data from Natural Earth and © OpenStreetMap contributors (ODbL). Every source, with its terms and check date, is in [docs/sources.md](docs/sources.md); the original app's dataset terms are in [DATA_SOURCES.md](DATA_SOURCES.md).
