@@ -70,6 +70,11 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
     lat,
     lon,
   );
+  const zones =
+    zonesResult.status === 'fulfilled' ? zonesResult.value : null;
+  const zoneInfo = zoneInfoAround(zones?.rows ?? null, lat, lon, {
+    asOf: zones?.asOf ?? null,
+  });
   const brief = assessBriefing({
     now: Date.now(),
     altitudeM,
@@ -77,11 +82,7 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
     weather,
     outlook,
     aircraft,
-  });
-  const zones =
-    zonesResult.status === 'fulfilled' ? zonesResult.value : null;
-  const zoneInfo = zoneInfoAround(zones?.rows ?? null, lat, lon, {
-    asOf: zones?.asOf ?? null,
+    zones: zoneInfo.zones,
   });
   const zoneHtml = zoneSectionHtml(zoneInfo);
   // Published advisories are region-wide context: shown for any spot, never part of the verdict.
@@ -99,7 +100,7 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
     lat,
     lon,
     zoneHtml,
-    zoneHeadlineHtml: zoneHeadlineHtml(zoneInfo),
+    zoneHeadlineHtml: zoneHeadlineHtml(zoneInfo, altitudeM),
     advisoryHtml,
     latestAdvisoryHtml: latestAdvisoryHtml(advisoryData, now),
     gnssLineHtml: gnssIndicatorHtml(gnss),

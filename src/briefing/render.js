@@ -38,6 +38,11 @@ function rulesTable() {
   const hours = BRIEFING_RULES.forecast.horizonHours;
   const rows = [
     [
+      t('Drone zones'),
+      t('inside any other official or unconfirmed zone'),
+      t('inside an official prohibited or restricted area: NO-GO. A zone counts unless the planned altitude is clearly outside its limits'),
+    ],
+    [
       t('GNSS indicators'),
       t(
         'read as the live map draws the hex: flagged when an hour had medium or high low-accuracy reports; fewer than {min} aircraft is too thin to call clear. Without recency data: medium from {medium}%, high above {high}% of aircraft over 24 hours (one aircraft discounted)',

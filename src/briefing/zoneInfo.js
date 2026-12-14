@@ -11,7 +11,7 @@
 
 import { ZONE_COVERAGE } from '../data/zones/zoneCoverage.js';
 import { zoneSummary } from './sidebarText.js';
-import { t } from './i18nText.js';
+import { isolate, t } from './i18nText.js';
 
 /** Distance in metres within which a zone counts as "near" the spot. */
 export const NEAR_ZONE_M = 2000;
@@ -194,6 +194,68 @@ function strictness(zone) {
   return 1;
 }
 
+/** The official areas that stop a flight; every other zone is a caution. */
+const stopsFlight = (zone) => strictness(zone) >= 4;
+
+// Ground height bounds for turning a height above ground into a height above
+// sea level. We hold no terrain height per spot, so these are the extremes of
+// the region (estimates, rounded outwards): the Lebanon peaks and the Dead Sea
+// shore. A zone is only dropped when no ground in between could put it in reach.
+const HIGHEST_GROUND_M = 3100;
+const LOWEST_GROUND_M = -450;
+const METRES_PER_FOOT = 0.3048;
+
+/**
+ * A published limit ("SFC", "500 ft AGL", "3,000 ft MSL", "FL400",
+ * "Unlimited") as metres and what they are measured from, or null when it
+ * cannot be read. Flight levels are taken as heights above sea level.
+ */
+function readLimit(text) {
+  if (text === 'SFC') return { m: 0, aboveGround: true };
+  const level = /^FL ?(\d+)$/.exec(text ?? '');
+  if (level) return { m: Number(level[1]) * 100 * METRES_PER_FOOT, aboveGround: false };
+  const feet = /^([\d,]+) ft (AGL|MSL)$/.exec(text ?? '');
+  if (!feet) return null;
+  return { m: Number(feet[1].replace(/,/g, '')) * METRES_PER_FOOT, aboveGround: feet[2] === 'AGL' };
+}
+
+/** False only when the plan (metres above ground) is surely below or above the zone. */
+function reaches(zone, altitudeM) {
+  const floor = readLimit(zone.lowerAltitude);
+  if (floor && altitudeM + (floor.aboveGround ? 0 : HIGHEST_GROUND_M) < floor.m) return false;
+  const ceiling = readLimit(zone.upperAltitude);
+  return !(ceiling && altitudeM + (ceiling.aboveGround ? 0 : LOWEST_GROUND_M) > ceiling.m);
+}
+
+/** The zones the spot is inside at the planned altitude, strictest first. */
+export function zonesAtAltitude(zones, altitudeM) {
+  return (zones ?? [])
+    .filter((z) => z.inside && reaches(z, altitudeM))
+    .sort((a, b) => strictness(b) - strictness(a));
+}
+
+/** The zone's source line as published; an official one always carries the CAA wording. */
+function sourceText(zone) {
+  const text = (zone.source ?? '').replace(/^Source: /, '');
+  // A source line without the link does not carry the whole wording.
+  if (!isOfficial(zone) || text.includes('gov.il/en/pages/electronic-aip')) return text;
+  return `${text} ${aipNote()}`.trim();
+}
+
+/** The verdict's reasons for the zones the spot is inside (issue 46). */
+export function zoneReasons(zones, altitudeM) {
+  return zonesAtAltitude(zones, altitudeM).map((zone) => {
+    const stop = stopsFlight(zone);
+    return {
+      id: stop ? 'zone-no-go' : 'zone-caution',
+      component: 'zone',
+      severity: stop ? 'no-go' : 'caution',
+      text: `${t('You are inside {name}, and your planned altitude is not clearly outside its limits.', { name: isolate(zone.name) })} ${zoneMeaning(zone)}`,
+      evidence: sourceText(zone),
+    };
+  });
+}
+
 /**
  * One line right under the verdict naming the strictest zone the spot is
  * inside, and only that one (owner, UX review 2026-12-13): the fold below
@@ -201,20 +263,19 @@ function strictness(zone) {
  * official area, orange for an unconfirmed one, as on the map. Empty when
  * the spot is not inside a zone.
  */
-export function zoneHeadlineHtml(info) {
+export function zoneHeadlineHtml(info, altitudeM) {
   if (info?.status !== 'inside') return '';
-  const inside = info.zones.filter((z) => z.inside);
+  const inside = Number.isFinite(altitudeM)
+    ? zonesAtAltitude(info.zones, altitudeM)
+    : info.zones.filter((z) => z.inside);
   if (!inside.length) return '';
   const zone = inside.reduce((a, b) => (strictness(b) > strictness(a) ? b : a));
   const official = isOfficial(zone);
   // An official area never appears without the CAA's wording (edition,
   // snapshot, gov.il link, "Consult NOTAM"), and the fold below starts closed,
   // so the headline carries it: the zone's own source line, as published.
-  let text = (zone.source ?? '').replace(/^Source: /, '');
-  // A source line without the link does not carry the whole wording.
-  if (!text.includes('gov.il/en/pages/electronic-aip')) text = `${text} ${aipNote()}`.trim();
   const wording = official
-    ? `<span class="zone-headline-source" dir="auto">${esc(text)}</span>`
+    ? `<span class="zone-headline-source" dir="auto">${esc(sourceText(zone))}</span>`
     : '';
   return `<p class="zone-headline ${official ? 'official' : 'unconfirmed'}">${esc(t('Inside:'))} <strong dir="auto">${esc(zone.name)}</strong>. ${esc(zoneMeaning(zone))}${wording}</p>`;
 }

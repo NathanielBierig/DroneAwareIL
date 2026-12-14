@@ -139,9 +139,9 @@ test('the briefing shows the published advisories for a spot in the core area', 
   assert.match(html, /EASA/);
   assert.match(html, /AP 2\.1\.058A/);
   assert.match(html, /context only/i);
-  // The advisory toggle comes after the zones toggle and never changes the verdict.
+  // The advisory toggle comes after the zones toggle. The CAUTION is the zone's.
   assert.ok(html.indexOf('class="zones fold"') < html.indexOf('class="zones advisories fold"'));
-  assert.match(html, /data-verdict="GO"/);
+  assert.match(html, /data-verdict="CAUTION"/);
 });
 
 test('the advisories also show for a spot outside the core area', async () => {
@@ -186,7 +186,7 @@ test('the pinned bar names the verdict and the place, and starts hidden', async 
     '/api/drone-airspace': zoneFeed,
   });
   const html = await briefPlace(target);
-  assert.match(html, /<button type="button" class="pin" hidden[^>]*>.*Go · Tel Aviv<\/button>/);
+  assert.match(html, /<button type="button" class="pin" hidden[^>]*>.*Caution · Tel Aviv<\/button>/);
 });
 
 test('a "Data as of" line says how fresh the weather, GNSS and advisories are', async () => {
