@@ -18,7 +18,7 @@ import { KEYLESS_TERRAIN_URL } from './keylessTerrain.js';
 import baseOutlineData from '../data/basemap/outlineBasemap.json' with { type: 'json' };
 import osmDetail from '../data/basemap/osmDetail.json' with { type: 'json' };
 import { drawOutlineTile } from './outlineBasemap/draw.js';
-import { getLocale } from '../i18n/index.js';
+import { getLocale, onLocaleChange } from '../i18n/index.js';
 
 /**
  * The outline map's tiles are 512 px: a quarter as many tiles to draw and
@@ -253,6 +253,8 @@ export const globeMapEngine = Object.freeze({
     outline: () =>
       Object.freeze({
         kind: 'canvas',
+        // Its names are drawn into the tiles, in one language.
+        redrawOnLocaleChange: true,
         tiling: 'webMercator',
         tileSize: OUTLINE_TILE_SIZE,
         maxLevel: OUTLINE_MAX_LEVEL,
@@ -263,8 +265,7 @@ export const globeMapEngine = Object.freeze({
             { x, y, level, size: OUTLINE_TILE_SIZE },
             outlineData,
             undefined,
-            // Hebrew place names on a Hebrew page (tiles already drawn keep
-            // the language they were drawn in until the map moves).
+            // Hebrew place names on a Hebrew page.
             { hebrew: getLocale().startsWith('he') },
           ),
       }),
@@ -350,10 +351,21 @@ export const globeMapEngine = Object.freeze({
   addImageryLayer(host, handle, index) {
     const globe = findGlobe(host);
     if (!globe || released.has(handle)) return;
+    handle.offLocale?.();
     handle.layer = globe.imagery.add(handle.spec, index);
     layers.set(handle.spec, handle.layer);
+    if (!handle.spec.redrawOnLocaleChange) return;
+    // Drawn tiles are cached, the far zoom ones longest, so a language switch
+    // needs a new layer. The new one goes in before the old one comes off.
+    handle.offLocale = onLocaleChange(() => {
+      const old = handle.layer;
+      handle.layer = globe.imagery.add(handle.spec, index);
+      layers.set(handle.spec, handle.layer);
+      old.remove();
+    });
   },
   removeImageryLayer(host, handle) {
+    handle.offLocale?.();
     if (layers.get(handle.spec) === handle.layer) layers.delete(handle.spec);
     handle.layer?.remove();
     handle.layer = null;

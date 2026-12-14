@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { globeMapEngine as engine } from './globeEngine.js';
+import { setLocale } from '../i18n/index.js';
 import { KEYLESS_TERRAIN_URL } from './keylessTerrain.js';
 import { mapEngineFor, provideMapEngine } from './engine.js';
 import { bindRenderer } from '../render/rendererOf.js';
@@ -56,6 +57,30 @@ test('imagery layers go through the port, lowest first, and come off again', () 
     'none once removed',
   );
   assert.equal(errors, 0);
+});
+
+test('the outline map is drawn again when the language changes', () => {
+  const renderer = createStubRenderer();
+  const host = {};
+  bindRenderer(host, renderer);
+  const spec = engine.imagery.outline();
+  const layer = engine.createImageryLayer(spec);
+  engine.addImageryLayer(host, layer, 0);
+  const first = layer.layer;
+  setLocale('he');
+  assert.notEqual(
+    layer.layer,
+    first,
+    'tiles already drawn keep the old language',
+  );
+  assert.equal(renderer.globe.imagery.list().length, 1);
+  engine.removeImageryLayer(host, layer);
+  setLocale('en');
+  assert.equal(
+    renderer.globe.imagery.list().length,
+    0,
+    'a removed layer stays off',
+  );
 });
 
 test('the globe is shown and hidden through the port, read back without globe visibility', () => {
