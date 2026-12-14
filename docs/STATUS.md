@@ -7,8 +7,10 @@ Last updated: 2026-12-14. One page on purpose: keep it short and move old detail
 - **Ways of working:** the owner approves every change, commit and push. The main session pushes; automatic pushing is off. Plain summaries, no em dashes.
 - **Older handoffs** (2026-11-22 to 2026-12-02 sessions, owner questions, gotchas in full): `docs/archive/STATUS-HISTORY-2026-11.md`. Older to-do lists and the first roadmap are in `docs/archive/` too.
 
-## UX review fixes (2026-12-14), waiting for the owner's review
-- Branch `ticket/t35-ux-review`, grouped for review on `ticket/t35-ux-grouped` (one merge commit per group; `git log --first-parent`). Not merged into `main`, not pushed. The version before these changes is tagged `v0.4.1-pre-ux`.
+## UX review fixes (2026-12-14)
+- Merged into local `main` in eight groups (`git log --first-parent`), owner approved; **not pushed**. Full tests: 0 failures; build passes; English and Hebrew load. The version before is tagged `v0.4.1-pre-ux`.
+- CAA: the owner emailed them on 2026-12-11 about going public (issue 3). Until the written answer, only the owner gets the site password.
+- Not tried on a real phone. In a narrow desktop window (under about 1100 px) the quiet-day GNSS note slides under the layers panel.
 - Covers the 15 review findings plus the purple-layer plan (`docs/superpowers/specs/2026-12-14-gnss-three-days-design.md`).
 - Open: place names still sit under the GNSS hexes (needs a label layer). Some OSM places have no Hebrew name and stay in English. The brief does not name the ceiling height under "well above".
 
