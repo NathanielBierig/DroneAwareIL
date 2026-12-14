@@ -1,6 +1,7 @@
 import '../testSupport/registerDom.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { createSideCards, sideCardParts } from './sideCards.js';
 
 const zoneCard = {
@@ -76,4 +77,27 @@ test('blank detail lines are dropped and text is never read as markup', () => {
   host.setEntries('gnss-hex', [{ ...hexCard, title: '<b>x</b>' }]);
   assert.equal(document.querySelector('.side-card-title b'), null);
   assert.equal(document.querySelector('.side-card-title').textContent, '<b>x</b>');
+});
+
+// Issue 43: two cards stacked down the middle of a narrow map were in the way.
+const css = readFileSync(new URL('./styles/side-dock.css', import.meta.url), 'utf8');
+const rule = (selector) => {
+  const start = css.indexOf(`\n${selector} {`);
+  assert.notEqual(start, -1, `no rule for ${selector}`);
+  return css.slice(start, css.indexOf('}', start));
+};
+
+test('cards sit side by side along the top of the map, wrapping when it is narrow', () => {
+  const column = rule('.side-cards');
+  assert.match(column, /top: 12px;/);
+  assert.match(column, /flex-flow: row wrap;/);
+  assert.match(column, /left: calc\(var\(--side-dock-edge\) \+ 12px\);/);
+  // The page body already ends at the brief; 48px clears its hide button.
+  assert.match(column, /right: 48px;/);
+  assert.match(rule('.side-card'), /flex: 1 1 260px;/);
+  assert.match(rule('.side-card'), /max-width: 300px;/);
+});
+
+test('in Hebrew the cards still start at the left, and read right to left', () => {
+  assert.match(rule("html[dir='rtl'] .side-cards"), /flex-direction: row-reverse;/);
 });
