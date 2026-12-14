@@ -363,3 +363,9 @@ test('the level colours are green, amber and red, and come after the severity co
     assert.ok(css.search(rule) > css.indexOf('.mini.sev-no-data .mini-word'));
   }
 });
+
+test('in right to left the word dot sits on the padded right side', () => {
+  const css = readFileSync(new URL('./briefing.css', import.meta.url), 'utf8');
+  for (const word of ['tile-word', 'mini-word'])
+    assert.match(css, new RegExp(`:dir\\(rtl\\) \\.${word} \\{[^}]*circle at calc\\(100% - `));
+});
