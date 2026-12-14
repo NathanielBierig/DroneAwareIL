@@ -839,6 +839,13 @@ button:hover {
   background: color-mix(in srgb, var(--zone-colour) 12%, transparent);
   font-size: 0.9rem;
 }
+.zone-headline-source {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--text-secondary, #aab6c5);
+}
 .zone-headline.official {
   --zone-colour: #ff3b30;
 }
@@ -1189,3 +1196,9 @@ details.how[open] > :not(summary) {
 }
 /* "120 m" in a right-to-left select would show as "m 120". */
 :dir(rtl) select { unicode-bidi: plaintext; }
+
+/* A brief being replaced: dimmed, so it is not read as the new spot's. */
+#result[aria-busy='true'] {
+  opacity: 0.4;
+  transition: opacity 0.15s;
+}

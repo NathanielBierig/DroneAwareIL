@@ -159,6 +159,8 @@ function setupForm() {
     const button = $('go');
     button.disabled = true;
     status.textContent = t('Fetching live data...');
+    // The old brief dims: it is for the previous spot.
+    result.setAttribute('aria-busy', 'true');
     try {
       const html = await briefPlace({
         ...target,
@@ -179,6 +181,8 @@ function setupForm() {
       });
     } finally {
       button.disabled = false;
+      // Only the newest submit un-dims: an older one finishing late must not.
+      if (run === latest) result.removeAttribute('aria-busy');
     }
   });
   // Brief the first place straight away so the page is never empty.

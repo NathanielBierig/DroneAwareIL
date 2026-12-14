@@ -244,3 +244,13 @@ for (const [what, answer] of [
     assert.match(html, /GNSS interference indicators:<\/strong> The GNSS feed is unavailable/);
     assert.doesNotMatch(html, /No indicators in the data we hold|Not enough aircraft/);
   });
+
+test('the old brief dims while a new one loads', async () => {
+  // UX review 2026-12-13: the old verdict stayed fully visible under "Fetching live data...".
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(new URL('./page.js', import.meta.url), 'utf8');
+  assert.match(page, /result\.setAttribute\('aria-busy', 'true'\)/);
+  assert.match(page, /result\.removeAttribute\('aria-busy'\)/);
+  const css = readFileSync(new URL('./briefing.css', import.meta.url), 'utf8');
+  assert.match(css, /#result\[aria-busy='true'\] \{[^}]*opacity: 0\.4;/);
+});

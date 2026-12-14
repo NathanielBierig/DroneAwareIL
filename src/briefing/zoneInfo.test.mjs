@@ -271,3 +271,16 @@ test('a zone of type P counts as official in the headline, as on the map', async
   });
   assert.match(html, /class="zone-headline official"/);
 });
+
+test('an official headline carries the AIP wording the CAA asked for', async () => {
+  const { zoneHeadlineHtml } = await import('./zoneInfo.js');
+  const html = zoneHeadlineHtml({
+    status: 'inside',
+    zones: [{ name: 'Restricted area LLR1', typeCode: 'C', inside: true,
+      source: 'Source: AIP Israel ENR 5.1, Civil Aviation Authority of Israel, AIRAC AMDT 002/2026, effective 2026-11-26. This is a snapshot of that one edition. The most up-to-date information is in the official AIP at https://www.gov.il/en/pages/electronic-aip . Consult NOTAM.' }],
+  });
+  assert.match(html, /AIRAC AMDT 002\/2026/);
+  assert.match(html, /snapshot/);
+  assert.match(html, /https:\/\/www\.gov\.il\/en\/pages\/electronic-aip/);
+  assert.match(html, /Consult NOTAM/);
+});
