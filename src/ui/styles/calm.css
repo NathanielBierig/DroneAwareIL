@@ -217,11 +217,12 @@
 /* The GNSS note on a quiet or spotty live day (ui/gnssNote.js). */
 .gnss-note {
   position: fixed;
+  /* Bottom corner of the map, beside the Conditions sidebar (440 px), so it
+     stays clear of the layers panel on the other side. */
   bottom: 56px;
-  left: 50%;
-  transform: translateX(-50%);
+  right: 452px;
   z-index: 54;
-  max-width: 90vw;
+  max-width: 240px;
   padding: 6px 12px;
   border: 1px solid #8b5cf6;
   border-radius: 10px;
@@ -239,8 +240,8 @@ body.gnss-replaying .gnss-note {
   .gnss-note {
     top: 72px;
     bottom: auto;
+    right: auto;
     left: 12px;
-    transform: none;
     max-width: 60vw;
     text-align: start;
   }
