@@ -1109,6 +1109,15 @@ details.how[open] > :not(summary) {
 .mini.sev-no-go .mini-word { color: var(--no-go); }
 .mini.sev-no-data .mini-word { color: var(--no-data); }
 
+/* Wind and gust words follow their strength (issue 37): low green, medium
+   amber, high red. After the severity rules, so these win. */
+.mini.level-low .mini-word,
+.tile.level-low .tile-word { color: var(--go); }
+.mini.level-medium .mini-word,
+.tile.level-medium .tile-word { color: var(--caution); }
+.mini.level-high .mini-word,
+.tile.level-high .tile-word { color: var(--no-go); }
+
 /* "Data as of" under the verdict. */
 .freshness {
   margin-top: 6px;
@@ -1185,8 +1194,8 @@ details.how[open] > :not(summary) {
   border-left: 0;
   border-right: 2px solid var(--line);
 }
-:dir(rtl) .tile-word { padding-left: 0; padding-right: 14px; }
-:dir(rtl) .mini-word { padding-left: 0; padding-right: 11px; }
+:dir(rtl) .tile-word { padding-left: 0; padding-right: 14px; background-image: radial-gradient(circle at calc(100% - 3.5px) 50%, currentColor 3.5px, transparent 4px); }
+:dir(rtl) .mini-word { padding-left: 0; padding-right: 11px; background-image: radial-gradient(circle at calc(100% - 3px) 50%, currentColor 3px, transparent 3.5px); }
 :dir(rtl) :is(.rules td, .classes caption, .classes td, .pin) { text-align: right; }
 :dir(rtl) .tile-detail { text-align: left; }
 :dir(rtl) .fold > summary::after { margin-left: 0; margin-right: auto; }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { assessBriefing } from './engine.js';
 import { setLocale } from '../i18n/index.js';
 import { escapeHtml, renderBriefing } from './render.js';
@@ -196,7 +197,7 @@ test('the page shows one tile per condition: big word, small number', () => {
   ])
     assert.ok(html.includes(label), label);
   // The word carries the severity as a class AND as text, never colour alone.
-  assert.match(html, /class="tile sev-ok"/);
+  assert.match(html, /class="tile sev-ok/);
 });
 
 // Issue 17: the published rules say how the live recency reads.
@@ -304,4 +305,67 @@ test('a partial-data verdict says so right under the verdict', () => {
   assert.match(verdict, /class="partial"/);
   assert.match(verdict, /Partial data: no GNSS reading and no weather station nearby/);
   assert.doesNotMatch(html(), /class="partial"/);
+});
+
+// Issue 37: the order of the brief.
+test('the brief runs: verdict, zones, conditions, Why, latest advisory, limits, how, advisories', () => {
+  const out = renderBriefing(assessBriefing(goInput()), {
+    place: 'Tel Aviv',
+    lat: 32,
+    lon: 34.8,
+    zoneHtml: '<i id="z"></i>',
+    latestAdvisoryHtml: '<i id="latest"></i>',
+    advisoryHtml: '<i id="all"></i>',
+  });
+  const at = [
+    'class="verdict"',
+    'id="z"',
+    'class="conditions fold"',
+    'id="why"',
+    'id="latest"',
+    'class="limits fold"',
+    'class="how fold"',
+    'id="all"',
+  ].map((mark) => out.indexOf(mark));
+  assert.ok(at.every((i) => i > -1));
+  assert.deepEqual(at, [...at].sort((a, b) => a - b));
+});
+
+// Issue 37: wind words are coloured by strength, in both languages.
+test('medium and high wind carry their level in the row and the tiles', () => {
+  for (const locale of ['en', 'he']) {
+    setLocale(locale);
+    try {
+      for (const [windKt, level] of [
+        [3, 'low'],
+        [8, 'medium'],
+        [15, 'high'],
+      ]) {
+        const out = html({ weather: { ...goInput().weather, windKt } });
+        assert.match(miniRow(out), new RegExp(`class="mini sev-[a-z-]+ level-${level}"`));
+        assert.match(tileList(out), new RegExp(`class="tile sev-[a-z-]+ level-${level}"`));
+      }
+    } finally {
+      setLocale('en');
+    }
+  }
+});
+
+test('the level colours are green, amber and red, and come after the severity colours', () => {
+  const css = readFileSync(new URL('./briefing.css', import.meta.url), 'utf8');
+  for (const [level, token] of [
+    ['low', '--go'],
+    ['medium', '--caution'],
+    ['high', '--no-go'],
+  ]) {
+    const rule = new RegExp(`\\.tile\\.level-${level} \\.tile-word \\{ color: var\\(${token}\\); \\}`);
+    assert.match(css, rule);
+    assert.ok(css.search(rule) > css.indexOf('.mini.sev-no-data .mini-word'));
+  }
+});
+
+test('in right to left the word dot sits on the padded right side', () => {
+  const css = readFileSync(new URL('./briefing.css', import.meta.url), 'utf8');
+  for (const word of ['tile-word', 'mini-word'])
+    assert.match(css, new RegExp(`:dir\\(rtl\\) \\.${word} \\{[^}]*circle at calc\\(100% - `));
 });

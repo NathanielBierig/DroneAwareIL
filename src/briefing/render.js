@@ -139,12 +139,15 @@ function labelHtml(tile) {
   return escapeHtml(label) + mark;
 }
 
+// Wind and gust words are coloured by their strength, not by the limit reached.
+const levelClass = (tile) => (tile.level ? ` level-${escapeHtml(tile.level)}` : '');
+
 /** One tile per condition: a big word, the number small, the limit smaller. */
 function tilesSection(brief) {
   const tiles = conditionTiles(brief)
     .map(
       (t) =>
-        `<div class="tile sev-${escapeHtml(t.severity)}"><span class="tile-label">${labelHtml(t)}</span><span class="tile-word">${escapeHtml(t.word)}</span><span class="tile-detail">${escapeHtml(t.detail)}</span>${t.limit ? `<span class="tile-limit">${escapeHtml(t.limit)}</span>` : ''}</div>`,
+        `<div class="tile sev-${escapeHtml(t.severity)}${levelClass(t)}"><span class="tile-label">${labelHtml(t)}</span><span class="tile-word">${escapeHtml(t.word)}</span><span class="tile-detail">${escapeHtml(t.detail)}</span>${t.limit ? `<span class="tile-limit">${escapeHtml(t.limit)}</span>` : ''}</div>`,
     )
     .join('');
   return `<section class="tiles" aria-label="${escapeHtml(t('Conditions now'))}">${tiles}</section>`;
@@ -159,7 +162,7 @@ function conditionsFold(brief, gnssLineHtml) {
   const chips = conditionTiles(brief)
     .map(
       (t) =>
-        `<span class="mini sev-${escapeHtml(t.severity)}"><span class="mini-label">${labelHtml(t)}</span> <span class="mini-word">${escapeHtml(t.word)}</span></span>`,
+        `<span class="mini sev-${escapeHtml(t.severity)}${levelClass(t)}"><span class="mini-label">${labelHtml(t)}</span> <span class="mini-word">${escapeHtml(t.word)}</span></span>`,
     )
     .join('');
   return `<details class="conditions fold"><summary title="${escapeHtml(T.conditionsDetail)}"><span class="mini-row">${chips}</span></summary><div class="fold-body">${tilesSection(brief)}${gnssLineHtml}${aircraftSection(brief)}</div></details>`;
@@ -203,11 +206,11 @@ function classMatrix(selectedId) {
 }
 
 /**
- * Order (issue 18): awareness line once, verdict, the conditions row, Why, the
- * latest advisory, what this does not tell you, then the zones and advisories
- * toggles (closed) and how the verdict is decided. A slim bar with the verdict
- * and place is pinned at the top while the verdict is scrolled away
- * (pinnedVerdict.js shows it).
+ * Order (issue 37): awareness line once, verdict, the zones toggle, the
+ * conditions row (observed and forecast weather), Why, the latest advisory,
+ * what this does not tell you, how the verdict is decided, then the advisories
+ * toggle. A slim bar with the verdict and place is pinned at the top while the
+ * verdict is scrolled away (pinnedVerdict.js shows it).
  * @param {ReturnType<import('./engine.js').assessBriefing>} brief
  * @param {{place?: string, lat: number, lon: number, zoneHtml?: string,
  *   zoneHeadlineHtml?: string, advisoryHtml?: string, latestAdvisoryHtml?: string, gnssLineHtml?: string,
@@ -233,12 +236,12 @@ ${brief.partialData ? `<p class="partial">${escapeHtml(t('Partial data: no GNSS 
 <p class="meta">${escapeHtml(t('Planned altitude {altitude} m.', { altitude: Math.round(brief.altitudeM) }))} ${brief.aircraft ? `${escapeHtml(t('Aircraft: {name}.', { name: t(brief.aircraft.name) }))} ` : ''}${escapeHtml(t('Made {time}.', { time: utc(brief.asOf) }))}</p>
 ${freshness ? `<p class="meta freshness">${escapeHtml(freshness)}</p>` : ''}
 </section>
+${zoneHtml}
 ${conditionsFold(brief, gnssLineHtml)}
 ${whySection(brief.reasons)}
 ${latestAdvisoryHtml}
 <details class="limits fold"><summary><span class="fold-title">${escapeHtml(T.limits)}</span></summary><ul class="notices">${notices}</ul></details>
-${zoneHtml}
-${advisoryHtml}
 <details class="how fold"><summary><span class="fold-title">${escapeHtml(T.howDecided)}</span></summary><p>${escapeHtml(t('The verdict is the worst of the checks below. No data is never read as good.'))}</p>${rulesTable()}${brief.aircraft ? classMatrix(brief.aircraft.id) : ''}</details>
+${advisoryHtml}
 </article>`;
 }

@@ -165,10 +165,12 @@ test('the sections come in the owner\'s order, with the zones and advisories tog
   const order = [
     'class="notice"',
     'class="verdict"',
+    'class="zones fold"',
+    'class="conditions fold"',
     'id="why"',
     'Latest published advisory',
     'What this does not tell you',
-    'class="zones fold"',
+    'class="how fold"',
     'class="zones advisories fold"',
   ].map((marker) => html.indexOf(marker));
   assert.ok(order.every((at) => at >= 0), `all present: ${order}`);
