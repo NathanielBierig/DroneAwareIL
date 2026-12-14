@@ -27,7 +27,7 @@ const HOME_SPAN_DEG = (5 * HOME_ALT) / 440000;
 // Keys the app writes into the address every time the view changes, and that
 // no hand-written link carries in full. With no copy time (`at`), such an
 // address is what the last visit left behind, not a link someone sent.
-const LIVE_KEYS = 'roll bloom bi bv si hud dm kf ko cr scf'.split(' ');
+export const LIVE_KEYS = 'roll bloom bi bv si hud dm kf ko cr scf'.split(' ');
 
 function isLeftover(hash) {
   const params = new URLSearchParams(hash.slice(1));

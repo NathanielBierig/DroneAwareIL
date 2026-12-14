@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { HOME_HASH, homeHashFor } from './homeView.js';
+import { HOME_HASH, LIVE_KEYS, homeHashFor } from './homeView.js';
 
 const page = readFileSync(
   new URL('../../briefing.html', import.meta.url),
@@ -40,8 +40,7 @@ test('every key the leftover test looks for is one the app always writes', () =>
     new URL('../sharelink.js', import.meta.url),
     'utf8',
   );
-  for (const key of new URLSearchParams(LIVE_HASH.slice(1)).keys()) {
-    if (['l', 'lo', 'ui'].includes(key)) continue;
+  for (const key of LIVE_KEYS) {
     assert.match(source, new RegExp(`params\\.set\\('${key}'`), key);
   }
 });
