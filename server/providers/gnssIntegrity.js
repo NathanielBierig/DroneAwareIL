@@ -275,8 +275,8 @@ export function gnssIntegrityProxy({
   }
 
   /** Three days of hourly rows run to hundreds of KB, so gzip them. */
-  async function sendRecent(req, res) {
-    const body = JSON.stringify(smallStore.recentDays());
+  async function sendPacks(req, res, value) {
+    const body = JSON.stringify(value);
     const packed = acceptsGzip(req) ? await gzipBody(body) : null;
     if (res.destroyed) return;
     res.writeHead(200, {
@@ -305,7 +305,11 @@ export function gnssIntegrityProxy({
     if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
     const path = (req.url || '/').split('?')[0];
     // Held hours of earlier Israel days, for the quick picks (issue 38).
-    if (path === '/recent') return sendRecent(req, res);
+    if (path === '/recent')
+      return sendPacks(req, res, smallStore.recentDays());
+    // Today's hours so far, for the events list (issue 50).
+    if (path === '/today')
+      return sendPacks(req, res, smallStore.todayReplay());
     if (path !== '/' && path !== '')
       return json(404, { error: 'unknown_route' });
     const asked = gnssIntegrityAnchor(req.url);

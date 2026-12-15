@@ -1115,6 +1115,16 @@ html:not([lang='en']) .data-row-list-text {
   cursor: default;
   opacity: 0.75;
   font-style: italic;
+  /* A note is not a step: no number, and it may wrap (GNSS events, issue 50). */
+  counter-increment: none;
+}
+
+.data-row-list-item.note::before {
+  content: '';
+}
+
+.data-row-list-item.note .data-row-list-text {
+  white-space: normal;
 }
 
 .data-toggle-controls-info {

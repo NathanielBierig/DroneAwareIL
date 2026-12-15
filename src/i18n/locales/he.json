@@ -4635,5 +4635,13 @@
   "You are inside {name}, and your planned altitude is not clearly outside its limits.": "אתם בתוך {name}, וגובה הטיסה המתוכנן אינו מחוץ לגבולותיו באופן ברור.",
   "Drone zones": "אזורי רחפנים",
   "inside any other official or unconfirmed zone": "בתוך כל אזור רשמי אחר או אזור לא מאומת",
-  "inside an official prohibited or restricted area: NO-GO. A zone counts unless the planned altitude is clearly outside its limits": "בתוך אזור רשמי אסור או מוגבל: אין טיסה. אזור נחשב, אלא אם הגובה המתוכנן מחוץ לגבולותיו באופן ברור"
+  "inside an official prohibited or restricted area: NO-GO. A zone counts unless the planned altitude is clearly outside its limits": "בתוך אזור רשמי אסור או מוגבל: אין טיסה. אזור נחשב, אלא אם הגובה המתוכנן מחוץ לגבולותיו באופן ברור",
+  "near {place}": "ליד {place}",
+  "{km} km from {place}": "{km} ק\"מ מ־{place}",
+  "Around {time}": "בסביבות {time}",
+  "Around {time} UTC": "בסביבות {time} UTC",
+  "about {hours} h": "כ־{hours} שע'",
+  "Events on this day (interference indicators, not a diagnosis)": "אירועים ביום הזה (מדדי הפרעה, לא אבחנה)",
+  "Today's events (interference indicators, not a diagnosis)": "אירועים היום (מדדי הפרעה, לא אבחנה)",
+  "No events found. This is not the same as clear.": "לא נמצאו אירועים. זה לא אומר שהאזור תקין."
 }

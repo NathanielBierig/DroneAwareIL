@@ -63,6 +63,7 @@ import {
   recordedHours,
   recordedRanges,
 } from './recentDays.js';
+import { createEventsList } from './eventsList.js';
 import { recentDateText } from './recentDayText.js';
 
 /**
@@ -70,6 +71,8 @@ import { recentDateText } from './recentDayText.js';
  * own (`gnss-integrity:1`, …), so several can share a renderer.
  */
 export const GNSS_SET_PREFIX = 'gnss-integrity';
+/** Camera height when an event is clicked: its patch and the coast around it. */
+const EVENT_FLY_HEIGHT_M = 300_000;
 /** World-overlay source of the card a click on a purple hex shows (ticket 11). */
 export const GNSS_HEX_CARD_SOURCE_ID = 'gnss-hex';
 const HEX_CARD_HOST_OPTIONS = Object.freeze({
@@ -284,6 +287,8 @@ export function createGnssIntegrityLayer({
   // loadPack: async (day) => pack}`. Null means no replay controls. While a
   // day is replayed the live feed is paused and never mixed in (replay.js).
   replay = null,
+  // Place names for the events list: `[{name, nameHe?, lat, lon}]`.
+  places = [],
   // Loads the per-day aggregates (cells and position clusters) for the
   // recorded days: `async () => ({days: {'YYYY-MM-DD': aggregate}})`. Without it
   // replay has no labels, markers or "unusual" outline.
@@ -369,6 +374,19 @@ export function createGnssIntegrityLayer({
   let _replayPending = Promise.resolve();
   let _rowControlsListener = null;
   const _replayListeners = new Set();
+  // "Today's events" (issue 50), or the replayed day's (eventsList.js).
+  const events = createEventsList({
+    places,
+    loadToday: replay?.loadToday,
+    now,
+    onChange: () => notifyRowControls(),
+  });
+  const eventList = () =>
+    events.list(
+      _replay
+        ? { pack: _packs.get(_replay.day), local: isRecentDay(_replay.day) }
+        : null,
+    );
   const look = createGnssLook(createCanvas ? { createCanvas } : {});
   const provenance = gnssProvenance({ windowMs });
 
@@ -1400,6 +1418,7 @@ export function createGnssIntegrityLayer({
         }
         _cells = _smallCells ?? binGnssCells(_observations);
         render();
+        void events.refresh();
         _stale = snapshot.stale === true;
         _lastUpdate = at - snapshot.ageMs;
         _lastError = null;
@@ -1538,6 +1557,7 @@ export function createGnssIntegrityLayer({
           ].join(' · '),
           infoTitle: t(SMALL_BLURB),
           legend: shareLegend(),
+          list: eventList(),
         };
       }
       function replayControls() {
@@ -1545,6 +1565,7 @@ export function createGnssIntegrityLayer({
           chips: liveChips(),
           segmented: replayMenu(),
           slider: replaySlider(),
+          list: eventList(),
           info: [
             t(SMALL_EMPTY),
             ...coverageLine(),
@@ -1720,6 +1741,23 @@ export function createGnssIntegrityLayer({
      * or `{replayHour}` alone to move within the day. Not saved in share links.
      */
     setParams(params = {}) {
+      // A clicked event (issue 50): fly there; on a replayed day, show its
+      // busiest hour.
+      if ('gnssEvent' in params) {
+        const event = eventList()?.events.find((e) => e.id === params.gnssEvent);
+        const camera = event && _viewer ? findCamera(_viewer) : null;
+        if (!camera) return false;
+        camera.flyTo(
+          { lon: event.lon, lat: event.lat, height: EVENT_FLY_HEIGHT_M },
+          { durationS: 1.4 },
+        );
+        if (_replay) {
+          _replay.hour = event.peakHour;
+          showReplayHour();
+          notifyReplay();
+        }
+        return true;
+      }
       if (!replay) return false;
       const hasDay = 'replayDay' in params;
       const hasHour = 'replayHour' in params;

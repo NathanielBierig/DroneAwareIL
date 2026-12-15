@@ -412,6 +412,24 @@ export function createGnssWindowStore({
       return { days };
     },
 
+    /**
+     * Today's held Israel hours so far, as a small-hex replay (issue 50: the
+     * "Today's events" list). Meant for the small store.
+     */
+    todayReplay() {
+      const at = now();
+      prune(at);
+      const today = israelDayKey(at);
+      const starts = new Set();
+      for (const byHour of cells.values())
+        for (const start of byHour.keys())
+          if (israelDayKey(start) === today) starts.add(start);
+      const slots = [...starts]
+        .sort((a, b) => a - b)
+        .map((start) => [israelHour(start), start]);
+      return { day: today, ...dayReplay(slots) };
+    },
+
     /** Number of hourly tallies held (the store's size). */
     size: () => {
       let n = 0;
