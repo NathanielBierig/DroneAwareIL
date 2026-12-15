@@ -39,8 +39,8 @@ function rulesTable() {
   const rows = [
     [
       t('Drone zones'),
-      t('inside any other official or unconfirmed zone'),
-      t('inside an official prohibited or restricted area: NO-GO. A zone counts unless the planned altitude is clearly outside its limits'),
+      t('inside any other official or unconfirmed zone; also when zone data is unavailable or does not cover the spot'),
+      t('inside an official prohibited or restricted area: NO-GO, with the verdict on conditions alone shown under it. A zone is left out only when the planned altitude is clearly below a floor given above ground level'),
     ],
     [
       t('GNSS indicators'),
@@ -241,6 +241,7 @@ export function renderBriefing(
 <section class="verdict" aria-label="${escapeHtml(t('Verdict'))}">
 <p class="verdict-word"><span class="pill">${escapeHtml(verdictLabel(brief.verdict))}</span></p>
 ${zoneHeadlineHtml}
+${brief.conditionsOnly ? `<p class="conditions-only">${escapeHtml(t('Conditions alone, not counting the zone: {verdict}. This is not permission to fly here.', { verdict: verdictLabel(brief.conditionsOnly) }))}</p>` : ''}
 ${brief.partialData ? `<p class="partial">${escapeHtml(t('Partial data: no GNSS reading and no weather station nearby.'))}</p>` : ''}
 <p class="where">${escapeHtml(placeName)} <span class="coords" dir="ltr">${escapeHtml(coord(lat, lon))}</span></p>
 <p class="meta">${escapeHtml(t('Planned altitude {altitude} m.', { altitude: Math.round(brief.altitudeM) }))} ${brief.aircraft ? `${escapeHtml(t('Aircraft: {name}.', { name: t(brief.aircraft.name) }))} ` : ''}${escapeHtml(t('Made {time}.', { time: utc(brief.asOf) }))}</p>

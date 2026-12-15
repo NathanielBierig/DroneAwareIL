@@ -19,7 +19,10 @@ The verdict is the worst of the checks. Code: `src/briefing/engine.js` (pure, te
 | Cloud ceiling | within 1,000 ft of the planned altitude | within 500 ft |
 | Flight category | MVFR | IFR or LIFR |
 | Station and age | no station within 60 km, or report over 2 hours old | not applicable |
+| Drone zones | inside any other official or unconfirmed zone; zone data unavailable or not covering the spot | inside an official AIP prohibited or restricted area |
 
+- Under a zone **NO-GO** the card adds a smaller line: the verdict on GNSS, weather and forecast alone, not counting the zone. It is not permission to fly there.
+- **Altitude:** the planned altitude is above ground. A zone is left out only when the plan is clearly below a floor also given above ground ("500 ft AGL"). Sea-level floors ("3,000 ft MSL", "FL400") are never compared, and a ceiling never clears a zone.
 - **GO** only when every check has data and passes.
 - **NO DATA** when both the GNSS feed and the weather have nothing to say.
 - No data is never read as good: it lifts a verdict to CAUTION. Empty is not clear.

@@ -4587,7 +4587,7 @@
   "What the verdict means": "מה פירוש ההערכה",
   "No check reached its caution limit for the chosen aircraft and altitude.": "אף בדיקה לא הגיעה לסף הזהירות שלה עבור כלי הטיס והגובה שנבחרו.",
   "At least one check reached its caution limit, or a reading is missing or old. A forecast can raise the verdict to CAUTION, never to NO-GO.": "לפחות בדיקה אחת הגיעה לסף הזהירות שלה, או שקריאה חסרה או ישנה. תחזית יכולה להעלות את ההערכה ל\"זהירות\", אך לעולם לא ל\"אין טיסה\".",
-  "At least one observed reading reached its no-go limit.": "לפחות קריאה נצפית אחת הגיעה לסף \"אין טיסה\" שלה.",
+  "At least one observed reading reached its no-go limit, or the spot is inside an official prohibited or restricted area.": "לפחות קריאה נצפית אחת הגיעה לסף \"אין טיסה\" שלה, או שהמקום נמצא בתוך אזור רשמי אסור או מוגבל.",
   "Neither GNSS nor weather data could be read for this spot, and nothing else raised a caution. No data is not the same as clear. When a model estimate or a forecast does raise one, the verdict is CAUTION, marked partial data.": "לא ניתן היה לקרוא נתוני GNSS או נתוני מזג אוויר למקום הזה, ושום דבר אחר לא העלה זהירות. היעדר נתונים אינו אותו דבר כמו תקין. כשהערכת מודל או תחזית כן מעלות זהירות, ההערכה היא \"זהירות\", עם סימון נתונים חלקיים.",
   "Partial data: no GNSS reading and no weather station nearby.": "נתונים חלקיים: אין קריאת GNSS ואין תחנת מזג אוויר קרובה.",
   "Inside:": "בתוך:",
@@ -4632,8 +4632,11 @@
   "{aircraft} aircraft in 24 h, {degraded} with low accuracy": "{aircraft} כלי טיס ב-24 שעות, {degraded} עם דיוק נמוך",
   "24 h share {percent}% (one aircraft discounted)": "שיעור ב-24 שעות {percent}% (בניכוי כלי טיס אחד)",
   "No aircraft data here. Not the same as clear.": "אין כאן נתוני כלי טיס. זה לא אותו דבר כמו תקין.",
-  "You are inside {name}, and your planned altitude is not clearly outside its limits.": "אתם בתוך {name}, וגובה הטיסה המתוכנן אינו מחוץ לגבולותיו באופן ברור.",
+  "You are inside {name}, and your planned altitude is not clearly below its floor.": "אתם בתוך {name}, וגובה הטיסה המתוכנן אינו נמוך באופן ברור מרצפת האזור.",
   "Drone zones": "אזורי רחפנים",
-  "inside any other official or unconfirmed zone": "בתוך כל אזור רשמי אחר או אזור לא מאומת",
-  "inside an official prohibited or restricted area: NO-GO. A zone counts unless the planned altitude is clearly outside its limits": "בתוך אזור רשמי אסור או מוגבל: אין טיסה. אזור נחשב, אלא אם הגובה המתוכנן מחוץ לגבולותיו באופן ברור"
+  "inside any other official or unconfirmed zone; also when zone data is unavailable or does not cover the spot": "בתוך כל אזור רשמי אחר או אזור לא מאומת; וגם כשנתוני האזורים אינם זמינים או אינם מכסים את המקום",
+  "inside an official prohibited or restricted area: NO-GO, with the verdict on conditions alone shown under it. A zone is left out only when the planned altitude is clearly below a floor given above ground level": "בתוך אזור רשמי אסור או מוגבל: אין טיסה, ומתחת מוצגת ההערכה לפי התנאים בלבד. אזור לא נחשב רק כשהגובה המתוכנן נמוך באופן ברור מרצפה שנמדדת מעל פני הקרקע",
+  "Conditions alone, not counting the zone: {verdict}. This is not permission to fly here.": "לפי התנאים בלבד, בלי להתחשב באזור: {verdict}. זה אינו היתר לטוס כאן.",
+  "Zone data is unavailable, so this spot cannot be checked against zones. No data is not the same as clear.": "נתוני האזורים אינם זמינים, ולכן אי אפשר לבדוק את המקום מול אזורים. היעדר נתונים אינו אותו דבר כמו תקין.",
+  "This spot is outside the area our zone data covers, so it cannot be checked against all zones. No data is not the same as clear.": "המקום הזה מחוץ לאזור שנתוני האזורים שלנו מכסים, ולכן אי אפשר לבדוק אותו מול כל האזורים. היעדר נתונים אינו אותו דבר כמו תקין."
 }

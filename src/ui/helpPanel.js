@@ -38,7 +38,7 @@ const VERDICTS = Object.freeze([
   {
     word: 'NO-GO',
     color: '#f85149',
-    text: msg('At least one observed reading reached its no-go limit.'),
+    text: msg('At least one observed reading reached its no-go limit, or the spot is inside an official prohibited or restricted area.'),
   },
   {
     word: 'NO DATA',
