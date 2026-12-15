@@ -36,6 +36,7 @@ import {
   lookKind,
   recencyKind,
   shareKind,
+  zoomFade,
 } from './look.js';
 import { hexColor } from '../../render/color.js';
 import { inputFor as defaultInputFor } from '../../input/dispatcher.js';
@@ -260,6 +261,9 @@ export function defaultGnssViewAnchor(viewer) {
     : null;
 }
 
+/** Camera height above the ellipsoid in metres, or null without a camera. */
+const viewHeight = (viewer) => findCamera(viewer)?.pose().height ?? null;
+
 /**
  * Own one GNSS navigation-integrity display: rolling integrity observations
  * around the views the user visits, binned into H3 hexagons coloured by the
@@ -342,6 +346,9 @@ export function createGnssIntegrityLayer({
   let _lastRequestAt = -Infinity;
   let _removeCameraEnd = null;
   let _removeCameraChanged = null;
+  // How far the fills are faded for the camera height (issue 49).
+  let _fade = 0;
+  let _removeFade = [];
   let _coverage = null;
   let _retryTimer = null;
   let _retryAt = 0;
@@ -376,6 +383,11 @@ export function createGnssIntegrityLayer({
     anchor
       ? `${Math.round(anchor.latitude)},${Math.round(anchor.longitude)}`
       : null;
+
+  /** Redraw when a zoom crosses a fade step; replay days too. */
+  function refreshFade() {
+    if (_enabled && _fills && zoomFade(viewHeight(_viewer)) !== _fade) render();
+  }
 
   function scheduleCameraRefresh() {
     if (!_enabled || !_fills || _replay) return;
@@ -610,17 +622,21 @@ export function createGnssIntegrityLayer({
   function render() {
     syncOverlays();
     reportLive();
+    _fade = zoomFade(viewHeight(_viewer));
     if (smallMode()) {
       const kinds = _cells.map(smallKind);
       _drawnKinds = new Map(_cells.map((cell, n) => [cell.id, kinds[n]]));
-      const signature = JSON.stringify(_cells.map((cell, n) => [cell.id, kinds[n]]));
+      const signature = JSON.stringify([
+        _fade,
+        _cells.map((cell, n) => [cell.id, kinds[n]]),
+      ]);
       if (signature === _signature) return;
       _signature = signature;
       _fills.set(
         _cells.map((cell, n) => ({
           id: `${layer.id}:${cell.id}`,
           geometry: { kind: 'polygon', rings: [ringPositions(cell.id, cell)] },
-          ...look.style(kinds[n]),
+          ...look.style(kinds[n], _fade),
           height: 'clampGround',
         })),
       );
@@ -636,11 +652,12 @@ export function createGnssIntegrityLayer({
     );
     // Only the id, look and coverage state change what is drawn; counts alone
     // do not. The look includes recency, so a hex ageing past 3 h redraws.
-    const signature = JSON.stringify(
+    const signature = JSON.stringify([
+      _fade,
       view
         ? view.map(({ id, state }, index) => [id, state, kinds[index]])
         : _cells.map(({ id }, index) => [id, kinds[index]]),
-    );
+    ]);
     if (signature === _signature) return;
     _signature = signature;
     if (view) {
@@ -661,7 +678,7 @@ export function createGnssIntegrityLayer({
           id: `${layer.id}:${entry.id}`,
           geometry: { kind: 'polygon', rings: [positions] },
           // Violet, with patterns for the blanks (look.js).
-          ...look.style(kind),
+          ...look.style(kind, _fade),
           height: 'clampGround',
         });
       });
@@ -678,7 +695,7 @@ export function createGnssIntegrityLayer({
           id: `${layer.id}:${cell.id}`,
           // H3 edges are great-circle arcs, as a polygon's edges are drawn.
           geometry: { kind: 'polygon', rings: [positions] },
-          ...look.style(kinds[index]),
+          ...look.style(kinds[index], _fade),
           height: 'clampGround',
         };
       }),
@@ -1281,6 +1298,13 @@ export function createGnssIntegrityLayer({
       _removeCameraEnd = camera?.on('moveEnd', scheduleCameraRefresh) ?? null;
       _removeCameraChanged =
         camera?.on('changed', scheduleCameraRefresh) ?? null;
+      // A small threshold: the default one skips most of a slow zoom.
+      _removeFade = camera
+        ? [
+            camera.on('changed', refreshFade, { threshold: 0.05 }),
+            camera.on('moveEnd', refreshFade),
+          ]
+        : [];
     },
 
     enable() {
@@ -1445,6 +1469,8 @@ export function createGnssIntegrityLayer({
       _removeCameraChanged?.();
       _removeCameraEnd = null;
       _removeCameraChanged = null;
+      for (const off of _removeFade) off();
+      _removeFade = [];
       _observations.clear();
       _windowState = null;
       _ages = null;

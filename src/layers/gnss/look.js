@@ -27,6 +27,9 @@
  *
  * Replay of a recorded day has no such ages and keeps the level looks above.
  *
+ * Zoomed in (issue 49) the fills fade to a light tint, so towns and roads show
+ * through, and the outline carries the level instead (`zoomFade`).
+ *
  * Pure: it decides colours and draws small pattern tiles. The layer
  * (`index.js`) turns a kind into a shape's fill and outline.
  */
@@ -82,6 +85,57 @@ export function shareKind(cell, flaggedAgoMs, recentMs = GNSS_RECENT_MS) {
   return percent > 10 ? 'share-mid' : 'share-low';
 }
 
+/** Camera heights the fade runs between: none at FAR or above, full at NEAR. */
+export const GNSS_FADE_FAR_M = 180_000;
+export const GNSS_FADE_NEAR_M = 70_000;
+/** Each change of step redraws the set, so there are only a few. */
+const FADE_STEPS = 4;
+
+/**
+ * How far the hex fills have faded at a camera height, 0 (as from far) to 1.
+ * Eased (smoothstep on the log of the height) and stepped. A small hex is
+ * about 20 km across: at NEAR it fills a quarter of the screen.
+ */
+export function zoomFade(heightM) {
+  if (!Number.isFinite(heightM)) return 0;
+  const span = Math.log(GNSS_FADE_FAR_M / GNSS_FADE_NEAR_M);
+  const x = Math.log(GNSS_FADE_FAR_M / Math.max(1, heightM)) / span;
+  const t = Math.min(1, Math.max(0, x));
+  return Math.round(t * t * (3 - 2 * t) * FADE_STEPS) / FADE_STEPS;
+}
+
+/** Fill opacity once fully faded. */
+const NEAR_ALPHA = Object.freeze({
+  'share-low': 0.05,
+  'share-mid': 0.08,
+  'share-high': 0.11,
+  recent: 0.1,
+  high: 0.1,
+});
+/** The outline each kind ends with once fully faded: colour, alpha, width. */
+const NEAR_OUTLINE = Object.freeze({
+  'share-low': ['#c4b5fd', 0.85, 1.5],
+  'share-mid': ['#a78bfa', 0.95, 2.5],
+  'share-high': ['#7c3aed', 1, 3.5],
+  'share-earlier': ['#c4b5fd', 0.8, 1],
+  recent: ['#7c3aed', 1, 3],
+  high: ['#7c3aed', 1, 3],
+  medium: ['#a78bfa', 0.95, 2],
+  'earlier-unseen': ['#c4b5fd', 0.9, 1.5],
+});
+
+const lerp = (from, to, t) => from + (to - from) * t;
+
+/** A style's outline, `fade` of the way to the kind's zoomed-in outline. */
+function fadedOutline(kind, style, fade) {
+  const [color, alpha, width] = NEAR_OUTLINE[kind];
+  const end = hexColor(color, alpha);
+  return {
+    outline: style.outline.map((v, i) => lerp(v, end[i], fade)),
+    outlineWidth: lerp(style.outlineWidth, width, fade),
+  };
+}
+
 /** A pattern tile is a power of two so it repeats without a seam. */
 const TILE = 16;
 /** How many times a tile repeats across a hex (about 12 px a tile at the home zoom). */
@@ -133,8 +187,13 @@ const rgba = (hex, alpha) => {
 
 /** The patterned kinds (medium: dots; earlier, no aircraft since: stripes). */
 const PATTERNS = Object.freeze({
-  medium: { name: 'dots', color: GNSS_VIOLET.medium, alpha: 0.7 },
-  'earlier-unseen': { name: 'stripes', color: GNSS_VIOLET.medium, alpha: 0.7 },
+  medium: { name: 'dots', color: GNSS_VIOLET.medium, alpha: 0.7, near: 0.3 },
+  'earlier-unseen': {
+    name: 'stripes',
+    color: GNSS_VIOLET.medium,
+    alpha: 0.7,
+    near: 0.22,
+  },
 });
 
 function drawPattern(ctx, { name, color, alpha }) {
@@ -179,110 +238,126 @@ function defaultCanvas(width, height) {
 export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
   /** Each pattern is drawn once; the same canvas and key every time after. */
   const tiles = new Map();
-  function tile(kind) {
-    if (tiles.has(kind)) return tiles.get(kind);
+  function tile(kind, fade) {
+    const id = fade ? `${kind}-${fade}` : kind;
+    if (tiles.has(id)) return tiles.get(id);
     const spec = PATTERNS[kind];
     let image = null;
     try {
       const canvas = createCanvas(TILE, TILE);
       const ctx = canvas?.getContext?.('2d');
       if (ctx) {
-        drawPattern(ctx, spec);
-        image = { canvas, key: `gnss-${kind}-${spec.name}` };
+        drawPattern(ctx, { ...spec, alpha: lerp(spec.alpha, spec.near, fade) });
+        image = { canvas, key: `gnss-${id}-${spec.name}` };
       }
     } catch {
       image = null;
     }
-    tiles.set(kind, image);
+    tiles.set(id, image);
     return image;
   }
 
-  const patterned = (kind) => {
-    const image = tile(kind);
+  const patterned = (kind, fade) => {
+    const image = tile(kind, fade);
     return image
       ? { image, repeat: [REPEAT, REPEAT] }
-      : hexColor(PATTERNS[kind].color, SOLID_ALPHA[kind] ?? 0.3);
+      : hexColor(
+          PATTERNS[kind].color,
+          lerp(SOLID_ALPHA[kind] ?? 0.3, 0.08, fade),
+        );
   };
+
+  /** A solid fill of a kind, lighter the further it has faded. */
+  const solid = (kind, color, alpha, fade) =>
+    hexColor(color, lerp(alpha, NEAR_ALPHA[kind], fade));
+
+  function baseStyle(kind, fade) {
+    switch (kind) {
+      case 'share-earlier':
+        return {
+          fill: patterned('earlier-unseen', fade),
+          outline: hexColor(GNSS_VIOLET.medium, 0.4),
+          outlineWidth: 1,
+        };
+      case 'share-low':
+      case 'share-mid':
+      case 'share-high':
+        return {
+          fill: solid(kind, GNSS_VIOLET.high, SHARE_ALPHA[kind], fade),
+          outline: hexColor(GNSS_VIOLET.medium, 0.25),
+          outlineWidth: 1,
+        };
+      case 'share-normal':
+        // Seen, under 2%: a hairline at most, never a fill.
+        return {
+          fill: null,
+          outline: hexColor(GNSS_VIOLET.normal, 0.22),
+          outlineWidth: 1,
+        };
+      case 'earlier-unseen':
+        return {
+          fill: patterned('earlier-unseen', fade),
+          outline: hexColor(GNSS_VIOLET.medium, 0.85),
+          outlineWidth: 1.2,
+        };
+      case 'earlier-cleared':
+        // No fill: newer reports looked fine. A violet outline, wider and
+        // brighter than the slate "nothing flagged" outline.
+        return {
+          fill: null,
+          outline: hexColor(GNSS_VIOLET.faint, 0.75),
+          outlineWidth: 2,
+        };
+      case 'recent':
+      case 'high':
+        return {
+          fill: solid(kind, GNSS_VIOLET.high, SOLID_ALPHA.high, fade),
+          outline: hexColor(GNSS_VIOLET.high, 0.95),
+          outlineWidth: 2,
+        };
+      case 'medium':
+        return {
+          fill: patterned('medium', fade),
+          outline: hexColor(GNSS_VIOLET.medium, 0.8),
+          outlineWidth: 1.2,
+        };
+      case 'sparse':
+        // Thin evidence: a hairline, never a fill (it hid the map).
+        return {
+          fill: null,
+          outline: hexColor(GNSS_VIOLET.sparse, 0.3),
+          outlineWidth: 1,
+        };
+      case 'no-data':
+        // No aircraft seen: a fainter hairline. Drawn, so empty is not blank.
+        return {
+          fill: null,
+          outline: hexColor(GNSS_VIOLET.noData, 0.15),
+          outlineWidth: 1,
+        };
+      case 'normal':
+      default:
+        // Aircraft seen, nothing flagged: a quiet slate outline (it shows
+        // there is data), so a quiet day is not a bright honeycomb.
+        return {
+          fill: null,
+          outline: hexColor(GNSS_VIOLET.normal, 0.45),
+          outlineWidth: 1,
+        };
+    }
+  }
 
   return {
     /**
      * The shape fields for a kind: `fill`, `outline`, `outlineWidth`.
      * @param {'high'|'medium'|'normal'|'sparse'|'no-data'|'recent'|'earlier-unseen'|'earlier-cleared'} kind
+     * @param {number} [fade] From `zoomFade`; 0 is the far-away look.
      */
-    style(kind) {
-      switch (kind) {
-        case 'share-earlier':
-          return {
-            fill: patterned('earlier-unseen'),
-            outline: hexColor(GNSS_VIOLET.medium, 0.4),
-            outlineWidth: 1,
-          };
-        case 'share-low':
-        case 'share-mid':
-        case 'share-high':
-          return {
-            fill: hexColor(GNSS_VIOLET.high, SHARE_ALPHA[kind]),
-            outline: hexColor(GNSS_VIOLET.medium, 0.25),
-            outlineWidth: 1,
-          };
-        case 'share-normal':
-          // Seen, under 2%: a hairline at most, never a fill.
-          return {
-            fill: null,
-            outline: hexColor(GNSS_VIOLET.normal, 0.22),
-            outlineWidth: 1,
-          };
-        case 'earlier-unseen':
-          return {
-            fill: patterned('earlier-unseen'),
-            outline: hexColor(GNSS_VIOLET.medium, 0.85),
-            outlineWidth: 1.2,
-          };
-        case 'earlier-cleared':
-          // No fill: newer reports looked fine. A violet outline, wider and
-          // brighter than the slate "nothing flagged" outline.
-          return {
-            fill: null,
-            outline: hexColor(GNSS_VIOLET.faint, 0.75),
-            outlineWidth: 2,
-          };
-        case 'recent':
-        case 'high':
-          return {
-            fill: hexColor(GNSS_VIOLET.high, SOLID_ALPHA.high),
-            outline: hexColor(GNSS_VIOLET.high, 0.95),
-            outlineWidth: 2,
-          };
-        case 'medium':
-          return {
-            fill: patterned('medium'),
-            outline: hexColor(GNSS_VIOLET.medium, 0.8),
-            outlineWidth: 1.2,
-          };
-        case 'sparse':
-          // Thin evidence: a hairline, never a fill (it hid the map).
-          return {
-            fill: null,
-            outline: hexColor(GNSS_VIOLET.sparse, 0.3),
-            outlineWidth: 1,
-          };
-        case 'no-data':
-          // No aircraft seen: a fainter hairline. Drawn, so empty is not blank.
-          return {
-            fill: null,
-            outline: hexColor(GNSS_VIOLET.noData, 0.15),
-            outlineWidth: 1,
-          };
-        case 'normal':
-        default:
-          // Aircraft seen, nothing flagged: a quiet slate outline (it shows
-          // there is data), so a quiet day is not a bright honeycomb.
-          return {
-            fill: null,
-            outline: hexColor(GNSS_VIOLET.normal, 0.45),
-            outlineWidth: 1,
-          };
-      }
+    style(kind, fade = 0) {
+      const style = baseStyle(kind, fade);
+      return fade && NEAR_OUTLINE[kind]
+        ? { ...style, ...fadedOutline(kind, style, fade) }
+        : style;
     },
   };
 }
