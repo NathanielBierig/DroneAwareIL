@@ -139,7 +139,11 @@ html[dir='rtl'] .side-cards {
   flex: 1 1 260px;
   max-width: 300px;
   min-width: 0;
-  padding: 10px 34px 10px 14px;
+  /* a very long card scrolls instead of running down the map */
+  max-height: 45vh;
+  overflow-y: auto;
+  padding-block: 6px;
+  padding-inline: 12px 32px;
   border: 1px solid var(--glass-border);
   border-inline-start: 3px solid var(--side-card-accent, #6ea0ff);
   border-radius: 8px;
@@ -150,18 +154,52 @@ html[dir='rtl'] .side-cards {
   pointer-events: auto;
 }
 .side-card-title {
-  margin: 0 0 4px;
+  margin: 0;
   color: var(--text-primary, #f0f6fc);
   font-size: 13px;
   font-weight: 600;
 }
+.side-card-fold {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
 .side-card-detail {
-  margin: 0;
+  margin: 4px 0 0;
+}
+.side-card-detail[hidden],
+.side-card-rest[hidden],
+.side-card-more[hidden] {
+  display: none;
+}
+.side-card-more {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8ab4ff;
+  font: inherit;
+  cursor: pointer;
+}
+/* Folded away: just the title line, only as wide as it needs. */
+.side-card[data-mode='collapsed'] {
+  flex: 0 1 auto;
+}
+.side-card[data-mode='collapsed'] .side-card-fold {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .side-card-close {
   position: absolute;
-  top: 6px;
-  inset-inline-end: 6px;
+  top: 4px;
+  inset-inline-end: 4px;
   width: 22px;
   height: 22px;
   border: 0;
@@ -304,6 +342,28 @@ body.mobile-shell .side-replay-menu {
 /* Phone: the cards start under the replay button. */
 body.mobile-shell .side-cards {
   top: calc(56px + env(safe-area-inset-top, 0px));
+}
+
+/* Phone: a card means the map was already clicked, so the hint has done its
+   job, and the GNSS note would sit under the card. */
+body.mobile-shell:has(#side-cards:not([hidden])) .click-hint,
+body.mobile-shell:has(#side-cards:not([hidden])) .gnss-note {
+  display: none;
+}
+
+/* The clicked point would be under the cards (ui/sideCards.js): move them to
+   the other end of the row, or else to the bottom of the map. */
+.side-cards[data-place='end'] {
+  justify-content: flex-end;
+}
+html[dir='rtl'] .side-cards[data-place='end'] {
+  justify-content: flex-start;
+}
+.side-cards[data-place='low'],
+body.mobile-shell .side-cards[data-place='low'] {
+  top: auto;
+  bottom: 96px;
+  align-items: flex-end;
 }
 
 /*

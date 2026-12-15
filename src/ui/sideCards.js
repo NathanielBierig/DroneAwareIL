@@ -9,7 +9,37 @@ import { t } from '../i18n/index.js';
  * same calls (setEntries, clearSource, setVisible, hitTest), so the layers
  * need no change. Each source keeps its own slot, so a zone card and a hex
  * card for the same click show one above the other.
+ *
+ * Cards stay small (issue 51). A card opens as its title and first line, with
+ * the rest behind "More"; after a few seconds, or when the map is touched, it
+ * shrinks to the title line, and a click on the title opens it in full. All
+ * lines stay in the page (the official AIP wording included). The cards move
+ * aside when they would cover the clicked point.
  */
+
+/** How long a new card stays open before it shrinks to its title line. */
+export const SIDE_CARD_COLLAPSE_MS = 7000;
+/** A card published this soon after a click on the map was asked for again. */
+const TAP_REOPEN_MS = 1000;
+/** A pointer that moves further than this is a drag, not a click. */
+const TAP_SLOP_PX = 6;
+/** Room kept around the clicked point, for the reticle. */
+const POINT_PAD_PX = 28;
+/** Where the column may sit, tried in this order (see side-dock.css). */
+const PLACES = ['', 'end', 'low'];
+
+/** True when the point (viewport pixels) is under, or right beside, one of the boxes. */
+export function coversPoint(rects, point, pad = POINT_PAD_PX) {
+  return rects.some(
+    (r) =>
+      r.width > 0 &&
+      r.height > 0 &&
+      point.x >= r.left - pad &&
+      point.x <= r.right + pad &&
+      point.y >= r.top - pad &&
+      point.y <= r.bottom + pad,
+  );
+}
 
 /** A CSS colour string for the card's edge, or null. */
 const cssAccent = (accent) =>
@@ -30,12 +60,89 @@ export function sideCardParts(entry) {
 /**
  * A side card host bound to a document. The column element is made on first
  * use and appended to the body. Order of sources: first come, first shown.
- * @param {{document?: Document}} [options]
+ * @param {{document?: Document, setTimeout?: Function, clearTimeout?: Function,
+ *   now?: () => number}} [options]
  */
-export function createSideCards({ document: doc = globalThis.document } = {}) {
+export function createSideCards({
+  document: doc = globalThis.document,
+  setTimeout: later = (fn, ms) => globalThis.setTimeout(fn, ms),
+  clearTimeout: cancel = (timer) => globalThis.clearTimeout(timer),
+  now = () => Date.now(),
+} = {}) {
   /** @type {Map<string, {entries: object[], visible: boolean}>} */
   const sources = new Map();
   let column = null;
+  /** How each card on screen is folded: 'open', 'full' or 'collapsed'. */
+  const states = new Map();
+  let press = null;
+  /** The last click on the map: {x, y, at}. Null once the map has moved. */
+  let tap = null;
+
+  const onMap = (event) => Boolean(event.target?.closest?.('#cesiumContainer'));
+
+  function setMode(state, mode) {
+    state.mode = mode;
+    cancel(state.timer);
+    state.apply?.();
+  }
+
+  function collapseAll() {
+    for (const state of states.values()) setMode(state, 'collapsed');
+    place();
+  }
+
+  function forget(key) {
+    cancel(states.get(key)?.timer);
+    states.delete(key);
+  }
+
+  /** The card's fold state: fresh for a new card, or one clicked again. */
+  function stateFor(key) {
+    let state = states.get(key);
+    const askedAgain = tap && now() - tap.at < TAP_REOPEN_MS && state?.seenTap !== tap;
+    if (state && !askedAgain) return state;
+    cancel(state?.timer);
+    state = { mode: 'open', seenTap: tap };
+    state.timer = later(() => {
+      setMode(state, 'collapsed');
+      place();
+    }, SIDE_CARD_COLLAPSE_MS);
+    states.set(key, state);
+    return state;
+  }
+
+  /** Keep the clicked point in the clear. */
+  function place() {
+    if (!column || column.hidden || !tap) return;
+    for (const where of PLACES) {
+      column.dataset.place = where;
+      const rects = [...column.children].map((card) => card.getBoundingClientRect());
+      if (!coversPoint(rects, tap)) return;
+    }
+    column.dataset.place = '';
+  }
+
+  function watchMap() {
+    const listen = (type, fn) =>
+      doc.addEventListener(type, fn, { capture: true, passive: true });
+    listen('pointerdown', (event) => {
+      press = onMap(event) ? { x: event.clientX, y: event.clientY } : null;
+      if (press) collapseAll();
+    });
+    listen('pointerup', (event) => {
+      if (!press) return;
+      const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+      tap = moved > TAP_SLOP_PX ? null : { x: event.clientX, y: event.clientY, at: now() };
+      press = null;
+    });
+    listen('wheel', (event) => {
+      if (!onMap(event)) return;
+      tap = null;
+      collapseAll();
+    });
+  }
+  // Listening from the start: the click that makes the first card counts.
+  if (doc) watchMap();
 
   const slot = (sourceId) => {
     let entry = sources.get(sourceId);
@@ -58,31 +165,70 @@ export function createSideCards({ document: doc = globalThis.document } = {}) {
   }
 
   function cardElement(sourceId, parts) {
-    const card = doc.createElement('section');
-    card.className = 'side-card';
+    const key = `${sourceId} ${parts.id}`;
+    const state = stateFor(key);
+    const make = (tag, className, text) => {
+      const element = doc.createElement(tag);
+      element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    };
+    const button = (className, text) => {
+      const element = doc.createElement('button');
+      element.className = className;
+      if (text !== undefined) element.textContent = text;
+      element.type = 'button';
+      return element;
+    };
+    const card = make('section', 'side-card');
     card.dataset.source = sourceId;
     card.dataset.cardId = parts.id;
     if (parts.accent) card.style.setProperty('--side-card-accent', parts.accent);
-    const title = doc.createElement('h3');
-    title.className = 'side-card-title';
-    title.textContent = parts.title;
+
+    const title = make('h3', 'side-card-title');
+    const fold = button('side-card-fold', parts.title);
+    title.appendChild(fold);
     card.appendChild(title);
-    for (const line of parts.details) {
-      const p = doc.createElement('p');
-      p.className = 'side-card-detail';
-      p.textContent = line;
-      card.appendChild(p);
-    }
-    const close = doc.createElement('button');
-    close.type = 'button';
-    close.className = 'side-card-close';
+    const [keyFact, ...others] = parts.details;
+    const lead = keyFact ? make('p', 'side-card-detail', keyFact) : null;
+    if (lead) card.appendChild(lead);
+    const rest = make('div', 'side-card-rest');
+    for (const line of others) rest.appendChild(make('p', 'side-card-detail', line));
+    const toggle = others.length ? button('side-card-more') : null;
+    if (toggle) card.append(rest, toggle);
+
+    state.apply = () => {
+      const collapsed = state.mode === 'collapsed';
+      const full = state.mode === 'full';
+      card.dataset.mode = state.mode;
+      fold.setAttribute('aria-expanded', String(!collapsed));
+      if (lead) lead.hidden = collapsed;
+      rest.hidden = !full;
+      if (toggle) {
+        toggle.hidden = collapsed;
+        toggle.textContent = full ? t('Less') : t('More');
+        toggle.setAttribute('aria-expanded', String(full));
+      }
+    };
+    state.apply();
+    // A click on the title line folds the card away, or opens it in full.
+    fold.addEventListener('click', () => {
+      setMode(state, state.mode === 'collapsed' ? 'full' : 'collapsed');
+      place();
+    });
+    toggle?.addEventListener('click', () => {
+      setMode(state, state.mode === 'full' ? 'open' : 'full');
+      place();
+    });
+
+    const close = button('side-card-close', '×');
     close.setAttribute('aria-label', t('Close'));
     close.title = t('Close');
-    close.textContent = '×';
     close.addEventListener('click', () => {
       // Hide this card until its layer publishes a new one (another click).
       const entry = sources.get(sourceId);
       if (entry) entry.entries = entry.entries.filter((e) => String(e.id) !== parts.id);
+      forget(key);
       render();
     });
     card.appendChild(close);
@@ -102,6 +248,14 @@ export function createSideCards({ document: doc = globalThis.document } = {}) {
       }
     }
     el.hidden = el.childElementCount === 0;
+    // Drop the fold state of cards that are no longer published.
+    const published = new Set(
+      [...sources].flatMap(([sourceId, entry]) =>
+        entry.entries.map((card) => `${sourceId} ${String(card?.id ?? '')}`),
+      ),
+    );
+    for (const key of [...states.keys()]) if (!published.has(key)) forget(key);
+    place();
   }
 
   return {

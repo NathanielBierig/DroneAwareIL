@@ -2,7 +2,7 @@ import '../testSupport/registerDom.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { createSideCards, sideCardParts } from './sideCards.js';
+import { coversPoint, createSideCards, sideCardParts } from './sideCards.js';
 
 const zoneCard = {
   id: 'drone-airspace-card:official:1',
@@ -100,4 +100,119 @@ test('cards sit side by side along the top of the map, wrapping when it is narro
 
 test('in Hebrew the cards still start at the left, and read right to left', () => {
   assert.match(rule("html[dir='rtl'] .side-cards"), /flex-direction: row-reverse;/);
+});
+
+// Issue 51: the cards are compact, shrink by themselves, and never sit on the
+// clicked point.
+const longCard = {
+  ...zoneCard,
+  details: ['Below 120 m', 'Source: AIP Israel. Consult NOTAM', 'Informational only'],
+};
+
+function timed() {
+  document.body.replaceChildren();
+  const map = document.createElement('div');
+  map.id = 'cesiumContainer';
+  document.body.appendChild(map);
+  const timers = new Map();
+  let next = 0;
+  let clock = 10_000;
+  const host = createSideCards({
+    document,
+    setTimeout: (fn) => (timers.set(++next, fn), next),
+    clearTimeout: (id) => timers.delete(id),
+    now: () => clock,
+  });
+  const pointer = (type, x, y) =>
+    map.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
+  return {
+    host,
+    tapMap(x = 500, y = 400) {
+      pointer('pointerdown', x, y);
+      pointer('pointerup', x, y);
+    },
+    touchMap: () => pointer('pointerdown', 500, 400),
+    runTimers() {
+      for (const [id, fn] of [...timers]) {
+        timers.delete(id);
+        fn();
+      }
+    },
+    wait: (ms) => (clock += ms),
+  };
+}
+
+const find = (selector) => document.querySelector(selector);
+const mode = () => find('.side-card').dataset.mode;
+const shownLines = () =>
+  [...document.querySelectorAll('.side-card-detail')]
+    .filter((line) => !line.closest('[hidden]'))
+    .map((line) => line.textContent);
+
+test('a new card shows the title and key fact; More reveals the rest, AIP wording included', () => {
+  const { host } = timed();
+  host.setEntries('drone-airspace', [longCard]);
+  assert.equal(mode(), 'open');
+  assert.deepEqual(shownLines(), ['Below 120 m']);
+  assert.equal(document.querySelectorAll('.side-card-detail').length, 3, 'nothing is removed');
+  find('.side-card-more').click();
+  assert.deepEqual(shownLines(), longCard.details);
+  assert.equal(find('.side-card-more').getAttribute('aria-expanded'), 'true');
+  find('.side-card-more').click();
+  assert.deepEqual(shownLines(), ['Below 120 m']);
+});
+
+test('after a few seconds only the title line is left; a click on it opens the card in full', () => {
+  const { host, runTimers } = timed();
+  host.setEntries('drone-airspace', [longCard]);
+  runTimers();
+  assert.equal(mode(), 'collapsed');
+  assert.deepEqual(shownLines(), []);
+  assert.equal(find('.side-card-more').hidden, true);
+  find('.side-card-fold').click();
+  assert.deepEqual(shownLines(), longCard.details);
+  runTimers();
+  assert.equal(mode(), 'full', 'a card the visitor opened stays open');
+});
+
+test('touching the map folds the cards; the same card published again stays folded', () => {
+  const { host, touchMap, wait } = timed();
+  host.setEntries('drone-airspace', [longCard]);
+  touchMap();
+  assert.equal(mode(), 'collapsed');
+  wait(5000);
+  host.setEntries('drone-airspace', [longCard]);
+  assert.equal(mode(), 'collapsed', 'a data refresh does not reopen it');
+});
+
+test('clicking the same spot again opens its card again', () => {
+  const { host, tapMap } = timed();
+  host.setEntries('drone-airspace', [longCard]);
+  tapMap();
+  host.setEntries('drone-airspace', [longCard]);
+  assert.equal(mode(), 'open');
+});
+
+test('the cards move aside when they would cover the clicked point', () => {
+  const card = { left: 300, right: 600, top: 12, bottom: 100, width: 300, height: 88 };
+  assert.equal(coversPoint([card], { x: 400, y: 50 }), true);
+  assert.equal(coversPoint([card], { x: 620, y: 50 }), true, 'the reticle needs room too');
+  assert.equal(coversPoint([card], { x: 400, y: 400 }), false);
+
+  const { host, tapMap } = timed();
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = function () {
+    const place = this.parentElement?.dataset.place;
+    return place === 'end' ? { ...card, left: 900, right: 1200 } : card;
+  };
+  try {
+    tapMap(400, 50);
+    host.setEntries('drone-airspace', [longCard]);
+    assert.equal(find('#side-cards').dataset.place, 'end');
+    tapMap(400, 500);
+    host.setEntries('drone-airspace', [longCard]);
+    assert.equal(find('#side-cards').dataset.place, '');
+  } finally {
+    HTMLElement.prototype.getBoundingClientRect = original;
+  }
 });
