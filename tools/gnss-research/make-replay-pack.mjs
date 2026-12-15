@@ -26,12 +26,14 @@ const DAYS = [
   {
     day: '2025-06-13',
     label: '13 Jun 2025',
+    reason: 'no event on record',
     kind: 'comparison',
-    note: 'No documented event for this day in our validation set. It is shown because the share of high-indicator hexes is the highest in our history.',
+    note: 'No documented event for this day in our validation set. It is shown as a day with many indicators and no explanation from us.',
   },
   {
     day: '2023-10-16',
     label: '16 Oct 2023',
+    reason: 'spoofing reported',
     kind: 'report',
     note: 'A dated crew report of GPS spoofing near Tel Aviv exists for this day. It is a FIR-level report, not a measurement of any one spot.',
     source: OPSGROUP,
@@ -39,12 +41,14 @@ const DAYS = [
   {
     day: '2023-09-18',
     label: '18 Sep 2023',
+    reason: 'no event on record',
     kind: 'comparison',
     note: 'An older comparison day with no documented Israel event in our set. It still shows violet: the indicator is raised in this region on quiet days too.',
   },
   {
     day: '2026-11-20',
     label: '20 Nov 2026',
+    reason: 'no event on record',
     kind: 'comparison',
     note: 'A recent comparison day with no documented event in our set.',
   },
@@ -59,7 +63,7 @@ const index = {
   days: [],
 };
 for (const spec of DAYS) {
-  const rows = store.replayRows(spec.day, REGION);
+  const rows = store.reportRows(spec.day, REGION);
   if (!rows.length) throw new Error(`No ${REGION} rows for ${spec.day} in ${storePath}`);
   const pack = buildReplayPack(rows, { day: spec.day, region: REGION });
   const file = `${spec.day}.json`;
@@ -69,6 +73,7 @@ for (const spec of DAYS) {
   index.days.push({
     day: spec.day,
     label: spec.label,
+    reason: spec.reason,
     kind: spec.kind,
     note: spec.note,
     ...(spec.source ? { source: spec.source } : {}),

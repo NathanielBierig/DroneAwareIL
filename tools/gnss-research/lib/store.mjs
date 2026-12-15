@@ -230,6 +230,16 @@ export function openStore(path, { readOnly = false } = {}) {
         .map(({ icao, hour, cell, degraded }) => ({ icao, hour, cell, degraded }));
     },
 
+    /** One day's reports as the live feed carries them, for the replay packs. */
+    reportRows(day, region) {
+      return db
+        .prepare(
+          `SELECT icao, t, lat, lon, altFt, type, version, nic, nacp
+             FROM obs WHERE day = ? AND region = ? ORDER BY t`,
+        )
+        .all(day, region);
+    },
+
     /**
      * One day's ADS-B reports with positions, for the position-cluster summary
      * (MLAT positions are computed, not reported, so they are left out). The

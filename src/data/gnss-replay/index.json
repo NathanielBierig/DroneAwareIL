@@ -6,9 +6,9 @@
     {
       "day": "2025-06-13",
       "label": "13 Jun 2025",
-      "reason": "highest in our history",
+      "reason": "no event on record",
       "kind": "comparison",
-      "note": "No documented event for this day in our validation set. It is shown because the share of high-indicator hexes is the highest in our history.",
+      "note": "No documented event for this day in our validation set. It is shown as a day with many indicators and no explanation from us.",
       "file": "2025-06-13.json"
     },
     {

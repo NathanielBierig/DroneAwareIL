@@ -3,6 +3,7 @@
 // hex gave no GNSS answer at all (and nothing whatsoever with zones off).
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { replayPackGrid, smallReplayCellIds } from './replay.js';
 import { REGION_BBOX } from '../../config/region.js';
 import { fromDegrees } from '../../geo/ellipsoid.js';
 import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
@@ -179,7 +180,7 @@ test('on a recorded day a purple hex answers with the recorded hour, still no ca
   const { unbind } = bindFakeDraw(viewer);
   let handler = null;
   const published = [];
-  const busy = gnssCellKey(32, 35);
+  const busy = smallReplayCellIds().indexOf(gnssCellKey(32, 35, 5));
   const layer = createGnssIntegrityLayer({
     source: { getSnapshot: async () => ({ rows: [], ageMs: 0, stale: false }) },
     viewAnchor: () => anchor,
@@ -187,7 +188,11 @@ test('on a recorded day a purple hex answers with the recorded hour, still no ca
     createCanvas: fakeCanvas,
     replay: {
       days: [{ day: '2025-06-13', label: '13 Jun 2025', kind: 'comparison' }],
-      loadPack: async () => ({ day: '2025-06-13', hours: { 7: [[busy, 12, 6]] } }),
+      loadPack: async () => ({
+        ...replayPackGrid(),
+        day: '2025-06-13',
+        hours: { 7: [[busy, 12, 6, 0]] },
+      }),
     },
     overlayHost: {
       setEntries: (source, entries) => published.push(entries),
@@ -205,7 +210,8 @@ test('on a recorded day a purple hex answers with the recorded hour, still no ca
   const card = published.at(-1)[0];
   layer.disable();
   unbind();
-  assert.match(card.title, /Low-accuracy score > 10%/);
+  assert.match(card.title, /Interference indicators in the last 3 h/);
+  assert.match(card.details.join(' '), /share 42% within 20 km, that day up to this hour/);
   assert.match(card.details.join(' '), /13 Jun 2025, 07:00 UTC/);
   assert.match(card.details.join(' '), /not a diagnosis/);
 });

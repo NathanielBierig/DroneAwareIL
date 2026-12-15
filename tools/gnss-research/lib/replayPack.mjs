@@ -1,78 +1,100 @@
-// Build a GNSS replay pack: one day of ADS-B navigation-quality observations,
-// reduced to per-hour, per-H3-cell aircraft counts. Pure: no files, no database.
+// Build a GNSS replay pack: one recorded day, pushed through the server's own
+// small-hex tally (issue 48) at the live read rate, so replay shows what the
+// live map would have shown. Pure: no files, no database.
 //
 // What leaves this function is deliberately coarse:
-// - no aircraft identifier of any kind (only counts);
-// - a cell-hour with fewer than MIN_PUBLISHED_AIRCRAFT distinct aircraft is
-//   published as [cell, aircraft] with NO degraded count, so a single aircraft's
-//   state can never be read off a pack (the same floor the map layer uses before
-//   it will call a cell observed rather than sparse);
+// - no aircraft identifier and no report time, only counts per hex and hour;
+// - a hex appears only once five or more aircraft-hours were counted in it
+//   since the day began, the floor the map applies before it draws a hex;
 // - an optional `exclude(icao)` drops aircraft before counting (the history has
 //   no military flag, see docs/superpowers/specs/2026-11-25-gnss-replay-design.md).
-import { GNSS_CLASSIFIER, GNSS_H3_RESOLUTION } from '../../../src/layers/gnss/records.js';
+import { createGnssWindowStore } from '../../../server/providers/gnssWindowStore.js';
+import { smallCellsNear } from '../../../server/providers/gnssSmallHexes.js';
+import {
+  GNSS_CLASSIFIER,
+  normalizeGnssAircraft,
+} from '../../../src/layers/gnss/records.js';
+import { replayPackGrid } from '../../../src/layers/gnss/replay.js';
 
-export const REPLAY_PACK_FORMAT = 'gnss-replay-pack/1';
-/** Below this many distinct aircraft a cell is "sparse" (the layer's own floor). */
-export const MIN_PUBLISHED_AIRCRAFT = 5;
+/** One read every two minutes, as the server's poller does. */
+const READ_S = 120;
+/** A position older than this is not current evidence (records.js). */
+const MAX_AGE_S = 60;
 
 const SOURCE =
   'adsb.lol global history (https://www.adsb.lol), aggregated by tools/gnss-research/make-replay-pack.mjs';
 const LICENCE =
   'adsb.lol data is ODbL 1.0 (attribution: adsb.lol). This pack is a derived, aggregated database: counts per hour and H3 cell, no aircraft identifiers. Repo is private; reconcile the CC0 notice in the source tar with ODbL before any public release.';
 const LIMITS =
-  'This is history, not live. Counts are distinct aircraft per hour (UTC) and cell, not the layer\'s rolling 30 minutes. A degraded aircraft is one that reported low navigation accuracy at least once in that hour; this is an interference indicator, not proof of interference or of its cause. The history carries no military flag, so aircraft of any kind may be counted.';
+  'This is history, not live. Hours are UTC. Counts run from the start of the day to the end of the hour (the live map counts the last 24 hours), and each hex counts the aircraft within 20 km. A degraded aircraft is one that reported low navigation accuracy; this is an interference indicator, not proof of interference or of its cause. The history carries no military flag, so aircraft of any kind may be counted.';
 
 /**
- * @param {Array<{icao: string, hour: number, cell: string, degraded: number|boolean}>} rows
- *   one row per observation (several per aircraft are normal)
+ * @param {Array<{icao: string, t: number, lat: number, lon: number, altFt: number|null,
+ *   type: string, version: number|null, nic: number|null, nacp: number|null}>} rows
+ *   one day's reports; `t` in epoch seconds
  * @param {{day: string, region: string}} meta
  * @param {{exclude?: (icao: string) => boolean}} [options]
  */
 export function buildReplayPack(rows, meta, { exclude = () => false } = {}) {
   if (typeof meta?.day !== 'string' || !meta.day) throw new Error('replay pack needs a day');
   if (typeof meta.region !== 'string' || !meta.region) throw new Error('replay pack needs a region');
+  const dayStart = Date.parse(`${meta.day}T00:00:00Z`);
 
-  // hour -> cell -> { seen: Set, bad: Set }
-  const hours = new Map();
-  let excluded = 0;
+  // read time (s) -> aircraft -> its latest report in the minute before
+  const reads = new Map();
   const excludedIcaos = new Set();
   for (const r of rows) {
     if (typeof r?.icao !== 'string' || !r.icao) throw new Error('replay row has no icao');
-    if (typeof r.cell !== 'string' || !r.cell) throw new Error('replay row has no cell');
-    if (!Number.isInteger(r.hour) || r.hour < 0 || r.hour > 23)
-      throw new Error(`replay row has a bad hour: ${r.hour}`);
+    if (!(r.t * 1000 >= dayStart && r.t * 1000 < dayStart + 86_400_000))
+      throw new Error(`replay row is not from ${meta.day}: ${r.t}`);
     if (exclude(r.icao)) {
       excludedIcaos.add(r.icao);
       continue;
     }
-    const cells = hours.get(r.hour) ?? new Map();
-    hours.set(r.hour, cells);
-    const tally = cells.get(r.cell) ?? { seen: new Set(), bad: new Set() };
-    cells.set(r.cell, tally);
-    tally.seen.add(r.icao);
-    if (r.degraded) tally.bad.add(r.icao);
+    const at = Math.ceil(r.t / READ_S) * READ_S;
+    if (at - r.t >= MAX_AGE_S) continue;
+    let read = reads.get(at);
+    if (!read) reads.set(at, (read = new Map()));
+    const have = read.get(r.icao);
+    if (!have || r.t > have.t) read.set(r.icao, r);
   }
-  excluded = excludedIcaos.size;
 
-  const out = {};
-  for (const hour of [...hours.keys()].sort((a, b) => a - b)) {
-    out[String(hour)] = [...hours.get(hour).entries()]
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([cell, { seen, bad }]) =>
-        seen.size < MIN_PUBLISHED_AIRCRAFT ? [cell, seen.size] : [cell, seen.size, bad.size],
-      );
+  let clock = dayStart;
+  const store = createGnssWindowStore({
+    now: () => clock,
+    cellsFor: smallCellsNear,
+    pastDays: 0,
+    salt: 'replay-pack',
+  });
+  for (const at of [...reads.keys()].sort((a, b) => a - b)) {
+    // The last read of the day lands on midnight: keep it inside the day.
+    clock = Math.min(at * 1000, dayStart + 86_400_000 - 1);
+    const snapshot = [...reads.get(at).values()].map((r) => ({
+      hex: r.icao,
+      type: r.type,
+      version: r.version,
+      alt_baro: r.altFt,
+      lat: r.lat,
+      lon: r.lon,
+      nic: r.nic,
+      nac_p: r.nacp,
+      seen_pos: at - r.t,
+    }));
+    store.add(normalizeGnssAircraft({ ac: snapshot }), clock);
   }
+
+  const { hours, ...grid } = store.dayReplay(
+    Array.from({ length: 24 }, (_, hour) => [hour, dayStart + hour * 3_600_000]),
+  );
   return {
-    format: REPLAY_PACK_FORMAT,
+    ...grid,
     day: meta.day,
     region: meta.region,
-    h3Resolution: GNSS_H3_RESOLUTION,
     classifier: GNSS_CLASSIFIER.id,
-    minAircraft: MIN_PUBLISHED_AIRCRAFT,
     source: SOURCE,
     licence: LICENCE,
     limits: LIMITS,
-    excluded,
-    hours: out,
+    excluded: excludedIcaos.size,
+    hours,
   };
 }

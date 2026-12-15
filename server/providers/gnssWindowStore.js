@@ -16,6 +16,10 @@ import {
   israelDayStartMs,
   israelHour,
 } from '../../src/layers/gnss/recentDays.js';
+import {
+  replayPackGrid,
+  smallReplayCellIds,
+} from '../../src/layers/gnss/replay.js';
 
 /** Length of one tally bucket. */
 export const GNSS_HISTORY_BUCKET_MS = 60 * 60_000;
@@ -241,7 +245,50 @@ export function createGnssWindowStore({
 
   if (historyFile) load();
 
+  /**
+   * The small-hex replay of some held hours (issue 48), in the shape of
+   * src/layers/gnss/replay.js: at the end of each hour, the counts of the
+   * hours so far, as the live view counts them. `slots` is `[key, hourStart]`
+   * in time order; an hour with no tally at all is left out.
+   */
+  function dayReplay(slots) {
+    const place = new Map(smallReplayCellIds().map((id, i) => [id, i]));
+    const sums = new Map();
+    const hours = {};
+    for (const [key, start] of slots) {
+      let recorded = false;
+      for (const [id, byHour] of cells) {
+        const tally = byHour.get(start);
+        if (!tally || !place.has(id)) continue;
+        recorded = true;
+        const counts = countsOf(tally);
+        let sum = sums.get(id);
+        if (!sum)
+          sums.set(id, (sum = { aircraft: 0, degraded: 0, flagged: null }));
+        sum.aircraft += counts.aircraft;
+        sum.degraded += counts.degraded;
+        const { level } = gnssIntegrityLevel(counts.aircraft, counts.degraded);
+        if (level !== 'low' && tally.lastDegradedAt != null) sum.flagged = start;
+      }
+      if (!recorded) continue;
+      hours[key] = [...sums]
+        .filter(([, sum]) => sum.aircraft >= COVERAGE_MIN_AIRCRAFT)
+        .map(([id, { aircraft, degraded, flagged }]) => [
+          place.get(id),
+          aircraft,
+          degraded,
+          ...(flagged === null
+            ? []
+            : [Math.round((start - flagged) / GNSS_HISTORY_BUCKET_MS)]),
+        ])
+        .sort((a, b) => a[0] - b[0]);
+    }
+    return { ...replayPackGrid(), hours };
+  }
+
   return {
+    dayReplay,
+
     windowMs,
 
     /**
@@ -343,47 +390,25 @@ export function createGnssWindowStore({
     },
 
     /**
-     * The hours held from Israel days before today (issue 38), shaped like
-     * replay packs: day -> clock hour -> [cell, aircraft, degraded].
-     * A hex under five aircraft carries no degraded count, as
-     * in the recorded packs, so one aircraft's state cannot be read off it.
+     * The days before today that are still held (issue 38), each as a
+     * small-hex replay keyed by Israel clock hour. Meant for the small store.
      */
     recentDays() {
       const at = now();
       prune(at);
       const today = israelDayKey(at);
-      const found = new Map();
-      // Thousands of tallies share under a hundred hours: date each hour once.
-      const dated = new Map();
-      for (const [id, hours] of cells) {
-        for (const [start, tally] of hours) {
-          let when = dated.get(start);
-          if (!when)
-            dated.set(
-              start,
-              (when = { day: israelDayKey(start), clock: israelHour(start) }),
-            );
-          const { day, clock } = when;
-          if (day >= today) continue;
-          const counts = countsOf(tally);
-          if (counts.aircraft === 0) continue;
-          const key = `${day}|${clock}|${id}`;
-          // The autumn clock change repeats an hour: keep the fuller tally,
-          // never a sum, so no aircraft counts twice.
-          if ((found.get(key)?.aircraft ?? 0) < counts.aircraft)
-            found.set(key, counts);
-        }
+      const starts = new Set();
+      for (const byHour of cells.values())
+        for (const start of byHour.keys()) starts.add(start);
+      const slots = new Map();
+      for (const start of [...starts].sort((a, b) => a - b)) {
+        const day = israelDayKey(start);
+        if (day >= today) continue;
+        if (!slots.has(day)) slots.set(day, []);
+        slots.get(day).push([israelHour(start), start]);
       }
       const days = {};
-      for (const [key, { aircraft, degraded }] of found) {
-        const [day, hour, id] = key.split('|');
-        days[day] ??= { day, hours: {} };
-        (days[day].hours[hour] ??= []).push([
-          id,
-          aircraft,
-          aircraft >= COVERAGE_MIN_AIRCRAFT ? degraded : 0,
-        ]);
-      }
+      for (const [day, list] of slots) days[day] = { day, ...dayReplay(list) };
       return { days };
     },
 

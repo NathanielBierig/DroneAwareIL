@@ -22,6 +22,7 @@ const TITLES = Object.freeze({
   // A recorded day has no ages: the level looks (index.js LEVEL_LABELS).
   high: msg('Low-accuracy score > 10%'),
   medium: msg('Low-accuracy score 2–10%'),
+  'recorded-earlier': msg('Indicators earlier on this recorded day'),
 });
 
 const LAST_SEEN = msg('Indicators last seen {ago}');
@@ -31,7 +32,14 @@ const NOT_A_CAUSE = msg(
 
 /** The kinds drawn purple: live recency looks and, on a recorded day, the levels. */
 export const GNSS_PURPLE_KINDS = Object.freeze(
-  new Set(['recent', 'earlier-unseen', 'earlier-cleared', 'high', 'medium']),
+  new Set([
+    'recent',
+    'earlier-unseen',
+    'earlier-cleared',
+    'recorded-earlier',
+    'high',
+    'medium',
+  ]),
 );
 
 /** English with `{name}` filled in, for pages that are not translated. */

@@ -3,12 +3,15 @@ import test from 'node:test';
 import { REGION_BBOX, regionCenter } from '../../config/region.js';
 import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
 import { createGnssIntegrityLayer, gnssCellKey } from './index.js';
-import { regionCells } from './coverage.js';
+import { replayPackGrid, smallReplayCellIds } from './replay.js';
 
 const anchor = { latitude: 32, longitude: 35 };
 const centre = regionCenter();
-const busy = gnssCellKey(centre.lat, centre.lon);
-const [quiet] = regionCells().filter((id) => id !== busy);
+const ids = smallReplayCellIds();
+const busy = gnssCellKey(centre.lat, centre.lon, 5);
+const [quiet] = ids.filter((id) => id !== busy);
+const at = (id, ...counts) => [ids.indexOf(id), ...counts];
+const packOf = (day, hours) => ({ ...replayPackGrid(), day, hours });
 
 const DAYS = [
   { day: '2025-06-13', label: '13 Jun 2025', kind: 'comparison' },
@@ -21,17 +24,14 @@ const DAYS = [
 ];
 
 const PACKS = {
-  '2025-06-13': {
-    day: '2025-06-13',
-    hours: {
-      7: [
-        [busy, 12, 6], // high
-        [quiet, 20, 0], // observed, normal
-      ],
-      9: [[busy, 4]], // sparse
-    },
-  },
-  '2023-10-16': { day: '2023-10-16', hours: { 11: [[busy, 10, 1]] } },
+  '2025-06-13': packOf('2025-06-13', {
+    7: [
+      at(busy, 12, 6, 0), // flagged this hour
+      at(quiet, 20, 0), // seen, nothing flagged
+    ],
+    9: [],
+  }),
+  '2023-10-16': packOf('2023-10-16', { 11: [at(busy, 10, 1)] }),
 };
 
 function aircraftAt(lat, lon, n, bad = 0) {
@@ -115,25 +115,21 @@ test('choosing a day pauses live, draws that hour and says recorded, not live', 
   await layer.update({});
   assert.equal(calls(), before, 'the live feed is not asked while replaying');
   const drawn = items();
-  assert.ok(drawn.size > 0 && drawn.size < regionCells().length, 'only cells with data');
-  assert.ok(drawn.get(`${layer.id}:${busy}`).fill, 'a high cell is filled');
+  assert.equal(drawn.size, 2, 'only hexes with data');
+  assert.ok(drawn.get(`${layer.id}:${busy}`).fill, 'a flagged hex is filled');
   assert.equal(drawn.get(`${layer.id}:${quiet}`).fill, null, 'normal is a hairline');
   assert.match(layer.getRowControls().info, /Recorded data, not live/);
   end();
 });
 
-test('a replayed hour with too few aircraft is sparse, an empty hour is no data, never clear', async () => {
+test('a replayed hour with no hex draws nothing and says so, never clear', async () => {
   const { layer, items, end } = setup();
   await layer.setReplay({ day: '2025-06-13', hour: 9 });
-  assert.equal(
-    items().get(`${layer.id}:${busy}`),
-    undefined,
-    'a thin hex is not drawn while nothing on the map is coloured',
-  );
-  const coverage = layer.getRowControls().info;
-  assert.match(coverage, /0 of \d+ hexes have enough aircraft/);
-  await layer.setReplay({ day: '2025-06-13', hour: 3 });
-  assert.match(layer.getRowControls().info, /0 of \d+ hexes have enough aircraft/);
+  assert.equal(items().size, 0);
+  const { info } = layer.getRowControls();
+  assert.match(info, /Empty: not enough aircraft\. Not the same as clear\./);
+  assert.match(info, /0 of \d+ hexes have enough aircraft/);
+  assert.match(info, /This hour: no hex had enough aircraft to read/);
   end();
 });
 
@@ -179,11 +175,7 @@ test('the hour slider appears in replay and moves the hour through params', asyn
   assert.deepEqual(slider.params(9), { replayHour: 9 });
   assert.equal(layer.setParams(slider.params(9)), true);
   assert.deepEqual(layer.getReplayState(), { day: '2025-06-13', hour: 9 });
-  assert.equal(
-    items().get(`${layer.id}:${busy}`),
-    undefined,
-    'a thin hex is not drawn while nothing on the map is coloured',
-  );
+  assert.equal(items().size, 0, 'the empty hour is on screen');
   end();
 });
 
@@ -253,14 +245,15 @@ test('the strip greys hours with fewer than 10 observed hexes and states the day
   const { layer, end } = setup();
   await layer.setReplay({ day: '2025-06-13', hour: 7 });
   const info = layer.getRowControls().info;
-  // Pooled over the day: 1 high of 2 observed cell-hours = 50%.
-  assert.match(info, /50% of observed hexes/);
+  // Pooled over the day: 1 flagged of 2 hex-hours = 50%.
+  assert.match(info, /50% of hexes with enough aircraft showed indicators/);
+  assert.match(info, /This hour: 1 of 2 hexes/);
   assert.match(layer.getRowControls().infoTitle, /fewer than 10/);
   end();
 });
 
 test('an earlier Israel day replays its held hours and says which are missing', async () => {
-  let held = { '2026-12-13': { day: '2026-12-13', hours: { 9: [[busy, 12, 6]] } } };
+  let held = { '2026-12-13': { ...replayPackGrid(), day: '2026-12-13', hours: { 9: [at(busy, 12, 6, 0)] } } };
   const { layer, end } = setup({ loadRecent: async () => ({ days: held }) });
   await layer.update({});
   assert.equal(await layer.setReplay({ day: '2026-12-12' }), false);

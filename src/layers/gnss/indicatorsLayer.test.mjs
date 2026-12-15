@@ -10,6 +10,7 @@ import {
   MARKER_MESSAGE,
   createGnssIntegrityLayer,
 } from './index.js';
+import { replayPackGrid } from './replay.js';
 import { clusterMarkerText } from './interference.js';
 import { LABEL_TEXT } from './labels.js';
 
@@ -43,11 +44,12 @@ const aggregates = {
   },
 };
 const pack = (day) => ({
+  ...replayPackGrid(),
   day,
   hours: {
     7: [
-      [FLAGGED, 30, 21],
-      [CLEAN, 25, 1],
+      [0, 30, 21, 0],
+      [1, 25, 1],
     ],
   },
 });
@@ -127,7 +129,9 @@ test('replay info: counts and the largest cluster, no region-wide single-word la
   const { layer, end } = setup();
   await layer.setReplay({ day: DAY, hour: 7 });
   const { info } = layer.getRowControls();
-  assert.match(info, /1 of 2 observed hexes with low-accuracy indicators\./);
+  // The day's labels are on the big grid: no count of them is claimed here.
+  assert.equal(/observed hexes with low-accuracy indicators/.test(info), false);
+  assert.match(info, /This hour: 1 of 2 hexes/);
   assert.match(info, /Largest reported-position cluster: 12 aircraft on 3 hours\./);
   assert.match(info, /Interference indicators, not a diagnosis\. Awareness only, not for flight decisions\./);
   assert.equal(/Jamming-like|Spoofing-like|Mixed indicators|No indicators in the data/.test(info), false);
@@ -163,7 +167,6 @@ test('a day with no cluster says so without calling it clear; counts and the dis
     info,
     /No cluster of 5 or more aircraft in the data we hold\. Not a clearance\./,
   );
-  assert.match(info, /1 of 1 observed hexes with low-accuracy indicators\./);
   assert.match(info, /Not a clearance: the feed barely sees low altitudes\./);
   assert.equal(/Jamming-like|Spoofing-like|Mixed indicators/.test(info), false);
   assert.match(info, /Awareness only, not for flight decisions\./);
@@ -183,7 +186,7 @@ test('unusual: off draws no outline; on loads the baseline and outlines only unu
   assert.equal(outlined[0].outlineOnly, true);
   assert.match(
     layer.getRowControls().info,
-    /1 hexes outlined, compared with September 2023/,
+    /1 larger areas outlined, compared with September 2023/,
   );
   chips()['gnss-unusual'].onClick();
   assert.equal(unusual().items.size, 0);
