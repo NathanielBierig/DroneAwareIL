@@ -50,12 +50,12 @@ export const GNSS_REPLAY = Object.freeze({
     if (!response.ok) throw new Error(`recent days: HTTP ${response.status}`);
     return response.json();
   },
-  // Today's hours so far, for the events list (issue 50).
-  async loadToday() {
-    const response = await fetch('/api/gnss-integrity/today', {
+  // The last 24 hours, for the live events list (issue 50).
+  async loadLast24() {
+    const response = await fetch('/api/gnss-integrity/last24', {
       cache: 'no-store',
     });
-    if (!response.ok) throw new Error(`today: HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`last 24 h: HTTP ${response.status}`);
     return response.json();
   },
   async loadPack(day) {

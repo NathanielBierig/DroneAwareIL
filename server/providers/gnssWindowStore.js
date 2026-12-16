@@ -413,21 +413,26 @@ export function createGnssWindowStore({
     },
 
     /**
-     * Today's held Israel hours so far, as a small-hex replay (issue 50: the
-     * "Today's events" list). Meant for the small store.
+     * The last 24 hours as a small-hex replay (issue 50: the live events
+     * list). Hours are keyed 0 (oldest) to 23 (the current one); `clockHours`
+     * gives each one's Israel clock hour and `hourStarts` its start (ms), so
+     * the browser can say "17:00 to 19:00" and how long ago. Built from the
+     * held tallies, so it comes back from the saved history after a restart.
+     * Meant for the small store.
      */
-    todayReplay() {
+    last24Replay() {
       const at = now();
       prune(at);
-      const today = israelDayKey(at);
-      const starts = new Set();
-      for (const byHour of cells.values())
-        for (const start of byHour.keys())
-          if (israelDayKey(start) === today) starts.add(start);
-      const slots = [...starts]
-        .sort((a, b) => a - b)
-        .map((start) => [israelHour(start), start]);
-      return { day: today, ...dayReplay(slots) };
+      const first = hourOf(at) - 23 * GNSS_HISTORY_BUCKET_MS;
+      const hourStarts = Array.from(
+        { length: 24 },
+        (_, i) => first + i * GNSS_HISTORY_BUCKET_MS,
+      );
+      return {
+        ...dayReplay(hourStarts.map((start, i) => [i, start])),
+        clockHours: hourStarts.map((start) => israelHour(start)),
+        hourStarts,
+      };
     },
 
     /** Number of hourly tallies held (the store's size). */

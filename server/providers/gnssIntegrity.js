@@ -307,9 +307,9 @@ export function gnssIntegrityProxy({
     // Held hours of earlier Israel days, for the quick picks (issue 38).
     if (path === '/recent')
       return sendPacks(req, res, smallStore.recentDays());
-    // Today's hours so far, for the events list (issue 50).
-    if (path === '/today')
-      return sendPacks(req, res, smallStore.todayReplay());
+    // The last 24 hours, for the live events list (issue 50).
+    if (path === '/last24')
+      return sendPacks(req, res, smallStore.last24Replay());
     if (path !== '/' && path !== '')
       return json(404, { error: 'unknown_route' });
     const asked = gnssIntegrityAnchor(req.url);

@@ -4638,10 +4638,17 @@
   "inside an official prohibited or restricted area: NO-GO. A zone counts unless the planned altitude is clearly outside its limits": "בתוך אזור רשמי אסור או מוגבל: אין טיסה. אזור נחשב, אלא אם הגובה המתוכנן מחוץ לגבולותיו באופן ברור",
   "near {place}": "ליד {place}",
   "{km} km from {place}": "{km} ק\"מ מ־{place}",
-  "Around {time}": "בסביבות {time}",
-  "Around {time} UTC": "בסביבות {time} UTC",
-  "about {hours} h": "כ־{hours} שע'",
   "Events on this day (interference indicators, not a diagnosis)": "אירועים ביום הזה (מדדי הפרעה, לא אבחנה)",
-  "Today's events (interference indicators, not a diagnosis)": "אירועים היום (מדדי הפרעה, לא אבחנה)",
-  "No events found. This is not the same as clear.": "לא נמצאו אירועים. זה לא אומר שהאזור תקין."
+  "No events found. This is not the same as clear.": "לא נמצאו אירועים. זה לא אומר שהאזור תקין.",
+  "{from} to {to}": "{from} עד {to}",
+  "{range} UTC": "{range} (UTC)",
+  "peak {percent}% of areas flagged": "בשיא, {percent}% מהאזורים סומנו",
+  "Last 24 h (interference indicators, not a diagnosis)": "24 השעות האחרונות (מדדי הפרעה, לא אבחנה)",
+  "No events in the last 24 h. Not a clearance.": "אין אירועים ב-24 השעות האחרונות. זה לא אישור שהאזור תקין.",
+  "Over 3 h ago, so the map shows it striped (\"Indicators earlier in 24 h\"), not solid.": "לפני יותר מ-3 שעות, ולכן הוא מוצג במפה בפסים (\"מדדים מוקדם יותר ב-24 השעות\"), לא במילוי מלא.",
+  "{count} areas": {
+    "one": "{count} אזור",
+    "two": "{count} אזורים",
+    "other": "{count} אזורים"
+  }
 }

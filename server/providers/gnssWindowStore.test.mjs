@@ -489,18 +489,27 @@ test('small hexes: one aircraft counts in every hex within 20 km of it', () => {
   }
 });
 
-test("today's replay holds only this Israel day's hours (issue 50)", () => {
-  const clock = clocked();
-  // The small-hex store, as the server builds it.
-  const store = createGnssWindowStore({
-    now: clock.now,
+test('the last 24 hours come back from the saved history after a restart (issue 50)', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gnss24-')), 'h.res5.json');
+  let clock = Date.parse('2026-12-14T15:10:00Z');
+  const options = {
+    now: () => clock,
     salt: 's',
+    historyFile: file,
     cellsFor: smallCellsNear,
-  });
+  };
   const rows = ['a1', 'a2', 'a3', 'a4', 'a5'].map((hex) => at(hex, true));
-  store.add(rows, clock.now());
-  const first = store.todayReplay();
-  assert.equal(Object.keys(first.hours).length, 1);
-  clock.advance(24 * HOUR);
-  assert.deepEqual(store.todayReplay().hours, {});
+  const first = createGnssWindowStore(options);
+  first.add(rows, clock);
+  first.save();
+  clock += 2 * HOUR;
+  const before = first.last24Replay();
+  // 23 hours back to the current one; 15:00 UTC is 17:00 in Israel.
+  assert.equal(before.hourStarts.length, 24);
+  assert.equal(before.clockHours[21], 17);
+  assert.deepEqual(Object.keys(before.hours), ['21']);
+  const second = createGnssWindowStore(options);
+  assert.deepEqual(second.last24Replay(), before);
+  clock += 24 * HOUR;
+  assert.deepEqual(second.last24Replay().hours, {});
 });

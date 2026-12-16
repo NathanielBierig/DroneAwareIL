@@ -377,7 +377,7 @@ export function createGnssIntegrityLayer({
   // "Today's events" (issue 50), or the replayed day's (eventsList.js).
   const events = createEventsList({
     places,
-    loadToday: replay?.loadToday,
+    loadLast24: replay?.loadLast24,
     now,
     onChange: () => notifyRowControls(),
   });
@@ -1747,6 +1747,7 @@ export function createGnssIntegrityLayer({
         const event = eventList()?.events.find((e) => e.id === params.gnssEvent);
         const camera = event && _viewer ? findCamera(_viewer) : null;
         if (!camera) return false;
+        events.select(event.id);
         camera.flyTo(
           { lon: event.lon, lat: event.lat, height: EVENT_FLY_HEIGHT_M },
           { durationS: 1.4 },

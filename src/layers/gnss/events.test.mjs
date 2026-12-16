@@ -91,43 +91,73 @@ test('the recorded days give these events', () => {
   assert.deepEqual(summary('2023-09-18'), ['17-17 55', '5-5 34', '2-2 28']);
 });
 
-test('the list words each event and clicking carries its id', () => {
+test('a recorded day reads as a UTC range, area first', () => {
   const list = createEventsList({ places }).list({
-    pack: packOf({ 21: 30 }),
+    pack: packOf({ 20: 18, 21: 30 }),
     local: false,
   });
   assert.equal(list.placement, 'top');
   assert.match(list.heading, /^Events on this day/);
   assert.equal(list.items.length, 1);
-  assert.equal(list.items[0].lead, 'Around 21:00 UTC');
-  assert.equal(list.items[0].text, '30 hexes · near Tel Aviv · about 1 h');
-  assert.deepEqual(list.items[0].params, { gnssEvent: '21-21' });
+  assert.equal(list.items[0].lead, '20:00 to 22:00 UTC');
+  assert.match(list.items[0].text, /^near Tel Aviv · 30 areas · peak \d+% of areas flagged$/);
+  assert.deepEqual(list.items[0].params, { gnssEvent: '20-21' });
 });
 
-test('no events says it is not the same as clear', () => {
+test('an empty recorded day is not called clear', () => {
   const list = createEventsList({}).list({ pack: packOf({ 3: 0 }), local: true });
   assert.equal(list.items.at(-1).text, 'No events found. This is not the same as clear.');
 });
 
-test("today's pack is asked for at most every five minutes; a failure shows no list", async () => {
-  let t = 0;
+/** A live pack: hours 0 to 23 back from now, with Israel clock hours. */
+const live = (flagged, nowMs) => {
+  const start = nowMs - 23.5 * 3_600_000;
+  return {
+    ...packOf(flagged),
+    hourStarts: Array.from({ length: 24 }, (_, i) => start + i * 3_600_000),
+    clockHours: Array.from({ length: 24 }, (_, i) => (i + 10) % 24),
+  };
+};
+
+test('the live list covers the last 24 h in Israel time and says when an event is striped', async () => {
+  let t = 1_000_000_000_000;
   let calls = 0;
   let fail = false;
   const events = createEventsList({
+    places,
     now: () => t,
-    loadToday: async () => {
+    loadLast24: async () => {
       calls += 1;
       if (fail) throw new Error('down');
-      return packOf({ 1: 30 });
+      return live({ 7: 18, 8: 30 }, t);
     },
   });
   assert.equal(events.list(null), null);
   await events.refresh();
   await events.refresh();
-  assert.equal(calls, 1);
-  assert.equal(events.list(null).items[0].lead, 'Around 01:00');
+  assert.equal(calls, 1, 'asked at most every five minutes');
+  const list = events.list(null);
+  assert.match(list.heading, /^Last 24 h/);
+  // Hours 7 and 8 are 17:00 and 18:00 Israel time.
+  assert.equal(list.items[0].lead, '17:00 to 19:00');
+  assert.equal(list.items.length, 1);
+  events.select(list.events[0].id);
+  const picked = events.list(null).items;
+  assert.equal(picked[0].active, true);
+  assert.match(picked[1].text, /striped \("Indicators earlier in 24 h"\)/);
   fail = true;
   t += 5 * 60_000;
   await events.refresh();
-  assert.equal(events.list(null), null);
+  assert.equal(events.list(null), null, 'no answer is not "no events"');
+});
+
+test('a recent live event gets no striped note, and an empty 24 h is not a clearance', async () => {
+  const t = 1_000_000_000_000;
+  const events = createEventsList({ now: () => t, loadLast24: async () => live({ 22: 18, 23: 30 }, t) });
+  await events.refresh();
+  events.select(events.list(null).events[0].id);
+  assert.equal(events.list(null).items.length, 1);
+  const empty = createEventsList({ now: () => t, loadLast24: async () => live({ 3: 0 }, t) });
+  await empty.refresh();
+  assert.equal(empty.list(null).items.at(-1).text, 'No events in the last 24 h. Not a clearance.');
 });

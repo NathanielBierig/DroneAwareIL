@@ -30,6 +30,6 @@ Limits: four days, two with no ground truth, give no meaningful precision or
 recall. The crew report has no hour, so no event time can be checked. The test
 `events.test.mjs` locks these counts so a threshold change shows up.
 
-Live: the server's new `/api/gnss-integrity/today` returns today's held Israel
-hours in the same pack shape, so "Today's events" uses the same code. Hours there
+Live: the server's `/api/gnss-integrity/last24` returns the last 24 held
+hours (rebuilt from the saved small-hex history after a restart), so the "Last 24 h" list uses the same code. Hours there
 are Israel time; recorded days are UTC, as on their slider.
