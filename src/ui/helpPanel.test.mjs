@@ -149,3 +149,12 @@ test('the help key matches the map key for thin and empty hexes', () => {
   assert.match(text(), /Empty: not enough aircraft\. Not the same as clear\./);
   assert.doesNotMatch(text(), /Nothing drawn/);
 });
+
+test('the help names the AIP edition behind the official zones, with the official link', () => {
+  const body = renderHelpContent(document);
+  const line = body.querySelector('.help-aip-edition');
+  assert.ok(line, 'edition line');
+  assert.match(line.textContent, /AIRAC AMDT 002\/2026/);
+  assert.match(line.textContent, /2026-11-26/);
+  assert.equal(line.querySelector('a').getAttribute('href'), 'https://www.gov.il/en/pages/electronic-aip');
+});

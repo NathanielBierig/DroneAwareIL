@@ -4643,5 +4643,6 @@
   "This spot is outside the area our zone data covers, so it cannot be checked against all zones. No data is not the same as clear.": "המקום הזה מחוץ לאזור שנתוני האזורים שלנו מכסים, ולכן אי אפשר לבדוק אותו מול כל האזורים. היעדר נתונים אינו אותו דבר כמו תקין.",
   "Resize the conditions sidebar": "שינוי רוחב סרגל התנאים",
   "Resize the data layers panel": "שינוי רוחב חלונית שכבות הנתונים",
-  "Hide or show the data layers panel": "הסתרה או הצגה של חלונית שכבות הנתונים"
+  "Hide or show the data layers panel": "הסתרה או הצגה של חלונית שכבות הנתונים",
+  "Official zones: AIP Israel {amendment}, effective {date}. Always check the official AIP for updates:": "אזורים רשמיים: AIP ישראל {amendment}, בתוקף מ-{date}. תמיד יש לבדוק עדכונים ב-AIP הרשמי:"
 }
