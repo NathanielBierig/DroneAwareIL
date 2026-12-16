@@ -100,3 +100,10 @@ test('css: from desktop width the layer rail drops its text labels (the map pane
   assert.match(desktopCss, /\.ui-rail__label/);
   assert.match(desktopCss, /display:\s*none/);
 });
+
+test('css: in Hebrew the body does not clip the sidebar placed past its edge (it showed black)', () => {
+  assert.match(
+    desktopCss,
+    /html\[dir='rtl'\] body:not\(\.mobile-shell\)\s*\{[^}]*overflow-x:\s*visible/,
+  );
+});
