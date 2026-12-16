@@ -284,3 +284,55 @@ test('an official headline carries the AIP wording the CAA asked for', async () 
   assert.match(html, /https:\/\/www\.gov\.il\/en\/pages\/electronic-aip/);
   assert.match(html, /Consult NOTAM/);
 });
+
+const AIP_SOURCE =
+  'Source: AIP Israel ENR 5.1, Civil Aviation Authority of Israel, AIRAC AMDT 002/2026, effective 2026-11-26. This is a snapshot of that one edition. The most up-to-date information is in the official AIP at https://www.gov.il/en/pages/electronic-aip . Consult NOTAM.';
+const NEWER = /A newer AIP edition may be out\. Check the official AIP\. https:\/\/www\.gov\.il\/en\/pages\/electronic-aip/;
+
+test('past the next AIRAC date, official cards and the headline add the newer-edition line (issue 52)', async () => {
+  const { zoneHeadlineHtml } = await import('./zoneInfo.js');
+  const info = {
+    status: 'inside',
+    zones: [{ name: 'Restricted area LLR1', typeCode: 'C', inside: true, distanceM: 0, source: AIP_SOURCE }],
+  };
+  const before = Date.parse('2026-12-24T12:00:00Z');
+  const after = Date.parse('2026-12-25T00:00:00Z');
+  assert.doesNotMatch(zoneHeadlineHtml(info, undefined, { now: before }), NEWER);
+  assert.doesNotMatch(zoneSectionHtml(info, { now: before }), NEWER);
+  const headline = zoneHeadlineHtml(info, undefined, { now: after });
+  const section = zoneSectionHtml(info, { now: after });
+  for (const html of [headline, section]) {
+    assert.match(html, NEWER);
+    // The CAA wording stays whole next to it.
+    assert.match(html, /AIRAC AMDT 002\/2026/);
+    assert.match(html, /snapshot/);
+    assert.match(html, /Consult NOTAM/);
+  }
+});
+
+test('the newer-edition line is never added to a community zone', async () => {
+  const { zoneHeadlineHtml } = await import('./zoneInfo.js');
+  const info = {
+    status: 'inside',
+    zones: [{ name: 'Some CTR', category: 'control', typeCode: 'D', inside: true, distanceM: 0,
+      source: 'Source: OpenAIP (CC BY-NC 4.0), community data. Not in AIP Israel ENR 5.1 (edition effective 2026-11-26).' }],
+  };
+  const later = Date.parse('2027-06-01T00:00:00Z');
+  assert.doesNotMatch(zoneHeadlineHtml(info, undefined, { now: later }), /newer AIP edition/);
+  assert.doesNotMatch(zoneSectionHtml(info, { now: later }), /newer AIP edition/);
+});
+
+test('the newer-edition line is in Hebrew on a Hebrew page, link kept', async () => {
+  const { setLocale } = await import('../i18n/index.js');
+  await setLocale('he');
+  try {
+    const html = zoneSectionHtml(
+      { status: 'inside', zones: [{ name: 'Restricted area LLR1', typeCode: 'C', inside: true, distanceM: 0, source: AIP_SOURCE }] },
+      { now: Date.parse('2026-12-25T00:00:00Z') },
+    );
+    assert.match(html, /ייתכן שיצאה מהדורה חדשה יותר של ה-AIP/);
+    assert.match(html, /https:\/\/www\.gov\.il\/en\/pages\/electronic-aip/);
+  } finally {
+    await setLocale('en');
+  }
+});

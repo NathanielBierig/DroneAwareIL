@@ -1,6 +1,7 @@
 /** Card model for one selected special-use airspace zone. Pure — no Cesium types. */
 
 import { t } from '../../i18n/index.js';
+import { newerEditionNoteFor } from '../../data/zones/aipEdition.js';
 
 export const DRONE_AIRSPACE_OVERLAY_SOURCE_ID = 'drone-airspace';
 
@@ -65,9 +66,10 @@ function placeLine(row) {
  * Build the overlay-host entry for one selected zone. The caller supplies
  * `position` (Cartesian) separately — this model stays JSON-safe for tests.
  * @param {Object} row - Normalized zone row (see records.js).
+ * @param {{now?: Date|number}} [options] - "today", for the newer-edition notice.
  * @returns {Object} World-overlay entry without `position`.
  */
-export function buildDroneAirspaceCard(row) {
+export function buildDroneAirspaceCard(row, { now = Date.now() } = {}) {
   const facts = [row.type ? t(row.type) : row.typeCode].filter(Boolean);
   const altitude = altitudeLine(row);
   if (altitude) facts.push(altitude);
@@ -77,6 +79,11 @@ export function buildDroneAirspaceCard(row) {
   const place = placeLine(row);
   if (place) details.push(place);
   if (row.agency) details.push(row.agency);
+  // An official AIP area whose edition may have been replaced says so, on its
+  // own line after the CAA wording (issue 52).
+  const newer =
+    row.typeCode === 'P' || row.typeCode === 'C' ? newerEditionNoteFor(row.agency, now) : null;
+  if (newer) details.push(newer);
   details.push(t('Informational only · not for flight planning'));
 
   const type = row.type ? t(row.type) : 'SUA';

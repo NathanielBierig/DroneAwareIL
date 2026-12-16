@@ -91,3 +91,19 @@ test('a clicked zone card never fades at the screen edge (issue 6: zones at sea 
   assert.equal(card.edgeFade, 'none');
   assert.ok(card.details.includes('Source: AIP Israel ENR 5.1'), 'the card names its source');
 });
+
+test('past the next AIRAC date an official card adds the newer-edition line after the CAA wording (issue 52)', () => {
+  const agency =
+    'Source: AIP Israel ENR 5.1, Civil Aviation Authority of Israel, AIRAC AMDT 002/2026, effective 2026-11-26. This is a snapshot of that one edition. The most up-to-date information is in the official AIP at https://www.gov.il/en/pages/electronic-aip . Consult NOTAM.';
+  const zone = { stableId: 'aip:LLR01', name: 'Restricted area LLR01 (AIP Israel)', typeCode: 'C', type: 'Official restriction', agency };
+  const newer = 'A newer AIP edition may be out. Check the official AIP. https://www.gov.il/en/pages/electronic-aip';
+  const before = buildDroneAirspaceCard(zone, { now: Date.parse('2026-12-24T12:00:00Z') });
+  assert.ok(!before.details.includes(newer));
+  const after = buildDroneAirspaceCard(zone, { now: Date.parse('2026-12-25T00:00:00Z') });
+  assert.equal(after.details[after.details.indexOf(agency) + 1], newer);
+  const community = buildDroneAirspaceCard(
+    { ...zone, typeCode: 'U', type: 'Unconfirmed' },
+    { now: Date.parse('2027-06-01T00:00:00Z') },
+  );
+  assert.ok(!community.details.includes(newer), 'never on an unconfirmed zone');
+});
