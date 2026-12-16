@@ -4552,6 +4552,7 @@
   "Official restriction": "הגבלה רשמית",
   "Unconfirmed": "לא מאומת",
   "Where this comes from:": "המקור:",
+  "A newer AIP edition may be out. Check the official AIP.": "ייתכן שיצאה מהדורה חדשה יותר של ה-AIP. יש לבדוק ב-AIP הרשמי.",
   "Official areas are from one edition of AIP Israel ENR 5.1 (Civil Aviation Authority of Israel). The most up-to-date information is in the official AIP at {url} . {notam}": "האזורים הרשמיים לקוחים ממהדורה אחת של AIP Israel ENR 5.1 (רשות התעופה האזרחית). המידע העדכני ביותר נמצא ב-AIP הרשמי בכתובת {url} . יש לבדוק NOTAM ({notam})",
   "No zone data for this area: our zone data covers Israel, Gaza and the West Bank.": "אין נתוני אזורים לאזור הזה: נתוני האזורים שלנו מכסים את ישראל, עזה והגדה המערבית.",
   "No zone data for this area. Our zone data covers Israel, Gaza and the West Bank, so this tells you nothing about restrictions here.": "אין נתוני אזורים לאזור הזה. נתוני האזורים שלנו מכסים את ישראל, עזה והגדה המערבית, ולכן זה לא אומר לך דבר על הגבלות כאן.",

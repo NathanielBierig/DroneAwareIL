@@ -851,6 +851,16 @@ button:hover {
   line-height: 1.35;
   color: var(--text-secondary, #aab6c5);
 }
+/* "A newer AIP edition may be out": past the next AIRAC date (issue 52). */
+.zone-headline .aip-newer {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+.aip-newer {
+  font-weight: 500;
+}
 .zone-headline.official {
   --zone-colour: #ff3b30;
 }

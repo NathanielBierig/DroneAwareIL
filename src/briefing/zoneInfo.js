@@ -12,6 +12,7 @@
 import { ZONE_COVERAGE } from '../data/zones/zoneCoverage.js';
 import { zoneSummary } from './sidebarText.js';
 import { isolate, t } from './i18nText.js';
+import { newerEditionNoteFor } from '../data/zones/aipEdition.js';
 
 /** Distance in metres within which a zone counts as "near" the spot. */
 export const NEAR_ZONE_M = 2000;
@@ -167,7 +168,13 @@ function altitudeHelp(text) {
   return found.length ? ` (${found.join('; ')})` : '';
 }
 
-function zoneItem(zone) {
+/** The newer-edition line for an official zone, as HTML, or '' (issue 52). */
+function newerEditionHtml(zone, now, tag = 'p') {
+  const note = isOfficial(zone) ? newerEditionNoteFor(zone.source, now) : null;
+  return note ? `<${tag} class="aip-newer" dir="auto">${esc(note)}</${tag}>` : '';
+}
+
+function zoneItem(zone, now) {
   const where = zone.inside
     ? t('You are inside this zone.')
     : t('About {km} km from this zone.', { km: (zone.distanceM / 1000).toFixed(1) });
@@ -178,7 +185,7 @@ function zoneItem(zone) {
   });
   // The zone name and its source line stay as published (AIP edition, gov.il
   // link, "Consult NOTAM"), left to right inside a right-to-left page.
-  return `<li class="zone-item"><p><strong dir="auto">${esc(zone.name)}</strong> <span class="tag">${esc(official ? t('Official restriction') : t('Unconfirmed'))}</span></p><p>${esc(zoneMeaning(zone))}</p><p>${esc(where)} ${esc(limits)}.${esc(active)}</p>${zone.source ? `<p class="evidence">${esc(t('Where this comes from:'))} ${esc(zone.source.replace(/^Source: /, ''))}</p>` : ''}</li>`;
+  return `<li class="zone-item"><p><strong dir="auto">${esc(zone.name)}</strong> <span class="tag">${esc(official ? t('Official restriction') : t('Unconfirmed'))}</span></p><p>${esc(zoneMeaning(zone))}</p><p>${esc(where)} ${esc(limits)}.${esc(active)}</p>${zone.source ? `<p class="evidence">${esc(t('Where this comes from:'))} ${esc(zone.source.replace(/^Source: /, ''))}</p>` : ''}${newerEditionHtml(zone, now)}</li>`;
 }
 
 /** How strict a zone is, for picking the one to name first. */
@@ -247,7 +254,7 @@ export function zoneReasons(zones, altitudeM) {
  * official area, orange for an unconfirmed one, as on the map. Empty when
  * the spot is not inside a zone.
  */
-export function zoneHeadlineHtml(info, altitudeM) {
+export function zoneHeadlineHtml(info, altitudeM, { now = Date.now() } = {}) {
   if (!info) return '';
   // By the zones themselves, not the status: outside the covered area the status
   // stays 'no-data' even inside an official area out at sea.
@@ -263,7 +270,8 @@ export function zoneHeadlineHtml(info, altitudeM) {
   const wording = official
     ? `<span class="zone-headline-source" dir="auto">${esc(sourceText(zone))}</span>`
     : '';
-  return `<p class="zone-headline ${official ? 'official' : 'unconfirmed'}">${esc(t('Inside:'))} <strong dir="auto">${esc(zone.name)}</strong>. ${esc(zoneMeaning(zone))}${wording}</p>`;
+  const newer = official ? newerEditionHtml(zone, now, 'span') : '';
+  return `<p class="zone-headline ${official ? 'official' : 'unconfirmed'}">${esc(t('Inside:'))} <strong dir="auto">${esc(zone.name)}</strong>. ${esc(zoneMeaning(zone))}${wording}${newer}</p>`;
 }
 
 /**
@@ -282,7 +290,8 @@ export const aipNote = () =>
   );
 
 /** The briefing's drone zones toggle ("Drone zones here"). */
-export function zoneSectionHtml(info) {
+export function zoneSectionHtml(info, { now = Date.now() } = {}) {
+  const item = (zone) => zoneItem(zone, now);
   let body;
   switch (info.status) {
     case 'no-data': {
@@ -301,7 +310,7 @@ export function zoneSectionHtml(info) {
               : anyOfficial
                 ? t('An official AIP area reaches out here and is listed below, but zone data outside Israel, Gaza and the West Bank is incomplete; nothing is known about other restrictions.')
                 : t('Some community zones are drawn here, but zone data outside Israel, Gaza and the West Bank is incomplete; nothing is known about other restrictions.'),
-          )}</p><ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`
+          )}</p><ul class="zone-list">${info.zones.map(item).join('')}</ul>`
         : '';
       body = lead + list;
       break;
@@ -317,7 +326,7 @@ export function zoneSectionHtml(info) {
       )}</p>`;
       break;
     default:
-      body = `<ul class="zone-list">${info.zones.map(zoneItem).join('')}</ul>`;
+      body = `<ul class="zone-list">${info.zones.map(item).join('')}</ul>`;
   }
   const showsOfficial = info.zones.some((z) => z.typeCode === 'C' && /AIP Israel/.test(z.source ?? ''));
   const note =

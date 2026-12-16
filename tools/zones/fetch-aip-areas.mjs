@@ -11,6 +11,13 @@
 //
 //   node tools/zones/fetch-aip-areas.mjs            fetch the current edition
 //   node tools/zones/fetch-aip-areas.mjs --check    only say whether ours is the current edition
+//
+// --check compares the published edition with the one the repo ships (the
+// effective date in src/data/zones/regional-zones.geojson). Exit codes, used by
+// the weekly GitHub workflow (.github/workflows/aip-edition-check.yml):
+//   0  the repo has the current edition
+//   3  a newer edition is published than the one in the repo
+//   1  the check itself failed (network, site blocking, page changed)
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -21,6 +28,24 @@ const BASE = 'https://e-aip.azurefd.net';
 const OUT_DIR = process.env.AIP_DIR ?? 'C:/dev/data/aip';
 const META_FILE = path.join(OUT_DIR, 'enr-5.1.meta.json');
 const USER_AGENT = 'osint-drone-map-aip-fetch/1.0 (private project, one page per refresh)';
+const ZONES_FILE = new URL('../../src/data/zones/regional-zones.geojson', import.meta.url);
+export const NEWER_EDITION_EXIT = 3;
+
+/**
+ * The effective date of the AIP edition the repo ships, from the zone file's
+ * top-level `source` ("..., effective 2026-11-26").
+ * @param {string} geojsonText
+ * @returns {string|null}
+ */
+export function repoEditionDate(geojsonText) {
+  const source = JSON.parse(geojsonText)?.source ?? '';
+  return /AIP Israel ENR 5\.1[^;]*?effective (\d{4}-\d{2}-\d{2})/.exec(source)?.[1] ?? null;
+}
+
+/** True when the published edition is newer than ours (or ours is unknown). */
+export function isNewerEdition(published, ours) {
+  return !ours || published > ours;
+}
 
 /**
  * The currently effective edition, from the eAIP index page: its effective
@@ -67,10 +92,21 @@ async function main() {
   if (!edition) throw new Error('The index page did not list a currently effective issue.');
   const stored = existsSync(META_FILE) ? JSON.parse(readFileSync(META_FILE, 'utf8')) : null;
   console.log(`Currently effective: ${edition.date} (${edition.amendment ?? 'amendment not found'})`);
-  console.log(`Stored: ${stored ? `${stored.effectiveDate} (${stored.amendment})` : 'nothing'}`);
-  if (stored?.effectiveDate === edition.date) console.log('Up to date.');
-  else console.log('OUT OF DATE: fetch again, then rebuild the zones.');
-  if (checkOnly) return;
+  // The raw page store lives outside the repo, so a CI runner has none.
+  console.log(`Stored raw page: ${stored ? `${stored.effectiveDate} (${stored.amendment})` : `none in ${OUT_DIR}`}`);
+  if (stored?.effectiveDate === edition.date) console.log('Raw page up to date.');
+  else if (stored) console.log('Raw page OUT OF DATE: fetch again, then rebuild the zones.');
+  if (checkOnly) {
+    const ours = repoEditionDate(readFileSync(ZONES_FILE, 'utf8'));
+    console.log(`In the repo: ${ours ?? 'no edition date found'}`);
+    if (isNewerEdition(edition.date, ours)) {
+      console.log(
+        `NEWER EDITION PUBLISHED: ${edition.date} (${edition.amendment ?? 'amendment not found'}) ${edition.indexUrl}`,
+      );
+      process.exitCode = NEWER_EDITION_EXIT;
+    } else console.log('The repo has the current edition.');
+    return;
+  }
   if (stored?.effectiveDate === edition.date) return;
 
   const pageUrl = `${BASE}/${edition.date}-AIRAC/html/eAIP/LL-ENR-5.1-en-GB.html`;

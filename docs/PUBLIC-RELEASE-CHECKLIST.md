@@ -37,7 +37,7 @@ The eAIP footer and the gov.il AIP page say copying or storing needs MAPA's prio
 | Item | Done on | By | Note |
 |---|---|---|---|
 | 1 CAA email sent | 2026-12-11 | owner | Asked if anything else is needed before a free, non-commercial public site that points to the CAA site for current data. Mapa not mentioned yet: ask in the reply if they do not raise it. |
-| 1 CAA answered | | | |
+| 1 CAA answered | 2026-12-16 | owner | In writing: use of the AIP data is free; show that the most up-to-date data is on the AIP site, and keep following its updates (flight safety). Recorded in `docs/DECISIONS.md`. Done in issue 52: newer-edition notice on official zones, weekly edition check workflow. MAPA GISrael not mentioned: the owner is asking in a reply (item 2 stays open). |
 | 2 Mapa decided | | | |
 | 3 licences settled | | | |
 | 4 hard-rule review | | | Ticket 26 (2026-12-13): live military-name lookups removed. Still open: history rewrite for the old names pack, scans in LEFTOVERS-SCAN, Kirya owner exception. |
