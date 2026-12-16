@@ -223,13 +223,13 @@
   bottom: 56px;
   right: 12px;
   z-index: 54;
-  max-width: min(240px, calc(100% - var(--side-dock-edge, 0px) - 24px));
-  padding: 6px 12px;
+  max-width: calc(100% - var(--side-dock-edge, 0px) - 24px);
+  padding: 2px 10px;
   border: 1px solid #8b5cf6;
   border-radius: 10px;
   background: var(--glass-bg);
   color: var(--text-secondary);
-  font: 12px/1.4 var(--font-sans);
+  font: 11px/1.5 var(--font-sans);
   text-align: center;
   pointer-events: none;
 }
@@ -243,11 +243,19 @@ body.gnss-replaying .gnss-note {
     bottom: auto;
     right: auto;
     left: 12px;
-    max-width: 60vw;
+    max-width: calc(100% - 24px);
     text-align: start;
   }
   body:has(#click-hint:not([hidden])) .gnss-note {
     display: none;
+  }
+}
+
+/* Wide window: one slim line (issue 51). Narrower ones may wrap, so the
+   words "Not a clearance" are never cut off. */
+@media (min-width: 1024px) {
+  .gnss-note {
+    white-space: nowrap;
   }
 }
 
