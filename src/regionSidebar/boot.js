@@ -12,6 +12,7 @@ import { scopeBriefingCss } from './scopeCss.js';
 import { COLLAPSED_CLASS, startsCollapsed, toggleCollapsed } from './collapse.js';
 import { bindPhoneSheet } from './phoneSheet.js';
 import { bindPanelResize } from '../ui/panelResize.js';
+import { PANEL_CHANGE_EVENT } from '../app/panelScale.js';
 
 const sidebar = document.getElementById('region-sidebar');
 if (sidebar) {
@@ -80,6 +81,16 @@ if (sidebar) {
  */
 function bindDesktopPanels(toggleSidebar) {
   const body = document.body;
+  // Tell the map a panel is about to change width (src/app/panelScale.js).
+  const announce = () => window.dispatchEvent(new Event(PANEL_CHANGE_EVENT));
+  // The sidebar opens and closes by a class on <body> (its button, a map
+  // click, the phone sheet): watch the class, not each caller.
+  let sidebarCollapsed = body.classList.contains(COLLAPSED_CLASS);
+  new MutationObserver(() => {
+    const now = body.classList.contains(COLLAPSED_CLASS);
+    if (now !== sidebarCollapsed) announce();
+    sidebarCollapsed = now;
+  }).observe(body, { attributes: true, attributeFilter: ['class'] });
   const px = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
   const dataPanel = () => document.getElementById('data-panel');
   const dockOpen = () => {
@@ -103,7 +114,13 @@ function bindDesktopPanels(toggleSidebar) {
     else document.querySelector('[data-rail-item="data-panel"]')?.click();
   };
   dockToggle?.addEventListener('click', toggleDock);
-  const syncDock = () => dockToggle?.setAttribute('aria-expanded', String(dockOpen()));
+  let dockWasOpen = null;
+  const syncDock = () => {
+    const open = dockOpen();
+    if (dockWasOpen !== null && open !== dockWasOpen) announce();
+    dockWasOpen = open;
+    dockToggle?.setAttribute('aria-expanded', String(open));
+  };
   // The panel is built after this script runs: wait for it, then follow it.
   const follow = () => {
     const panel = dataPanel();
@@ -130,6 +147,7 @@ function bindDesktopPanels(toggleSidebar) {
       reserved: () => strip() + sidebarWidth(),
       strip,
       toggle: toggleDock,
+      onChange: announce,
     });
   const rightHandle = document.getElementById('region-sidebar-resize');
   if (rightHandle)
@@ -141,6 +159,7 @@ function bindDesktopPanels(toggleSidebar) {
       currentWidth: sidebarWidth,
       reserved: () => strip() + (dockOpen() ? dockWidth() : 0),
       toggle: toggleSidebar,
+      onChange: announce,
     });
 }
 import('../ui/gnssNote.js').then((note) => note.setupGnssNote());

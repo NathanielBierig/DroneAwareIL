@@ -23,6 +23,17 @@ body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.re
   --side-dock-edge: calc(var(--side-dock-strip) + var(--side-dock-width));
 }
 
+/* The map canvas starts at the dock's edge (issue 53), so the map ends
+   exactly at each panel and its centre is the middle of what is visible.
+   The camera keeps that centre when a panel changes width
+   (src/app/panelScale.js). */
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
+  #cesiumContainer {
+  left: var(--side-dock-edge);
+  right: 0;
+  width: auto;
+}
+
 /* The strip on the screen edge, full height, behind the layers button. */
 body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
   #left-panel-stack::before {

@@ -7,6 +7,7 @@ import {
   MAP_MIN_PX,
   PANELS,
   clampWidth,
+  defaultPanelWidths,
   maxWidth,
   widthFromKey,
   widthFromPointer,
@@ -75,4 +76,18 @@ test('the page has a labelled, focusable resize handle for each panel', () => {
 test('nothing about the panel sizes is stored between visits (owner, 2026-12-16)', () => {
   const src = read('src/ui/panelResize.js') + read('src/regionSidebar/boot.js');
   assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie/.test(src));
+});
+
+test('the default widths match the clamps in the stylesheets', () => {
+  const dockCss = read('src/ui/styles/side-dock.css');
+  const sidebarCss = read('src/ui/styles/region-sidebar.css');
+  assert.match(dockCss, /--side-dock-width:\s*clamp\(240px, 24vw, 300px\)/);
+  assert.match(sidebarCss, /--region-sidebar-width:\s*clamp\(320px, 34vw, 440px\)/);
+  assert.deepEqual(defaultPanelWidths(1000), { strip: 48, dock: 240, sidebar: 340 });
+  assert.deepEqual(defaultPanelWidths(1900), { strip: 48, dock: 300, sidebar: 440 });
+});
+
+test('css: the map canvas starts at the dock edge, so it ends exactly at each panel', () => {
+  const dockCss = read('src/ui/styles/side-dock.css');
+  assert.match(dockCss, /#cesiumContainer\s*\{[^}]*left:\s*var\(--side-dock-edge\)/);
 });

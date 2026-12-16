@@ -20,6 +20,21 @@ export const PANELS = Object.freeze({
   right: Object.freeze({ cssVar: '--region-sidebar-width', min: 300, max: 720 }),
 });
 
+/**
+ * The default widths before any drag, the same clamps as the stylesheets
+ * (side-dock.css, region-sidebar.css; a test keeps them equal). `left` is the
+ * whole left side over the map: the edge strip and the open dock.
+ * @param {number} viewport Window width, CSS px.
+ */
+export function defaultPanelWidths(viewport) {
+  const clamp = (min, share, max) => Math.min(max, Math.max(min, viewport * share));
+  return {
+    strip: 48,
+    dock: clamp(240, 0.24, 300),
+    sidebar: clamp(320, 0.34, 440),
+  };
+}
+
 /** Arrow key step, and the bigger step with Shift. */
 export const KEY_STEP_PX = 16;
 export const KEY_BIG_STEP_PX = 64;
@@ -80,9 +95,20 @@ export function widthFromKey(side, key, { width, shift = false, room }) {
  * @param {() => number} o.reserved Width of everything else across the window.
  * @param {() => number} [o.strip] Left edge strip width (left panel only).
  * @param {() => void} [o.toggle] Collapse or open the panel (Enter key).
+ * @param {() => void} [o.onChange] Called just before the width changes.
  * @returns {{apply(px: number): void, reclamp(): void}}
  */
-export function bindPanelResize({ win, doc, handle, side, currentWidth, reserved, strip = () => 0, toggle }) {
+export function bindPanelResize({
+  win,
+  doc,
+  handle,
+  side,
+  currentWidth,
+  reserved,
+  strip = () => 0,
+  toggle,
+  onChange = () => {},
+}) {
   const { cssVar } = PANELS[side];
   const root = doc.documentElement;
   const room = () => ({ viewport: win.innerWidth, reserved: reserved() });
@@ -94,6 +120,7 @@ export function bindPanelResize({ win, doc, handle, side, currentWidth, reserved
   };
   const apply = (px) => {
     const width = clampWidth(side, px, room());
+    onChange();
     root.style.setProperty(cssVar, `${width}px`);
     syncAria(width);
   };
@@ -115,6 +142,7 @@ export function bindPanelResize({ win, doc, handle, side, currentWidth, reserved
     handle.removeEventListener('pointermove', onMove);
     handle.removeEventListener('pointerup', stop);
     handle.removeEventListener('pointercancel', stop);
+    handle.removeEventListener('lostpointercapture', stop);
     try {
       handle.releasePointerCapture?.(event.pointerId);
     } catch {
@@ -136,9 +164,13 @@ export function bindPanelResize({ win, doc, handle, side, currentWidth, reserved
     handle.addEventListener('pointermove', onMove);
     handle.addEventListener('pointerup', stop);
     handle.addEventListener('pointercancel', stop);
+    // A capture lost any other way ends the drag too, so the page is never
+    // left in the resizing state (cursor and text selection off).
+    handle.addEventListener('lostpointercapture', stop);
   });
   // Double click: back to the default width.
   handle.addEventListener('dblclick', () => {
+    onChange();
     root.style.removeProperty(cssVar);
     syncAria(currentWidth());
   });

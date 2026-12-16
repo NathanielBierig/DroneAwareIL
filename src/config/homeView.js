@@ -4,6 +4,8 @@
  * GNSS-interference layers on. It is also the address of the briefing page's
  * "Open the map" button (a test keeps the two equal).
  */
+import { defaultPanelWidths } from '../ui/panelResize.js';
+
 export const HOME_HASH =
   '#v=2&lat=31.400&lon=34.900&alt=440000&pitch=-90&heading=0&sc=0&map=outline&l=8.f.3.k.v&lo=f.e.1_k.o.n&ui=d.c.0';
 
@@ -13,16 +15,14 @@ const HOME_LAT = 31.8;
 const HOME_ALT = 330000;
 const HOME_LON = 34.9;
 
-// Desktop layout (src/ui/styles/region-sidebar.css, from 701 px): the map
-// canvas is the window minus the Conditions sidebar, and the open layers
-// panel covers about LAYERS_PANEL_PX of its left side. At 440 km the canvas
-// spans about 5 degrees of longitude (measured 2026-12-13: 200 px per degree
-// on a 1000 px canvas), and the span grows with height. Estimates, good to a
-// few pixels.
+// Desktop layout (from 701 px, issue 53): the map canvas runs from the
+// layers dock's edge to the Conditions sidebar, so its middle is the middle of
+// the visible map and the home view needs no sideways shift. HOME_ALT was set
+// for a canvas that also ran under the dock (the strip and the dock, about
+// 348 px, on a 1440 px window), and the renderer's field of view spans the
+// canvas width: the height scales with the canvas so the same ground fits.
+// Estimates, good to a few pixels.
 const DESKTOP_MIN_PX = 701;
-const SIDEBAR_PX = 440;
-const LAYERS_PANEL_PX = 345;
-const HOME_SPAN_DEG = (5 * HOME_ALT) / 440000;
 
 // Keys the app writes into the address every time the view changes, and that
 // no hand-written link carries in full. With no copy time (`at`), such an
@@ -35,19 +35,19 @@ function isLeftover(hash) {
 }
 
 /**
- * The home hash for this window. On a desktop window the view shifts west by
- * half the layers panel, so Israel sits mid-way between the two panels
- * (UX review 2026-12-13); a phone has no side panel.
+ * The home hash for this window: Israel in the middle of the visible map, at
+ * the same ground scale on every desktop width (a phone has no side panel).
  */
 function homeHashForWidth(viewportWidth) {
-  const canvasPx = viewportWidth - SIDEBAR_PX;
-  const shiftDeg =
-    viewportWidth >= DESKTOP_MIN_PX && canvasPx > LAYERS_PANEL_PX
-      ? ((LAYERS_PANEL_PX / 2) * HOME_SPAN_DEG) / canvasPx
-      : 0;
+  let alt = HOME_ALT;
+  if (viewportWidth >= DESKTOP_MIN_PX) {
+    const { strip, dock, sidebar } = defaultPanelWidths(viewportWidth);
+    const canvas = viewportWidth - sidebar - strip - dock;
+    if (canvas > 0) alt = Math.round((HOME_ALT * canvas) / (canvas + strip + dock));
+  }
   return HOME_HASH.replace('lat=31.400', `lat=${HOME_LAT.toFixed(3)}`)
-    .replace('lon=34.900', `lon=${(HOME_LON - shiftDeg).toFixed(3)}`)
-    .replace('alt=440000', `alt=${HOME_ALT}`);
+    .replace('lon=34.900', `lon=${HOME_LON.toFixed(3)}`)
+    .replace('alt=440000', `alt=${alt}`);
 }
 
 /**

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { HOME_HASH, LIVE_KEYS, homeHashFor } from './homeView.js';
+import { defaultPanelWidths } from '../ui/panelResize.js';
 
 const page = readFileSync(
   new URL('../../briefing.html', import.meta.url),
@@ -63,17 +64,19 @@ test('the home view switches on zones, GNSS, aircraft, wind and weather (owner, 
     assert.ok(tokens.includes(token), `layer token ${token} is on`);
 });
 
-test('on a desktop window the home view shifts west so Israel sits mid-way between the panels', () => {
-  // UX review 2026-12-13: the layers panel (about 345 px) covers the map's
-  // left side, so Israel looked off-centre. The shift is half the panel.
+test('on a desktop window Israel sits in the middle of the map, which starts at the panel edge (issue 53)', () => {
+  // The canvas now runs from the layers dock to the Conditions sidebar, so
+  // there is no sideways shift; the height scales with that canvas so the
+  // same ground fits as when the canvas ran under the dock.
   const phone = homeHashFor('', { viewportWidth: 390 });
-  assert.equal(at(phone, 'lon'), 34.9); // no side panel: no shift
-  const wide = homeHashFor('', { viewportWidth: 1440 });
-  // 5 degrees across a 1000 px canvas at 440 km, scaled to the home height.
-  const span = (5 * at(wide, 'alt')) / 440_000;
-  const shift = (172.5 * span) / 1000;
-  assert.ok(Math.abs(at(wide, 'lon') - (34.9 - shift)) < 0.002, wide);
-  const wider = homeHashFor('', { viewportWidth: 1920 });
-  assert.ok(at(wider, 'lon') > at(wide, 'lon') && at(wider, 'lon') < 34.9);
+  assert.equal(at(phone, 'lon'), 34.9);
+  assert.equal(at(phone, 'alt'), 330000);
+  for (const width of [1250, 1440, 1590, 1920]) {
+    const hash = homeHashFor('', { viewportWidth: width });
+    assert.equal(at(hash, 'lon'), 34.9, `${width}`);
+    const { strip, dock, sidebar } = defaultPanelWidths(width);
+    const canvas = width - sidebar - strip - dock;
+    assert.equal(at(hash, 'alt'), Math.round((330000 * canvas) / (canvas + strip + dock)));
+  }
   assert.equal(homeHashFor('#v=2&lat=1&lon=2', { viewportWidth: 1440 }), null);
 });
