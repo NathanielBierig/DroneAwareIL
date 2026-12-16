@@ -53,6 +53,12 @@ jobs:
         run: |
           # The fetch tool's default folder is on the owner's Windows computer.
           echo "AIP_DIR=$RUNNER_TEMP/aip" >> "$GITHUB_ENV"
+          # It pushes to main, so it only ever runs on main: a manual run on
+          # another branch must not put that branch's work on main.
+          if [ "${{ github.ref }}" != refs/heads/main ]; then
+            echo "::error::Run this workflow on main only (it pushes to main)."
+            exit 1
+          fi
           if [ "${{ github.event_name }}" = workflow_dispatch ]; then
             echo "Manual run: check now."
             echo "run=true" >> "$GITHUB_OUTPUT"
@@ -109,7 +115,7 @@ jobs:
 
       - name: Commit and push
         id: push
-        if: steps.check.outputs.newer == 'true' || steps.check.outputs.status_changed == 'true'
+        if: github.ref == 'refs/heads/main' && (steps.check.outputs.newer == 'true' || steps.check.outputs.status_changed == 'true')
         shell: bash
         run: |
           git config user.name 'github-actions[bot]'
@@ -138,7 +144,7 @@ jobs:
       # said (when it was read), and open or update one issue. Step names and
       # exit status only, never logs: they can carry page text.
       - name: Report the failure
-        if: failure()
+        if: failure() && github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
