@@ -288,15 +288,21 @@ test('an official headline carries the AIP wording the CAA asked for', async () 
 const AIP_SOURCE =
   'Source: AIP Israel ENR 5.1, Civil Aviation Authority of Israel, AIRAC AMDT 002/2026, effective 2026-11-26. This is a snapshot of that one edition. The most up-to-date information is in the official AIP at https://www.gov.il/en/pages/electronic-aip . Consult NOTAM.';
 const NEWER = /A newer AIP edition may be out\. Check the official AIP\. https:\/\/www\.gov\.il\/en\/pages\/electronic-aip/;
+// The notice comes from the recorded AIP check (src/data/zones/aip-status.json,
+// issue 54): it shows once that check is over 45 days old.
+const { AIP_STATUS } = await import('../data/zones/aipEdition.js');
+// A zone on the shipped edition, whatever it is by then.
+const SHIPPED_SOURCE = AIP_SOURCE.replace('AIRAC AMDT 002/2026', AIP_STATUS.edition.amendment).replace('2026-11-26', AIP_STATUS.edition.effectiveDate);
+const afterCheck = (days) => Date.parse(`${AIP_STATUS.lastCheck}T00:00:00Z`) + days * 86_400_000;
 
-test('past the next AIRAC date, official cards and the headline add the newer-edition line (issue 52)', async () => {
+test('when the AIP check is stuck, official cards and the headline add the newer-edition line (issues 52, 54)', async () => {
   const { zoneHeadlineHtml } = await import('./zoneInfo.js');
   const info = {
     status: 'inside',
-    zones: [{ name: 'Restricted area LLR1', typeCode: 'C', inside: true, distanceM: 0, source: AIP_SOURCE }],
+    zones: [{ name: 'Restricted area LLR1', typeCode: 'C', inside: true, distanceM: 0, source: SHIPPED_SOURCE }],
   };
-  const before = Date.parse('2026-12-24T12:00:00Z');
-  const after = Date.parse('2026-12-25T00:00:00Z');
+  const before = afterCheck(30);
+  const after = afterCheck(46);
   assert.doesNotMatch(zoneHeadlineHtml(info, undefined, { now: before }), NEWER);
   assert.doesNotMatch(zoneSectionHtml(info, { now: before }), NEWER);
   const headline = zoneHeadlineHtml(info, undefined, { now: after });
@@ -304,7 +310,7 @@ test('past the next AIRAC date, official cards and the headline add the newer-ed
   for (const html of [headline, section]) {
     assert.match(html, NEWER);
     // The CAA wording stays whole next to it.
-    assert.match(html, /AIRAC AMDT 002\/2026/);
+    assert.ok(html.includes(AIP_STATUS.edition.amendment));
     assert.match(html, /snapshot/);
     assert.match(html, /Consult NOTAM/);
   }
@@ -327,8 +333,8 @@ test('the newer-edition line is in Hebrew on a Hebrew page, link kept', async ()
   await setLocale('he');
   try {
     const html = zoneSectionHtml(
-      { status: 'inside', zones: [{ name: 'Restricted area LLR1', typeCode: 'C', inside: true, distanceM: 0, source: AIP_SOURCE }] },
-      { now: Date.parse('2026-12-25T00:00:00Z') },
+      { status: 'inside', zones: [{ name: 'Restricted area LLR1', typeCode: 'C', inside: true, distanceM: 0, source: SHIPPED_SOURCE }] },
+      { now: afterCheck(46) },
     );
     assert.match(html, /ייתכן שיצאה מהדורה חדשה יותר של ה-AIP/);
     assert.match(html, /https:\/\/www\.gov\.il\/en\/pages\/electronic-aip/);

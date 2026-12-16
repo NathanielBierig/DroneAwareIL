@@ -1,33 +1,37 @@
-// How old our AIP Israel edition is. The CAA publishes a new edition on AIRAC
-// dates, every 28 days. Once the next AIRAC date after our edition's effective
-// date has passed, a newer edition may be out, and the official zone cards say
-// so (issue 52, CAA answer of 2026-12-16). Pure functions; "today" is passed in.
+// Which AIP Israel edition our official zones come from, and whether a newer
+// one is known. The CAA asked us (2026-12-16) to say where the latest data is
+// and to keep following their updates (issues 52 and 54). The daily workflow
+// .github/workflows/aip-auto-update.yml keeps aip-status.json current; the
+// notice is based on what it found, never on the calendar alone. Pure
+// functions; "today" is passed in.
 
 import { t } from '../../i18n/index.js';
+import AIP_STATUS from './aip-status.json' with { type: 'json' };
 
-/** Days between two AIRAC dates. */
-export const AIRAC_CYCLE_DAYS = 28;
+/** A good check older than this means the automatic check is stuck. */
+export const CHECK_STALE_DAYS = 45;
 
 /** Where the up-to-date AIP is, as the CAA asked us to say. */
 export const AIP_URL = 'https://www.gov.il/en/pages/electronic-aip';
 
+export { AIP_STATUS };
+
 /**
  * The AIP Israel edition our official zones come from: the same values as the
- * zone file's "aip" block (src/data/zones/regional-zones.geojson, written by
- * tools/zones/fetch-aip-areas.mjs). A test keeps the two equal, so a new
- * edition fetched into the zones must be copied here too.
+ * zone file's "aip" block (src/data/zones/regional-zones.geojson). Both are
+ * written together by tools/zones/aip-auto.mjs; a test keeps them equal.
  */
-export const AIP_EDITION = Object.freeze({
-  amendment: 'AIRAC AMDT 002/2026',
-  effectiveDate: '2026-11-26',
-});
+export const AIP_EDITION = Object.freeze({ ...AIP_STATUS.edition });
 
 /** One line naming the edition, shown at all times (help panel, owner 2026-12-16). */
 export const editionLine = (edition = AIP_EDITION) =>
-  t('Official zones: AIP Israel {amendment}, effective {date}. Always check the official AIP for updates:', {
-    amendment: edition.amendment,
-    date: edition.effectiveDate,
-  });
+  t(
+    'Official zones: AIP Israel {amendment}, effective {date}. Always check the official AIP for updates:',
+    {
+      amendment: edition.amendment,
+      date: edition.effectiveDate,
+    },
+  );
 
 const DAY_MS = 86_400_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,24 +41,25 @@ export function editionDateFrom(text) {
   return /\beffective (\d{4}-\d{2}-\d{2})\b/.exec(text ?? '')?.[1] ?? null;
 }
 
-/** The next AIRAC date after an effective date, as YYYY-MM-DD (UTC). */
-export function nextAiracDate(effective) {
-  if (!ISO_DATE.test(effective ?? '')) return null;
-  const ms = Date.parse(`${effective}T00:00:00Z`) + AIRAC_CYCLE_DAYS * DAY_MS;
-  return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : null;
-}
-
 /**
- * True when today (UTC date) is past the next AIRAC date after the edition's
- * effective date, so a newer edition may have been published.
- * @param {string|null} effective YYYY-MM-DD
+ * True when a newer edition than `effective` is known, or when the automatic
+ * check has not succeeded for CHECK_STALE_DAYS (then nobody knows).
+ * @param {string|null} effective YYYY-MM-DD, the zone's own edition
  * @param {Date|number} [now]
+ * @param {{lastCheck?: string, published?: {effectiveDate?: string}}} [status]
  */
-export function aipMayBeOutdated(effective, now = Date.now()) {
-  const next = nextAiracDate(effective);
-  if (!next) return false;
-  const today = new Date(now).toISOString().slice(0, 10);
-  return today > next;
+export function aipMayBeOutdated(
+  effective,
+  now = Date.now(),
+  status = AIP_STATUS,
+) {
+  if (!ISO_DATE.test(effective ?? '')) return false;
+  if ((status?.published?.effectiveDate ?? '') > effective) return true;
+  if (!ISO_DATE.test(status?.lastCheck ?? '')) return true;
+  const age =
+    (Number(new Date(now)) - Date.parse(`${status.lastCheck}T00:00:00Z`)) /
+    DAY_MS;
+  return age > CHECK_STALE_DAYS;
 }
 
 /** The one-line notice, in the active locale; the link stays as written. */
@@ -63,8 +68,14 @@ export const newerEditionNote = () =>
 
 /**
  * The notice for one zone's source line, or null: only when the line names an
- * edition date and that edition may be outdated.
+ * edition date and a newer edition is known, or the check is stuck.
  */
-export function newerEditionNoteFor(sourceText, now = Date.now()) {
-  return aipMayBeOutdated(editionDateFrom(sourceText), now) ? newerEditionNote() : null;
+export function newerEditionNoteFor(
+  sourceText,
+  now = Date.now(),
+  status = AIP_STATUS,
+) {
+  return aipMayBeOutdated(editionDateFrom(sourceText), now, status)
+    ? newerEditionNote()
+    : null;
 }

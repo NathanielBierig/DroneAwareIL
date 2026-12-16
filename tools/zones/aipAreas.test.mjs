@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import {
   aipFeatures,
@@ -208,7 +209,13 @@ test('overlap: the same shape is 1, a shifted one is partial, far apart is 0', (
   assert.equal(overlapRatio(sq(0, 0, 1), sq(5, 5, 1)), 0);
 });
 
-const saved = 'C:/dev/data/aip/ENR-5.1-2026-11-26.html';
+// The page fetch-aip-areas.mjs saved last (AIP_DIR; the daily workflow sets it
+// to the edition it is about to put in), else the 2026-11-26 one.
+const aipDir = process.env.AIP_DIR ?? 'C:/dev/data/aip';
+const savedMeta = path.join(aipDir, 'enr-5.1.meta.json');
+const saved = existsSync(savedMeta)
+  ? path.join(aipDir, JSON.parse(readFileSync(savedMeta, 'utf8')).file)
+  : 'C:/dev/data/aip/ENR-5.1-2026-11-26.html';
 test('the real saved edition: every area reads, every ring is usable, nothing names forces', { skip: !existsSync(saved) }, () => {
   const html = readFileSync(saved, 'utf8');
   const r = parseEnr51(html);

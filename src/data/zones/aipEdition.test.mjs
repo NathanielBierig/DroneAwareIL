@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   AIP_EDITION,
+  AIP_STATUS,
   AIP_URL,
   editionLine,
   aipMayBeOutdated,
   editionDateFrom,
   newerEditionNoteFor,
-  nextAiracDate,
 } from './aipEdition.js';
 
 const SOURCE =
@@ -22,21 +22,32 @@ test('the edition date is read from the zone source line', () => {
   assert.equal(editionDateFrom(null), null);
 });
 
-test('the next AIRAC date is 28 days after the effective date, across a year end', () => {
-  assert.equal(nextAiracDate('2026-11-26'), '2026-12-24');
-  assert.equal(nextAiracDate('2026-12-24'), '2027-01-21');
-  assert.equal(nextAiracDate('not a date'), null);
-  assert.equal(nextAiracDate(null), null);
+const quiet = {
+  edition: { amendment: 'AIRAC AMDT 002/2026', effectiveDate: '2026-11-26' },
+  lastCheck: '2026-12-16',
+  published: { amendment: 'AIRAC AMDT 002/2026', effectiveDate: '2026-11-26' },
+  nextIssues: [],
+};
+
+test('no notice just because an AIRAC date passed: only real information counts (issue 54)', () => {
+  // The old rule fired from 2026-12-25 whether or not a new edition existed.
+  assert.equal(aipMayBeOutdated('2026-11-26', at('2026-12-25T00:00:00Z'), quiet), false);
+  assert.equal(aipMayBeOutdated('2026-11-26', at('2027-01-22T00:00:00Z'), quiet), false);
+  // An announced edition is not in force yet: still no notice.
+  const announced = { ...quiet, nextIssues: [{ effectiveDate: '2027-01-21', amendment: 'AIRAC AMDT 001/2027' }] };
+  assert.equal(aipMayBeOutdated('2026-11-26', at('2026-12-25T00:00:00Z'), announced), false);
 });
 
-test('the edition counts as possibly outdated only after the next AIRAC date', () => {
-  assert.equal(aipMayBeOutdated('2026-11-26', at('2026-12-16T12:00:00Z')), false);
-  assert.equal(aipMayBeOutdated('2026-11-26', at('2026-12-23T23:59:59Z')), false);
-  assert.equal(aipMayBeOutdated('2026-11-26', at('2026-12-24T00:00:00Z')), false, 'the AIRAC day itself');
-  assert.equal(aipMayBeOutdated('2026-11-26', at('2026-12-24T23:59:59Z')), false);
-  assert.equal(aipMayBeOutdated('2026-11-26', at('2026-12-25T00:00:00Z')), true);
-  assert.equal(aipMayBeOutdated('2026-12-24', at('2027-01-21T12:00:00Z')), false);
-  assert.equal(aipMayBeOutdated('2026-12-24', at('2027-01-22T00:00:00Z')), true, 'across the year end');
+test('the notice shows when a newer edition is known to be in force', () => {
+  const newer = { ...quiet, published: { amendment: 'AIRAC AMDT 001/2027', effectiveDate: '2027-01-21' } };
+  assert.equal(aipMayBeOutdated('2026-11-26', at('2027-01-21T12:00:00Z'), newer), true);
+  assert.equal(aipMayBeOutdated('2027-01-21', at('2027-01-21T12:00:00Z'), newer), false, 'a zone already on that edition');
+});
+
+test('the notice shows when the automatic check has not succeeded for over 45 days', () => {
+  assert.equal(aipMayBeOutdated('2026-11-26', at('2027-01-30T00:00:00Z'), quiet), false, '45 days');
+  assert.equal(aipMayBeOutdated('2026-11-26', at('2027-01-31T00:00:01Z'), quiet), true, 'over 45 days');
+  assert.equal(aipMayBeOutdated('2026-11-26', at('2026-12-16T00:00:00Z'), { ...quiet, lastCheck: null }), true);
 });
 
 test('no edition date, no notice and no crash', () => {
@@ -46,9 +57,9 @@ test('no edition date, no notice and no crash', () => {
 });
 
 test('the notice names the official AIP and its link', () => {
-  assert.equal(newerEditionNoteFor(SOURCE, at('2026-12-16T00:00:00Z')), null);
+  assert.equal(newerEditionNoteFor(SOURCE, at('2026-12-25T00:00:00Z'), quiet), null);
   assert.equal(
-    newerEditionNoteFor(SOURCE, at('2026-12-25T00:00:00Z')),
+    newerEditionNoteFor(SOURCE, at('2027-03-01T00:00:00Z'), quiet),
     'A newer AIP edition may be out. Check the official AIP. https://www.gov.il/en/pages/electronic-aip',
   );
 });
@@ -60,12 +71,14 @@ test('the edition named in the help is the one the zone file ships', () => {
   assert.equal(AIP_EDITION.amendment, zones.aip.amendment);
   assert.equal(AIP_EDITION.effectiveDate, zones.aip.effectiveDate);
   assert.equal(editionDateFrom(zones.source), AIP_EDITION.effectiveDate);
+  assert.deepEqual(AIP_EDITION, AIP_STATUS.edition);
+  assert.match(AIP_STATUS.lastCheck, /^\d{4}-\d{2}-\d{2}$/);
 });
 
 test('the edition line names the amendment and the date, and points to the official AIP', () => {
   const line = editionLine();
-  assert.match(line, /AIRAC AMDT 002\/2026/);
-  assert.match(line, /2026-11-26/);
+  assert.ok(line.includes(AIP_EDITION.amendment));
+  assert.ok(line.includes(AIP_EDITION.effectiveDate));
   assert.match(line, /official AIP/);
   assert.equal(AIP_URL, 'https://www.gov.il/en/pages/electronic-aip');
 });
