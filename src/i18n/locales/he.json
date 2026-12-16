@@ -4645,8 +4645,6 @@
   "Resize the data layers panel": "שינוי רוחב חלונית שכבות הנתונים",
   "Hide or show the data layers panel": "הסתרה או הצגה של חלונית שכבות הנתונים",
   "Official zones: AIP Israel {amendment}, effective {date}. Always check the official AIP for updates:": "אזורים רשמיים: AIP ישראל {amendment}, בתוקף מ-{date}. תמיד יש לבדוק עדכונים ב-AIP הרשמי:",
-  "At least one observed reading reached its no-go limit.": "לפחות קריאה נצפית אחת הגיעה לסף \"אין טיסה\" שלה.",
-  "You are inside {name}, and your planned altitude is not clearly outside its limits.": "אתם בתוך {name}, וגובה הטיסה המתוכנן אינו מחוץ לגבולותיו באופן ברור.",
   "near {place}": "ליד {place}",
   "{km} km from {place}": "{km} ק\"מ מ־{place}",
   "Events on this day (interference indicators, not a diagnosis)": "אירועים ביום הזה (מדדי הפרעה, לא אבחנה)",
