@@ -1,0 +1,13 @@
+{
+  "about": "Written by tools/zones/aip-auto.mjs (daily GitHub workflow aip-auto-update.yml). edition: the AIP Israel edition the zones ship. lastCheck: the last day the eAIP index was read. published: the edition the index listed as currently effective. nextIssues: editions it listed as coming.",
+  "edition": {
+    "amendment": "AIRAC AMDT 002/2026",
+    "effectiveDate": "2026-11-26"
+  },
+  "lastCheck": "2026-12-16",
+  "published": {
+    "amendment": "AIRAC AMDT 002/2026",
+    "effectiveDate": "2026-11-26"
+  },
+  "nextIssues": []
+}

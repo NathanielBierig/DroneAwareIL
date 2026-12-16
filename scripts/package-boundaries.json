@@ -2253,6 +2253,9 @@
   "render-cesium-unbound": {
     "exports": ["./render/cesium/unbound"],
     "modules": [
+      "src/i18n/index.js",
+      "src/i18n/locale.js",
+      "src/i18n/locales/he.json",
       "src/render/stub/viewRectangle.js",
       "src/render/stub/math.js",
       "src/render/cesium/unbound.js",

@@ -13,8 +13,7 @@
 //   node tools/zones/fetch-aip-areas.mjs --check    only say whether ours is the current edition
 //
 // --check compares the published edition with the one the repo ships (the
-// effective date in src/data/zones/regional-zones.geojson). Exit codes, used by
-// the weekly GitHub workflow (.github/workflows/aip-edition-check.yml):
+// effective date in src/data/zones/regional-zones.geojson). Exit codes:
 //   0  the repo has the current edition
 //   3  a newer edition is published than the one in the repo
 //   1  the check itself failed (network, site blocking, page changed)
@@ -30,6 +29,7 @@ const META_FILE = path.join(OUT_DIR, 'enr-5.1.meta.json');
 const USER_AGENT = 'osint-drone-map-aip-fetch/1.0 (private project, one page per refresh)';
 const ZONES_FILE = new URL('../../src/data/zones/regional-zones.geojson', import.meta.url);
 export const NEWER_EDITION_EXIT = 3;
+export const INDEX_URL = `${BASE}/`;
 
 /**
  * The effective date of the AIP edition the repo ships, from the zone file's
@@ -64,12 +64,48 @@ export function currentEdition(html) {
   return { date: link[2], amendment, indexUrl: new URL(link[1], BASE + '/').href };
 }
 
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+/** "24 DEC 2026" -> "2026-12-24", or null. */
+export function parseAipDate(text) {
+  const m = /\b(\d{1,2})\s+([A-Z]{3})[A-Z]*\s+(\d{4})\b/i.exec(String(text ?? ''));
+  const month = m ? MONTHS.indexOf(m[2].toUpperCase()) + 1 : 0;
+  if (!month) return null;
+  return `${m[3]}-${String(month).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+}
+
+/**
+ * The editions the eAIP index lists under "Next Issues" (announced about six
+ * weeks ahead). A NIL row means none. Null when the section cannot be found,
+ * so a changed page is a failure, not "nothing coming".
+ * @param {string} html The index page.
+ * @returns {{effectiveDate: string, amendment: string|null}[]|null}
+ */
+export function nextIssues(html) {
+  const start = html.search(/<h2>\s*Next Issues/i);
+  if (start < 0) return null;
+  const end = html.slice(start).search(/<h2>\s*Expired Issues/i);
+  const section = end < 0 ? html.slice(start) : html.slice(start, start + end);
+  const issues = [];
+  // The page's markup is loose (stray </a>, a missing </tr>), so read cells only.
+  for (const row of section.split(/<tr\b/i).slice(1)) {
+    const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((m) =>
+      m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+    );
+    if (!cells.length || /^NIL$/i.test(cells[0])) continue;
+    const effectiveDate = parseAipDate(cells[0]);
+    if (effectiveDate)
+      issues.push({ effectiveDate, amendment: /AIRAC AMDT\s*[\d/]+/i.exec(cells[1] ?? '')?.[0] ?? null });
+  }
+  return issues;
+}
+
 /**
  * One page, through curl. Node's own resolver fails on this host on the
  * owner's Windows machine (getaddrinfo ENOTFOUND) while curl resolves it, so
  * curl does the transfer. `--fail` makes an HTTP error a failure.
  */
-async function get(url) {
+export async function get(url) {
   // The system lookup is unreliable for this host here, so ask the DNS server
   // directly and give curl the address; the host name still goes to TLS.
   const host = new URL(url).hostname;

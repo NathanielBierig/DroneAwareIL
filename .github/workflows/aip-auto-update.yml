@@ -1,0 +1,208 @@
+# Keep the official AIP Israel zones current by themselves (issue 54). The
+# Civil Aviation Authority of Israel allowed the use of the AIP areas on
+# condition that we keep following their updates (2026-12-16).
+#
+# Daily, plus a manual run. Most days it stops after one small step with no
+# network: editions only take effect on AIRAC dates (every 28 days), so it reads
+# the eAIP index only within 3 days of one, while an edition is announced or
+# not in yet, or when the last good check is 14 days old
+# (tools/zones/aip-auto.mjs gate).
+#
+# When the effective edition is newer than the zones: fetch it, swap the AIP
+# areas in the shipped zone file (a splice; a runner has no OpenAIP data, so no
+# full rebuild), check that only the zone file and aip-status.json changed, run the zone and
+# AIP-wording tests, and if they all
+# pass commit as github-actions[bot] and push to main (the owner approved
+# automatic merging for this case only), then open an issue listing the area
+# ids added, removed and changed.
+# If anything fails: the zones stay as they are and an issue says which step
+# failed. src/data/zones/aip-status.json still records a newer edition, so the
+# site shows "a newer AIP edition may be out".
+#
+# Permissions: contents write (the push) and issues write. No secrets.
+name: AIP auto-update
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: aip-auto-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Check and update the AIP zones
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      STATUS: src/data/zones/aip-status.json
+      ZONES: src/data/zones/regional-zones.geojson
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # The runner's own Node is enough here: no packages, no network.
+      - name: Is a check due today?
+        id: gate
+        shell: bash
+        run: |
+          # The fetch tool's default folder is on the owner's Windows computer.
+          echo "AIP_DIR=$RUNNER_TEMP/aip" >> "$GITHUB_ENV"
+          # It pushes to main, so it only ever runs on main: a manual run on
+          # another branch must not put that branch's work on main.
+          if [ "${{ github.ref }}" != refs/heads/main ]; then
+            echo "::error::Run this workflow on main only (it pushes to main)."
+            exit 1
+          fi
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            echo "Manual run: check now."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            node tools/zones/aip-auto.mjs gate
+          fi
+
+      - name: Use Node.js
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.x
+
+      - name: Read the eAIP index
+        id: check
+        if: steps.gate.outputs.run == 'true'
+        shell: bash
+        run: |
+          node tools/zones/aip-auto.mjs check
+          cp "$STATUS" "$RUNNER_TEMP/status-after-check.json"
+
+      - name: Fetch the new edition
+        id: fetch
+        if: steps.check.outputs.newer == 'true'
+        run: node tools/zones/fetch-aip-areas.mjs
+
+      - name: Put it into the zones
+        id: apply
+        if: steps.check.outputs.newer == 'true'
+        run: node tools/zones/aip-auto.mjs apply --summary "$RUNNER_TEMP/summary.md" --message "$RUNNER_TEMP/message.txt"
+
+      # An update only ever changes zone data. Anything else changed: stop.
+      - name: Only zone data changed
+        id: scope
+        if: steps.check.outputs.newer == 'true'
+        shell: bash
+        run: |
+          changed=$(git status --porcelain --untracked-files=all | sed 's/^...//' | grep -vxF -e "$ZONES" -e "$STATUS" || true)
+          if [ -n "$changed" ]; then
+            echo "::error::Files other than the zone data changed:"
+            echo "$changed"
+            exit 1
+          fi
+          echo "Only $ZONES and $STATUS changed."
+
+      - name: Install packages
+        id: install
+        if: steps.check.outputs.newer == 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # No check:boundaries here: an AIP update changes data files, never imports.
+      - name: Zone and AIP wording tests
+        id: tests
+        if: steps.check.outputs.newer == 'true'
+        run: |
+          node --test \
+            src/data/zones/aipEdition.test.mjs \
+            src/data/zones/aipZones.test.mjs \
+            tools/zones/aipAreas.test.mjs \
+            tools/zones/fetch-aip-areas.test.mjs \
+            tools/zones/aip-auto.test.mjs \
+            src/briefing/zoneInfo.test.mjs \
+            src/briefing/zoneVerdict.test.mjs \
+            src/layers/droneAirspace/cards.test.mjs \
+            src/layers/droneAirspace/colours.test.mjs \
+            src/layers/droneAirspace/noData.test.mjs \
+            server/providers/regionZones.test.mjs
+
+      - name: Commit and push
+        id: push
+        if: github.ref == 'refs/heads/main' && (steps.check.outputs.newer == 'true' || steps.check.outputs.status_changed == 'true')
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898184+github-actions[bot]@users.noreply.github.com'
+          if [ "${{ steps.check.outputs.newer }}" = true ]; then
+            git add "$ZONES" "$STATUS"
+            git commit -F "$RUNNER_TEMP/message.txt"
+          else
+            git add "$STATUS"
+            git commit -m "Record the AIP edition check of $(date -u +%Y-%m-%d)"
+          fi
+          for attempt in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1
+
+      - name: Open an issue about the update
+        if: steps.check.outputs.newer == 'true' && steps.push.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ steps.apply.outputs.title }}
+        run: gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/summary.md"
+
+      # Something failed: keep the zones as they were, record what the index
+      # said (when it was read), and open or update one issue. Step names and
+      # exit status only, never logs: they can carry page text.
+      - name: Report the failure
+        if: failure() && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          failed=''
+          for pair in 'check:Read the eAIP index=${{ steps.check.outcome }}' \
+                      'fetch:Fetch the new edition=${{ steps.fetch.outcome }}' \
+                      'apply:Put it into the zones=${{ steps.apply.outcome }}' \
+                      'scope:Only zone data changed=${{ steps.scope.outcome }}' \
+                      'install:Install packages=${{ steps.install.outcome }}' \
+                      'tests:Zone and AIP wording tests=${{ steps.tests.outcome }}' \
+                      'push:Commit and push=${{ steps.push.outcome }}'; do
+            [ "${pair##*=}" = failure ] && failed="${pair#*:}" && failed="${failed%=*}"
+          done
+          git reset -q --hard HEAD
+          git clean -qfd -- src tools
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898184+github-actions[bot]@users.noreply.github.com'
+          if [ -f "$RUNNER_TEMP/status-after-check.json" ] && [ "${{ steps.push.outcome }}" != failure ]; then
+            cp "$RUNNER_TEMP/status-after-check.json" "$STATUS"
+            if ! git diff --quiet -- "$STATUS"; then
+              git add "$STATUS"
+              git commit -m "Record the AIP edition check of $(date -u +%Y-%m-%d) (zones not updated)"
+              git pull --rebase origin main && git push origin HEAD:main || echo "Could not record the check."
+            fi
+          fi
+          title='AIP zones auto-update failed'
+          {
+            echo "The daily AIP workflow could not update the official zones. Nothing in the zones was changed."
+            echo
+            echo "- Step that failed: ${failed:-unknown}"
+            echo "- Edition the index lists as effective: ${{ steps.check.outputs.effective || 'not read' }}"
+            echo "- Date: $(date -u +%Y-%m-%d)"
+            echo "- Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "What to do: open the run log, fix the cause, then run the workflow again (Actions, AIP auto-update, Run workflow). By hand: \`node tools/zones/aip-auto.mjs check\`."
+            echo "Until then the site shows \"a newer AIP edition may be out\" when a newer edition is known, or when no check has worked for 45 days. The official AIP: https://www.gov.il/en/pages/electronic-aip . Consult NOTAM."
+          } > "$RUNNER_TEMP/failure.md"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
+            --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/failure.md"
+            echo "Updated issue #$number."
+          else
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/failure.md"
+          fi
