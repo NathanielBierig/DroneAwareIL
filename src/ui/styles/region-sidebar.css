@@ -68,6 +68,17 @@ body.region-sidebar-collapsed #region-sidebar {
   display: none;
 }
 
+/* Issue 53: the default width follows the window, so a small desktop window
+   keeps a usable map. Dragging the edge (src/ui/panelResize.js) sets this on
+   <html> for the visit only. Collapsed, a thin strip keeps the button. */
+:root {
+  --region-sidebar-width: clamp(320px, 34vw, 440px);
+  --region-sidebar-strip: 28px;
+}
+#region-sidebar-resize {
+  display: none;
+}
+
 /* Desktop and up: the map is the left half, the conditions the right half. */
 @media (min-width: 701px) {
   html {
@@ -84,7 +95,39 @@ body.region-sidebar-collapsed #region-sidebar {
     overflow: visible;
   }
   body.region-sidebar-collapsed {
-    width: 100vw;
+    width: calc(100vw - var(--region-sidebar-strip));
+  }
+  /* Collapsed: a thin strip on the right edge holds the open button. */
+  body.region-sidebar-collapsed::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    z-index: 40;
+    width: var(--region-sidebar-strip);
+    border-left: 1px solid #232327;
+    background: #0b0b0d;
+  }
+  body.region-sidebar-collapsed #region-sidebar-toggle {
+    left: 100%;
+    border-width: 0 0 1px;
+    border-radius: 0 0 0 10px;
+  }
+  /* The drag handle on the sidebar's inner edge (issue 53). */
+  #region-sidebar-resize {
+    display: block;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: calc(100% - 4px);
+    z-index: 40;
+    width: 8px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  body.region-sidebar-collapsed #region-sidebar-resize {
+    display: none;
   }
   /* Hebrew (issue 21): a narrower block box sits at the inline start, which in
      right to left is the right edge, and would push the sidebar (left: 100%)

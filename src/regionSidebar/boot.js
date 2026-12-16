@@ -11,6 +11,7 @@ import { bindPlaceSearch } from './placeSearch.js';
 import { scopeBriefingCss } from './scopeCss.js';
 import { COLLAPSED_CLASS, startsCollapsed, toggleCollapsed } from './collapse.js';
 import { bindPhoneSheet } from './phoneSheet.js';
+import { bindPanelResize } from '../ui/panelResize.js';
 
 const sidebar = document.getElementById('region-sidebar');
 if (sidebar) {
@@ -65,9 +66,81 @@ if (sidebar) {
       String(!document.body.classList.contains(COLLAPSED_CLASS)),
     );
   sync();
-  toggle?.addEventListener('click', () => {
+  const toggleSidebar = () => {
     toggleCollapsed(document.body);
     sync();
-  });
+  };
+  toggle?.addEventListener('click', toggleSidebar);
+  bindDesktopPanels(toggleSidebar);
+}
+
+/**
+ * Issue 53: drag handles on the inner edges of the two desktop panels, and a
+ * hide/show tab for the data layers panel. Widths are never stored.
+ */
+function bindDesktopPanels(toggleSidebar) {
+  const body = document.body;
+  const px = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+  const dataPanel = () => document.getElementById('data-panel');
+  const dockOpen = () => {
+    const panel = dataPanel();
+    return Boolean(panel?.classList.contains('active') && !panel.classList.contains('collapsed'));
+  };
+  const strip = () => px('--side-dock-strip') || 48;
+  const sidebarWidth = () =>
+    body.classList.contains(COLLAPSED_CLASS) ? px('--region-sidebar-strip') : document.getElementById('region-sidebar')?.getBoundingClientRect().width || 0;
+  const dockWidth = () =>
+    document.getElementById('left-panel-stack')?.getBoundingClientRect().width || px('--side-dock-width');
+
+  // The data layers panel opens and closes through its own controls, so the
+  // panel code and the address (ui=d.c.*) stay in step.
+  const dockToggle = document.getElementById('side-dock-toggle');
+  const toggleDock = () => {
+    const panel = dataPanel();
+    if (!panel) return;
+    const collapseButton = panel.querySelector('.panel-collapse-btn[data-collapse-target="data-panel"]');
+    if (panel.classList.contains('active') && collapseButton) collapseButton.click();
+    else document.querySelector('[data-rail-item="data-panel"]')?.click();
+  };
+  dockToggle?.addEventListener('click', toggleDock);
+  const syncDock = () => dockToggle?.setAttribute('aria-expanded', String(dockOpen()));
+  // The panel is built after this script runs: wait for it, then follow it.
+  const follow = () => {
+    const panel = dataPanel();
+    if (!panel) return false;
+    new MutationObserver(syncDock).observe(panel, { attributes: true, attributeFilter: ['class'] });
+    syncDock();
+    return true;
+  };
+  if (!follow()) {
+    const watch = new MutationObserver(() => {
+      if (follow()) watch.disconnect();
+    });
+    watch.observe(body, { childList: true, subtree: true });
+  }
+
+  const leftHandle = document.getElementById('side-dock-resize');
+  if (leftHandle)
+    bindPanelResize({
+      win: window,
+      doc: document,
+      handle: leftHandle,
+      side: 'left',
+      currentWidth: dockWidth,
+      reserved: () => strip() + sidebarWidth(),
+      strip,
+      toggle: toggleDock,
+    });
+  const rightHandle = document.getElementById('region-sidebar-resize');
+  if (rightHandle)
+    bindPanelResize({
+      win: window,
+      doc: document,
+      handle: rightHandle,
+      side: 'right',
+      currentWidth: sidebarWidth,
+      reserved: () => strip() + (dockOpen() ? dockWidth() : 0),
+      toggle: toggleSidebar,
+    });
 }
 import('../ui/gnssNote.js').then((note) => note.setupGnssNote());
