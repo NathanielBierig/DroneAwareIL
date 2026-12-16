@@ -37,8 +37,8 @@ The eAIP footer and the gov.il AIP page say copying or storing needs MAPA's prio
 | Item | Done on | By | Note |
 |---|---|---|---|
 | 1 CAA email sent | 2026-12-11 | owner | Asked if anything else is needed before a free, non-commercial public site that points to the CAA site for current data. Mapa not mentioned yet: ask in the reply if they do not raise it. |
-| 1 CAA answered | | | |
+| 1 CAA answered | 2026-12-16 | CAA | Free use, with a disclaimer and following their updates (as reported by the owner). |
 | 2 Mapa decided | | | |
-| 3 licences settled | | | |
+| 3 licences prepared | 2026-12-16 | Claude | On `ticket/t55-licences`: linked credits, ODbL downloads on the site, stance in `docs/sources.md` "Public site". Owner to confirm: publish the downloads; keep the site free of ads and donations (OpenAIP). |
 | 4 hard-rule review | | | Ticket 26 (2026-12-13): live military-name lookups removed. Still open: history rewrite for the old names pack, scans in LEFTOVERS-SCAN, Kirya owner exception. |
 | 6 secrets and history scan | | | |

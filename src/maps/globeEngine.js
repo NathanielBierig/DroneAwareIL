@@ -51,7 +51,8 @@ const ESRI_MISSING_TILE =
   'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/23/0/0';
 const OSM_MAX_LEVEL = 19;
 const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const OSM_CREDIT = '© OpenStreetMap contributors';
+const OSM_CREDIT =
+  '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
 /** Cesium ion's world imagery assets (`MAP_STACKS`' `style`). */
 const WORLD_STYLES = { 2: 'aerial', 3: 'aerialLabels' };
 

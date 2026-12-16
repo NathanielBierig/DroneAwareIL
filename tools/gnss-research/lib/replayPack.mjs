@@ -24,7 +24,7 @@ const MAX_AGE_S = 60;
 const SOURCE =
   'adsb.lol global history (https://www.adsb.lol), aggregated by tools/gnss-research/make-replay-pack.mjs';
 const LICENCE =
-  'adsb.lol data is ODbL 1.0 (attribution: adsb.lol). This pack is a derived, aggregated database: counts per hour and H3 cell, no aircraft identifiers. Repo is private; reconcile the CC0 notice in the source tar with ODbL before any public release.';
+  'adsb.lol data is ODbL 1.0 (attribution: adsb.lol). This pack is a derived, aggregated database: counts per hour and H3 cell, no aircraft identifiers. It is offered under ODbL 1.0.';
 const LIMITS =
   'This is history, not live. Hours are UTC. Counts run from the start of the day to the end of the hour (the live map counts the last 24 hours), and each hex counts the aircraft within 20 km. A degraded aircraft is one that reported low navigation accuracy; this is an interference indicator, not proof of interference or of its cause. The history carries no military flag, so aircraft of any kind may be counted.';
 
