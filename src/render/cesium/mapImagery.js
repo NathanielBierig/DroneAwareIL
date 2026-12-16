@@ -11,7 +11,8 @@ export { ESRI_ATTRIBUTION_HTML } from '../../maps/attribution.js';
 export function createOsmImagery() {
   return new Cesium.OpenStreetMapImageryProvider({
     url: 'https://tile.openstreetmap.org/',
-    credit: '© OpenStreetMap contributors',
+    credit:
+      '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>',
   });
 }
 

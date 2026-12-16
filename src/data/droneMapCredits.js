@@ -14,6 +14,32 @@ const upstream = (key) => DATA_CREDITS.find((c) => c.key === key);
 const link = (href, label) =>
   `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
 
+// ODbL share-alike for a public site with a private repo: every derived
+// database the site serves can be downloaded from it. Each path is written out
+// in full so the bundler ships the file (docs/sources.md, "Public site").
+const OPEN_DATA = [
+  ['place search list', new URL('../briefing/searchPlaces.js', import.meta.url)],
+  [
+    'OpenStreetMap places and roads',
+    new URL('./basemap/osmDetail.json', import.meta.url),
+  ],
+  [
+    'GNSS baseline 2023-09',
+    new URL('./gnss/baseline-2023-09.json', import.meta.url),
+  ],
+  ['day 2023-09-18', new URL('./gnss-replay/2023-09-18.json', import.meta.url)],
+  ['day 2023-10-16', new URL('./gnss-replay/2023-10-16.json', import.meta.url)],
+  ['day 2025-06-13', new URL('./gnss-replay/2025-06-13.json', import.meta.url)],
+  ['day 2026-11-20', new URL('./gnss-replay/2026-11-20.json', import.meta.url)],
+  [
+    'day totals',
+    new URL('./gnss-replay/day-aggregates.json', import.meta.url),
+  ],
+];
+
+const download = (href, label) =>
+  `<a href="${href}" target="_blank" rel="noopener" download>${label}</a>`;
+
 export const DRONE_MAP_CREDITS = Object.freeze([
   {
     key: 'aip-israel',
@@ -28,7 +54,9 @@ export const DRONE_MAP_CREDITS = Object.freeze([
     html:
       'Unconfirmed airspace: ' +
       link('https://www.openaip.net', 'openaip.net') +
-      ' (CC BY-NC 4.0), community data, not for navigation',
+      ' (' +
+      link('https://creativecommons.org/licenses/by-nc/4.0/', 'CC BY-NC 4.0') +
+      '), modified (clipped and reclassified), community data, not for navigation',
   },
   {
     key: 'ourairports',
@@ -96,6 +124,17 @@ export const DRONE_MAP_CREDITS = Object.freeze([
       ' (' +
       link('https://opendatacommons.org/licenses/odbl/1-0/', 'ODbL') +
       ')',
+  },
+  {
+    key: 'open-data',
+    html:
+      'Open data from this map, under ' +
+      link('https://opendatacommons.org/licenses/odbl/1-0/', 'ODbL 1.0') +
+      ': ' +
+      OPEN_DATA.map(([label, url]) => download(url.href, label)).join(', ') +
+      ', ' +
+      link('/api/gnss-integrity?lat=31&amp;lon=35', 'live GNSS counts') +
+      '.',
   },
   {
     key: 'upstream',
