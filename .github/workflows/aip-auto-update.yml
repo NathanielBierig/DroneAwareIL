@@ -10,7 +10,8 @@
 #
 # When the effective edition is newer than the zones: fetch it, swap the AIP
 # areas in the shipped zone file (a splice; a runner has no OpenAIP data, so no
-# full rebuild), run the zone, AIP-wording and boundary checks, and if they all
+# full rebuild), check that only the zone file and aip-status.json changed, run the zone and
+# AIP-wording tests, and if they all
 # pass commit as github-actions[bot] and push to main (the owner approved
 # automatic merging for this case only), then open an issue listing the area
 # ids added, removed and changed.
@@ -90,12 +91,27 @@ jobs:
         if: steps.check.outputs.newer == 'true'
         run: node tools/zones/aip-auto.mjs apply --summary "$RUNNER_TEMP/summary.md" --message "$RUNNER_TEMP/message.txt"
 
+      # An update only ever changes zone data. Anything else changed: stop.
+      - name: Only zone data changed
+        id: scope
+        if: steps.check.outputs.newer == 'true'
+        shell: bash
+        run: |
+          changed=$(git status --porcelain --untracked-files=all | sed 's/^...//' | grep -vxF -e "$ZONES" -e "$STATUS" || true)
+          if [ -n "$changed" ]; then
+            echo "::error::Files other than the zone data changed:"
+            echo "$changed"
+            exit 1
+          fi
+          echo "Only $ZONES and $STATUS changed."
+
       - name: Install packages
         id: install
         if: steps.check.outputs.newer == 'true'
         run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Zone, AIP wording and boundary checks
+      # No check:boundaries here: an AIP update changes data files, never imports.
+      - name: Zone and AIP wording tests
         id: tests
         if: steps.check.outputs.newer == 'true'
         run: |
@@ -111,7 +127,6 @@ jobs:
             src/layers/droneAirspace/colours.test.mjs \
             src/layers/droneAirspace/noData.test.mjs \
             server/providers/regionZones.test.mjs
-          npm run check:boundaries
 
       - name: Commit and push
         id: push
@@ -153,8 +168,9 @@ jobs:
           for pair in 'check:Read the eAIP index=${{ steps.check.outcome }}' \
                       'fetch:Fetch the new edition=${{ steps.fetch.outcome }}' \
                       'apply:Put it into the zones=${{ steps.apply.outcome }}' \
+                      'scope:Only zone data changed=${{ steps.scope.outcome }}' \
                       'install:Install packages=${{ steps.install.outcome }}' \
-                      'tests:Zone, AIP wording and boundary checks=${{ steps.tests.outcome }}' \
+                      'tests:Zone and AIP wording tests=${{ steps.tests.outcome }}' \
                       'push:Commit and push=${{ steps.push.outcome }}'; do
             [ "${pair##*=}" = failure ] && failed="${pair#*:}" && failed="${failed%=*}"
           done

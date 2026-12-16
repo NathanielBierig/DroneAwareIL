@@ -91,7 +91,7 @@ export function updateTexts(edition, changes, areas, runUrl = '') {
     '',
     `This is a snapshot of that one edition. The most up-to-date information is in the official AIP at ${AIP_URL} . Consult NOTAM.`,
     '',
-    'Done by the daily AIP workflow: zone, AIP wording and boundary checks passed before the push.',
+    'Done by the daily AIP workflow: only zone data changed, and the zone and AIP wording tests passed before the push.',
     'An OpenAIP shape replaced by an earlier edition is not brought back if an area was removed; a full local rebuild (tools/zones/build-region-zones.mjs with OpenAIP data) can.',
     ...(runUrl ? ['', `Run: ${runUrl}`] : []),
   ].join('\n');
