@@ -7,6 +7,11 @@ import { readResponseJsonCapped } from '../common/http.js';
 const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 8 * 1024 * 1024;
 const MIN_KEEP_MS = 15 * 60_000;
+// After adsb.lol says "too many requests" (429), wait longer before asking
+// again, doubling each time: asking every few minutes while blocked only uses
+// up the daily allowance as it comes back. Reset by the first good read.
+export const RATE_LIMIT_BACKOFF_MS = 15 * 60_000;
+export const RATE_LIMIT_BACKOFF_MAX_MS = 2 * 60 * 60_000;
 
 export function createRegionFeed({
   anchor,
@@ -20,6 +25,7 @@ export function createRegionFeed({
   let failure = null;
   let nextReadAt = 0;
   let pending = null;
+  let rateLimitedInARow = 0;
 
   async function load() {
     const signal = AbortSignal.timeout(TIMEOUT_MS);
@@ -38,6 +44,17 @@ export function createRegionFeed({
       await response.body?.cancel();
       const retryMs = Number(response.headers.get('retry-after')) * 1000;
       if (retryMs > 0) nextReadAt = Math.max(nextReadAt, now() + retryMs);
+      if (response.status === 429) {
+        rateLimitedInARow += 1;
+        const backoffMs = Math.min(
+          RATE_LIMIT_BACKOFF_MAX_MS,
+          RATE_LIMIT_BACKOFF_MS * 2 ** (rateLimitedInARow - 1),
+        );
+        nextReadAt = Math.max(nextReadAt, now() + backoffMs);
+        console.warn(
+          `[region-feed] adsb.lol says too many requests; next read in ${Math.round((nextReadAt - now()) / 60_000)} min`,
+        );
+      }
       throw Object.assign(new Error(`adsb.lol HTTP ${response.status}`), {
         status: response.status === 429 ? 429 : 502,
       });
@@ -56,6 +73,7 @@ export function createRegionFeed({
           (value) => {
             good = value;
             failure = null;
+            rateLimitedInARow = 0;
           },
           (error) => {
             failure = error;

@@ -198,3 +198,47 @@ test('the military and backup flight routes send the adsb.lol key', async (t) =>
   await install(openSkyProxy())('/api/flights', '?lat=31&lon=35');
   assert.deepEqual(keys, ['test-key', 'test-key']);
 });
+
+test('after adsb.lol says too many requests, the feed waits longer each time, and a good read resets it', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  let clock = 1_800_000_000_000;
+  let status = 429;
+  const asked = [];
+  const feed = createRegionFeed({
+    anchor: { lat: 31, lon: 35 },
+    ttlMs: 300_000,
+    now: () => clock,
+    fetchImpl: async () => {
+      asked.push(clock);
+      return status === 429
+        ? new Response('', { status: 429 })
+        : Response.json({ now: clock, ac: [] });
+    },
+  });
+  const MIN = 60_000;
+  await assert.rejects(feed.read());
+  assert.equal(asked.length, 1);
+  clock += 10 * MIN; // inside the 15 min wait: no new upstream read
+  await assert.rejects(feed.read());
+  assert.equal(asked.length, 1);
+  clock += 6 * MIN; // 16 min after the first refusal
+  await assert.rejects(feed.read());
+  assert.equal(asked.length, 2);
+  clock += 25 * MIN; // second refusal means a 30 min wait
+  await assert.rejects(feed.read());
+  assert.equal(asked.length, 2);
+  clock += 6 * MIN;
+  status = 200;
+  await feed.read();
+  assert.equal(asked.length, 3);
+  status = 429;
+  clock += 6 * MIN; // past the normal 5 min interval
+  await feed.read().catch(() => {}); // the last good data may still be served
+  assert.equal(asked.length, 4);
+  clock += 14 * MIN; // the count was reset, so the wait is 15 min again
+  await feed.read().catch(() => {});
+  assert.equal(asked.length, 4);
+  clock += 2 * MIN;
+  await feed.read().catch(() => {});
+  assert.equal(asked.length, 5);
+});
