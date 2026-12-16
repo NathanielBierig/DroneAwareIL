@@ -40,5 +40,5 @@ The eAIP footer and the gov.il AIP page say copying or storing needs MAPA's prio
 | 1 CAA answered | 2026-12-16 | owner | In writing: use of the AIP data is free; show that the most up-to-date data is on the AIP site, and keep following its updates (flight safety). Recorded in `docs/DECISIONS.md`. Done in issue 52: newer-edition notice on official zones, weekly edition check workflow. MAPA GISrael not mentioned: the owner is asking in a reply (item 2 stays open). |
 | 2 Mapa decided | | | |
 | 3 licences settled | 2026-12-16 | owner | Linked credits, ODbL downloads on the site, stance in `docs/sources.md` "Public site". Owner confirmed: publish the downloads; keep the site free of ads, donations and paid tiers (OpenAIP CC BY-NC). |
-| 4 hard-rule review | | | Ticket 26 (2026-12-13): live military-name lookups removed. Still open: history rewrite for the old names pack, scans in LEFTOVERS-SCAN, Kirya owner exception. |
+| 4 hard-rule review | 2026-12-16 | owner | Ticket 26 (2026-12-13): live military-name lookups removed. Owner decided 2026-12-16: the repo may go public, and the official-restricted-area exception (e.g. the Kirya, ids and limits only) stays for public use. Still open: apply the history rewrite for the old names pack, scans in LEFTOVERS-SCAN. |
 | 6 secrets and history scan | | | |
