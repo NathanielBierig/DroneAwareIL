@@ -83,6 +83,7 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
     outlook,
     aircraft,
     zones: zoneInfo.zones,
+    zoneStatus: zoneInfo.status,
   });
   const zoneHtml = zoneSectionHtml(zoneInfo);
   // Published advisories are region-wide context: shown for any spot, never part of the verdict.

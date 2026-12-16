@@ -153,6 +153,11 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
+.conditions-only {
+  margin: 0.25rem 0;
+  font-size: 0.85rem;
+}
+
 .verdict-word {
   margin: 0 0 8px;
 }

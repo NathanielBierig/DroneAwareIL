@@ -89,11 +89,22 @@ test('when both forecast feeds fail the briefing still renders and says no forec
   stubFetch({
     '/api/gnss-integrity': gnssFeed,
     '/api/aviation-weather/metar': { rows: metarRows },
+    '/api/drone-airspace': { rows: [] },
   });
   const html = await briefPlace(target);
   assert.match(html, /No forecast is included/);
   assert.doesNotMatch(html, /class="tag">FORECAST</);
   assert.match(html, /data-verdict="GO"/);
+});
+
+test('a zone feed that fails gives CAUTION, never a clear spot', async () => {
+  stubFetch({
+    '/api/gnss-integrity': gnssFeed,
+    '/api/aviation-weather/metar': { rows: metarRows },
+  });
+  const html = await briefPlace(target);
+  assert.match(html, /data-verdict="CAUTION"/);
+  assert.match(html, /Zone data is unavailable, so this spot cannot be checked against zones/);
 });
 
 test('the briefing lists the zone the spot is inside, with limits and source', async () => {

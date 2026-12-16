@@ -197,34 +197,18 @@ function strictness(zone) {
 /** The official areas that stop a flight; every other zone is a caution. */
 const stopsFlight = (zone) => strictness(zone) >= 4;
 
-// Ground height bounds for turning a height above ground into a height above
-// sea level. We hold no terrain height per spot, so these are the extremes of
-// the region (estimates, rounded outwards): the Lebanon peaks and the Dead Sea
-// shore. A zone is only dropped when no ground in between could put it in reach.
-const HIGHEST_GROUND_M = 3100;
-const LOWEST_GROUND_M = -450;
 const METRES_PER_FOOT = 0.3048;
 
 /**
- * A published limit ("SFC", "500 ft AGL", "3,000 ft MSL", "FL400",
- * "Unlimited") as metres and what they are measured from, or null when it
- * cannot be read. Flight levels are taken as heights above sea level.
+ * False only when the plan is clearly below the zone's floor in the same
+ * altitude reference (issue 44). The plan is a height above ground, so only a
+ * floor given above ground ("500 ft AGL") can show that. A sea-level floor
+ * ("3,000 ft MSL", "FL400") is never compared, a ceiling never clears a zone,
+ * and an unreadable floor counts.
  */
-function readLimit(text) {
-  if (text === 'SFC') return { m: 0, aboveGround: true };
-  const level = /^FL ?(\d+)$/.exec(text ?? '');
-  if (level) return { m: Number(level[1]) * 100 * METRES_PER_FOOT, aboveGround: false };
-  const feet = /^([\d,]+) ft (AGL|MSL)$/.exec(text ?? '');
-  if (!feet) return null;
-  return { m: Number(feet[1].replace(/,/g, '')) * METRES_PER_FOOT, aboveGround: feet[2] === 'AGL' };
-}
-
-/** False only when the plan (metres above ground) is surely below or above the zone. */
 function reaches(zone, altitudeM) {
-  const floor = readLimit(zone.lowerAltitude);
-  if (floor && altitudeM + (floor.aboveGround ? 0 : HIGHEST_GROUND_M) < floor.m) return false;
-  const ceiling = readLimit(zone.upperAltitude);
-  return !(ceiling && altitudeM + (ceiling.aboveGround ? 0 : LOWEST_GROUND_M) > ceiling.m);
+  const feet = /^([\d,]+) ft AGL$/.exec(zone.lowerAltitude ?? '');
+  return !feet || altitudeM >= Number(feet[1].replace(/,/g, '')) * METRES_PER_FOOT;
 }
 
 /** The zones the spot is inside at the planned altitude, strictest first. */
@@ -250,7 +234,7 @@ export function zoneReasons(zones, altitudeM) {
       id: stop ? 'zone-no-go' : 'zone-caution',
       component: 'zone',
       severity: stop ? 'no-go' : 'caution',
-      text: `${t('You are inside {name}, and your planned altitude is not clearly outside its limits.', { name: isolate(zone.name) })} ${zoneMeaning(zone)}`,
+      text: `${t('You are inside {name}, and your planned altitude is not clearly below its floor.', { name: isolate(zone.name) })} ${zoneMeaning(zone)}`,
       evidence: sourceText(zone),
     };
   });
@@ -264,7 +248,9 @@ export function zoneReasons(zones, altitudeM) {
  * the spot is not inside a zone.
  */
 export function zoneHeadlineHtml(info, altitudeM) {
-  if (info?.status !== 'inside') return '';
+  if (!info) return '';
+  // By the zones themselves, not the status: outside the covered area the status
+  // stays 'no-data' even inside an official area out at sea.
   const inside = Number.isFinite(altitudeM)
     ? zonesAtAltitude(info.zones, altitudeM)
     : info.zones.filter((z) => z.inside);

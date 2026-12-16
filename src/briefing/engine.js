@@ -592,6 +592,39 @@ function modelWindReasons(model, limits, profile) {
   ];
 }
 
+/** Zone data that failed to load, or does not cover the spot, is not "no zone". */
+function zoneDataReasons(zoneStatus) {
+  if (zoneStatus !== 'unavailable' && zoneStatus !== 'no-data') return [];
+  const unavailable = zoneStatus === 'unavailable';
+  return [
+    {
+      id: 'zone-no-data',
+      component: 'zone',
+      severity: 'no-data',
+      text: unavailable
+        ? t('Zone data is unavailable, so this spot cannot be checked against zones. No data is not the same as clear.')
+        : t('This spot is outside the area our zone data covers, so it cannot be checked against all zones. No data is not the same as clear.'),
+      evidence: unavailable
+        ? t('Zone data unavailable right now')
+        : t('No zone data for this area'),
+    },
+  ];
+}
+
+/** The verdict for a set of reasons: the worst of them. */
+function verdictOf(reasons) {
+  const worst = reasons.reduce((m, r) => Math.max(m, RANK[r.severity]), 0);
+  // Both main feeds missing is NO DATA only when nothing else (a model
+  // estimate, a forecast) raised a caution: a title of "No data" above
+  // CAUTION reasons read as nothing to worry about (UX review 2026-12-13).
+  const bothMissing =
+    reasons.some((r) => r.id === 'gnss-no-data') &&
+    reasons.some((r) => r.id === 'weather-no-data');
+  if (bothMissing && worst < RANK.caution) return 'NO DATA';
+  if (worst >= RANK['no-go']) return 'NO-GO';
+  return worst >= RANK['no-data'] ? 'CAUTION' : 'GO';
+}
+
 /**
  * Assess one location.
  *
@@ -603,9 +636,12 @@ function modelWindReasons(model, limits, profile) {
  *     windKt: number|null, gustKt: number|null, visibilityM: number|null,
  *     visibilityAtLeast?: boolean, ceilingFt: number|null,
  *     flightCategory: string|null},
- *   zones?: null | object[]}} input `zones` as from zoneInfoAround
+ *   zones?: null | object[], zoneStatus?: null | string}} input `zones` and
+ *   `zoneStatus` as from zoneInfoAround
  * @returns {{verdict: 'GO'|'CAUTION'|'NO-GO'|'NO DATA', asOf: number,
- *   altitudeM: number, reasons: object[], notices: string[]}}
+ *   altitudeM: number, reasons: object[], notices: string[],
+ *   conditionsOnly: null|'GO'|'CAUTION'|'NO-GO'|'NO DATA'}} `conditionsOnly`
+ *   is the verdict not counting the zone, given only under a zone NO-GO
  */
 export function assessBriefing({
   now,
@@ -615,6 +651,7 @@ export function assessBriefing({
   outlook = null,
   aircraft = null,
   zones = null,
+  zoneStatus = null,
 }) {
   if (!Number.isFinite(altitudeM) || altitudeM < 0)
     throw new RangeError('altitudeM must be a non-negative number');
@@ -638,6 +675,7 @@ export function assessBriefing({
   // Zones first: the sort is stable, so a zone NO-GO leads the other reasons.
   const reasons = [
     ...zoneReasons(zones, altitudeM),
+    ...zoneDataReasons(zoneStatus),
     ...gnssReasons(gnss, profile),
     ...weatherReasons(weather, now, altitudeM, limits, profile),
     ...modelWindReasons(modelWind, limits, profile),
@@ -645,20 +683,16 @@ export function assessBriefing({
   ].sort((a, b) => RANK[b.severity] - RANK[a.severity]);
 
   const gnssMissing = reasons.some((r) => r.id === 'gnss-no-data');
-  const weatherMissing = reasons.some((r) => r.id === 'weather-no-data');
-  const worst = reasons.reduce((m, r) => Math.max(m, RANK[r.severity]), 0);
-  let verdict;
-  // Both main feeds missing is NO DATA only when nothing else (a model
-  // estimate, a forecast) raised a caution: a title of "No data" above
-  // CAUTION reasons read as nothing to worry about (UX review 2026-12-13).
-  const bothMissing = gnssMissing && weatherMissing;
-  if (bothMissing && worst < RANK.caution) verdict = 'NO DATA';
-  else if (worst >= RANK['no-go']) verdict = 'NO-GO';
-  else if (worst >= RANK['no-data']) verdict = 'CAUTION';
-  else verdict = 'GO';
+  const verdict = verdictOf(reasons);
+  const bothMissing =
+    gnssMissing && reasons.some((r) => r.id === 'weather-no-data');
+  const conditionsOnly = reasons.some((r) => r.id === 'zone-no-go')
+    ? verdictOf(reasons.filter((r) => r.component !== 'zone'))
+    : null;
 
   return {
     verdict,
+    conditionsOnly,
     // A verdict made without GNSS and without a weather station nearby.
     partialData: bothMissing && verdict !== 'NO DATA',
     asOf: now,

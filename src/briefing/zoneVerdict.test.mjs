@@ -2,6 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { assessBriefing } from './engine.js';
+import { renderBriefing } from './render.js';
+import { pinnedText } from './sidebarText.js';
+import { setLocale } from '../i18n/index.js';
 import { zoneHeadlineHtml, zoneInfoAround, zonesAtAltitude } from './zoneInfo.js';
 
 const NOW = Date.parse('2026-12-14T12:00:00Z');
@@ -74,6 +77,7 @@ test('outside every zone, or without zone data, the brief is unchanged', () => {
   assert.deepEqual(brief([prohibited], { at: [32.5, 34.8] }), without);
   assert.deepEqual(brief([]), without);
   assert.deepEqual(brief(null), without);
+  assert.equal(without.conditionsOnly, null);
 });
 
 test('an offshore zone outside the land coverage still counts', () => {
@@ -90,25 +94,23 @@ test('with both feeds missing, a prohibited area is NO-GO, not NO DATA', () => {
   assert.equal(out.partialData, true);
 });
 
-test('a floor above ground level is compared directly; at the floor counts', () => {
+// Altitude (issue 44): the plan is above ground, so only a floor given above
+// ground (or the ground itself) can put it clearly below a zone.
+test('only a floor above ground level can put the plan clearly below a zone', () => {
   const zone = row({ name: 'Restricted area X', lowerAltitude: '500 ft AGL' });
   assert.equal(counted(zone, 120), false); // 394 ft
   assert.equal(counted(zone, 180), true); // 591 ft
   assert.equal(counted(row({ lowerAltitude: '1,000 ft AGL' }), 304.8), true);
 });
 
-test('a sea-level floor drops the zone only when no ground could reach it', () => {
-  assert.equal(counted(row({ lowerAltitude: 'FL400', upperAltitude: 'FL999' }), 3000), false);
-  // 7,000 ft MSL can be below a 120 m plan over high ground, so it counts.
-  assert.equal(counted(row({ lowerAltitude: '7,000 ft MSL' }), 120), true);
+test('a sea-level floor is never compared with a height above ground', () => {
+  for (const lowerAltitude of ['7,000 ft MSL', 'FL400'])
+    assert.equal(counted(row({ lowerAltitude, upperAltitude: 'FL999' }), 120), true);
 });
 
-test('a ceiling drops the zone only when the plan is surely above it', () => {
-  const low = row({ upperAltitude: '900 ft MSL' });
-  assert.equal(counted(low, 120), true); // the ground here could be below sea level
-  assert.equal(counted(low, 1000), false);
-  assert.equal(counted(row({ upperAltitude: '500 ft AGL' }), 300), false);
-  assert.equal(counted(row({ upperAltitude: 'Unlimited' }), 3000), true);
+test('a ceiling never clears a zone', () => {
+  for (const upperAltitude of ['900 ft MSL', '500 ft AGL', 'Unlimited'])
+    assert.equal(counted(row({ upperAltitude }), 3000), true);
 });
 
 test('missing or unreadable limits count', () => {
@@ -116,9 +118,110 @@ test('missing or unreadable limits count', () => {
     assert.equal(counted(row({ lowerAltitude: limits, upperAltitude: limits }), 3000), true);
 });
 
-test('the headline does not name a zone the plan is clearly outside', () => {
-  const high = row({ name: 'Restricted area X', lowerAltitude: 'FL400', upperAltitude: 'FL999' });
+test('the headline does not name a zone the plan is clearly below', () => {
+  const high = row({ name: 'Restricted area X', lowerAltitude: '1,000 ft AGL' });
   const info = zoneInfoAround([high], 32.1, 34.8);
   assert.equal(zoneHeadlineHtml(info, 120), '');
   assert.match(zoneHeadlineHtml(zoneInfoAround([prohibited], 32.1, 34.8), 120), /LLP12/);
+});
+
+// The conditions on their own (issue 44).
+test('a zone NO-GO also gives the verdict on conditions alone', () => {
+  assert.equal(brief([prohibited]).conditionsOnly, 'GO');
+  const windy = { ...calm.weather, windKt: 13 };
+  assert.equal(brief([restricted], { weather: windy }).conditionsOnly, 'CAUTION');
+  const storm = { ...calm.weather, windKt: 40 };
+  assert.equal(brief([restricted], { weather: storm }).conditionsOnly, 'NO-GO');
+  assert.equal(brief([prohibited], { gnss: null, weather: null }).conditionsOnly, 'NO DATA');
+});
+
+test('without a zone NO-GO there is no second verdict', () => {
+  for (const zones of [[orange], [danger], []]) assert.equal(brief(zones).conditionsOnly, null);
+});
+
+test('zone data that did not load, or does not cover the spot, is at best CAUTION', () => {
+  for (const zoneStatus of ['unavailable', 'no-data']) {
+    const out = assessBriefing({ now: NOW, altitudeM: 120, ...calm, zones: [], zoneStatus });
+    assert.equal(out.verdict, 'CAUTION');
+    assert.equal(out.reasons[0].id, 'zone-no-data');
+    assert.match(out.reasons[0].text, /not the same as clear/);
+  }
+  for (const zoneStatus of ['none', 'near', 'inside'])
+    assert.equal(
+      assessBriefing({ now: NOW, altitudeM: 120, ...calm, zones: [], zoneStatus }).verdict,
+      'GO',
+    );
+});
+
+test('missing zone data does not soften a NO-GO', () => {
+  const out = assessBriefing({
+    now: NOW,
+    altitudeM: 120,
+    ...calm,
+    weather: { ...calm.weather, windKt: 40 },
+    zones: [],
+    zoneStatus: 'unavailable',
+  });
+  assert.equal(out.verdict, 'NO-GO');
+  assert.equal(out.conditionsOnly, null);
+});
+
+const html = (rows, extra, lat = 32.1, lon = 34.8) => {
+  const info = zoneInfoAround(rows, lat, lon);
+  const out = assessBriefing({
+    now: NOW,
+    altitudeM: 120,
+    ...calm,
+    ...extra,
+    zones: info.zones,
+    zoneStatus: info.status,
+  });
+  return renderBriefing(out, {
+    place: 'Spot',
+    lat,
+    lon,
+    zoneHeadlineHtml: zoneHeadlineHtml(info, 120),
+  });
+};
+
+test('the card shows the zone NO-GO with the conditions verdict under it', () => {
+  const out = html([restricted]);
+  assert.match(out, /data-verdict="NO-GO"/);
+  assert.ok(out.includes(pinnedText('NO-GO', 'Spot')));
+  assert.match(out, /conditions set by the authority/);
+  const line = 'Conditions alone, not counting the zone: GO. This is not permission to fly here.';
+  assert.ok(out.indexOf(line) > out.indexOf('<p class="zone-headline'));
+  assert.match(out, /Consult NOTAM/);
+  assert.doesNotMatch(html([orange]), /Conditions alone/);
+});
+
+test('an official area outside the coverage keeps its line and wording under the pill', () => {
+  const offshore = row({
+    name: 'Restricted area LLR02 (AIP Israel)',
+    polygons: [[[[33.9, 31.4], [34.2, 31.4], [34.2, 31.9], [33.9, 31.9], [33.9, 31.4]]]],
+  });
+  const out = html([offshore], {}, 31.6, 34.0);
+  assert.match(out, /class="zone-headline official"/);
+  assert.match(out, /Conditions alone, not counting the zone/);
+});
+
+test('"how this is decided" states the zone rules', () => {
+  const out = html([]);
+  assert.match(out, /zone data is unavailable or does not cover the spot/);
+  assert.match(out, /conditions alone shown under it/);
+  assert.match(out, /clearly below a floor given above ground level/);
+});
+
+test('the new lines have Hebrew wording', async (t) => {
+  await setLocale('he');
+  t.after(() => setLocale('en'));
+  const inside = html([restricted]);
+  assert.match(inside, /לפי התנאים בלבד, בלי להתחשב באזור/);
+  assert.match(inside, /לפי התנאים בלבד מוצגת|ההערכה לפי התנאים בלבד/);
+  assert.match(inside, /מרצפת האזור/);
+  assert.match(inside, /Consult NOTAM/);
+  for (const zoneStatus of ['unavailable', 'no-data']) {
+    const out = assessBriefing({ now: NOW, altitudeM: 120, ...calm, zones: [], zoneStatus });
+    assert.doesNotMatch(out.reasons[0].text, /[a-z]{4}/i);
+  }
 });
