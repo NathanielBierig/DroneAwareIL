@@ -1115,6 +1115,63 @@ html:not([lang='en']) .data-row-list-text {
   cursor: default;
   opacity: 0.75;
   font-style: italic;
+  /* A note is not a step: no number, and it may wrap (GNSS events, issue 50). */
+  counter-increment: none;
+}
+
+.data-row-list-item.note::before {
+  content: '';
+}
+
+.data-row-list-item.note .data-row-list-text {
+  white-space: normal;
+}
+
+/* A list placed above the legend (GNSS events, issue 50): a heading and
+   rows at normal size and contrast, so it reads as content, not a footnote. */
+.data-row-list-block {
+  flex-basis: 100%;
+  margin: 6px 0 4px;
+}
+
+.data-row-list-heading {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.data-row-list.data-row-list--prominent {
+  margin: 0;
+  padding: 0;
+  max-height: none;
+}
+
+.data-row-list--prominent .data-row-list-item {
+  font-family: inherit;
+  font-size: 11px;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+.data-row-list--prominent .data-row-list-item:hover,
+.data-row-list--prominent .data-row-list-item:focus-visible {
+  color: var(--text-primary);
+}
+
+.data-row-list--prominent .data-row-list-item.note {
+  opacity: 1;
+  font-style: normal;
+}
+
+.data-row-list--prominent .data-row-list-lead {
+  min-width: 0;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.data-row-list--prominent .data-row-list-text {
+  white-space: normal;
 }
 
 .data-toggle-controls-info {

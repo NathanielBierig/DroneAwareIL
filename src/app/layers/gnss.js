@@ -8,6 +8,7 @@ import { getBaseline } from '../../layers/gnss/baseline.js';
 import { GNSS_LIVE_WINDOW_MS } from '../../layers/gnss/records.js';
 import { importJson } from '../../layers/gnss/jsonModule.js';
 import replayIndex from '../../data/gnss-replay/index.json' with { type: 'json' };
+import outlineBasemap from '../../data/basemap/outlineBasemap.json' with { type: 'json' };
 import { replayDayList } from './gnssReplayDays.js';
 
 /**
@@ -49,6 +50,14 @@ export const GNSS_REPLAY = Object.freeze({
     if (!response.ok) throw new Error(`recent days: HTTP ${response.status}`);
     return response.json();
   },
+  // The last 24 hours, for the live events list (issue 50).
+  async loadLast24() {
+    const response = await fetch('/api/gnss-integrity/last24', {
+      cache: 'no-store',
+    });
+    if (!response.ok) throw new Error(`last 24 h: HTTP ${response.status}`);
+    return response.json();
+  },
   async loadPack(day) {
     const load = Object.hasOwn(PACKS, day) ? PACKS[day] : null;
     if (!load) throw new Error(`no replay pack for ${day}`);
@@ -75,6 +84,8 @@ export function createApplicationGnssIntegrity(options) {
     worldNow: worldTimeFor('gnss-integrity'),
     replay: GNSS_REPLAY,
     loadAggregates,
+    // Place names for the events list (issue 50).
+    places: outlineBasemap.places.filter((place) => place.kind === 'city'),
     // The September 2023 baseline, fetched only when "Unusual for this area" is switched on.
     loadBaseline: getBaseline,
     // A click on a purple hex shows a card explaining it (ticket 11), in

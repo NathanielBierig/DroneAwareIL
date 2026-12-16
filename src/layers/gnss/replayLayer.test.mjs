@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { REGION_BBOX, regionCenter } from '../../config/region.js';
+import { gridDisk } from 'h3-js';
+import { fakeCameraPort } from '../../testSupport/fakeCameraPort.mjs';
 import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
 import { createGnssIntegrityLayer, gnssCellKey } from './index.js';
 import { replayPackGrid, smallReplayCellIds } from './replay.js';
@@ -46,9 +48,12 @@ function aircraftAt(lat, lon, n, bad = 0) {
   }));
 }
 
-function setup({ replay = true, loadPack, loadRecent, rows = aircraftAt(32, 35, 6) } = {}) {
+function setup({ replay = true, loadPack, loadRecent, rows = aircraftAt(32, 35, 6), camera } = {}) {
   const viewer = {};
-  const { draw, unbind } = bindFakeDraw(viewer);
+  const { draw, unbind } = bindFakeDraw(
+    viewer,
+    camera ? { camera: { ...fakeCameraPort().port, ...camera } } : {},
+  );
   let calls = 0;
   const layer = createGnssIntegrityLayer({
     source: {
@@ -276,5 +281,22 @@ test('an earlier Israel day replays its held hours and says which are missing', 
   await layer.clearReplay();
   held = {};
   assert.equal(await layer.setReplay({ day: '2026-12-13' }), false);
+  end();
+});
+
+test('clicking an event on a replayed day sets its busiest hour', async () => {
+  const near = gridDisk(busy, 3).filter((id) => ids.includes(id));
+  const rows = near.map((id) => at(id, 8, 5, 0));
+  const flown = [];
+  const { layer, end } = setup({
+    loadPack: async () => packOf('2025-06-13', { 7: rows, 15: [at(busy, 9, 5, 8)] }),
+    camera: { flyTo: (to) => flown.push(to) },
+  });
+  await layer.setReplay({ day: '2025-06-13', hour: 15 });
+  const [item] = layer.getRowControls().list.items;
+  assert.equal(item.lead, '07:00 to 08:00 UTC');
+  assert.equal(layer.setParams(item.params), true);
+  assert.equal(layer.getReplayState().hour, 7);
+  assert.equal(flown.length, 1);
   end();
 });
