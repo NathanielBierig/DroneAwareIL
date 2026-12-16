@@ -96,10 +96,12 @@ test('the list words each event and clicking carries its id', () => {
     pack: packOf({ 21: 30 }),
     local: false,
   });
-  assert.equal(list.items.length, 2);
-  assert.equal(list.items[1].lead, 'Around 21:00 UTC');
-  assert.equal(list.items[1].text, '30 hexes · near Tel Aviv · about 1 h');
-  assert.deepEqual(list.items[1].params, { gnssEvent: '21-21' });
+  assert.equal(list.placement, 'top');
+  assert.match(list.heading, /^Events on this day/);
+  assert.equal(list.items.length, 1);
+  assert.equal(list.items[0].lead, 'Around 21:00 UTC');
+  assert.equal(list.items[0].text, '30 hexes · near Tel Aviv · about 1 h');
+  assert.deepEqual(list.items[0].params, { gnssEvent: '21-21' });
 });
 
 test('no events says it is not the same as clear', () => {
@@ -123,7 +125,7 @@ test("today's pack is asked for at most every five minutes; a failure shows no l
   await events.refresh();
   await events.refresh();
   assert.equal(calls, 1);
-  assert.equal(events.list(null).items[1].lead, 'Around 01:00');
+  assert.equal(events.list(null).items[0].lead, 'Around 01:00');
   fail = true;
   t += 5 * 60_000;
   await events.refresh();

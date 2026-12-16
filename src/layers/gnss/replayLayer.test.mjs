@@ -293,7 +293,7 @@ test('clicking an event on a replayed day sets its busiest hour', async () => {
     camera: { flyTo: (to) => flown.push(to) },
   });
   await layer.setReplay({ day: '2025-06-13', hour: 15 });
-  const [, item] = layer.getRowControls().list.items;
+  const [item] = layer.getRowControls().list.items;
   assert.equal(item.lead, 'Around 07:00 UTC');
   assert.equal(layer.setParams(item.params), true);
   assert.equal(layer.getReplayState().hour, 7);

@@ -272,3 +272,45 @@ test('a core row carries no library entry attribute', () => {
   assert.equal(element.hasAttribute('data-library-entry'), false);
   render(null, container);
 });
+
+test('a list placed on top renders its heading before the legend and info line', () => {
+  document.body.replaceChildren();
+  const container = document.body.appendChild(document.createElement('div'));
+  const picked = [];
+  render(
+    h(LayerRows, {
+      items: [
+        {
+          ...row(false),
+          controls: {
+            hidden: false,
+            chips: [],
+            legend: [{ text: 'Legend row', color: '#fff', countText: '' }],
+            info: { text: 'Long paragraph', title: '' },
+            list: {
+              placement: 'top',
+              heading: "Today's events",
+              items: [{ id: 'e1', lead: 'Around 21:00', text: '30 hexes' }],
+            },
+          },
+        },
+      ],
+      onListItem: (id, itemId) => picked.push([id, itemId]),
+    }),
+    container,
+  );
+  const controls = container.querySelector('.data-toggle-controls');
+  const order = [...controls.querySelectorAll(
+    '.data-row-list-heading, .data-toggle-legend-item, .data-toggle-controls-info',
+  )].map((el) => el.className);
+  assert.deepEqual(order, [
+    'data-row-list-heading',
+    'data-toggle-legend-item',
+    'data-toggle-controls-info',
+  ]);
+  assert.equal(container.querySelectorAll('.data-row-list').length, 1);
+  assert.ok(container.querySelector('.data-row-list--prominent'));
+  container.querySelector('.data-row-list-item').click();
+  assert.deepEqual(picked, [['flights', 'e1']]);
+  render(null, container);
+});

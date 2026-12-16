@@ -78,9 +78,11 @@ export function createEventsList({ places = [], loadToday, now = Date.now, onCha
         : t("Today's events (interference indicators, not a diagnosis)");
       return {
         ariaLabel: heading,
+        heading,
+        // Above the legend and the long info line, at normal size.
+        placement: 'top',
         events,
         items: [
-          { id: 'gnss-events-title', text: heading, disabled: true },
           ...events.map((event) => ({
             id: `gnss-event-${event.id}`,
             lead: eventLead(event, local),

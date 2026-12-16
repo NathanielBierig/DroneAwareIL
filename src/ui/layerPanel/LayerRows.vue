@@ -80,7 +80,18 @@ defineProps({
               (end, value) =>
                 onRange(item.id, item.controls.range.id, end, value)
             "
-          /><span
+          /><div
+            v-if="item.controls.list?.placement === 'top'"
+            class="data-row-list-block"
+            ><h4
+              v-if="item.controls.list.heading"
+              class="data-row-list-heading"
+              >{{ item.controls.list.heading }}</h4
+            ><RailRowList
+              class="data-row-list--prominent"
+              :list="item.controls.list"
+              :on-select="(entry) => onListItem(item.id, entry.id)" /></div
+          ><span
             v-for="(entry, index) in item.controls.legend"
             :key="index"
             class="data-toggle-legend-item"
@@ -133,6 +144,7 @@ defineProps({
             >{{ item.controls.info.text }}</div
           ></div
         ><RailRowList
+          v-if="item.controls.list?.placement !== 'top'"
           :list="item.controls.list"
           :on-select="
             (entry) => onListItem(item.id, entry.id)
