@@ -121,6 +121,11 @@
   <!-- Quiet or spotty live day: one line for the GNSS layer (src/ui/gnssNote.js). -->
   <div id="gnss-note" class="gnss-note" role="status" translate="no" hidden></div>
   <button id="region-sidebar-toggle" type="button" translate="no" aria-controls="region-sidebar" aria-expanded="true" aria-label="Hide or show the conditions sidebar" data-i18n-aria-label></button>
+  <!-- Desktop panel edges (issue 53, src/ui/panelResize.js): drag or arrow keys
+       to resize; Enter, or the tab button, hides or shows the panel. -->
+  <div id="region-sidebar-resize" class="panel-resize panel-resize--right" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="region-sidebar" aria-label="Resize the conditions sidebar" data-i18n-aria-label translate="no"></div>
+  <div id="side-dock-resize" class="panel-resize panel-resize--left" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="data-panel" aria-label="Resize the data layers panel" data-i18n-aria-label translate="no"></div>
+  <button id="side-dock-toggle" type="button" translate="no" aria-controls="data-panel" aria-expanded="true" aria-label="Hide or show the data layers panel" data-i18n-aria-label></button>
 
   <script type="module" src="/src/homeViewBoot.js"></script>
   <script type="module" src="/src/regionSidebar/boot.js"></script>

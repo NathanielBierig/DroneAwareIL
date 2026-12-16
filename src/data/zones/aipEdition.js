@@ -11,6 +11,24 @@ export const AIRAC_CYCLE_DAYS = 28;
 /** Where the up-to-date AIP is, as the CAA asked us to say. */
 export const AIP_URL = 'https://www.gov.il/en/pages/electronic-aip';
 
+/**
+ * The AIP Israel edition our official zones come from: the same values as the
+ * zone file's "aip" block (src/data/zones/regional-zones.geojson, written by
+ * tools/zones/fetch-aip-areas.mjs). A test keeps the two equal, so a new
+ * edition fetched into the zones must be copied here too.
+ */
+export const AIP_EDITION = Object.freeze({
+  amendment: 'AIRAC AMDT 002/2026',
+  effectiveDate: '2026-11-26',
+});
+
+/** One line naming the edition, shown at all times (help panel, owner 2026-12-16). */
+export const editionLine = (edition = AIP_EDITION) =>
+  t('Official zones: AIP Israel {amendment}, effective {date}. Always check the official AIP for updates:', {
+    amendment: edition.amendment,
+    date: edition.effectiveDate,
+  });
+
 const DAY_MS = 86_400_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 

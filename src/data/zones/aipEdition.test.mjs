@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
+  AIP_EDITION,
+  AIP_URL,
+  editionLine,
   aipMayBeOutdated,
   editionDateFrom,
   newerEditionNoteFor,
@@ -47,4 +51,21 @@ test('the notice names the official AIP and its link', () => {
     newerEditionNoteFor(SOURCE, at('2026-12-25T00:00:00Z')),
     'A newer AIP edition may be out. Check the official AIP. https://www.gov.il/en/pages/electronic-aip',
   );
+});
+
+test('the edition named in the help is the one the zone file ships', () => {
+  const zones = JSON.parse(
+    readFileSync(new URL('./regional-zones.geojson', import.meta.url), 'utf8'),
+  );
+  assert.equal(AIP_EDITION.amendment, zones.aip.amendment);
+  assert.equal(AIP_EDITION.effectiveDate, zones.aip.effectiveDate);
+  assert.equal(editionDateFrom(zones.source), AIP_EDITION.effectiveDate);
+});
+
+test('the edition line names the amendment and the date, and points to the official AIP', () => {
+  const line = editionLine();
+  assert.match(line, /AIRAC AMDT 002\/2026/);
+  assert.match(line, /2026-11-26/);
+  assert.match(line, /official AIP/);
+  assert.equal(AIP_URL, 'https://www.gov.il/en/pages/electronic-aip');
 });

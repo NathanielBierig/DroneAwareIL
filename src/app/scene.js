@@ -1,4 +1,5 @@
 import { installRegionCameraLock } from './regionCameraLock.js';
+import { installPanelScaleKeeper } from './panelScale.js';
 import { createApplicationOperations } from './operations.js';
 import { registerDataCredits } from '../data/dataCredits.js';
 import { DRONE_MAP_CREDITS } from '../data/droneMapCredits.js';
@@ -155,6 +156,8 @@ export async function createApplicationScene({
   // This fork is an Israel-only map: the camera stays over the region plus a
   // margin, zooms and pans there, never tilts and never shows a globe.
   defer(installRegionCameraLock(renderer.camera));
+  // A side panel resized or hidden: the map keeps its middle and its scale.
+  defer(installPanelScaleKeeper({ camera: renderer.camera, container }));
   // The renderer's own notice when the globe stops drawing, in place of a
   // dead-end panel; an inline panel must not reload or navigate its host's
   // page.

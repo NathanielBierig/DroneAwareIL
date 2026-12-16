@@ -1,6 +1,7 @@
 import { getLocale, msg, onLocaleChange, t } from '../i18n/index.js';
 import { GNSS_RECENT_MS, GNSS_VIOLET } from '../layers/gnss/look.js';
 import { droneAirspaceAccent } from '../layers/droneAirspace/cards.js';
+import { AIP_URL, editionLine } from '../data/zones/aipEdition.js';
 
 /**
  * The "?" help panel (ticket 20): how to use the map and the briefing, the
@@ -243,6 +244,17 @@ export function renderHelpContent(doc) {
     el(doc, 'p', 'help-link-row'),
   );
   body.lastChild.append(link);
+
+  // The AIP edition behind the official zones, at all times (owner,
+  // 2026-12-16); the zone cards add a "newer edition" notice once it ages.
+  const aipLink = el(doc, 'a', 'help-link', AIP_URL);
+  aipLink.href = AIP_URL;
+  aipLink.target = '_blank';
+  aipLink.rel = 'noopener';
+  aipLink.setAttribute('dir', 'ltr');
+  const edition = el(doc, 'p', 'help-note help-aip-edition', `${editionLine()} `);
+  edition.append(aipLink);
+  body.append(edition);
   return body;
 }
 

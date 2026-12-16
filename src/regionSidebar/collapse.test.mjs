@@ -57,12 +57,15 @@ const desktopCss = (() => {
   return m ? m[1] : '';
 })();
 
-test('css: collapsed hides the sidebar and the map takes the whole screen', () => {
+test('css: collapsed hides the sidebar, and the map takes all but a thin strip with the button (issue 53)', () => {
   assert.match(css, new RegExp(String.raw`body\.${COLLAPSED_CLASS} #region-sidebar`));
   assert.match(
     desktopCss,
-    new RegExp(String.raw`body\.${COLLAPSED_CLASS}\s*\{[^}]*width:\s*100vw`),
+    new RegExp(
+      String.raw`body\.${COLLAPSED_CLASS}\s*\{[^}]*width:\s*calc\(100vw - var\(--region-sidebar-strip\)\)`,
+    ),
   );
+  assert.match(desktopCss, new RegExp(String.raw`body\.${COLLAPSED_CLASS}::after\s*\{[^}]*left:\s*100%`));
 });
 
 test('css: from desktop width the map takes most of the screen, the conditions a fixed column on the right (owner, 2026-12-10)', () => {
@@ -96,4 +99,11 @@ test('css: phone width makes the sidebar a bottom sheet', () => {
 test('css: from desktop width the layer rail drops its text labels (the map pane is narrow)', () => {
   assert.match(desktopCss, /\.ui-rail__label/);
   assert.match(desktopCss, /display:\s*none/);
+});
+
+test('css: in Hebrew the body does not clip the sidebar placed past its edge (it showed black)', () => {
+  assert.match(
+    desktopCss,
+    /html\[dir='rtl'\] body:not\(\.mobile-shell\)\s*\{[^}]*overflow-x:\s*visible/,
+  );
 });

@@ -251,11 +251,13 @@ body.gnss-replaying .gnss-note {
   }
 }
 
-/* Wide window: one slim line (issue 51). Narrower ones may wrap, so the
-   words "Not a clearance" are never cut off. */
+/* One slim line when the map has room (issue 51). With less room it wraps
+   inside the map instead of running past its right edge into the Conditions
+   panel (issue 53), so the words "Not a clearance" are never cut off. */
 @media (min-width: 1024px) {
   .gnss-note {
-    white-space: nowrap;
+    width: max-content;
+    overflow-wrap: break-word;
   }
 }
 

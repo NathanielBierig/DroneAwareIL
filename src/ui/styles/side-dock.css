@@ -13,13 +13,25 @@
  */
 :root {
   --side-dock-strip: 48px;
-  --side-dock-width: 300px;
+  /* Follows the window (issue 53); the edge handle sets it for the visit. */
+  --side-dock-width: clamp(240px, 24vw, 300px);
   /* Where the map starts to the right of the dock (panel open or closed). */
   --side-dock-edge: var(--side-dock-strip);
 }
 body:not(.mobile-shell):not(.cockpit-mode):has(#data-panel.active:not(.collapsed)),
 body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode) {
   --side-dock-edge: calc(var(--side-dock-strip) + var(--side-dock-width));
+}
+
+/* The map canvas starts at the dock's edge (issue 53), so the map ends
+   exactly at each panel and its centre is the middle of what is visible.
+   The camera keeps that centre when a panel changes width
+   (src/app/panelScale.js). */
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
+  #cesiumContainer {
+  left: var(--side-dock-edge);
+  right: 0;
+  width: auto;
 }
 
 /* The strip on the screen edge, full height, behind the layers button. */
@@ -187,9 +199,14 @@ html[dir='rtl'] .side-cards {
   font: inherit;
   cursor: pointer;
 }
-/* Folded away: just the title line, only as wide as it needs. */
+/* Folded away: just the title line, only as wide as it needs, but never so
+   narrow that only the edge and the close button are left (issue 53). */
 .side-card[data-mode='collapsed'] {
   flex: 0 1 auto;
+  min-width: min(180px, calc(100vw - 24px));
+}
+.side-cards {
+  min-width: min(180px, calc(100vw - 24px));
 }
 .side-card[data-mode='collapsed'] .side-card-fold {
   overflow: hidden;
@@ -564,4 +581,94 @@ body.mobile-shell .side-help-panel {
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   font-size: 13px;
+}
+
+/*
+ * Resizing and hiding the side panels (issue 53, src/ui/panelResize.js).
+ * Desktop only. A handle on the inner edge of each panel: drag it, or focus it
+ * and use the arrow keys (Enter hides the panel). The data layers panel also
+ * gets a small tab on its edge to hide and show it; hidden, the edge strip
+ * with the layers button stays. The panels keep their physical sides in
+ * Hebrew, so the handles and arrows do too.
+ */
+#side-dock-resize,
+#side-dock-toggle {
+  display: none;
+}
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
+  #side-dock-toggle {
+  display: grid;
+  place-items: center;
+  position: fixed;
+  top: 50%;
+  left: var(--side-dock-edge);
+  z-index: 106;
+  width: 20px;
+  height: 44px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid var(--glass-border);
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+  background: rgba(10, 13, 20, 0.94);
+  color: var(--text-secondary, #c9d1d9);
+  font-size: 11px;
+  cursor: pointer;
+}
+#side-dock-toggle::before {
+  content: '\25C0';
+}
+#side-dock-toggle[aria-expanded='false']::before {
+  content: '\25B6';
+}
+#side-dock-toggle:hover {
+  color: var(--text-primary, #f0f6fc);
+}
+body.help-open #side-dock-toggle {
+  display: none !important;
+}
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode):has(
+    #data-panel.active:not(.collapsed)
+  )
+  #side-dock-resize,
+body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
+  #side-dock-resize {
+  display: block;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--side-dock-edge) - 4px);
+  z-index: 105;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+/* A thin line shows where the edge is while pointing at it or dragging. */
+.panel-resize::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: transparent;
+  transition: background 0.15s;
+}
+.panel-resize:hover::after,
+.panel-resize:focus-visible::after,
+body.panel-resizing .panel-resize::after {
+  background: #6ea0ff;
+}
+.panel-resize:focus-visible {
+  outline: none;
+}
+#side-dock-toggle:focus-visible,
+#region-sidebar-toggle:focus-visible {
+  outline: 2px solid #6ea0ff;
+  outline-offset: 2px;
+}
+body.panel-resizing,
+body.panel-resizing * {
+  cursor: col-resize !important;
+  user-select: none;
 }
