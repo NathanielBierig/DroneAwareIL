@@ -1,6 +1,6 @@
 # DroneAwareIL
 
-No account, no install: it opens in the browser. While the project is private, the hosted site asks for a password and there is no public link.
+**[Open the live map →](https://osint-drone-map-production.up.railway.app)**
 
 A drone conditions map of Israel: click any spot and see GNSS interference first, then drone zones, then wind and weather.
 
