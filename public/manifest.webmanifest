@@ -1,8 +1,8 @@
 {
   "id": ".",
-  "name": "God's Eye View",
-  "short_name": "God's Eye",
-  "description": "Live spatial intelligence in the browser.",
+  "name": "DroneAwareIL",
+  "short_name": "DroneAwareIL",
+  "description": "Drone airspace awareness for Israel.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
