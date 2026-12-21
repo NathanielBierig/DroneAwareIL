@@ -3,7 +3,7 @@
 Last updated: 2026-12-14. One page on purpose: keep it short and move old detail to `docs/archive/`.
 
 ## Where things stand
-- **The plan is issue 1** in GitHub Issues (spec: drone conditions map with GNSS interference as the lead layer, owner decisions of 2026-12-10). The work is split into tickets 2 to 15; check their state with `gh issue list --repo NathanielBierig/osint-drone-map`.
+- **The plan is issue 1** in GitHub Issues (spec: drone conditions map with GNSS interference as the lead layer, owner decisions of 2026-12-10). The work is split into tickets 2 to 15; check their state with `gh issue list --repo NathanielBierig/DroneAwareIL`.
 - **Ways of working:** the owner approves every change, commit and push. The main session pushes; automatic pushing is off. Plain summaries, no em dashes.
 - **Older handoffs** (2026-11-22 to 2026-12-02 sessions, owner questions, gotchas in full): `docs/archive/STATUS-HISTORY-2026-11.md`. Older to-do lists and the first roadmap are in `docs/archive/` too.
 
