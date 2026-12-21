@@ -5,7 +5,7 @@
 
 An OSINT drone conditions map of Israel: GNSS interference, official and community no-fly zones, wind and weather, all in one click.
 
-![The live map near Rehovot: GNSS interference hexes over official and community drone zones, with a No-go briefing](docs/media/readme-map.webp)
+![The live map near Hadera: a high GNSS interference hex over official and community drone zones, with a No-go briefing](docs/media/readme-map.webp)
 
 *Awareness only, not for flight decisions.*
 
