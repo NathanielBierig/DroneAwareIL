@@ -45,7 +45,7 @@ function rulesTable() {
     [
       t('GNSS indicators'),
       t(
-        'read as the live map draws the hex: the share of aircraft with low accuracy over 24 hours (one aircraft discounted), low up to {medium}%, medium up to {high}%, high above {high}%; it counts now when an hour in the last 3 hours had two or more aircraft with low accuracy; fewer than {min} aircraft is too thin to call clear',
+        'read as the live map draws the hex: the share of aircraft with low accuracy over 24 hours (one aircraft discounted), low up to {medium}%, medium up to {high}%, high above {high}%; it counts now when, in an hour in the last 3 hours, at least 2% of aircraft (one discounted) reported low accuracy; fewer than {min} aircraft is too thin to call clear',
         { min: gnss.minAircraft, medium: gnss.mediumPercent, high: gnss.highPercent },
       ),
       t(

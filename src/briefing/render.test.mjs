@@ -208,6 +208,7 @@ test('the rules table describes the live recency rule and the older fallback', (
   assert.match(html, /medium or low and flagged in the last 3 hours: CAUTION/);
   // The map's tiers (issue 56).
   assert.match(html, /low up to 10%, medium up to 20%, high above 20%/);
+  assert.match(html, /at least 2% of aircraft \(one discounted\) reported low accuracy/);
   assert.match(html, /flagged earlier with no aircraft since: CAUTION/);
   assert.match(html, /Without recency data/);
 });
