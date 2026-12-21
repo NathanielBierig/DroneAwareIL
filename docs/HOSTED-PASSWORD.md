@@ -10,6 +10,7 @@ How it works: `server/standalone/site-password.js` puts a browser password promp
 | --- | --- | --- |
 | `GEV_HOSTED` | `1` | Hosted mode: no password, no start |
 | `GEV_SITE_PASSWORD` | a long random password, 12 characters or more (20+ is better) | The lock. Keep it in your password manager only |
+| `GEV_GUEST_TOKEN` | optional: a long random token, 24 characters or more | Turns on the guest link (below). Unset means off |
 | `GEV_ALLOWED_HOSTS` | the site's address, e.g. `yourapp.up.railway.app` | Otherwise the server refuses the host's address |
 | `GEV_KEY_SETUP_TRUSTED_PEERS` | `none` | Nobody on the host can reach Provider Settings (hosted mode already defaults to this; setting it makes it explicit) |
 | `RAILWAY_RUN_UID` | `0`, only with a volume | Lets the server write the volume; it drops back to the normal user at once |
@@ -28,6 +29,27 @@ Never put the password in `.env.example`, a commit, an issue or a chat. If it le
 4. Check it is locked: open the site in a private window and press Cancel at the prompt. You should see "Password required." and no map.
 5. Check the log shows `[gnss-poller] on` and, a few seconds later, `[gnss-poller] read ok`. A `read failed` line means the feed could not be read; the server keeps trying at each interval. A `running without an adsb.lol key` line means no usable key is set: add one, or keep the interval at 180 or more.
 6. Leave it running. GNSS history fills from then on, with or without anyone on the page; a full 24 hours shows a day later, and "3 days ago" after three.
+
+## Guest link (issue 59)
+
+A secret link that opens the site without the password prompt, for example for a recruiter. Opening it sets a cookie for about 30 days and sends the browser to the map; the link's token is not in the address after that. Your own password keeps working as before.
+
+1. Make a token in PowerShell (64 random hex characters):
+
+   ```powershell
+   $b=New-Object byte[] 32;[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b);-join($b|%{$_.ToString('x2')})
+   ```
+
+2. In Railway, add the service variable `GEV_GUEST_TOKEN` with that value.
+3. Redeploy. The log says `[site-password] guest link on`. If it says the token is shorter than 24 characters, the link stays off: use a longer one.
+4. Share `https://droneawareil.up.railway.app/guest/<token>`.
+
+To revoke: change or delete `GEV_GUEST_TOKEN` in Railway and redeploy. Every guest cookie and the old link stop working at once. Changing the site password also revokes them.
+
+Good to know:
+- A wrong token gets the normal password prompt. After 10 wrong tries in 15 minutes from one address, that address gets only the prompt for the rest of the 15 minutes, even with the right token.
+- Everyone with the link shares it. Treat it like a password: it stays in the guest's browser history, and the host's request logs may show it.
+- The server never logs the token or the cookie.
 
 ## Keeping GNSS history across redeploys (Railway volume)
 
