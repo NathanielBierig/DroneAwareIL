@@ -10,22 +10,29 @@ const text = page.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 test('the three headline numbers match docs/VALIDATION.md', () => {
   for (const figure of [
-    '92 of 124',
-    '74.2% (95% CI 65.8% to 81.1%)',
-    '1 of 2368',
-    '487 of 914',
-    '53.3% (95% CI 50.0% to 56.5%)',
+    '240 of 510, 47.1% (42.8% to 51.4%)',
+    '52 of 14170, 0.4% (0.3% to 0.5%)',
+    '1088 of 3687, 29.5% (28.1% to 31.0%)',
   ]) {
     assert.ok(validation.includes(figure), `still in VALIDATION.md: ${figure}`);
   }
-  assert.match(text, /92 of 124/);
-  assert.match(text, /74\.2%/);
-  assert.match(text, /65\.8% to 81\.1%/);
+  assert.match(text, /240 of 510/);
+  assert.match(text, /47\.1%/);
+  assert.match(text, /42\.8% to 51\.4%/);
+  assert.match(text, /52 of 14,170/);
+  assert.match(text, /0\.3% to 0\.5%/);
+  assert.match(text, /1,088 of 3,687/);
+  assert.match(text, /29\.5%/);
+  assert.match(text, /28\.1% to 31\.0%/);
+});
+
+test("the previous method's numbers stay, labelled as previous", () => {
+  for (const figure of ['92 of 124', '74.2% (95% CI 65.8% to 81.1%)', '1 of 2368', '487 of 914', '53.3% (95% CI 50.0% to 56.5%)'])
+    assert.ok(validation.includes(figure), `still in VALIDATION.md: ${figure}`);
+  assert.match(text, /Previous method/);
+  assert.match(text, /92 of 124 area-days/);
   assert.match(text, /1 of 2,368/);
-  assert.match(text, /0\.0% to 0\.2%/);
   assert.match(text, /487 of 914/);
-  assert.match(text, /53\.3%/);
-  assert.match(text, /50\.0% to 56\.5%/);
 });
 
 test('each number carries its limit', () => {
@@ -36,9 +43,9 @@ test('each number carries its limit', () => {
   assert.match(text, /background in Europe, not over Israel/);
 });
 
-test('it says these measure the older daily rule and the new looks are not validated', () => {
-  assert.match(text, /older daily rule/);
-  assert.match(text, /24-hour (looks|views) have not been validated/);
+test('it says it measures the current small-hex rule and that the lowest tier is less specific', () => {
+  assert.match(text, /current small hexes and last-3-hour rule/);
+  assert.match(text, /lowest violet tier/);
 });
 
 test('it carries the awareness-only notice', () => {

@@ -26,24 +26,26 @@
 
     <main class="results">
       <p class="lead">
-        The map flags an area when many aircraft over it report low navigation
-        accuracy. We tested that rule on past days, using recorded flight data
-        from September and October 2023. Here is what it found, and what it
-        does not show.
+        The map flags a small hex when aircraft near it report low navigation
+        accuracy. We ran recorded flight data from September and October 2023
+        through the map's own code, the way the live map reads it, and counted
+        the hexes it would have shown at medium or high. Here is what it found,
+        and what it does not show.
       </p>
 
       <p class="notice">
-        These numbers measure the older daily rule: one area on one whole day.
-        The map's newer 24-hour looks have not been validated.
+        These numbers measure the map's current small hexes and last-3-hour
+        rule. The lowest violet tier (a share up to 10%) is less specific: it
+        also showed on one hex-day in five in the control region.
       </p>
 
       <section class="figure">
-        <p class="big">74.2%</p>
-        <h2>Flagged on days with a documented event</h2>
+        <p class="big">47.1%</p>
+        <h2>Medium or high on days with a documented event</h2>
         <p>
-          92 of 124 area-days were flagged on two days with published reports
-          of GNSS problems over Israel (16 and 25 October 2023).
-          95% CI 65.8% to 81.1%.
+          240 of 510 hex-days reached medium or high on two days with published
+          reports of GNSS problems over Israel (16 and 25 October 2023).
+          95% CI 42.8% to 51.4%.
         </p>
         <p class="limit">
           Limit: the reports cover a whole flight region on a whole day, so this
@@ -53,11 +55,11 @@
       </section>
 
       <section class="figure">
-        <p class="big">1 of 2,368</p>
-        <h2>Flagged in a control region far from Israel</h2>
+        <p class="big">52 of 14,170</p>
+        <h2>Medium or high in a control region far from Israel</h2>
         <p>
           Central Europe, on the same days.
-          Rate 0.0%, 95% CI 0.0% to 0.2%.
+          Rate 0.4%, 95% CI 0.3% to 0.5%.
         </p>
         <p class="limit">
           Limit: old transponders and faulty avionics also report low accuracy.
@@ -66,11 +68,11 @@
       </section>
 
       <section class="figure">
-        <p class="big">53.3%</p>
-        <h2>Flagged over Israel on days with no documented event</h2>
+        <p class="big">29.5%</p>
+        <h2>Medium or high over Israel on days with no documented event</h2>
         <p>
-          487 of 914 area-days across 11 days in September 2023.
-          95% CI 50.0% to 56.5%.
+          1,088 of 3,687 hex-days across 11 days in September 2023.
+          95% CI 28.1% to 31.0%.
         </p>
         <p class="limit">
           Limit: this is not a negative control. Interference over the region
@@ -85,8 +87,11 @@
         <h2>Other limits</h2>
         <ul>
           <li>
-            Areas on neighbouring days are not independent, so the intervals
-            are optimistic.
+            Neighbouring hexes share aircraft, and hexes on neighbouring days
+            are not independent, so the intervals are optimistic.
+          </li>
+          <li>
+            Only two documented days, both in October 2023.
           </li>
           <li>
             The indicator shows low reported accuracy, not its cause. It does
@@ -97,9 +102,21 @@
             extra evidence.
           </li>
         </ul>
+      </section>
+
+      <section class="limits">
+        <h2>Previous method</h2>
+        <p>
+          The first test (2026-11-22) used the older daily rule: big areas, one
+          whole day. It flagged 92 of 124 area-days on the documented days
+          (74.2%, 95% CI 65.8% to 81.1%), 1 of 2,368 in the control region, and
+          487 of 914 over Israel on ordinary days (53.3%, 95% CI 50.0% to
+          56.5%). The same data gives the same numbers today; they changed
+          because the method changed.
+        </p>
         <p>
           Full write-up: <code>docs/VALIDATION.md</code> in the repository,
-          generated 2026-11-22.
+          re-measured 2026-12-21.
         </p>
       </section>
     </main>
