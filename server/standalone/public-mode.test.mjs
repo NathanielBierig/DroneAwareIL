@@ -14,6 +14,7 @@ import {
   API_WINDOW_MS,
   apiRateLimitMiddleware,
   apiRateLimitPlugin,
+  proxyHeaderShape,
   resolveApiLimit,
 } from './api-rate-limit.js';
 import { clientIp, trustedProxyHops } from './client-ip.js';
@@ -154,7 +155,7 @@ test('the visitor address is the proxy-added X-Forwarded-For entry, not a typed 
 
 test('a burst from one address gets 429 with Retry-After; other visitors do not', () => {
   let clock = 1_000_000;
-  const limit = apiRateLimitMiddleware({ now: () => clock });
+  const limit = apiRateLimitMiddleware({ now: () => clock, log: () => {} });
   const from = (ip, typed = '6.6.6.6') =>
     req('/api/flights', { 'x-forwarded-for': `${typed}, ${ip}` });
   for (let i = 0; i < API_LIMIT_PER_WINDOW; i += 1)
@@ -190,7 +191,7 @@ test('a burst from one address gets 429 with Retry-After; other visitors do not'
 });
 
 test('/api in any spelling the router accepts is limited', () => {
-  const limit = apiRateLimitMiddleware({ limit: 10 });
+  const limit = apiRateLimitMiddleware({ limit: 10, log: () => {} });
   const paths = ['/API/flights', '/api', '/api.json', '/api/x?y=1'];
   for (let i = 0; i < 10; i += 1) hit(limit, req(paths[i % paths.length]));
   for (const path of paths)
@@ -199,26 +200,58 @@ test('/api in any spelling the router accepts is limited', () => {
 
 test('a normal session with refreshes never meets the limit', () => {
   let clock = 0;
-  const limit = apiRateLimitMiddleware({ now: () => clock });
+  const limit = apiRateLimitMiddleware({ now: () => clock, log: () => {} });
   const visitor = req('/api/flights', { 'x-forwarded-for': '198.51.100.20' });
   // Measured 2026-12-21: a page load makes 16 /api requests, an idle tab
-  // about 2 a minute. Here: a load, then five reloads in the same minute,
-  // then 30 minutes of a tab polling at 10 times the measured rate.
+  // about 2 a minute, a pan or zoom to a new area about 6. Here: a load and
+  // five reloads plus 20 map moves, all in one minute, then 30 minutes of a
+  // busy tab at 60 a minute.
   for (let reload = 0; reload < 6; reload += 1)
     for (let i = 0; i < 16; i += 1)
       assert.equal(hit(limit, visitor).passed, true);
+  for (let move = 0; move < 20; move += 1)
+    for (let i = 0; i < 6; i += 1)
+      assert.equal(hit(limit, visitor).passed, true);
   for (let minute = 1; minute <= 30; minute += 1) {
     clock = minute * API_WINDOW_MS;
-    for (let i = 0; i < 20; i += 1)
+    for (let i = 0; i < 60; i += 1)
       assert.equal(hit(limit, visitor).passed, true);
   }
 });
 
+test('the first hosted /api request logs the proxy header shape once, never an address', () => {
+  const logs = [];
+  const limit = apiRateLimitMiddleware({ log: (line) => logs.push(line) });
+  hit(limit, req('/index.html', { 'x-forwarded-for': '198.51.100.30' }));
+  assert.equal(logs.length, 0, 'not for pages');
+  hit(
+    limit,
+    req('/api/flights', {
+      'x-forwarded-for': '6.6.6.6, 198.51.100.30',
+      'x-real-ip': '198.51.100.30',
+    }),
+  );
+  hit(limit, req('/api/flights', { 'x-forwarded-for': '198.51.100.31' }));
+  assert.equal(logs.length, 1, 'once');
+  assert.match(logs[0], /2 X-Forwarded-For entries, X-Real-IP present/);
+  assert.equal(/\d+\.\d+\.\d+\.\d+/.test(logs[0]), false, 'no address');
+  assert.match(
+    proxyHeaderShape(req('/api/x')),
+    /NO X-Forwarded-For.*code change/,
+  );
+  const quiet = [];
+  hit(
+    apiRateLimitMiddleware({ hosted: false, log: (l) => quiet.push(l) }),
+    req('/api/x'),
+  );
+  assert.equal(quiet.length, 0, 'off a host nothing is logged');
+});
+
 test('the limit can be tuned but not switched off or set absurdly', () => {
-  assert.equal(resolveApiLimit({}), 120);
+  assert.equal(resolveApiLimit({}), 300);
   assert.equal(resolveApiLimit({ GEV_API_LIMIT_PER_MIN: '300' }), 300);
   for (const bad of ['0', '5', '999999', 'many'])
-    assert.equal(resolveApiLimit({ GEV_API_LIMIT_PER_MIN: bad }), 120, bad);
+    assert.equal(resolveApiLimit({ GEV_API_LIMIT_PER_MIN: bad }), 300, bad);
 });
 
 // 2. Browser caching.

@@ -10123,11 +10123,13 @@ trust no address for Provider Settings, even one named in
 mounts Provider Settings anyway.
 
 Hosted traffic (issue 60), whatever the password: `server/standalone/api-rate-limit.js`
-limits `/api` to 120 requests a minute per visitor address
+limits `/api` to 300 requests a minute per visitor address
 (`GEV_API_LIMIT_PER_MIN`, 10 to 10000), then answers 429 with `Retry-After`.
 The visitor address comes from `server/standalone/client-ip.js`: the rightmost
 `X-Forwarded-For` entry (the one Railway's proxy adds; `GEV_TRUSTED_PROXY_HOPS`
 skips more), never `X-Real-IP`; the guest-link limit uses the same helper.
+The first hosted `/api` request logs the proxy header shape once (entry
+counts only, never an address).
 Under `vite preview` (any mode) `server/standalone/static-cache.js` replaces
 preview's `no-cache` with `immutable` for a year on hashed `/assets/*`, a day on
 unhashed `/cesium/*`, `/models/*` and `/icons/*`, and `no-cache` on everything
