@@ -23,7 +23,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDirectInvocation } from './pinokio-install.mjs';
 import { loadViteFromCanonicalRoot } from './pinokio-start.mjs';
-import { isHostedMode } from '../server/standalone/site-password.js';
+import {
+  isHostedMode,
+  isPublicMode,
+} from '../server/standalone/site-password.js';
 
 const MODULE_PATH = fileURLToPath(import.meta.url);
 const ROOT = realpathSync(path.resolve(path.dirname(MODULE_PATH), '..'));
@@ -88,10 +91,15 @@ export function defaultGatewayFromRouteTable(text) {
  * hosted mode (GEV_HOSTED), where it means nothing is. No gateway trusts
  * nothing and Provider Settings stays loopback-only, exactly as under
  * `npm run dev`.
+ * Public mode (GEV_PUBLIC, issue 60) trusts nothing, whatever the operator
+ * set: with no password every visitor is a stranger, so no address may reach
+ * key setup. (The hosted server is `vite preview`, which never mounts Provider
+ * Settings at all; this is the second lock.)
  * @param {{env?: NodeJS.ProcessEnv, routeTable?: string}} input
  * @returns {string} Value for GEV_KEY_SETUP_TRUSTED_PEERS ('' trusts nothing).
  */
 export function resolveTrustedPeers({ env = process.env, routeTable = '' } = {}) {
+  if (isPublicMode(env)) return '';
   const explicit = String(env.GEV_KEY_SETUP_TRUSTED_PEERS ?? '').trim();
   if (explicit.toLowerCase() === 'none') return '';
   if (explicit) return explicit;
@@ -182,9 +190,9 @@ async function start() {
     );
   }
 
-  const fromOperator = Boolean(
-    String(process.env.GEV_KEY_SETUP_TRUSTED_PEERS ?? '').trim(),
-  );
+  const fromOperator =
+    !isPublicMode(process.env) &&
+    Boolean(String(process.env.GEV_KEY_SETUP_TRUSTED_PEERS ?? '').trim());
   const trustedPeers = resolveTrustedPeers({ routeTable: readRouteTable() });
   // Set even an empty list before Vite loads .env: the resolved launcher policy
   // must remain authoritative when there is no trusted gateway.
@@ -195,6 +203,8 @@ async function start() {
         ? `[Docker] Provider Settings trusted peers: ${trustedPeers} (GEV_KEY_SETUP_TRUSTED_PEERS).`
         : `[Docker] Provider Settings trusts the container gateway (${trustedPeers}).`,
     );
+  } else if (isPublicMode(process.env)) {
+    console.log('[Docker] Public mode: Provider Settings trusts no address.');
   } else if (fromOperator) {
     console.log('[Docker] Provider Settings trusts no additional peers (GEV_KEY_SETUP_TRUSTED_PEERS=none).');
   } else {

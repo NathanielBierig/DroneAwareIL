@@ -146,8 +146,11 @@ test('root config retains existing named exports and standalone provider order',
   const config = standaloneConfig({ mode: 'test' }, { nominatimStorageDir });
   // The site password gate leads the standalone plugins, before any provider.
   assert.equal(config.plugins[4].name, 'site-password');
+  // Then the /api limit and static caching (issue 60), still before providers.
+  assert.equal(config.plugins[5].name, 'api-rate-limit');
+  assert.equal(config.plugins[6].name, 'static-cache');
   const standaloneProviders = config.plugins
-    .slice(5, -7)
+    .slice(7, -7)
     .map((plugin) => plugin.name);
   assert.equal(
     standaloneProviders.filter((name) => name === 'gemini-live-proxy').length,

@@ -115,7 +115,7 @@ export const API_HEADERS = Object.freeze({
  * path is taken here the same way (scheme and authority dropped, backslashes as
  * slashes), alongside the raw and the fully parsed path; any match counts.
  */
-function isApiPath(url) {
+export function isApiPath(url) {
   const raw = String(url || '/');
   const target = raw
     .trim()
