@@ -29,6 +29,51 @@ const LIMITS =
   'This is history, not live. Hours are UTC. Counts run from the start of the day to the end of the hour (the live map counts the last 24 hours), and each hex counts the aircraft within 20 km. A degraded aircraft is one that reported low navigation accuracy; this is an interference indicator, not proof of interference or of its cause. The history carries no military flag, so aircraft of any kind may be counted.';
 
 /**
+ * One recorded day as the server's poller would have read it: a read every
+ * two minutes, each aircraft's latest report from the minute before, in the
+ * readsb shape `normalizeGnssAircraft` takes. In time order; `at` in ms (the
+ * last read of the day lands on midnight and is kept inside the day).
+ *
+ * @param {Array<{icao: string, t: number}>} rows one day's reports, `t` in epoch seconds
+ * @param {string} day UTC day, YYYY-MM-DD
+ * @param {{exclude?: (icao: string) => boolean}} [options]
+ * @returns {{at: number, ac: object[]}[]}
+ */
+export function dayReads(rows, day, { exclude = () => false } = {}) {
+  const dayStart = Date.parse(`${day}T00:00:00Z`);
+  // read time (s) -> aircraft -> its latest report in the minute before
+  const reads = new Map();
+  for (const r of rows) {
+    if (typeof r?.icao !== 'string' || !r.icao) throw new Error('replay row has no icao');
+    if (!(r.t * 1000 >= dayStart && r.t * 1000 < dayStart + 86_400_000))
+      throw new Error(`replay row is not from ${day}: ${r.t}`);
+    if (exclude(r.icao)) continue;
+    const at = Math.ceil(r.t / READ_S) * READ_S;
+    if (at - r.t >= MAX_AGE_S) continue;
+    let read = reads.get(at);
+    if (!read) reads.set(at, (read = new Map()));
+    const have = read.get(r.icao);
+    if (!have || r.t > have.t) read.set(r.icao, r);
+  }
+  return [...reads.keys()]
+    .sort((a, b) => a - b)
+    .map((at) => ({
+      at: Math.min(at * 1000, dayStart + 86_400_000 - 1),
+      ac: [...reads.get(at).values()].map((r) => ({
+        hex: r.icao,
+        type: r.type,
+        version: r.version,
+        alt_baro: r.altFt,
+        lat: r.lat,
+        lon: r.lon,
+        nic: r.nic,
+        nac_p: r.nacp,
+        seen_pos: at - r.t,
+      })),
+    }));
+}
+
+/**
  * @param {Array<{icao: string, t: number, lat: number, lon: number, altFt: number|null,
  *   type: string, version: number|null, nic: number|null, nacp: number|null}>} rows
  *   one day's reports; `t` in epoch seconds
@@ -39,26 +84,7 @@ export function buildReplayPack(rows, meta, { exclude = () => false } = {}) {
   if (typeof meta?.day !== 'string' || !meta.day) throw new Error('replay pack needs a day');
   if (typeof meta.region !== 'string' || !meta.region) throw new Error('replay pack needs a region');
   const dayStart = Date.parse(`${meta.day}T00:00:00Z`);
-
-  // read time (s) -> aircraft -> its latest report in the minute before
-  const reads = new Map();
   const excludedIcaos = new Set();
-  for (const r of rows) {
-    if (typeof r?.icao !== 'string' || !r.icao) throw new Error('replay row has no icao');
-    if (!(r.t * 1000 >= dayStart && r.t * 1000 < dayStart + 86_400_000))
-      throw new Error(`replay row is not from ${meta.day}: ${r.t}`);
-    if (exclude(r.icao)) {
-      excludedIcaos.add(r.icao);
-      continue;
-    }
-    const at = Math.ceil(r.t / READ_S) * READ_S;
-    if (at - r.t >= MAX_AGE_S) continue;
-    let read = reads.get(at);
-    if (!read) reads.set(at, (read = new Map()));
-    const have = read.get(r.icao);
-    if (!have || r.t > have.t) read.set(r.icao, r);
-  }
-
   let clock = dayStart;
   const store = createGnssWindowStore({
     now: () => clock,
@@ -66,21 +92,15 @@ export function buildReplayPack(rows, meta, { exclude = () => false } = {}) {
     pastDays: 0,
     salt: 'replay-pack',
   });
-  for (const at of [...reads.keys()].sort((a, b) => a - b)) {
-    // The last read of the day lands on midnight: keep it inside the day.
-    clock = Math.min(at * 1000, dayStart + 86_400_000 - 1);
-    const snapshot = [...reads.get(at).values()].map((r) => ({
-      hex: r.icao,
-      type: r.type,
-      version: r.version,
-      alt_baro: r.altFt,
-      lat: r.lat,
-      lon: r.lon,
-      nic: r.nic,
-      nac_p: r.nacp,
-      seen_pos: at - r.t,
-    }));
-    store.add(normalizeGnssAircraft({ ac: snapshot }), clock);
+  for (const read of dayReads(rows, meta.day, {
+    exclude: (icao) => {
+      if (!exclude(icao)) return false;
+      excludedIcaos.add(icao);
+      return true;
+    },
+  })) {
+    clock = read.at;
+    store.add(normalizeGnssAircraft({ ac: read.ac }), clock);
   }
 
   const { hours, ...grid } = store.dayReplay(
