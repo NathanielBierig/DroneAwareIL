@@ -2,7 +2,7 @@
 
 **[Open the live map →](https://osint-drone-map-production.up.railway.app)**
 
-A drone conditions map of Israel: click any spot and see GNSS interference first, then drone zones, then wind and weather.
+An OSINT drone conditions map of Israel: GNSS interference, official and community no-fly zones, wind and weather, all in one click.
 
 ![The map with a briefing for Tel Aviv: drone zones, GNSS hexes and the Caution verdict](docs/media/readme-map.webp)
 
