@@ -1,3 +1,4 @@
+import { gnssShare } from '../layers/gnss/records.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { gnssIndicatorLine, gnssIndicatorHtml } from './gnssLine.js';
@@ -9,8 +10,8 @@ const around = (aircraft, degraded, coverage = 'observed') => ({
   coverage,
   aircraft,
   degraded,
-  percent: aircraft ? (100 * Math.max(0, degraded - 1)) / aircraft : 0,
-  level: 'low',
+  // As `gnssAround` scores it: the map's share and tiers (issue 56).
+  ...gnssShare(aircraft, degraded),
   ageMs: 1000,
 });
 

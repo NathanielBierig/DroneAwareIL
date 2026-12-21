@@ -4,6 +4,8 @@ Status: approved by the owner 2026-12-12, option B (recent flag is Caution).
 
 Update (issue 23): the server now sends `recentLevel` per hex, the worst level of the hours flagged in the last 3 hours. A recent flag in a high hour follows the profile's `gnssHigh` (NO-GO, or CAUTION for classes that fly without GNSS); a medium hour, or an answer without the field, stays CAUTION.
 
+Update (issue 56, 2026-12-21): `recentLevel` is gone. It scored one hour with the 2%/10% bands, so 2 low-accuracy aircraft out of 8 in one hour read "high" and gave NO-GO while the map drew that hex as "share up to 10%". Now the brief and the map use ONE level: the 24 h share (one aircraft discounted), up to 10% low, over 10 to 20% medium, over 20% high (`gnssShare` in `src/layers/gnss/records.js`). It counts as current only when the hex was flagged in the last 3 hours (drawn solid). GNSS NO-GO needs high on that share AND a flag in the last 3 hours (CAUTION for classes that fly without GNSS); recent medium or low is CAUTION. The "flagged" gate is unchanged: an hour reaching 2% after the discount, in practice 2 or more aircraft with low accuracy. Test: `src/data/gnssBriefMatchesMap.test.mjs`.
+
 ## The problem
 
 Since ticket 10, the live map colours a GNSS hex by how recently it was

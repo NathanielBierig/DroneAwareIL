@@ -154,7 +154,8 @@ test('a busy hex flagged an hour ago reads recent, though its 24 h level is low'
 });
 
 test('never flagged reads normal even when the 24 h level is medium', () => {
-  const r = gnssAround([aged(32, 35, 100, 4, null, 60_000)], 32, 35, { ageMs: 0 });
+  // 13 of 100 degraded: 12% after the discount, medium on the map's tiers.
+  const r = gnssAround([aged(32, 35, 100, 13, null, 60_000)], 32, 35, { ageMs: 0 });
   assert.equal(r.level, 'medium');
   assert.equal(r.look, 'normal');
   assert.equal(r.flaggedAgoMs, null);
@@ -212,14 +213,11 @@ test("the server's ages pass through, so the briefing can say when indicators we
   assert.equal(none.look, null);
 });
 
-test("the server's recent level passes through; a missing field is unknown (issue 23)", () => {
-  const withLevel = (recentLevel) =>
-    gnssAround([{ ...aged(32, 35, 200, 30, H, 0), recentLevel }], 32, 35, { ageMs: 0 });
-  assert.equal(withLevel('high').recentLevel, 'high');
-  assert.equal(withLevel('medium').recentLevel, 'medium');
-  assert.equal(withLevel(null).recentLevel, null);
-  assert.equal(withLevel('bogus').recentLevel, null);
-  const missing = gnssAround([aged(32, 35, 200, 30, H, 0)], 32, 35, { ageMs: 0 });
-  assert.equal(missing.recentLevel, undefined);
-  assert.equal(missing.look, 'recent');
+test('the level is the 24 h share on the map tiers; a per-hour level from the server is ignored (issue 56)', () => {
+  // 30 of 200 degraded: 14.5% after the discount, medium.
+  const r = gnssAround([{ ...aged(32, 35, 200, 30, H, 0), recentLevel: 'high' }], 32, 35, { ageMs: 0 });
+  assert.equal(r.look, 'recent');
+  assert.equal(r.percent, 14.5);
+  assert.equal(r.level, 'medium');
+  assert.equal('recentLevel' in r, false);
 });

@@ -57,7 +57,8 @@ const ago = (ms) => agoText(ms, t);
 
 // The live map's recency look (issue 17). Severity is the GNSS reason's, so the
 // tile and the verdict can never disagree. A recent flag shows a level instead
-// (issue 40): the worst hour flagged in the last 3 hours, scored by the server.
+// (issue 40): the level of the 24 h share on the map's tiers, the same level
+// the map shades that hex by (issue 56).
 const RECENCY_WORD = {
   recent: W.FLAGGED,
   'earlier-unseen': W.NO_DATA_SINCE,
@@ -78,8 +79,9 @@ const notDiagnosis = () => t('Interference indicators, not a diagnosis.');
 function recencyLine(g) {
   switch (g.look) {
     case 'recent':
-      if (g.recentLevel === 'high') return t('Last 3 h: high indicators');
-      if (g.recentLevel === 'medium') return t('Last 3 h: medium indicators');
+      if (g.level === 'high') return t('Last 3 h: high indicators');
+      if (g.level === 'medium') return t('Last 3 h: medium indicators');
+      if (g.level === 'low') return t('Last 3 h: low indicators');
       return t('Last 3 h: flagged');
     case 'earlier-unseen':
       return t('Last 3 h: not flagged. Earlier in 24 h: flagged, no aircraft since');
@@ -109,8 +111,8 @@ function recencyTile(g, brief) {
     ? t('flagged {ago}', { ago: ago(g.flaggedAgoMs) })
     : t('none flagged in 24 h');
   const recent =
-    g.look === 'recent' && (g.recentLevel === 'high' || g.recentLevel === 'medium')
-      ? g.recentLevel
+    g.look === 'recent' && ['high', 'medium', 'low'].includes(g.level)
+      ? g.level
       : null;
   const level = recent ?? (g.look === 'normal' ? 'low' : null);
   return {

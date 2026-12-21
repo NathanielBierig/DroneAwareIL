@@ -247,3 +247,22 @@ test('the map note is placed from the map pane and clear of the dock', () => {
   assert.match(rule, /max-width:[^;]*--side-dock-edge/);
   assert.match(css, /#left-panel-stack \{\n\s*bottom: 112px !important;/);
 });
+
+// Issue 56: the share tiers live in one helper, used by the map and the brief.
+test('share tiers: up to 10% low, over 10 to 20% medium, over 20% high, on the shown number', async () => {
+  const { gnssShare, gnssShareLevel } = await import('./records.js');
+  const { shareKind } = await import('./look.js');
+  assert.equal(gnssShareLevel(10), 'low');
+  assert.equal(gnssShareLevel(10.1), 'medium');
+  assert.equal(gnssShareLevel(20), 'medium');
+  assert.equal(gnssShareLevel(20.1), 'high');
+  // 11 of 100 degraded is 10% after the discount; 21 of 100 is 20%.
+  assert.deepEqual(gnssShare(100, 11), { percent: 10, level: 'low' });
+  assert.deepEqual(gnssShare(100, 21), { percent: 20, level: 'medium' });
+  // 501 of 2499 is 20.008%: shown as 20.0, so medium on both sides.
+  assert.deepEqual(gnssShare(2499, 501), { percent: 20, level: 'medium' });
+  // The one-aircraft discount: 2 of 8 is 12.5%, never 25%.
+  assert.deepEqual(gnssShare(8, 2), { percent: 12.5, level: 'medium' });
+  for (const [percent, kind] of [[10, 'share-low'], [20, 'share-mid'], [20.1, 'share-high']])
+    assert.equal(shareKind({ percentDegraded: percent }, 0), kind);
+});

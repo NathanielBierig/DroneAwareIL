@@ -122,9 +122,9 @@ const RECENCY_LEGEND = Object.freeze([
 ]);
 /** The live key of the small hexes. Empty is explained in words, not drawn. */
 const SHARE_LEGEND = Object.freeze([
-  ['share-high', msg('Last {hours} h: low-accuracy share over 20%')],
-  ['share-mid', msg('Last {hours} h: low-accuracy share 10–20%')],
-  ['share-low', msg('Last {hours} h: low-accuracy share up to 10%')],
+  ['share-high', msg('Last {hours} h: high, low-accuracy share over 20%')],
+  ['share-mid', msg('Last {hours} h: medium, low-accuracy share 10–20%')],
+  ['share-low', msg('Last {hours} h: low, low-accuracy share up to 10%')],
   ['share-earlier', msg('Indicators earlier in 24 h')],
   ['share-normal', msg('Aircraft seen, no indicators in 24 h')],
 ]);

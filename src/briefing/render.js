@@ -45,11 +45,11 @@ function rulesTable() {
     [
       t('GNSS indicators'),
       t(
-        'read as the live map draws the hex: flagged when an hour had medium or high low-accuracy reports; fewer than {min} aircraft is too thin to call clear. Without recency data: medium from {medium}%, high above {high}% of aircraft over 24 hours (one aircraft discounted)',
+        'read as the live map draws the hex: the share of aircraft with low accuracy over 24 hours (one aircraft discounted), low up to {medium}%, medium up to {high}%, high above {high}%; it counts now when an hour in the last 3 hours had two or more aircraft with low accuracy; fewer than {min} aircraft is too thin to call clear',
         { min: gnss.minAircraft, medium: gnss.mediumPercent, high: gnss.highPercent },
       ),
       t(
-        'flagged in the last {hours} hours in a high hour: NO-GO (CAUTION for classes that fly without GNSS); in a medium hour or level unknown: CAUTION; flagged earlier with no aircraft since: CAUTION; thin: CAUTION; none seen: no data. Without recency data: high: NO-GO, medium: CAUTION',
+        'high and flagged in the last {hours} hours: NO-GO (CAUTION for classes that fly without GNSS); medium or low and flagged in the last {hours} hours: CAUTION; flagged earlier with no aircraft since: CAUTION; thin: CAUTION; none seen: no data. Without recency data: high: NO-GO, medium: CAUTION',
         { hours: GNSS_RECENT_MS / 3_600_000 },
       ),
     ],
