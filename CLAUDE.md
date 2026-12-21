@@ -1,7 +1,7 @@
 # OSINT Drone Map (Israel region)
 
 ## What this is
-Private portfolio project, a defense-tech resume piece. A drone-focused OSINT map of Israel, Gaza, and a margin around the borders (south Lebanon, southern Syria, eastern Mediterranean). Cloned from bilawalsidhu/gods-eye-view (MIT). Keep LICENSE and attribution. Dataset terms live in DATA_SOURCES.md.
+Public portfolio project (repo public since 2026-12-21; the live site stays password protected), a defense-tech resume piece. A drone-focused OSINT map of Israel, Gaza, and a margin around the borders (south Lebanon, southern Syria, eastern Mediterranean). Cloned from bilawalsidhu/gods-eye-view (MIT). Keep LICENSE and attribution. Dataset terms live in DATA_SOURCES.md.
 Core idea: GNSS interference analysis. Depth on ONE analytic layer beats many layers. Strip upstream layers that do not serve drone airspace awareness (CCTV, bikeshare, radio, etc.).
 
 ## Commands
@@ -30,7 +30,7 @@ Core idea: GNSS interference analysis. Depth on ONE analytic layer beats many la
 - Reference lines (owner decision 2026-11-26): two kinds, always labelled apart. OFFICIAL = published ceasefire or separation lines. REPORTED = engagement or conflict lines from a named source. Each needs one named, dated, licensed source, stored as versioned GeoJSON with `source`, `as_of` and `kind` (official or reported) fields, shown with a staleness label. Never trace news graphics. Reported lines say "reported, not official" and never carry unit positions.
 - Empty data is not "clear". Always show the coverage layer. Core coverage area (owner decision 2026-11-24): Israel, Gaza and the West Bank are treated as one area for zone data, not as a lower tier. Some zone data from the neighbouring sides (south Lebanon, southern Syria, northern Sinai) is wanted too. Wherever a zone comes only from a community source, the source line says so. Everywhere else in the region shows "no data" for no-fly zones.
 - Label model forecasts as forecasts. Show: "Awareness only, not for flight decisions."
-- The repo may go public (owner decision 2026-12-16), but only after the history clean-up is applied and the Mapa question is answered (`docs/PUBLIC-RELEASE-CHECKLIST.md`). Never commit `.env`, keys, or large datasets (big data lives in C:\dev\data, outside the repo).
+- The repo is public (owner decision, done 2026-12-21). Everything pushed to main is visible to anyone. Never commit `.env`, keys, or large datasets (big data lives in C:\dev\data, outside the repo).
 - **Israeli AIP zones come with conditions (owner decision 2026-11-29, written permission from the Civil Aviation Authority of Israel).** Every official zone must show its AIP edition, that it is a snapshot, where the most up-to-date source is (https://www.gov.il/en/pages/electronic-aip) and "Consult NOTAM"; never remove that wording (tests guard it). Keep the edition current (`node tools/zones/fetch-aip-areas.mjs --check`). Never copy the AIP remarks free text (it names forces). **PUBLIC RELEASE NEEDS A NEW EMAIL TO THE CAA FIRST:** if the owner mentions going public, hosting openly, deploying, sharing a link, a public repo or a public portfolio page, raise `docs/PUBLIC-RELEASE-CHECKLIST.md` BEFORE planning anything else, and do not publish until the CAA has answered in writing.
 
 ## Data source rules
