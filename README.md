@@ -4,7 +4,7 @@
 
 An OSINT drone conditions map of Israel: GNSS interference, official and community no-fly zones, wind and weather, all in one click.
 
-![The map with a briefing for Tel Aviv: drone zones, GNSS hexes and the Caution verdict](docs/media/readme-map.webp)
+![The live map near Rehovot: GNSS interference hexes over official and community drone zones, with a No-go briefing](docs/media/readme-map.webp)
 
 *Awareness only, not for flight decisions.*
 
