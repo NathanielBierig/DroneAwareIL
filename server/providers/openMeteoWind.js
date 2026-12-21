@@ -6,6 +6,7 @@ import {
 } from '../../src/sources/openMeteoWind.js';
 import { coalesceProxyRequest, readResponseJsonCapped } from './common/http.js';
 import { makeRateLimiter, clientKey } from './common/rate-limit.js';
+import { encodedBody, gzipBody } from './common/compress.js';
 
 // Open-Meteo forecast API. Terms read 2026-11-22 (docs/sources.md): free for
 // non-commercial use, CC BY 4.0, under 10,000 calls per day. One call covers
@@ -148,11 +149,27 @@ export function openMeteoWindProxy({
       return json(429, { error: 'rate_limited' }, { retryAfterS: 60 });
     try {
       const { value, ageMs, stale } = await acquire();
-      json(
-        200,
-        { ...value, ageMs, ...(stale ? { stale: true } : {}) },
-        { stale },
+      // About 0.7 MB of JSON on every page load: gzip it (owner, 2026-12-21).
+      // ageMs differs per request, so this compresses per request (async,
+      // a few ms) rather than caching one compressed copy.
+      const identity = JSON.stringify({
+        ...value,
+        ageMs,
+        ...(stale ? { stale: true } : {}),
+      });
+      const encoded = encodedBody(
+        req,
+        identity,
+        await gzipBody(identity).catch(() => null),
       );
+      if (res.destroyed) return;
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store',
+        ...(stale ? { 'X-Data-Stale': 'true' } : {}),
+        ...encoded.headers,
+      });
+      res.end(encoded.body);
     } catch (error) {
       const retryAfterS = Math.max(1, cooldownRetryS);
       if (error.status === 429)

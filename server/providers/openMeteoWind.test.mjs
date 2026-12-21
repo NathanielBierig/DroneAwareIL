@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { gunzipSync } from 'node:zlib';
 import { openMeteoWindProxy } from './openMeteoWind.js';
 import {
   WIND_ALL_POINTS,
@@ -65,7 +66,10 @@ function install({ fetchImpl } = {}) {
       },
     },
   });
-  return async (url = '/wind', { method = 'GET', peer = 'local' } = {}) => {
+  return async (
+    url = '/wind',
+    { method = 'GET', peer = 'local', headers = {} } = {},
+  ) => {
     const res = {
       headers: {},
       writeHead(status, headers) {
@@ -73,11 +77,16 @@ function install({ fetchImpl } = {}) {
         this.headers = headers;
       },
       end(value) {
-        this.body = JSON.parse(value);
+        this.raw = value;
+        this.body = JSON.parse(
+          this.headers['Content-Encoding'] === 'gzip'
+            ? gunzipSync(value).toString('utf8')
+            : value,
+        );
       },
     };
     await handler(
-      { url, method, headers: {}, socket: { remoteAddress: peer } },
+      { url, method, headers, socket: { remoteAddress: peer } },
       res,
     );
     return res;
@@ -210,4 +219,19 @@ test('the cache lasts as long as the refresh interval the call budget was sized 
   // The route caches for WIND_REFRESH_MINUTES: a shorter cache would multiply
   // the weighted calls (see the budget test in src/sources/openMeteoWind.test.mjs).
   assert.ok(WIND_REFRESH_MINUTES >= 60);
+});
+
+test('wind JSON is gzipped for a browser that accepts it, and decodes to the same data', async () => {
+  clock = Date.parse('2026-11-22T01:00:00Z');
+  const call = install({ fetchImpl: async () => respond(200, payload()) });
+  const plain = await call();
+  const zipped = await call('/wind', {
+    headers: { 'accept-encoding': 'gzip, deflate, br' },
+  });
+  assert.equal(plain.headers['Content-Encoding'], undefined);
+  assert.equal(plain.headers.Vary, 'Accept-Encoding');
+  assert.equal(zipped.headers['Content-Encoding'], 'gzip');
+  assert.equal(zipped.headers.Vary, 'Accept-Encoding');
+  assert.ok(zipped.raw.byteLength < Buffer.byteLength(plain.raw));
+  assert.deepEqual(zipped.body.rows, plain.body.rows);
 });

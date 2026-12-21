@@ -2,6 +2,7 @@ import { fetchGfsWind } from './wind/gfs.js';
 import { fetchIfsWind } from './wind/ifs.js';
 import { decodeWindGribMessage } from './wind/decode.js';
 import { weatherScalarMetadata, weatherScalarError } from './wind/grid.js';
+import { encodedBody, gzipBody } from './common/compress.js';
 
 // Data, not UI copy: the client (src/layers/wind/index.js) marks this exact
 // English with msg() and translates it when shown, so keep the two in sync.
@@ -21,6 +22,8 @@ export function windProxy({
   const caches = new Map();
   const loadings = new Map();
   const grids = new Map();
+  // Packed (and gzipped) bytes per issued grid; dropped with the grid.
+  const packedGrids = new WeakMap();
   const attempts = new Map();
   const unavailable = (model, overlay) => ({
     manifest: {
@@ -177,16 +180,29 @@ export function windProxy({
         state.grid.v,
         ...(state.grid.scalar ? [state.grid.scalar] : []),
       ];
-      const bytes = Buffer.concat(
-        components.map((values) =>
-          Buffer.from(values.buffer, values.byteOffset, values.byteLength),
-        ),
-      );
+      // A grid never changes once issued, so build and gzip it once
+      // (about 0.5 MB on every page load; owner, 2026-12-21).
+      let packed = packedGrids.get(state);
+      if (!packed) {
+        const bytes = Buffer.concat(
+          components.map((values) =>
+            Buffer.from(values.buffer, values.byteOffset, values.byteLength),
+          ),
+        );
+        packed = {
+          bytes,
+          compressed: gzipBody(bytes).catch(() => null),
+        };
+        packedGrids.set(state, packed);
+      }
+      const encoded = encodedBody(req, packed.bytes, await packed.compressed);
+      if (res.destroyed) return;
       res.writeHead(200, {
         'Content-Type': 'application/octet-stream',
         'Cache-Control': 'public, max-age=3600, immutable',
+        ...encoded.headers,
       });
-      return res.end(bytes);
+      return res.end(encoded.body);
     }
     if (!['/', '/manifest', '/status'].includes(url.pathname))
       return sendJson(res, { error: 'not_found' }, 404);
