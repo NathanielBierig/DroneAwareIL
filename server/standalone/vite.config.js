@@ -9,6 +9,7 @@ import { conformanceReferencesPlugin } from './conformance-references.js';
 import { googleTokenUnavailablePlugin } from './google-token-unavailable.js';
 import {
   isHostedMode,
+  resolveGuestToken,
   resolveSitePassword,
   sitePasswordPlugin,
 } from './site-password.js';
@@ -29,12 +30,15 @@ export function standaloneConfig(
   // After the .env copy, so a password set there counts. Throws in hosted
   // mode without a password, which stops the server from starting.
   const sitePassword = resolveSitePassword(process.env);
+  // Guest link (issue 59): only means something behind a password.
+  const guestToken = sitePassword ? resolveGuestToken(process.env) : '';
   const tools = standaloneVoiceTools();
   return createBrowserViteConfig({
     plugins: [
       sitePasswordPlugin({
         password: sitePassword,
         hosted: isHostedMode(process.env),
+        guestToken,
       }),
       ...localProviderPlugins({
         realtime: { tools },
