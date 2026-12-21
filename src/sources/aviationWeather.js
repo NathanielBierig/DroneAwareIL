@@ -152,9 +152,7 @@ export function normalizeTafs(payload) {
     validFrom: r.validTimeFrom * 1000,
     validTo: r.validTimeTo * 1000,
     periods: (Array.isArray(r.fcsts) ? r.fcsts : [])
-      .filter(
-        (f) => Number.isFinite(f?.timeFrom) && Number.isFinite(f?.timeTo),
-      )
+      .filter((f) => Number.isFinite(f?.timeFrom) && Number.isFinite(f?.timeTo))
       .map((f) => {
         const { visibilityM, visibilityAtLeast } = visibilityOf(f.visib);
         const ceilingFt = ceilingOf(f.clouds);

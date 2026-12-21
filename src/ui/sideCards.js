@@ -99,7 +99,8 @@ export function createSideCards({
   /** The card's fold state: fresh for a new card, or one clicked again. */
   function stateFor(key) {
     let state = states.get(key);
-    const askedAgain = tap && now() - tap.at < TAP_REOPEN_MS && state?.seenTap !== tap;
+    const askedAgain =
+      tap && now() - tap.at < TAP_REOPEN_MS && state?.seenTap !== tap;
     if (state && !askedAgain) return state;
     cancel(state?.timer);
     state = { mode: 'open', seenTap: tap };
@@ -116,7 +117,9 @@ export function createSideCards({
     if (!column || column.hidden || !tap) return;
     for (const where of PLACES) {
       column.dataset.place = where;
-      const rects = [...column.children].map((card) => card.getBoundingClientRect());
+      const rects = [...column.children].map((card) =>
+        card.getBoundingClientRect(),
+      );
       if (!coversPoint(rects, tap)) return;
     }
     column.dataset.place = '';
@@ -131,8 +134,14 @@ export function createSideCards({
     });
     listen('pointerup', (event) => {
       if (!press) return;
-      const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
-      tap = moved > TAP_SLOP_PX ? null : { x: event.clientX, y: event.clientY, at: now() };
+      const moved = Math.hypot(
+        event.clientX - press.x,
+        event.clientY - press.y,
+      );
+      tap =
+        moved > TAP_SLOP_PX
+          ? null
+          : { x: event.clientX, y: event.clientY, at: now() };
       press = null;
     });
     listen('wheel', (event) => {
@@ -183,7 +192,8 @@ export function createSideCards({
     const card = make('section', 'side-card');
     card.dataset.source = sourceId;
     card.dataset.cardId = parts.id;
-    if (parts.accent) card.style.setProperty('--side-card-accent', parts.accent);
+    if (parts.accent)
+      card.style.setProperty('--side-card-accent', parts.accent);
 
     const title = make('h3', 'side-card-title');
     const fold = button('side-card-fold', parts.title);
@@ -193,7 +203,8 @@ export function createSideCards({
     const lead = keyFact ? make('p', 'side-card-detail', keyFact) : null;
     if (lead) card.appendChild(lead);
     const rest = make('div', 'side-card-rest');
-    for (const line of others) rest.appendChild(make('p', 'side-card-detail', line));
+    for (const line of others)
+      rest.appendChild(make('p', 'side-card-detail', line));
     const toggle = others.length ? button('side-card-more') : null;
     if (toggle) card.append(rest, toggle);
 
@@ -227,7 +238,8 @@ export function createSideCards({
     close.addEventListener('click', () => {
       // Hide this card until its layer publishes a new one (another click).
       const entry = sources.get(sourceId);
-      if (entry) entry.entries = entry.entries.filter((e) => String(e.id) !== parts.id);
+      if (entry)
+        entry.entries = entry.entries.filter((e) => String(e.id) !== parts.id);
       forget(key);
       render();
     });

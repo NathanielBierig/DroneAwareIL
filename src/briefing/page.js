@@ -15,7 +15,11 @@ import {
   zoneInfoAround,
   zoneSectionHtml,
 } from './zoneInfo.js';
-import { advisoriesCheckedOn, advisorySectionHtml, latestAdvisoryHtml } from './advisories.js';
+import {
+  advisoriesCheckedOn,
+  advisorySectionHtml,
+  latestAdvisoryHtml,
+} from './advisories.js';
 import { freshnessText } from './sidebarText.js';
 import { bindPinnedVerdict } from './pinnedVerdict.js';
 import advisoryData from '../data/advisories/advisories.json' with { type: 'json' };
@@ -70,8 +74,7 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
     lat,
     lon,
   );
-  const zones =
-    zonesResult.status === 'fulfilled' ? zonesResult.value : null;
+  const zones = zonesResult.status === 'fulfilled' ? zonesResult.value : null;
   const zoneInfo = zoneInfoAround(zones?.rows ?? null, lat, lon, {
     asOf: zones?.asOf ?? null,
   });
@@ -114,7 +117,8 @@ function setupForm() {
   const fillPlaces = () => {
     const chosen = select.value;
     const presets = PLACES.map(
-      (p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(placeName(p))}</option>`,
+      (p) =>
+        `<option value="${escapeHtml(p.id)}">${escapeHtml(placeName(p))}</option>`,
     ).join('');
     const other = `<option value="${CUSTOM}">${escapeHtml(t('Other coordinates'))}</option>`;
     select.innerHTML = presets + other;

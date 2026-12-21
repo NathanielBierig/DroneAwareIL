@@ -89,7 +89,11 @@ const LEVEL_SWATCH = Object.freeze({
   medium: GNSS_VIOLET.medium,
   high: GNSS_VIOLET.high,
 });
-const LEVEL_PATTERN = Object.freeze({ low: 'none', medium: 'dots', high: 'solid' });
+const LEVEL_PATTERN = Object.freeze({
+  low: 'none',
+  medium: 'dots',
+  high: 'solid',
+});
 /**
  * The live key, one row a recency look (look.js). Missing data is never
  * worded as clear: those rows are the coverage rows.
@@ -206,11 +210,12 @@ export const BASELINE_MESSAGE = msg(
   'compared with September 2023 until a rolling baseline exists',
 );
 const CONFIDENCE_MESSAGES = Object.freeze({
-  high: msg('High confidence: 10 or more aircraft, seen in 2 or more separate hours.'),
+  high: msg(
+    'High confidence: 10 or more aircraft, seen in 2 or more separate hours.',
+  ),
   medium: msg('Medium confidence: 5 to 9 aircraft, or seen in only one hour.'),
 });
 void LABEL_TEXT;
-
 
 /** A cluster marker: a ring (a spoofing-like cluster), with a centre dot when mixed. */
 function markerSvg(tone) {
@@ -219,7 +224,9 @@ function markerSvg(tone) {
     '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">' +
     '<circle cx="15" cy="15" r="11" fill="none" stroke="#0b0f17" stroke-opacity="0.65" stroke-width="6.5"/>' +
     `<circle cx="15" cy="15" r="11" fill="none" stroke="${colour}" stroke-width="3.5"/>` +
-    (tone === 'mixed' ? `<circle cx="15" cy="15" r="3.6" fill="${colour}" stroke="#e5e7eb" stroke-width="1"/>` : '') +
+    (tone === 'mixed'
+      ? `<circle cx="15" cy="15" r="3.6" fill="${colour}" stroke="#e5e7eb" stroke-width="1"/>`
+      : '') +
     '</svg>'
   );
 }
@@ -506,7 +513,8 @@ export function createGnssIntegrityLayer({
       entry,
       cell,
       age && {
-        flaggedAgoMs: age.flaggedAgoMs == null ? null : age.flaggedAgoMs + since,
+        flaggedAgoMs:
+          age.flaggedAgoMs == null ? null : age.flaggedAgoMs + since,
         observedAgoMs: age.observedAgoMs + since,
       },
       recentMs,
@@ -525,7 +533,8 @@ export function createGnssIntegrityLayer({
       (_view?.cells ?? []).filter((c) => c.percent != null).map((c) => c.cell),
     );
     return _cells.filter(
-      (cell) => observed.has(cell.id) && PURPLE_KINDS.has(kindOf(undefined, cell)),
+      (cell) =>
+        observed.has(cell.id) && PURPLE_KINDS.has(kindOf(undefined, cell)),
     ).length;
   }
 
@@ -620,15 +629,16 @@ export function createGnssIntegrityLayer({
     const byId = new Map(_cells.map((cell) => [cell.id, cell]));
     let detail = view && {
       observed: view.filter((entry) => entry.state === 'observed').length,
-      recent: view.filter((entry) => kindOf(entry, byId.get(entry.id)) === 'recent').length,
+      recent: view.filter(
+        (entry) => kindOf(entry, byId.get(entry.id)) === 'recent',
+      ).length,
       hours: recentMs / 3_600_000,
     };
     if (!_replay && smallMode() && _enabled && !_stale) {
       detail = {
         observed: _cells.length,
-        recent: _cells.filter((cell) =>
-          SHARE_RECENT_KINDS.has(smallKind(cell)),
-        ).length,
+        recent: _cells.filter((cell) => SHARE_RECENT_KINDS.has(smallKind(cell)))
+          .length,
         hours: recentMs / 3_600_000,
       };
     }
@@ -906,7 +916,9 @@ export function createGnssIntegrityLayer({
             'A dated crew report exists for this day (source: {source}). It is a FIR-level report, not a measurement of any one spot.',
             { source: entry.source?.name ?? '' },
           )
-        : t('No documented event for this day in our set; shown for comparison.'),
+        : t(
+            'No documented event for this day in our set; shown for comparison.',
+          ),
       day.shareRecent === null
         ? t(
             'No hex had enough aircraft to read on this recorded day. Not the same as clear.',
@@ -1053,7 +1065,9 @@ export function createGnssIntegrityLayer({
       else if (!_replay)
         parts.push(
           t(REGION_COUNT_MESSAGE, {
-            count: formatNumber(recencyMode() ? flaggedObservedCount() : r.lowAccuracy),
+            count: formatNumber(
+              recencyMode() ? flaggedObservedCount() : r.lowAccuracy,
+            ),
             observed: formatNumber(r.observed),
           }),
         );
@@ -1068,7 +1082,9 @@ export function createGnssIntegrityLayer({
       lines.push(parts.join(' '));
     } else {
       lines.push(
-        t('No labels or position clusters for this recorded day. Not the same as clear.'),
+        t(
+          'No labels or position clusters for this recorded day. Not the same as clear.',
+        ),
       );
     }
     if (!_replay)
@@ -1079,7 +1095,9 @@ export function createGnssIntegrityLayer({
       );
     else if (_view && _clustersOn && _view.markers.length === 0)
       lines.push(
-        t('No cluster of 5 or more aircraft in the data we hold. Not a clearance.'),
+        t(
+          'No cluster of 5 or more aircraft in the data we hold. Not a clearance.',
+        ),
       );
     if (_unusualOn) {
       if (!_replay)
@@ -1092,10 +1110,14 @@ export function createGnssIntegrityLayer({
         lines.push(t('Loading the baseline…'));
       else if (_baselineState === 'failed' || !_baseline)
         lines.push(
-          t('The baseline could not be loaded. No hex is judged unusual or usual.'),
+          t(
+            'The baseline could not be loaded. No hex is judged unusual or usual.',
+          ),
         );
       else if (_view) {
-        const noBaseline = _view.cells.filter((c) => c.state === 'no-baseline').length;
+        const noBaseline = _view.cells.filter(
+          (c) => c.state === 'no-baseline',
+        ).length;
         lines.push(
           t(
             'Unusual for this area: {count} larger areas outlined, {baseline}. Day level, so it does not change with the hour. The baseline is itself an interfered period, so this can hide a chronic problem.',
@@ -1122,12 +1144,16 @@ export function createGnssIntegrityLayer({
     if (!_replay) return [];
     const rows = [];
     if (_clustersOn && _view)
-      for (const m of [..._view.markers].sort((a, b) => b.aircraft - a.aircraft).slice(0, 5))
+      for (const m of [..._view.markers]
+        .sort((a, b) => b.aircraft - a.aircraft)
+        .slice(0, 5))
         rows.push({
           label: t(MARKER_MESSAGE, { n: formatNumber(m.aircraft) }),
           color: TONE_COLORS[m.tone],
           pattern: m.tone === 'mixed' ? 'hatch' : 'cross',
-          blurb: t(CONFIDENCE_MESSAGES[m.confidence] ?? CONFIDENCE_MESSAGES.medium),
+          blurb: t(
+            CONFIDENCE_MESSAGES[m.confidence] ?? CONFIDENCE_MESSAGES.medium,
+          ),
         });
     if (_unusualOn && _replay && _baseline && _view)
       rows.push({
@@ -1168,7 +1194,9 @@ export function createGnssIntegrityLayer({
       {
         kind,
         flaggedAgoMs:
-          age && Number.isFinite(age.flaggedAgoMs) ? age.flaggedAgoMs + since : null,
+          age && Number.isFinite(age.flaggedAgoMs)
+            ? age.flaggedAgoMs + since
+            : null,
         recentMs,
       },
       t,
@@ -1190,14 +1218,19 @@ export function createGnssIntegrityLayer({
     const recency = recencyKind(
       undefined,
       cell,
-      { flaggedAgoMs: age.flaggedAgoMs + since, observedAgoMs: age.observedAgoMs + since },
+      {
+        flaggedAgoMs: age.flaggedAgoMs + since,
+        observedAgoMs: age.observedAgoMs + since,
+      },
       recentMs,
     );
     const words = explainGnssHex(
       { kind: recency, flaggedAgoMs: age.flaggedAgoMs + since, recentMs },
       t,
     );
-    const share = t(SHARE_CARD, { percent: formatNumber(Math.round(cell.percentDegraded)) });
+    const share = t(SHARE_CARD, {
+      percent: formatNumber(Math.round(cell.percentDegraded)),
+    });
     return cardFor(
       id,
       lat,
@@ -1413,7 +1446,9 @@ export function createGnssIntegrityLayer({
             _observations.clear();
             // Too thin to call anything: not drawn, counted as empty.
             _smallCells = cellsFromTallies(
-              snapshot.window.cells.filter((c) => c.aircraft >= COVERAGE_MIN_AIRCRAFT),
+              snapshot.window.cells.filter(
+                (c) => c.aircraft >= COVERAGE_MIN_AIRCRAFT,
+              ),
             );
           } else
             replaceWithCellTallies(_observations, snapshot.window.cells, at);
@@ -1421,8 +1456,12 @@ export function createGnssIntegrityLayer({
             snapshot.window.cells.map(({ id, flaggedAgoMs, observedAgoMs }) => [
               id,
               {
-                flaggedAgoMs: Number.isFinite(flaggedAgoMs) ? flaggedAgoMs : null,
-                observedAgoMs: Number.isFinite(observedAgoMs) ? observedAgoMs : 0,
+                flaggedAgoMs: Number.isFinite(flaggedAgoMs)
+                  ? flaggedAgoMs
+                  : null,
+                observedAgoMs: Number.isFinite(observedAgoMs)
+                  ? observedAgoMs
+                  : 0,
               },
             ]),
           );
@@ -1545,10 +1584,13 @@ export function createGnssIntegrityLayer({
           : null;
         return _smallTotal
           ? [
-              t('GNSS coverage in the map region: {observed} of {total} hexes have enough aircraft', {
-                observed: formatNumber(_cells.length),
-                total: formatNumber(_smallTotal),
-              }),
+              t(
+                'GNSS coverage in the map region: {observed} of {total} hexes have enough aircraft',
+                {
+                  observed: formatNumber(_cells.length),
+                  total: formatNumber(_smallTotal),
+                },
+              ),
             ]
           : [];
       }
@@ -1566,15 +1608,23 @@ export function createGnssIntegrityLayer({
             t(SMALL_EMPTY),
             ...coverageLine(),
             t(LABEL_DISCLAIMER),
-            t('Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.'),
+            t(
+              'Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.',
+            ),
             t('Regional sample · 250 nm radius · last {hours} h', {
               hours: formatNumber(provenance.window.minutes / 60, HOURS_FORMAT),
             }),
             ...(_windowState?.filling
               ? [
                   t('Window still filling: {have} of {total} h', {
-                    have: formatNumber(_windowState.filledMs / HOUR_MS, HOURS_FORMAT),
-                    total: formatNumber(_windowState.windowMs / HOUR_MS, HOURS_FORMAT),
+                    have: formatNumber(
+                      _windowState.filledMs / HOUR_MS,
+                      HOURS_FORMAT,
+                    ),
+                    total: formatNumber(
+                      _windowState.windowMs / HOUR_MS,
+                      HOURS_FORMAT,
+                    ),
                   }),
                 ]
               : []),
@@ -1682,64 +1732,76 @@ export function createGnssIntegrityLayer({
         },
       ];
       const coverageText = view
-        ? t('GNSS coverage in the map region: {observed} of {total} hexes have enough aircraft', {
-            observed: formatNumber(coverage.observed),
-            total: formatNumber(coverage.total),
-          }) + ' · '
+        ? t(
+            'GNSS coverage in the map region: {observed} of {total} hexes have enough aircraft',
+            {
+              observed: formatNumber(coverage.observed),
+              total: formatNumber(coverage.total),
+            },
+          ) + ' · '
         : '';
       return {
         chips: liveChips(),
         ...(replay ? { segmented: replayMenu() } : {}),
-        info: coverageText +
-            indicatorInfo() +
-            ' · ' +
-            t('Regional sample · 250 nm radius · last {hours} h', {
-              hours: formatNumber(provenance.window.minutes / 60, HOURS_FORMAT),
-            }) +
-            // A window that is not full yet must not read as a full one.
-            (_windowState?.filling
-              ? ` · ${t('Window still filling: {have} of {total} h', {
-                  have: formatNumber(_windowState.filledMs / HOUR_MS, HOURS_FORMAT),
-                  total: formatNumber(_windowState.windowMs / HOUR_MS, HOURS_FORMAT),
-                })}`
-              : '') +
-            (_lastError && _retryAt
-              ? ` · ${translateFeedError(_lastError)} · ${
-                  _retryAt <= 8640000000000000
-                    ? t('Retrying automatically at {time} UTC', {
-                        time: new Date(_retryAt).toISOString().slice(11, 19),
-                      })
-                    : t('Retrying automatically after provider cooldown')
-                }`
-              : '') +
-            (_replayLoading
-              ? ` · ${t('Loading the recorded day…')}`
-              : _replayError
-                ? ` · ${t('The recorded day could not be loaded. Live data is shown.')}`
-                : ''),
+        info:
+          coverageText +
+          indicatorInfo() +
+          ' · ' +
+          t('Regional sample · 250 nm radius · last {hours} h', {
+            hours: formatNumber(provenance.window.minutes / 60, HOURS_FORMAT),
+          }) +
+          // A window that is not full yet must not read as a full one.
+          (_windowState?.filling
+            ? ` · ${t('Window still filling: {have} of {total} h', {
+                have: formatNumber(
+                  _windowState.filledMs / HOUR_MS,
+                  HOURS_FORMAT,
+                ),
+                total: formatNumber(
+                  _windowState.windowMs / HOUR_MS,
+                  HOURS_FORMAT,
+                ),
+              })}`
+            : '') +
+          (_lastError && _retryAt
+            ? ` · ${translateFeedError(_lastError)} · ${
+                _retryAt <= 8640000000000000
+                  ? t('Retrying automatically at {time} UTC', {
+                      time: new Date(_retryAt).toISOString().slice(11, 19),
+                    })
+                  : t('Retrying automatically after provider cooldown')
+              }`
+            : '') +
+          (_replayLoading
+            ? ` · ${t('Loading the recorded day…')}`
+            : _replayError
+              ? ` · ${t('The recorded day could not be loaded. Live data is shown.')}`
+              : ''),
         infoTitle: t(
-              'Updates automatically after pan or zoom and once a minute. The public feed covers a 250-nautical-mile circle around the view centre; zooming out does not make it a worldwide snapshot. Blank areas had no aircraft reporting navigation accuracy in the window.',
-            ),
+          'Updates automatically after pan or zoom and once a minute. The public feed covers a 250-nautical-mile circle around the view centre; zooming out does not make it a worldwide snapshot. Blank areas had no aircraft reporting navigation accuracy in the window.',
+        ),
         legend: [
           ...(recencyMode() ? recencyLegend(view, byId) : []),
-          ...(recencyMode() ? [] : ['high', 'medium', 'low']).map((level, index) => ({
-            label: t(LEVEL_LABELS[level]),
-            // Violet for the interference indicators; patterns tell medium
-            // (dots) and normal (no fill, outline only) apart from high.
-            color: LEVEL_SWATCH[level],
-            pattern: LEVEL_PATTERN[level],
-            count: _cells.filter(
-              (cell) => cell.level === level && !greyCellIds.has(cell.id),
-            ).length,
-            unit: hexUnit,
-            ...(index === 0
-              ? {
-                  blurb: t(
-                    'Low-accuracy score = 100 × max(0, bad − 1) / total: one aircraft is discounted, so this is not the raw share. Navigation-integrity anomalies are not a detection of jamming or spoofing.',
-                  ),
-                }
-              : {}),
-          })),
+          ...(recencyMode() ? [] : ['high', 'medium', 'low']).map(
+            (level, index) => ({
+              label: t(LEVEL_LABELS[level]),
+              // Violet for the interference indicators; patterns tell medium
+              // (dots) and normal (no fill, outline only) apart from high.
+              color: LEVEL_SWATCH[level],
+              pattern: LEVEL_PATTERN[level],
+              count: _cells.filter(
+                (cell) => cell.level === level && !greyCellIds.has(cell.id),
+              ).length,
+              unit: hexUnit,
+              ...(index === 0
+                ? {
+                    blurb: t(
+                      'Low-accuracy score = 100 × max(0, bad − 1) / total: one aircraft is discounted, so this is not the raw share. Navigation-integrity anomalies are not a detection of jamming or spoofing.',
+                    ),
+                  }
+                : {}),
+            }),
+          ),
           ...(coverageLegend ?? []),
         ],
       };
@@ -1770,7 +1832,9 @@ export function createGnssIntegrityLayer({
       // A clicked event (issue 50): fly there; on a replayed day, show its
       // busiest hour.
       if ('gnssEvent' in params) {
-        const event = eventList()?.events.find((e) => e.id === params.gnssEvent);
+        const event = eventList()?.events.find(
+          (e) => e.id === params.gnssEvent,
+        );
         const camera = event && _viewer ? findCamera(_viewer) : null;
         if (!camera) return false;
         events.select(event.id);

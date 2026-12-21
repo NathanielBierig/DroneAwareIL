@@ -76,7 +76,11 @@ export function recordedHours(pack) {
  * The picks for a moment, newest first. `recent` is the server's answer
  * (`{days: {day: pack}}`) or null when not asked yet.
  */
-export function recentDayPicks(nowMs, recent = null, daysBack = RECENT_DAYS_BACK) {
+export function recentDayPicks(
+  nowMs,
+  recent = null,
+  daysBack = RECENT_DAYS_BACK,
+) {
   const today = israelDayKey(nowMs);
   return daysBack.map((back) => {
     const day = dayKeyBefore(today, back);

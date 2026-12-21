@@ -18,7 +18,10 @@ const link = (href, label) =>
 // database the site serves can be downloaded from it. Each path is written out
 // in full so the bundler ships the file (docs/sources.md, "Public site").
 const OPEN_DATA = [
-  ['place search list', new URL('../briefing/searchPlaces.js', import.meta.url)],
+  [
+    'place search list',
+    new URL('../briefing/searchPlaces.js', import.meta.url),
+  ],
   [
     'OpenStreetMap places and roads',
     new URL('./basemap/osmDetail.json', import.meta.url),
@@ -31,10 +34,7 @@ const OPEN_DATA = [
   ['day 2023-10-16', new URL('./gnss-replay/2023-10-16.json', import.meta.url)],
   ['day 2025-06-13', new URL('./gnss-replay/2025-06-13.json', import.meta.url)],
   ['day 2026-11-20', new URL('./gnss-replay/2026-11-20.json', import.meta.url)],
-  [
-    'day totals',
-    new URL('./gnss-replay/day-aggregates.json', import.meta.url),
-  ],
+  ['day totals', new URL('./gnss-replay/day-aggregates.json', import.meta.url)],
 ];
 
 const download = (href, label) =>
@@ -46,7 +46,10 @@ export const DRONE_MAP_CREDITS = Object.freeze([
     html:
       'Official airspace areas: AIP Israel ENR 5.1, Civil Aviation Authority of Israel, used with written permission. ' +
       'A snapshot; the latest official AIP is at ' +
-      link('https://www.gov.il/en/pages/electronic-aip', 'gov.il/en/pages/electronic-aip') +
+      link(
+        'https://www.gov.il/en/pages/electronic-aip',
+        'gov.il/en/pages/electronic-aip',
+      ) +
       '. Consult NOTAM.',
   },
   {
@@ -85,14 +88,20 @@ export const DRONE_MAP_CREDITS = Object.freeze([
     key: 'open-meteo',
     html:
       'Wind and gust model estimates: ' +
-      link('https://open-meteo.com/en/licence', 'Weather data by Open-Meteo.com') +
+      link(
+        'https://open-meteo.com/en/licence',
+        'Weather data by Open-Meteo.com',
+      ) +
       ' (CC BY 4.0)',
   },
   {
     key: 'wind-gfs',
     html:
       'Wind layer: NOAA Global Forecast System (GFS) via ' +
-      link('https://registry.opendata.aws/noaa-gfs-bdp-pds/', 'NOAA Open Data on AWS'),
+      link(
+        'https://registry.opendata.aws/noaa-gfs-bdp-pds/',
+        'NOAA Open Data on AWS',
+      ),
   },
   {
     key: 'weather-noaa',
@@ -100,19 +109,27 @@ export const DRONE_MAP_CREDITS = Object.freeze([
       'Rain radar: ' +
       link('https://nowcoast.noaa.gov/', 'NOAA nowCOAST') +
       ' · NWS/OAR MRMS. ' +
-      link('https://oceanservice.noaa.gov/disclaimer.html', 'Source disclaimer'),
+      link(
+        'https://oceanservice.noaa.gov/disclaimer.html',
+        'Source disclaimer',
+      ),
   },
   {
     key: 'easa',
     html:
       'Published advisories: ' +
-      link('https://www.easa.europa.eu/en/domains/air-operations/czibs', 'EASA conflict zone information') +
+      link(
+        'https://www.easa.europa.eu/en/domains/air-operations/czibs',
+        'EASA conflict zone information',
+      ) +
       ' (source acknowledged; titles and dates only)',
   },
   {
     key: 'photon-geocoder',
     html:
-      'Place search: ' + link('https://photon.komoot.io', 'Photon') + ' (komoot)',
+      'Place search: ' +
+      link('https://photon.komoot.io', 'Photon') +
+      ' (komoot)',
   },
   {
     key: 'natural-earth-osm',
@@ -120,7 +137,10 @@ export const DRONE_MAP_CREDITS = Object.freeze([
       'Base map: ' +
       link('https://www.naturalearthdata.com', 'Natural Earth') +
       ' (public domain) · ' +
-      link('https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors') +
+      link(
+        'https://www.openstreetmap.org/copyright',
+        '© OpenStreetMap contributors',
+      ) +
       ' (' +
       link('https://opendatacommons.org/licenses/odbl/1-0/', 'ODbL') +
       ')',

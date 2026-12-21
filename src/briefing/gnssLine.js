@@ -14,7 +14,9 @@ const LIVE_NOTE = msg(
   'Position clusters cannot be checked on live data (the feed has no altitude). Not the same as clear.',
 );
 
-const UNAVAILABLE_TEXT = msg('The GNSS feed is unavailable. Not the same as clear.');
+const UNAVAILABLE_TEXT = msg(
+  'The GNSS feed is unavailable. Not the same as clear.',
+);
 
 // Issue 17: with the live map's recency look, a hex drawn purple (flagged in
 // any hour of the last 24) reads as low-accuracy indicators, and a hex never
@@ -56,9 +58,10 @@ export function gnssIndicatorLine(gnss) {
   if (hex) {
     const seen = hex.lastSeen ? ` ${hex.lastSeen}.` : '';
     // "Many aircraft" only at the map's high tier, flagged in the last 3 h.
-    text = gnss.look === 'recent' && gnss.level === 'high'
-      ? `${areaText}${seen}`
-      : `${hex.title}.${seen}`;
+    text =
+      gnss.look === 'recent' && gnss.level === 'high'
+        ? `${areaText}${seen}`
+        : `${hex.title}.${seen}`;
   }
   return {
     label: area.label,

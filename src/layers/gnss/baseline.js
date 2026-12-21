@@ -6,11 +6,15 @@ import { baselineByCell } from './aggregate.js';
 import { importJson } from './jsonModule.js';
 
 /** Shown wherever a v2 verdict is shown, until a rolling baseline replaces this one. */
-export const BASELINE_LABEL = 'compared with September 2023 until a rolling baseline exists';
+export const BASELINE_LABEL =
+  'compared with September 2023 until a rolling baseline exists';
 
 const loadCommitted = () =>
   importJson(
-    () => import('../../data/gnss/baseline-2023-09.json', { with: { type: 'json' } }),
+    () =>
+      import('../../data/gnss/baseline-2023-09.json', {
+        with: { type: 'json' },
+      }),
     () => import('../../data/gnss/baseline-2023-09.json'),
   );
 

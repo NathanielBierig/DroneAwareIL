@@ -126,8 +126,16 @@ test('each zone polygon draws as one clamped fill with its draped boundary', asy
   assert.equal(fill.geometry.kind, 'polygon');
   assert.equal(fill.fill[3], 0.01, 'the pickable fill is almost invisible');
   const [shown] = h.merged().items.values();
-  assert.equal(shown.fill[3], 0.06, 'the merged shape carries the visible fill');
-  assert.equal(h.merged().spec.pickable, false, 'merged shapes are never picked');
+  assert.equal(
+    shown.fill[3],
+    0.06,
+    'the merged shape carries the visible fill',
+  );
+  assert.equal(
+    h.merged().spec.pickable,
+    false,
+    'merged shapes are never picked',
+  );
   assert.equal(
     h.lines().spec.pickable,
     false,
@@ -277,9 +285,24 @@ test('late refresh cannot publish after disable or destroy', async () => {
 test('the row legend names the two tiers, counts them, and says no drawing is not clear', async () => {
   const h = harness({
     getSnapshot: async () => [
-      { ...row, stableId: 'official:1', typeCode: 'C', type: 'Official restriction' },
-      { ...row, stableId: 'ourairports:LLBG', typeCode: 'U', type: 'Unconfirmed zone' },
-      { ...row, stableId: 'ourairports:LLHA', typeCode: 'U', type: 'Unconfirmed zone' },
+      {
+        ...row,
+        stableId: 'official:1',
+        typeCode: 'C',
+        type: 'Official restriction',
+      },
+      {
+        ...row,
+        stableId: 'ourairports:LLBG',
+        typeCode: 'U',
+        type: 'Unconfirmed zone',
+      },
+      {
+        ...row,
+        stableId: 'ourairports:LLHA',
+        typeCode: 'U',
+        type: 'Unconfirmed zone',
+      },
     ],
   });
   await h.layer.update(h.viewer);
@@ -360,7 +383,10 @@ test('legend chips hide and show a category and tell the panel to refresh', asyn
   chip('airport').onClick();
   assert.equal(chip('airport').active, false);
   assert.deepEqual([...h.fills().items.keys()], ['drone-airspace:b:0']);
-  assert.deepEqual([...h.lines().items.keys()], ['drone-airspace:merged:orange:0']);
+  assert.deepEqual(
+    [...h.lines().items.keys()],
+    ['drone-airspace:merged:orange:0'],
+  );
   assert.equal(refreshes, 1);
   chip('airport').onClick();
   assert.equal(h.fills().items.size, 2);
@@ -399,7 +425,10 @@ test('a grey no-data fill is drawn with the layer, hidden with it, and never pic
   const outside = legend.at(-1);
   assert.doesNotMatch(outside, /No zone data \(outside/);
   assert.match(outside, /Outside Israel, Gaza and the West Bank/);
-  assert.match(outside, /An area with nothing drawn has no zone data, which is not clear/);
+  assert.match(
+    outside,
+    /An area with nothing drawn has no zone data, which is not clear/,
+  );
 });
 
 const squareRing = (lon, lat, size = 0.02) => [
@@ -413,9 +442,27 @@ const squareRing = (lon, lat, size = 0.02) => [
 test('overlapping zones of one tier draw as one outline, red and orange stay apart', async () => {
   const h = harness({
     getSnapshot: async () => [
-      { ...row, stableId: 'a', typeCode: 'U', category: 'control', polygons: [[squareRing(34, 31)]] },
-      { ...row, stableId: 'b', typeCode: 'U', category: 'other', polygons: [[squareRing(34.01, 31)]] },
-      { ...row, stableId: 'r', typeCode: 'C', category: 'restricted', polygons: [[squareRing(35, 32)]] },
+      {
+        ...row,
+        stableId: 'a',
+        typeCode: 'U',
+        category: 'control',
+        polygons: [[squareRing(34, 31)]],
+      },
+      {
+        ...row,
+        stableId: 'b',
+        typeCode: 'U',
+        category: 'other',
+        polygons: [[squareRing(34.01, 31)]],
+      },
+      {
+        ...row,
+        stableId: 'r',
+        typeCode: 'C',
+        category: 'restricted',
+        polygons: [[squareRing(35, 32)]],
+      },
     ],
   });
   await h.layer.update(h.viewer);
@@ -432,14 +479,28 @@ test('airport rings are hidden when zoomed far out and come back when zoomed in'
   const h = harness(
     {
       getSnapshot: async () => [
-        { ...row, stableId: 'ap', category: 'airport', polygons: [[squareRing(34.8, 32)]] },
-        { ...row, stableId: 'ctl', category: 'control', polygons: [[squareRing(35, 31)]] },
+        {
+          ...row,
+          stableId: 'ap',
+          category: 'airport',
+          polygons: [[squareRing(34.8, 32)]],
+        },
+        {
+          ...row,
+          stableId: 'ctl',
+          category: 'control',
+          polygons: [[squareRing(35, 31)]],
+        },
       ],
     },
     { camera },
   );
   await h.layer.update(h.viewer);
-  assert.deepEqual([...h.fills().items.keys()], ['drone-airspace:ctl:0'], 'far out: no airport');
+  assert.deepEqual(
+    [...h.fills().items.keys()],
+    ['drone-airspace:ctl:0'],
+    'far out: no airport',
+  );
   camera.setPose({ height: 100_000 });
   camera.emit('moveEnd');
   assert.equal(h.fills().items.size, 2, 'zoomed in: airport drawn');
@@ -451,7 +512,12 @@ test('airport rings are hidden when zoomed far out and come back when zoomed in'
 test('with no camera the airport rings are drawn (never hide data by accident)', async () => {
   const h = harness({
     getSnapshot: async () => [
-      { ...row, stableId: 'ap', category: 'airport', polygons: [[squareRing(34.8, 32)]] },
+      {
+        ...row,
+        stableId: 'ap',
+        category: 'airport',
+        polygons: [[squareRing(34.8, 32)]],
+      },
     ],
   });
   await h.layer.update(h.viewer);
@@ -463,18 +529,31 @@ test('a zone hidden by zoom is also dropped from the click card list', async () 
   const h = harness(
     {
       getSnapshot: async () => [
-        { ...row, stableId: 'ap', category: 'airport', polygons: [[squareRing(34.8, 32)]] },
+        {
+          ...row,
+          stableId: 'ap',
+          category: 'airport',
+          polygons: [[squareRing(34.8, 32)]],
+        },
       ],
     },
     { camera },
   );
   await h.layer.update(h.viewer);
   assert.equal(h.fills().items.size, 0);
-  assert.equal(h.layer.getAnalystRecords().length, 1, 'analyst records still know every zone');
+  assert.equal(
+    h.layer.getAnalystRecords().length,
+    1,
+    'analyst records still know every zone',
+  );
 });
 
 test('Gaza has no hand-drawn outline: only sourced zones are shown there', async () => {
   const h = harness({ getSnapshot: async () => [] });
   assert.equal(liveSet(h.draw, ':gaza'), undefined);
-  assert.ok(!h.layer.getRowControls().legend.some((entry) => /Gaza Strip/.test(entry.label)));
+  assert.ok(
+    !h.layer
+      .getRowControls()
+      .legend.some((entry) => /Gaza Strip/.test(entry.label)),
+  );
 });

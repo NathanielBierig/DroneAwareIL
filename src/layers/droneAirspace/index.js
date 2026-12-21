@@ -305,9 +305,7 @@ export function createDroneAirspaceLayer({
     const merged = mergeByTier(drawn);
     // Red last, so it paints over orange on a shared edge.
     for (const tier of ['orange', 'red']) {
-      const color = cssColor(
-        droneAirspaceAccent(tier === 'red' ? 'C' : 'U'),
-      );
+      const color = cssColor(droneAirspaceAccent(tier === 'red' ? 'C' : 'U'));
       for (const [index, rings] of merged[tier].entries()) {
         const id = `${PICK_PREFIX}merged:${tier}:${index}`;
         nextMerged.push({
@@ -501,9 +499,7 @@ export function createDroneAirspaceLayer({
         _count = rows.length;
         _lastUpdate = updatedAt;
         _lastError = null;
-        console.log(
-          `[Data:DroneAirspace] Updated: ${_count} zones`,
-        );
+        console.log(`[Data:DroneAirspace] Updated: ${_count} zones`);
         return true;
       } catch (e) {
         if (request.signal.aborted || _request !== request || !_enabled)
@@ -582,32 +578,37 @@ export function createDroneAirspaceLayer({
         onClick: () => toggleCategory(category),
       }));
       const bands = [
-        { label: t('Official restriction (AIP Israel, CAA)'), color: droneAirspaceAccent('C') },
+        {
+          label: t('Official restriction (AIP Israel, CAA)'),
+          color: droneAirspaceAccent('C'),
+        },
         { label: t('Unconfirmed zone'), color: droneAirspaceAccent('U') },
       ];
       const [r, g, b] = NO_DATA_COLOR;
       return {
         chips,
-        legend: bands.map((band, index) => ({
-          ...band,
-          count: _rows.filter(
-            (row) => zoneAccent(row) === band.color,
-          ).length,
-          unit: (n) =>
-            tn(n, '{count} zone', '{count} zones', { count: formatNumber(n) }),
-          ...(index === 0
-            ? {
-                blurb: t(
-                  'Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.',
-                ),
-              }
-            : {}),
-        })).concat([
-          {
-            label: noDataKeyLabel(_rows),
-            color: `rgb(${r}, ${g}, ${b})`,
-          },
-        ]),
+        legend: bands
+          .map((band, index) => ({
+            ...band,
+            count: _rows.filter((row) => zoneAccent(row) === band.color).length,
+            unit: (n) =>
+              tn(n, '{count} zone', '{count} zones', {
+                count: formatNumber(n),
+              }),
+            ...(index === 0
+              ? {
+                  blurb: t(
+                    'Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.',
+                  ),
+                }
+              : {}),
+          }))
+          .concat([
+            {
+              label: noDataKeyLabel(_rows),
+              color: `rgb(${r}, ${g}, ${b})`,
+            },
+          ]),
         info: ZONE_CATEGORIES.map(
           (category) => `${t(CATEGORY_LABELS[category])} ${counts[category]}`,
         ).join(' · '),
@@ -617,7 +618,8 @@ export function createDroneAirspaceLayer({
     /** Draw the click reticle at a spot, as if it had been clicked (the sidebar's place search). */
     markSpot(spot) {
       if (!_clickMark) return false;
-      if (!Number.isFinite(spot?.lat) || !Number.isFinite(spot?.lon)) return false;
+      if (!Number.isFinite(spot?.lat) || !Number.isFinite(spot?.lon))
+        return false;
       showClickMark(spot);
       return true;
     },
@@ -629,8 +631,12 @@ export function createDroneAirspaceLayer({
      */
     flyToSpot(spot, heightM = SPOT_FLY_HEIGHT_M) {
       const camera = _viewer ? findCamera(_viewer) : null;
-      if (!camera || !Number.isFinite(spot?.lat) || !Number.isFinite(spot?.lon)) return false;
-      camera.flyTo({ lon: spot.lon, lat: spot.lat, height: heightM }, { durationS: 1.4 });
+      if (!camera || !Number.isFinite(spot?.lat) || !Number.isFinite(spot?.lon))
+        return false;
+      camera.flyTo(
+        { lon: spot.lon, lat: spot.lat, height: heightM },
+        { durationS: 1.4 },
+      );
       return true;
     },
 

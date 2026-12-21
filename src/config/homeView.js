@@ -43,7 +43,8 @@ function homeHashForWidth(viewportWidth) {
   if (viewportWidth >= DESKTOP_MIN_PX) {
     const { strip, dock, sidebar } = defaultPanelWidths(viewportWidth);
     const canvas = viewportWidth - sidebar - strip - dock;
-    if (canvas > 0) alt = Math.round((HOME_ALT * canvas) / (canvas + strip + dock));
+    if (canvas > 0)
+      alt = Math.round((HOME_ALT * canvas) / (canvas + strip + dock));
   }
   return HOME_HASH.replace('lat=31.400', `lat=${HOME_LAT.toFixed(3)}`)
     .replace('lon=34.900', `lon=${HOME_LON.toFixed(3)}`)

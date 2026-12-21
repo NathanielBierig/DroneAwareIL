@@ -45,16 +45,21 @@ export function snapAfterDrag({ from, height, velocity, heights }) {
   const at = SNAPS.indexOf(from) < 0 ? 0 : SNAPS.indexOf(from);
   if (velocity > FLICK_PX_PER_MS) {
     // Past the start height, or still at it: the next height up.
-    const up = SNAPS.findIndex((s) => heights[s] > Math.max(height, heights[SNAPS[at]]));
+    const up = SNAPS.findIndex(
+      (s) => heights[s] > Math.max(height, heights[SNAPS[at]]),
+    );
     return SNAPS[up < 0 ? SNAPS.length - 1 : up];
   }
   if (velocity < -FLICK_PX_PER_MS) {
-    const below = SNAPS.filter((s) => heights[s] < Math.min(height, heights[SNAPS[at]]));
+    const below = SNAPS.filter(
+      (s) => heights[s] < Math.min(height, heights[SNAPS[at]]),
+    );
     return below.length ? below[below.length - 1] : SNAPS[0];
   }
   let best = SNAPS[0];
   for (const s of SNAPS)
-    if (Math.abs(heights[s] - height) < Math.abs(heights[best] - height)) best = s;
+    if (Math.abs(heights[s] - height) < Math.abs(heights[best] - height))
+      best = s;
   return best;
 }
 

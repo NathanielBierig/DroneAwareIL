@@ -20,22 +20,34 @@ import { replayDayList } from './gnssReplayDays.js';
 const PACKS = {
   '2025-06-13': () =>
     importJson(
-      () => import('../../data/gnss-replay/2025-06-13.json', { with: { type: 'json' } }),
+      () =>
+        import('../../data/gnss-replay/2025-06-13.json', {
+          with: { type: 'json' },
+        }),
       () => import('../../data/gnss-replay/2025-06-13.json'),
     ),
   '2023-10-16': () =>
     importJson(
-      () => import('../../data/gnss-replay/2023-10-16.json', { with: { type: 'json' } }),
+      () =>
+        import('../../data/gnss-replay/2023-10-16.json', {
+          with: { type: 'json' },
+        }),
       () => import('../../data/gnss-replay/2023-10-16.json'),
     ),
   '2023-09-18': () =>
     importJson(
-      () => import('../../data/gnss-replay/2023-09-18.json', { with: { type: 'json' } }),
+      () =>
+        import('../../data/gnss-replay/2023-09-18.json', {
+          with: { type: 'json' },
+        }),
       () => import('../../data/gnss-replay/2023-09-18.json'),
     ),
   '2026-11-20': () =>
     importJson(
-      () => import('../../data/gnss-replay/2026-11-20.json', { with: { type: 'json' } }),
+      () =>
+        import('../../data/gnss-replay/2026-11-20.json', {
+          with: { type: 'json' },
+        }),
       () => import('../../data/gnss-replay/2026-11-20.json'),
     ),
 };
@@ -73,7 +85,10 @@ export const GNSS_REPLAY = Object.freeze({
 const loadAggregates = async () =>
   (
     await importJson(
-      () => import('../../data/gnss-replay/day-aggregates.json', { with: { type: 'json' } }),
+      () =>
+        import('../../data/gnss-replay/day-aggregates.json', {
+          with: { type: 'json' },
+        }),
       () => import('../../data/gnss-replay/day-aggregates.json'),
     )
   ).default;

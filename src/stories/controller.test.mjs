@@ -492,8 +492,7 @@ test('Open in GEV hands a GEV scene to the Scenes panel at its current shot', as
   controller.open();
   controller.openStory('gev:flights-radar');
   store.playback = { ...store.playback, chapterIndex: 0 };
-  const shotId =
-    store.byId('gev:flights-radar').chapters[0]?.id ?? null;
+  const shotId = store.byId('gev:flights-radar').chapters[0]?.id ?? null;
   await controller.openInGev();
   assert.equal(store.mode, 'closed');
   assert.equal(camera.views.length, 0, 'the globe stays where the story was');

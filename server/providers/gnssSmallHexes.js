@@ -1,4 +1,9 @@
-import { cellToLatLng, greatCircleDistance, gridDisk, latLngToCell } from 'h3-js';
+import {
+  cellToLatLng,
+  greatCircleDistance,
+  gridDisk,
+  latLngToCell,
+} from 'h3-js';
 import { REGION_BBOX, inRegion } from '../../src/config/region.js';
 import {
   GNSS_SMALL_H3_RESOLUTION,
@@ -16,7 +21,8 @@ export function smallCellsNear({ lat, lon }, bbox = REGION_BBOX) {
       const [clat, clon] = cellToLatLng(id);
       return (
         inRegion(clat, clon, bbox) &&
-        greatCircleDistance([lat, lon], [clat, clon], 'km') <= GNSS_SMALL_RADIUS_KM
+        greatCircleDistance([lat, lon], [clat, clon], 'km') <=
+          GNSS_SMALL_RADIUS_KM
       );
     },
   );

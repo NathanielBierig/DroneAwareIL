@@ -68,8 +68,12 @@ export function gnssAround(
   // When interference indicators were last seen here (server ticket 9), so
   // the briefing gives the same last-seen time as the map's hex card.
   const ages = {
-    flaggedAgoMs: Number.isFinite(cell?.flaggedAgoMs) ? cell.flaggedAgoMs : null,
-    observedAgoMs: Number.isFinite(cell?.observedAgoMs) ? cell.observedAgoMs : null,
+    flaggedAgoMs: Number.isFinite(cell?.flaggedAgoMs)
+      ? cell.flaggedAgoMs
+      : null,
+    observedAgoMs: Number.isFinite(cell?.observedAgoMs)
+      ? cell.observedAgoMs
+      : null,
   };
   if (aircraft === 0)
     return {
@@ -98,13 +102,13 @@ export function gnssAround(
   const look = thinSmall
     ? 'sparse'
     : known
-    ? recencyKind({ state: coverage }, cell, {
-        flaggedAgoMs,
-        observedAgoMs: Number.isFinite(cell.observedAgoMs)
-          ? cell.observedAgoMs
-          : 0,
-      })
-    : null;
+      ? recencyKind({ state: coverage }, cell, {
+          flaggedAgoMs,
+          observedAgoMs: Number.isFinite(cell.observedAgoMs)
+            ? cell.observedAgoMs
+            : 0,
+        })
+      : null;
   return {
     coverage,
     aircraft,

@@ -9,7 +9,11 @@ import {
 } from './briefAt.js';
 import { bindPlaceSearch } from './placeSearch.js';
 import { scopeBriefingCss } from './scopeCss.js';
-import { COLLAPSED_CLASS, startsCollapsed, toggleCollapsed } from './collapse.js';
+import {
+  COLLAPSED_CLASS,
+  startsCollapsed,
+  toggleCollapsed,
+} from './collapse.js';
 import { bindPhoneSheet } from './phoneSheet.js';
 import { bindPanelResize } from '../ui/panelResize.js';
 import { PANEL_CHANGE_EVENT } from '../app/panelScale.js';
@@ -91,17 +95,27 @@ function bindDesktopPanels(toggleSidebar) {
     if (now !== sidebarCollapsed) announce();
     sidebarCollapsed = now;
   }).observe(body, { attributes: true, attributeFilter: ['class'] });
-  const px = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+  const px = (name) =>
+    parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue(name),
+    ) || 0;
   const dataPanel = () => document.getElementById('data-panel');
   const dockOpen = () => {
     const panel = dataPanel();
-    return Boolean(panel?.classList.contains('active') && !panel.classList.contains('collapsed'));
+    return Boolean(
+      panel?.classList.contains('active') &&
+      !panel.classList.contains('collapsed'),
+    );
   };
   const strip = () => px('--side-dock-strip') || 48;
   const sidebarWidth = () =>
-    body.classList.contains(COLLAPSED_CLASS) ? px('--region-sidebar-strip') : document.getElementById('region-sidebar')?.getBoundingClientRect().width || 0;
+    body.classList.contains(COLLAPSED_CLASS)
+      ? px('--region-sidebar-strip')
+      : document.getElementById('region-sidebar')?.getBoundingClientRect()
+          .width || 0;
   const dockWidth = () =>
-    document.getElementById('left-panel-stack')?.getBoundingClientRect().width || px('--side-dock-width');
+    document.getElementById('left-panel-stack')?.getBoundingClientRect()
+      .width || px('--side-dock-width');
 
   // The data layers panel opens and closes through its own controls, so the
   // panel code and the address (ui=d.c.*) stay in step.
@@ -109,8 +123,11 @@ function bindDesktopPanels(toggleSidebar) {
   const toggleDock = () => {
     const panel = dataPanel();
     if (!panel) return;
-    const collapseButton = panel.querySelector('.panel-collapse-btn[data-collapse-target="data-panel"]');
-    if (panel.classList.contains('active') && collapseButton) collapseButton.click();
+    const collapseButton = panel.querySelector(
+      '.panel-collapse-btn[data-collapse-target="data-panel"]',
+    );
+    if (panel.classList.contains('active') && collapseButton)
+      collapseButton.click();
     else document.querySelector('[data-rail-item="data-panel"]')?.click();
   };
   dockToggle?.addEventListener('click', toggleDock);
@@ -125,7 +142,10 @@ function bindDesktopPanels(toggleSidebar) {
   const follow = () => {
     const panel = dataPanel();
     if (!panel) return false;
-    new MutationObserver(syncDock).observe(panel, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(syncDock).observe(panel, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
     syncDock();
     return true;
   };

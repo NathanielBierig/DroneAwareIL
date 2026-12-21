@@ -535,7 +535,8 @@ export class LayerPanel {
       // one: "in the last 3 h 2" read as part of the sentence (UX review
       // 2026-12-13). `unit` is a function of the count, or {one, other}.
       text: String(item.label),
-      countText: item.count == null ? '' : legendCountText(item.count, item.unit),
+      countText:
+        item.count == null ? '' : legendCountText(item.count, item.unit),
     }));
     // Rows marked `more` fold behind a closed toggle (UX review 2026-12-13).
     const legend = allLegend.filter((item) => !item.more);

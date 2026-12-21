@@ -41,7 +41,10 @@ export const WIND_POINTS = Object.freeze([
  * 60 km limit. Labelled as a grid in every row, never as an airport.
  */
 const lattice = (start, count) =>
-  Array.from({ length: count }, (_, i) => Math.round((start + 0.6 * i) * 10) / 10);
+  Array.from(
+    { length: count },
+    (_, i) => Math.round((start + 0.6 * i) * 10) / 10,
+  );
 export const WIND_GRID = Object.freeze(
   lattice(29.5, 8).flatMap((lat) =>
     lattice(33.2, 7).map((lon) => ({

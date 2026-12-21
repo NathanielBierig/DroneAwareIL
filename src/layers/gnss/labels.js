@@ -16,7 +16,8 @@ export const LABEL_TEXT = Object.freeze({
     'Mixed indicators: low accuracy and shared reported positions both appear. One can look like the other, so this is not a diagnosis.',
   'none-in-held-data':
     'No indicators in the data we hold. This is not a clearance: the feed barely sees low altitudes.',
-  'not-enough-data': 'Not enough aircraft to say anything here. Not the same as clear.',
+  'not-enough-data':
+    'Not enough aircraft to say anything here. Not the same as clear.',
 });
 
 const TONE = Object.freeze({
@@ -38,7 +39,9 @@ const DISCLAIMER =
 export function clusterConfidence(cluster) {
   const n = cluster?.maxAircraft ?? 0;
   if (n < CLUSTER_MIN_AIRCRAFT) return null;
-  return n >= HIGH_AIRCRAFT && (cluster.hours ?? 1) >= HIGH_HOURS ? 'high' : 'medium';
+  return n >= HIGH_AIRCRAFT && (cluster.hours ?? 1) >= HIGH_HOURS
+    ? 'high'
+    : 'medium';
 }
 
 /**

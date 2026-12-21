@@ -73,8 +73,7 @@ test('the small surfaces hand-write no Material glyph; each is a UiIcon', () => 
 
 test('the only inline SVG glyphs are the locale picker’s', () => {
   for (const file of Object.keys(SURFACES)) {
-    const expected =
-      file === 'views/panels/LocalePicker.vue' ? 3 : 0;
+    const expected = file === 'views/panels/LocalePicker.vue' ? 3 : 0;
     assert.equal(template(file).match(/<svg\b/g)?.length ?? 0, expected, file);
   }
 });

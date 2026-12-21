@@ -540,7 +540,15 @@ test('a legend count sits in its own column with its unit, apart from the label'
   document.body.replaceChildren();
   const container = document.body.appendChild(document.createElement('div'));
   const layers = [
-    { id: 'other', name: 'other', icon: '*', source: 'S', enabled: true, showInTogglePanel: true, stats: {} },
+    {
+      id: 'other',
+      name: 'other',
+      icon: '*',
+      source: 'S',
+      enabled: true,
+      showInTogglePanel: true,
+      stats: {},
+    },
   ];
   const panel = new LayerPanel({
     getLayers: () => layers,
@@ -551,7 +559,12 @@ test('a legend count sits in its own column with its unit, apart from the label'
     subscribeRowControls: () => {},
     getRowControls: () => ({
       legend: [
-        { label: 'Interference in the last 3 h', color: '#6d28d9', count: 2, unit: { one: '{count} hex', other: '{count} hexes' } },
+        {
+          label: 'Interference in the last 3 h',
+          color: '#6d28d9',
+          count: 2,
+          unit: { one: '{count} hex', other: '{count} hexes' },
+        },
         { label: 'Plain', color: '#000', count: 1 },
       ],
     }),
@@ -559,9 +572,18 @@ test('a legend count sits in its own column with its unit, apart from the label'
   try {
     panel.mount(container);
     const items = [...container.querySelectorAll('.data-toggle-legend-item')];
-    assert.equal(items[0].querySelector('.data-toggle-legend-label').textContent, 'Interference in the last 3 h');
-    assert.equal(items[0].querySelector('.data-toggle-legend-count').textContent, '2 hexes');
-    assert.equal(items[1].querySelector('.data-toggle-legend-count').textContent, '1');
+    assert.equal(
+      items[0].querySelector('.data-toggle-legend-label').textContent,
+      'Interference in the last 3 h',
+    );
+    assert.equal(
+      items[0].querySelector('.data-toggle-legend-count').textContent,
+      '2 hexes',
+    );
+    assert.equal(
+      items[1].querySelector('.data-toggle-legend-count').textContent,
+      '1',
+    );
   } finally {
     panel.destroy();
     document.body.replaceChildren();
@@ -574,7 +596,15 @@ test('legend rows marked "more" fold away behind a closed "More detail" toggle',
   document.body.replaceChildren();
   const container = document.body.appendChild(document.createElement('div'));
   const layers = [
-    { id: 'other', name: 'other', icon: '*', source: 'S', enabled: true, showInTogglePanel: true, stats: {} },
+    {
+      id: 'other',
+      name: 'other',
+      icon: '*',
+      source: 'S',
+      enabled: true,
+      showInTogglePanel: true,
+      stats: {},
+    },
   ];
   const panel = new LayerPanel({
     getLayers: () => layers,
@@ -598,10 +628,13 @@ test('legend rows marked "more" fold away behind a closed "More detail" toggle',
     assert.equal(fold.open, false);
     assert.equal(fold.querySelector('summary').textContent, 'More detail (2)');
     assert.equal(fold.querySelectorAll('.data-toggle-legend-item').length, 2);
-    const outside = [...container.querySelectorAll('.data-toggle-legend-item')].filter(
-      (item) => !fold.contains(item),
+    const outside = [
+      ...container.querySelectorAll('.data-toggle-legend-item'),
+    ].filter((item) => !fold.contains(item));
+    assert.deepEqual(
+      outside.map((item) => item.textContent),
+      ['Main'],
     );
-    assert.deepEqual(outside.map((item) => item.textContent), ['Main']);
   } finally {
     panel.destroy();
     document.body.replaceChildren();
@@ -609,7 +642,10 @@ test('legend rows marked "more" fold away behind a closed "More detail" toggle',
 });
 
 test('the layer source line is at least 11 px and not dim grey', () => {
-  const css = readFileSync(new URL('./styles/calm.css', import.meta.url), 'utf8');
+  const css = readFileSync(
+    new URL('./styles/calm.css', import.meta.url),
+    'utf8',
+  );
   const rule = /\n\.data-toggle-meta \{([^}]*)\}/.exec(css)?.[1] ?? '';
   assert.match(rule, /font-size: 11px !important;/);
   assert.match(rule, /color: var\(--text-secondary\) !important;/);

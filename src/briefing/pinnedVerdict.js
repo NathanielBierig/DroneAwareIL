@@ -33,7 +33,8 @@ export function bindPinnedVerdict(root, IO = globalThis.IntersectionObserver) {
   observer = new IO(
     ([entry]) => {
       const top = entry.rootBounds?.top ?? 0;
-      pin.hidden = entry.isIntersecting || entry.boundingClientRect.bottom > top + 1;
+      pin.hidden =
+        entry.isIntersecting || entry.boundingClientRect.bottom > top + 1;
     },
     { root: scroller(root) },
   );

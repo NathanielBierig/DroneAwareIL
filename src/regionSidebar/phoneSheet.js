@@ -95,7 +95,15 @@ export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
 
   // --- dragging, shared by the pointer and touch paths ---
   const start = (y, from) => {
-    drag = { from, y0: y, h0: heights()[from], h: heights()[from], last: [y, Date.now()], v: 0, moving: false };
+    drag = {
+      from,
+      y0: y,
+      h0: heights()[from],
+      h: heights()[from],
+      last: [y, Date.now()],
+      v: 0,
+      moving: false,
+    };
   };
   const move = (y) => {
     if (!drag) return false;
@@ -119,7 +127,14 @@ export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
     if (!done?.moving) return false;
     // A pause before letting go is not a flick.
     const v = Date.now() - done.last[1] > 120 ? 0 : done.v;
-    goTo(snapAfterDrag({ from: done.from, height: done.h, velocity: v, heights: heights() }));
+    goTo(
+      snapAfterDrag({
+        from: done.from,
+        height: done.h,
+        velocity: v,
+        heights: heights(),
+      }),
+    );
     return true;
   };
 
@@ -197,7 +212,13 @@ export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
       if (!isPhone() || snap === 'peek' || event.touches.length !== 1) return;
       if (event.target?.closest?.(NOT_A_PULL)) return;
       const t = event.touches[0];
-      touch = { id: t.identifier, x: t.clientX, y: t.clientY, snap, claimed: false };
+      touch = {
+        id: t.identifier,
+        x: t.clientX,
+        y: t.clientY,
+        snap,
+        claimed: false,
+      };
     },
     { passive: true },
   );
@@ -242,7 +263,10 @@ export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
 
   // Other code changes the class (a map click raises the sheet): follow it.
   const observer = new win.MutationObserver(apply);
-  observer.observe(body, { attributes: true, attributeFilter: ['class', FULL_ATTR] });
+  observer.observe(body, {
+    attributes: true,
+    attributeFilter: ['class', FULL_ATTR],
+  });
   on(win, 'resize', apply);
   apply();
 

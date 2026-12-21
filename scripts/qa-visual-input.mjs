@@ -191,9 +191,7 @@ try {
   const sliders = await page.evaluate(() => {
     const ordinary = [
       ...document.querySelectorAll('input[type="range"]'),
-    ].filter(
-      (input) => !input.matches('#radio-tuner-slider'),
-    );
+    ].filter((input) => !input.matches('#radio-tuner-slider'));
     return {
       count: ordinary.length,
       shared: ordinary.every((input) =>

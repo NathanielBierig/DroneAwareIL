@@ -5,7 +5,13 @@ import { AWARENESS_NOTICE, BRIEFING_RULES } from './engine.js';
 import { AIRCRAFT_PROFILES } from './profiles.js';
 import { conditionTiles } from './levels.js';
 import { GNSS_RECENT_MS } from '../layers/gnss/look.js';
-import { T, checksFine, pinnedText, verdictLabel, verdictWord } from './sidebarText.js';
+import {
+  T,
+  checksFine,
+  pinnedText,
+  verdictLabel,
+  verdictWord,
+} from './sidebarText.js';
 import { msg, t } from './i18nText.js';
 
 const ESCAPES = {
@@ -39,14 +45,22 @@ function rulesTable() {
   const rows = [
     [
       t('Drone zones'),
-      t('inside any other official or unconfirmed zone; also when zone data is unavailable or does not cover the spot'),
-      t('inside an official prohibited or restricted area: NO-GO, with the verdict on conditions alone shown under it. A zone is left out only when the planned altitude is clearly below a floor given above ground level'),
+      t(
+        'inside any other official or unconfirmed zone; also when zone data is unavailable or does not cover the spot',
+      ),
+      t(
+        'inside an official prohibited or restricted area: NO-GO, with the verdict on conditions alone shown under it. A zone is left out only when the planned altitude is clearly below a floor given above ground level',
+      ),
     ],
     [
       t('GNSS indicators'),
       t(
         'read as the live map draws the hex: the share of aircraft with low accuracy over 24 hours (one aircraft discounted), low up to {medium}%, medium up to {high}%, high above {high}%; it counts now when, in an hour in the last 3 hours, at least 2% of aircraft (one discounted) reported low accuracy; fewer than {min} aircraft is too thin to call clear',
-        { min: gnss.minAircraft, medium: gnss.mediumPercent, high: gnss.highPercent },
+        {
+          min: gnss.minAircraft,
+          medium: gnss.mediumPercent,
+          high: gnss.highPercent,
+        },
       ),
       t(
         'high and flagged in the last {hours} hours: NO-GO (CAUTION for classes that fly without GNSS); medium or low and flagged in the last {hours} hours: CAUTION; flagged earlier with no aircraft since: CAUTION; thin: CAUTION; none seen: no data. Without recency data: high: NO-GO, medium: CAUTION',
@@ -55,8 +69,14 @@ function rulesTable() {
     ],
     [
       t('Wind'),
-      t('sustained {wind} kt or gusts {gust} kt', { wind: wind.cautionKt, gust: wind.cautionGustKt }),
-      t('sustained {wind} kt or gusts {gust} kt: NO-GO', { wind: wind.noGoKt, gust: wind.noGoGustKt }),
+      t('sustained {wind} kt or gusts {gust} kt', {
+        wind: wind.cautionKt,
+        gust: wind.cautionGustKt,
+      }),
+      t('sustained {wind} kt or gusts {gust} kt: NO-GO', {
+        wind: wind.noGoKt,
+        gust: wind.noGoGustKt,
+      }),
     ],
     [
       t('Visibility'),
@@ -65,17 +85,23 @@ function rulesTable() {
     ],
     [
       t('Cloud ceiling'),
-      t('within {feet} ft of the planned altitude', { feet: ceiling.cautionMarginFt }),
+      t('within {feet} ft of the planned altitude', {
+        feet: ceiling.cautionMarginFt,
+      }),
       t('within {feet} ft: NO-GO', { feet: ceiling.noGoMarginFt }),
     ],
     [
       t('Forecast (next {hours} hours)', { hours }),
-      t('model wind or TAF conditions that would reach the wind, visibility or ceiling limits above'),
+      t(
+        'model wind or TAF conditions that would reach the wind, visibility or ceiling limits above',
+      ),
       t('a forecast can raise CAUTION but is never NO-GO; labelled FORECAST'),
     ],
     [
       t('Weather station'),
-      t('within {km} km, report under 2 hours old', { km: weather.maxStationKm }),
+      t('within {km} km, report under 2 hours old', {
+        km: weather.maxStationKm,
+      }),
       t('otherwise no data (CAUTION), or CAUTION if old'),
     ],
   ];
@@ -139,13 +165,18 @@ function gaugeBlock(title, g, missingNow) {
  */
 function labelHtml(tile) {
   const suffix = ` · ${t('forecast')}`;
-  const label = tile.label.endsWith(suffix) ? tile.label.slice(0, -suffix.length) : tile.label;
-  const mark = tile.forecast ? ` <span class="forecast-mark">${escapeHtml(t('FORECAST'))}</span>` : '';
+  const label = tile.label.endsWith(suffix)
+    ? tile.label.slice(0, -suffix.length)
+    : tile.label;
+  const mark = tile.forecast
+    ? ` <span class="forecast-mark">${escapeHtml(t('FORECAST'))}</span>`
+    : '';
   return escapeHtml(label) + mark;
 }
 
 // Wind, gust and GNSS words are coloured by their strength, not by the limit reached.
-const levelClass = (tile) => (tile.level ? ` level-${escapeHtml(tile.level)}` : '');
+const levelClass = (tile) =>
+  tile.level ? ` level-${escapeHtml(tile.level)}` : '';
 
 const linesHtml = (tile) =>
   tile.lines
@@ -228,7 +259,17 @@ function classMatrix(selectedId) {
  */
 export function renderBriefing(
   brief,
-  { place, lat, lon, zoneHtml = '', zoneHeadlineHtml = '', advisoryHtml = '', latestAdvisoryHtml = '', gnssLineHtml = '', freshness = '' },
+  {
+    place,
+    lat,
+    lon,
+    zoneHtml = '',
+    zoneHeadlineHtml = '',
+    advisoryHtml = '',
+    latestAdvisoryHtml = '',
+    gnssLineHtml = '',
+    freshness = '',
+  },
 ) {
   const placeName = place ?? t('Selected location');
   const notices = brief.notices

@@ -39,7 +39,9 @@ const VERDICTS = Object.freeze([
   {
     word: 'NO-GO',
     color: '#f85149',
-    text: msg('At least one observed reading reached its no-go limit, or the spot is inside an official prohibited or restricted area.'),
+    text: msg(
+      'At least one observed reading reached its no-go limit, or the spot is inside an official prohibited or restricted area.',
+    ),
   },
   {
     word: 'NO DATA',
@@ -146,7 +148,12 @@ export function renderHelpContent(doc) {
   const disclaimer = el(doc, 'div', 'help-disclaimer');
   disclaimer.setAttribute('role', 'note');
   disclaimer.append(
-    el(doc, 'p', 'help-disclaimer-lead', t('Awareness only, not for flight decisions.')),
+    el(
+      doc,
+      'p',
+      'help-disclaimer-lead',
+      t('Awareness only, not for flight decisions.'),
+    ),
     el(doc, 'p', null, t('An empty sky is not a clear sky.')),
     el(doc, 'p', null, t('Military aircraft are not shown.')),
   );
@@ -252,7 +259,12 @@ export function renderHelpContent(doc) {
   aipLink.target = '_blank';
   aipLink.rel = 'noopener';
   aipLink.setAttribute('dir', 'ltr');
-  const edition = el(doc, 'p', 'help-note help-aip-edition', `${editionLine()} `);
+  const edition = el(
+    doc,
+    'p',
+    'help-note help-aip-edition',
+    `${editionLine()} `,
+  );
   edition.append(aipLink);
   body.append(edition);
   return body;
@@ -325,7 +337,10 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
       scroller.replaceChildren(renderHelpContent(doc));
       scroller.scrollTop = 0;
       // One panel at a time in the dock column (desktop; a phone has sheets).
-      if (!doc.body.classList.contains('mobile-shell') && doc.querySelector(LAYERS_OPEN))
+      if (
+        !doc.body.classList.contains('mobile-shell') &&
+        doc.querySelector(LAYERS_OPEN)
+      )
         doc.querySelector(LAYERS_BUTTON)?.click();
     }
     panel.hidden = !open;
@@ -345,7 +360,8 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
   // Opening another panel from the strip closes the help.
   const onRail = (event) => {
     if (panel.hidden) return;
-    if (event.target?.closest?.('.gev-panel-rail--left [data-rail-item]')) setOpen(false);
+    if (event.target?.closest?.('.gev-panel-rail--left [data-rail-item]'))
+      setOpen(false);
   };
   button.addEventListener('click', onButton);
   close.addEventListener('click', onClose);
@@ -355,7 +371,9 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
   label();
   // The language can load or change after the page starts: relabel, and
   // rebuild an open panel.
-  const offLocale = onLocaleChange?.(() => (panel.hidden ? label() : setOpen(true)));
+  const offLocale = onLocaleChange?.(() =>
+    panel.hidden ? label() : setOpen(true),
+  );
   doc.body.append(button, panel);
 
   return () => {

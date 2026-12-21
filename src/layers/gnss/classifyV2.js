@@ -24,8 +24,12 @@ export function classifyCellsV2(cells, baseline, options = {}) {
   const { excess, minRefDays } = { ...V2_DEFAULTS, ...options };
   return cells.map((c) => {
     const reference = baseline.get(c.cell) ?? [];
-    const state = unusualVsBaseline(c.percent, reference, { excess, minRefDays });
-    const m = state === 'unusual' || state === 'usual' ? median(reference) : null;
+    const state = unusualVsBaseline(c.percent, reference, {
+      excess,
+      minRefDays,
+    });
+    const m =
+      state === 'unusual' || state === 'usual' ? median(reference) : null;
     return {
       ...c,
       state,
@@ -43,7 +47,9 @@ export function classifyCellsV2(cells, baseline, options = {}) {
  * never flags, and is not thereby clear: `labelCells` says so.
  */
 const accuracyFlag = (c, basis) =>
-  basis === 'unusual' ? c.unusual : c.percent != null && c.percent >= V1_FLAG_PERCENT;
+  basis === 'unusual'
+    ? c.unusual
+    : c.percent != null && c.percent >= V1_FLAG_PERCENT;
 
 /**
  * A label for every cell. A cell's position cluster is the one the cell
@@ -83,14 +89,19 @@ export function labelCells(cells, cellClusters, { basis = 'absolute' } = {}) {
  * @param {{aircraft: number, hours: number}|null} largestCluster the day's
  *   largest reported-position cluster that passes the display minimum, or null
  */
-export function summarizeRegion(cells, largestCluster = null, { basis = 'absolute' } = {}) {
+export function summarizeRegion(
+  cells,
+  largestCluster = null,
+  { basis = 'absolute' } = {},
+) {
   const observed = cells.filter((c) => c.percent != null);
   return {
     observed: observed.length,
     thin: cells.length - observed.length,
     lowAccuracy: cells.filter((c) => accuracyFlag(c, basis)).length,
     unusual: cells.filter((c) => c.state === 'unusual').length,
-    judged: cells.filter((c) => c.state === 'unusual' || c.state === 'usual').length,
+    judged: cells.filter((c) => c.state === 'unusual' || c.state === 'usual')
+      .length,
     noBaseline: cells.filter((c) => c.state === 'no-baseline').length,
     cluster: largestCluster
       ? { aircraft: largestCluster.aircraft, hours: largestCluster.hours }

@@ -55,7 +55,8 @@ const eventText = (event) =>
 
 /** When a live event's last hour ended, or null on a recorded day. */
 const endedAt = (event, pack) =>
-  Array.isArray(pack.hourStarts) && Number.isFinite(pack.hourStarts[event.endHour])
+  Array.isArray(pack.hourStarts) &&
+  Number.isFinite(pack.hourStarts[event.endHour])
     ? pack.hourStarts[event.endHour] + HOUR_MS
     : null;
 
@@ -63,7 +64,12 @@ const endedAt = (event, pack) =>
  * @param {{places?: object[], loadLast24?: () => Promise<object>,
  *   now?: () => number, onChange?: () => void}} options
  */
-export function createEventsList({ places = [], loadLast24, now = Date.now, onChange }) {
+export function createEventsList({
+  places = [],
+  loadLast24,
+  now = Date.now,
+  onChange,
+}) {
   let last24 = null;
   let askedAt = -Infinity;
   let picked = null;
@@ -115,7 +121,11 @@ export function createEventsList({ places = [], loadLast24, now = Date.now, onCh
           active: picked === event.id,
         });
         const ended = replayed ? null : endedAt(event, pack);
-        if (picked === event.id && ended !== null && now() - ended > GNSS_RECENT_MS)
+        if (
+          picked === event.id &&
+          ended !== null &&
+          now() - ended > GNSS_RECENT_MS
+        )
           items.push({
             id: `gnss-event-${event.id}-older`,
             text: t(

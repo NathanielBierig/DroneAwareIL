@@ -66,7 +66,7 @@ export function buildBaselineFile(store, days, region = 'israel', { builtAt = ne
 }
 
 export function assertHistoryPath(file) {
-  const resolved = path.resolve(file).replaceAll('\\', '/');
+  const resolved = path.win32.resolve(file).replaceAll('\\', '/');
   if (!resolved.toLowerCase().startsWith('c:/dev/data/'))
     throw new Error(`history files must be under C:/dev/data (never committed), got ${file}`);
 }
