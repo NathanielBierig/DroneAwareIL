@@ -6,7 +6,11 @@
  * - GEV_SITE_PASSWORD set: the gate is on (dev, preview and the Docker launcher).
  * - GEV_HOSTED=1, or running on Railway: hosted mode. The server refuses to start unless a password of
  *   at least MIN_HOSTED_PASSWORD_LENGTH characters is set, so a hosted copy can
- *   never run open.
+ *   never run open by accident.
+ * - GEV_PUBLIC=1 (issue 60): the owner opens the site to everyone on purpose.
+ *   The gate is off even if a password is still set (it is ignored, with one
+ *   log line), so going public is one variable and going private again is
+ *   deleting it.
  *
  * The password is never logged and never reaches the browser bundle.
  *
@@ -19,7 +23,8 @@
  * Steps for the owner: docs/HOSTED-PASSWORD.md.
  */
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { isHostedMode } from '../providers/hostedMode.js';
+import { isHostedMode, isPublicMode } from '../providers/hostedMode.js';
+import { clientIp, trustedProxyHops } from './client-ip.js';
 
 export const MIN_HOSTED_PASSWORD_LENGTH = 12;
 export const MIN_GUEST_TOKEN_LENGTH = 24;
@@ -33,15 +38,28 @@ const GUEST_PATH = /^\/guest\/([^/]+)\/?$/;
 const REALM = 'DroneAwareIL';
 
 // Hosted-mode detection lives with the providers, which also need it (issue 27).
-export { HOST_MARKERS, isHostedMode } from '../providers/hostedMode.js';
+export {
+  HOST_MARKERS,
+  isHostedMode,
+  isPublicMode,
+} from '../providers/hostedMode.js';
 
 /**
  * Decide the site password for this start.
  * @returns {string} The password, or '' when the gate is off.
  * @throws When hosted mode has no password or one that is too short.
  */
-export function resolveSitePassword(env = process.env) {
+export function resolveSitePassword(env = process.env, log = console.log) {
   const password = String(env.GEV_SITE_PASSWORD ?? '');
+  if (isPublicMode(env)) {
+    // Never the value, only that one is set.
+    log(
+      password
+        ? '[site-password] public mode (GEV_PUBLIC): the site is open; GEV_SITE_PASSWORD is set but ignored.'
+        : '[site-password] public mode (GEV_PUBLIC): the site is open to everyone.',
+    );
+    return '';
+  }
   if (!isHostedMode(env)) return password;
   if (!password) {
     throw new Error(
@@ -123,22 +141,6 @@ export function isAllowed(req, password, guestToken = '') {
 }
 
 /**
- * Client key for the wrong-token limit. Behind Railway's proxy the socket peer
- * is the proxy, and the leftmost X-Forwarded-For entry is whatever the client
- * typed, so take the rightmost entry (added by the proxy nearest to us).
- */
-function guestClientKey(req, hosted) {
-  if (hosted) {
-    const forwarded = String(req.headers?.['x-forwarded-for'] ?? '')
-      .split(',')
-      .map((part) => part.trim())
-      .filter(Boolean);
-    if (forwarded.length) return forwarded[forwarded.length - 1];
-  }
-  return String(req.socket?.remoteAddress || 'local');
-}
-
-/**
  * Fixed-window counter of wrong /guest/ attempts, per client and in total. The
  * total ceiling also holds if a client can mint fresh keys; the map is capped.
  */
@@ -196,11 +198,13 @@ export function sitePasswordMiddleware(
   { guestToken = '', hosted = false, now = Date.now } = {},
 ) {
   const limiter = guestToken ? makeGuestLimiter(now) : null;
+  const hops = trustedProxyHops();
   return (req, res, next) => {
     if (isAllowed(req, password, guestToken)) return next();
     const guest = limiter ? GUEST_PATH.exec(pathOf(req.url)) : null;
     if (guest && /^(GET|HEAD)$/.test(req.method ?? 'GET')) {
-      const key = guestClientKey(req, hosted);
+      // Behind the host proxy: the proxy-added address (client-ip.js).
+      const key = clientIp(req, { hosted, hops });
       if (!limiter.blocked(key)) {
         let given = '';
         try {

@@ -31,6 +31,7 @@ The eAIP footer and the gov.il AIP page say copying or storing needs MAPA's prio
 ## 6. Security and hosting
 - Secrets: `.env` and keys never committed; the OpenAIP key appeared in earlier transcripts, so rotate it; scan git history before the repo goes public.
 - Hosting: upstream calls are cached server-side, never per visitor; an always-on server needs a standalone server entry, a login or access control, and rate limits.
+- Open hosted site (issue 60, built 2026-12-21): `GEV_PUBLIC=1` runs the hosted site with no password. Before adding it: items 2 and 6 here are settled, a Railway hard spending limit is set (about $0.0005 and 10 MB per first visit, about 1 MB per reload), and the address check in `docs/HOSTED-PASSWORD.md` passes while the password is still on (a forged `X-Forwarded-For` must not escape the per-visitor limit of 300 data requests a minute). Key setup is unreachable in public mode (hosted server has no Provider Settings, and no address is trusted for it).
 - Upstream licence: keep the MIT LICENSE and attribution of bilawalsidhu/gods-eye-view.
 
 ## Log
@@ -41,4 +42,5 @@ The eAIP footer and the gov.il AIP page say copying or storing needs MAPA's prio
 | 2 Mapa decided | | | |
 | 3 licences settled | 2026-12-16 | owner | Linked credits, ODbL downloads on the site, stance in `docs/sources.md` "Public site". Owner confirmed: publish the downloads; keep the site free of ads, donations and paid tiers (OpenAIP CC BY-NC). |
 | 4 hard-rule review | 2026-12-16 | owner | Ticket 26 (2026-12-13): live military-name lookups removed. Owner decided 2026-12-16: the repo may go public, and the official-restricted-area exception (e.g. the Kirya, ids and limits only) stays for public use. Still open: apply the history rewrite for the old names pack, scans in LEFTOVERS-SCAN. |
+| 6 open site ready | 2026-12-21 | Claude (issue 60) | Public switch, caching, per-visitor limit, key setup locked; tests in `server/standalone/public-mode.test.mjs`. Not yet switched on. The address check runs on the next deploy, before `GEV_PUBLIC` is added. |
 | 6 secrets and history scan | | | |

@@ -5,6 +5,7 @@ import { createBrowserViteConfig } from '../../build/vite.js';
 import { localProviderPlugins } from '../providers/local.js';
 import { localMcpPlugin } from '../mcp/plugin.js';
 import { apiNotFoundPlugin } from './api-not-found.js';
+import { apiRateLimitPlugin } from './api-rate-limit.js';
 import { conformanceReferencesPlugin } from './conformance-references.js';
 import { googleTokenUnavailablePlugin } from './google-token-unavailable.js';
 import {
@@ -13,6 +14,7 @@ import {
   resolveSitePassword,
   sitePasswordPlugin,
 } from './site-password.js';
+import { staticCachePlugin } from './static-cache.js';
 import { standaloneVoiceTools } from './voiceTools.js';
 import { unwatchedRuntimeDirsPlugin } from './unwatched-cache.js';
 
@@ -33,13 +35,18 @@ export function standaloneConfig(
   // Guest link (issue 59): only means something behind a password.
   const guestToken = sitePassword ? resolveGuestToken(process.env) : '';
   const tools = standaloneVoiceTools();
+  const hosted = isHostedMode(process.env);
   return createBrowserViteConfig({
     plugins: [
       sitePasswordPlugin({
         password: sitePassword,
-        hosted: isHostedMode(process.env),
+        hosted,
         guestToken,
       }),
+      // Issue 60: per-visitor /api limit (hosted only) and browser caching
+      // for the built site (preview only). Both before any provider route.
+      apiRateLimitPlugin({ hosted }),
+      staticCachePlugin(),
       ...localProviderPlugins({
         realtime: { tools },
         gemini: { tools },
