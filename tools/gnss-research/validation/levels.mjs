@@ -38,6 +38,8 @@ const RECENT_RANK = Object.freeze({ medium: 2, high: 3 });
  * hour). A flagged hour is always medium or high here, so "any tier" is the
  * same set of hexes as `mainMapTier`; only the medium and high cuts differ.
  * Kept with the map's 5-aircraft floor so the two are compared on the same hexes.
+ * Only works on pre-#56 code: #56 removes `recentLevel` from `view()`, and
+ * after that this returns 0 for every hex.
  */
 export function mainBriefTier(cell) {
   return RECENT_RANK[cell.recentLevel] ?? 0;
