@@ -565,7 +565,9 @@ export function createGnssIntegrityLayer({
   function syncOverlays() {
     _view = computeView();
     if (!_markers || !_unusual) return;
-    const markers = _clustersOn && _view ? _view.markers : [];
+    // Live has no clusters or "unusual" judgement: going back to live
+    // clears both sets.
+    const markers = _clustersOn && _replay && _view ? _view.markers : [];
     _markers.set(
       markers.map((m) => ({
         id: `${layer.id}:${m.id}`,
@@ -1602,7 +1604,8 @@ export function createGnssIntegrityLayer({
             : [];
       function smallControls() {
         return {
-          chips: liveChips(),
+          // Clusters and "unusual" work on recorded days only: no switches live.
+          chips: [],
           ...(replay ? { segmented: replayMenu() } : {}),
           info: [
             t(SMALL_EMPTY),
@@ -1638,7 +1641,7 @@ export function createGnssIntegrityLayer({
       }
       function replayControls() {
         return {
-          chips: liveChips(),
+          chips: dayChips(),
           segmented: replayMenu(),
           slider: replaySlider(),
           list: eventList(),
@@ -1661,7 +1664,8 @@ export function createGnssIntegrityLayer({
           ],
         };
       }
-      function liveChips() {
+      /** The cluster and "unusual" switches: recorded days only (issue 62). */
+      function dayChips() {
         return [
           {
             id: 'gnss-clusters',
@@ -1741,7 +1745,8 @@ export function createGnssIntegrityLayer({
           ) + ' · '
         : '';
       return {
-        chips: liveChips(),
+        // Clusters and "unusual" work on recorded days only: no switches live.
+        chips: [],
         ...(replay ? { segmented: replayMenu() } : {}),
         info:
           coverageText +

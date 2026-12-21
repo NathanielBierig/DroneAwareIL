@@ -101,8 +101,16 @@ test('the approved texts match the fixed wording of labels.js and the marker sen
   assert.equal(BASELINE_MESSAGE, BASELINE_LABEL);
 });
 
-test('two key-card switches: clusters on by default, unusual off by default and labelled with the baseline', () => {
-  const { chips, end } = setup();
+test('live shows neither switch: clusters and unusual work on recorded days only', async () => {
+  const { layer, chips, end } = setup();
+  await layer.update({});
+  assert.deepEqual(chips(), {});
+  end();
+});
+
+test('two key-card switches on a recorded day: clusters on by default, unusual off by default and labelled with the baseline', async () => {
+  const { layer, chips, end } = setup();
+  await layer.setReplay({ day: DAY, hour: 7 });
   const c = chips();
   assert.equal(c['gnss-clusters'].active, true);
   assert.equal(c['gnss-unusual'].active, false);
@@ -210,11 +218,17 @@ test('unusual with a baseline that fails to load: nothing judged, said plainly',
   end();
 });
 
-test('live: no clusters can be checked, said plainly; unusual is not judged live', async () => {
-  const { layer, clusters, chips, end } = setup();
-  await layer.update({});
+test('back to live: switches gone, markers and outline cleared, fine print says why', async () => {
+  const { layer, clusters, unusual, chips, end } = setup();
+  await layer.setReplay({ day: DAY, hour: 7 });
   chips()['gnss-unusual'].onClick();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(clusters().items.size, 1);
+  assert.equal(unusual().items.size, 1);
+  await layer.clearReplay();
+  assert.deepEqual(chips(), {});
   assert.equal(clusters().items.size, 0);
+  assert.equal(unusual().items.size, 0);
   const { info } = layer.getRowControls();
   assert.match(info, /Position clusters cannot be checked on live data/);
   assert.match(info, /judged on recorded days only/);
