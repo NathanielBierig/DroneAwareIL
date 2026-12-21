@@ -1,6 +1,7 @@
 # DroneAwareIL
 
-**[Open the live map →](https://droneawareil.up.railway.app)**
+**[Open the live map →](https://droneawareil.up.railway.app)**  
+*Password protected for now: [ask me for access](https://github.com/NathanielBierig).*
 
 An OSINT drone conditions map of Israel: GNSS interference, official and community no-fly zones, wind and weather, all in one click.
 
