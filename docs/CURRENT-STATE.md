@@ -10106,6 +10106,14 @@ to start without a password of at least 12 characters, turns live reload off,
 and makes the Docker launcher trust no gateway for Provider Settings unless
 `GEV_KEY_SETUP_TRUSTED_PEERS` names one. Owner steps: `docs/HOSTED-PASSWORD.md`.
 
+Guest link: with a password and `GEV_GUEST_TOKEN` (24+ characters) set,
+`/guest/<token>` sets a 30-day `gev_guest` cookie (HttpOnly, Secure,
+SameSite=Lax) and redirects to `/`; that cookie passes the gate like the
+password. The cookie is an HMAC of the token keyed from the password, so a new
+token revokes every cookie. Wrong tokens get the plain 401 and are rate-limited
+(10 per client and 200 in total per 15 minutes). A shorter token logs a warning
+and leaves the link off.
+
 ## Québec CCTV integration
 
 The regular CCTV source loader reads `public/quebec-cameras.json` by default
