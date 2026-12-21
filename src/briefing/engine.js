@@ -4,6 +4,10 @@
 
 import { profileById } from './profiles.js';
 import { agoText } from '../layers/gnss/explain.js';
+import {
+  GNSS_SHARE_HIGH_PERCENT,
+  GNSS_SHARE_MEDIUM_PERCENT,
+} from '../layers/gnss/records.js';
 import { isolate, msg, t } from './i18nText.js';
 import { zoneReasons } from './zoneInfo.js';
 
@@ -16,10 +20,11 @@ export const AWARENESS_NOTICE = msg('Awareness only, not for flight decisions.')
  */
 export const BRIEFING_RULES = Object.freeze({
   gnss: Object.freeze({
-    // gpsjam.org's bands over the share of aircraft with low accuracy
-    // (one aircraft discounted): under 2% low, 2 to 10% medium, over 10% high.
-    mediumPercent: 2,
-    highPercent: 10,
+    // The map's tiers of the 24 h share of aircraft with low accuracy (one
+    // aircraft discounted), issue 56: up to 10% low, over 10 to 20% medium,
+    // over 20% high. One definition for the map and the brief.
+    mediumPercent: GNSS_SHARE_MEDIUM_PERCENT,
+    highPercent: GNSS_SHARE_HIGH_PERCENT,
     minAircraft: 5,
   }),
   wind: Object.freeze({
@@ -158,10 +163,11 @@ const ago = (ms) => agoText(ms, t);
 
 /**
  * GNSS reasons from the live map's recency look (issue 17, option B), so the
- * briefing never contradicts the hex the map draws. A recent flag whose hour
- * the server scored high follows the profile's `gnssHigh` (issue 23); a
- * medium one, or one whose level is unknown (older server), is a caution.
- * The 24-hour totals are evidence only.
+ * briefing never contradicts the hex the map draws. One definition with the
+ * map (issue 56): a hex flagged in the last 3 hours (drawn solid) takes the
+ * level of its 24 h share, on the map's tiers. Only HIGH there follows the
+ * profile's `gnssHigh` (NO-GO for a small quad); medium and low are CAUTION,
+ * since the hex was flagged recently and a low share is not clear.
  * Design: docs/superpowers/specs/2026-12-12-briefing-gnss-recency.md
  */
 function recencyReasons(gnss, profile) {
@@ -183,21 +189,29 @@ function recencyReasons(gnss, profile) {
     { id, component: 'gnss', severity, text, evidence },
   ];
   switch (gnss.look) {
-    case 'recent':
-      if (gnss.recentLevel === 'high')
+    case 'recent': {
+      const when = { ago: ago(gnss.flaggedAgoMs), medium: R.mediumPercent, high: R.highPercent };
+      if (gnss.level === 'high')
         return reason(
           'gnss-recent-high',
           profile?.gnssHigh ?? 'no-go',
-          t('High interference indicators were flagged here {ago}: many aircraft reported low navigation accuracy. This does not show the cause.', { ago: ago(gnss.flaggedAgoMs) }) +
+          t('High interference indicators here: over {high}% of aircraft reported low navigation accuracy in 24 hours, last flagged {ago}. This does not show the cause.', when) +
             (profile?.gnssHigh === 'caution'
               ? ` ${t('{name} can fly without GNSS, so this is a caution, not a stop.', { name: t(profile.name) })}`
               : ''),
         );
+      if (gnss.level === 'medium')
+        return reason(
+          'gnss-recent-medium',
+          'caution',
+          t('Medium interference indicators here: {medium} to {high}% of aircraft reported low navigation accuracy in 24 hours, last flagged {ago}. This does not show the cause.', when),
+        );
       return reason(
         'gnss-recent',
         'caution',
-        t('Interference indicators were flagged here {ago}: aircraft reported low navigation accuracy. This does not show the cause.', { ago: ago(gnss.flaggedAgoMs) }),
+        t('Interference indicators were flagged here {ago}, but the 24-hour share is low (up to {medium}% of aircraft). Not the same as clear. This does not show the cause.', when),
       );
+    }
     case 'earlier-unseen':
       return reason(
         'gnss-earlier-unseen',
@@ -744,7 +758,6 @@ export function assessBriefing({
               thin: reasons.some((r) => r.id === 'gnss-sparse'),
               look: gnss.look ?? null,
               flaggedAgoMs: gnss.flaggedAgoMs,
-              recentLevel: gnss.recentLevel,
             }
           : null,
     },

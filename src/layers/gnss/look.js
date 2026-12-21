@@ -34,6 +34,7 @@
  * (`index.js`) turns a kind into a shape's fill and outline.
  */
 import { hexColor } from '../../render/color.js';
+import { gnssShareLevel } from './records.js';
 
 export const GNSS_VIOLET = Object.freeze({
   high: '#6d28d9',
@@ -72,17 +73,22 @@ export const SHARE_ALPHA = Object.freeze({
   'share-high': 0.46,
 });
 
+const SHARE_KIND_OF_LEVEL = Object.freeze({
+  high: 'share-high',
+  medium: 'share-mid',
+  low: 'share-low',
+});
+
 /**
  * A small hex's live look. Never flagged (no hour with two degraded aircraft
  * at once): outline only. Flagged in the last few hours: solid, stronger with
- * the 24 h share. Flagged earlier only: stripes.
+ * the 24 h share level (`gnssShareLevel`, the same level the brief reports,
+ * issue 56). Flagged earlier only: stripes.
  */
 export function shareKind(cell, flaggedAgoMs, recentMs = GNSS_RECENT_MS) {
   if (!Number.isFinite(flaggedAgoMs)) return 'share-normal';
   if (flaggedAgoMs > recentMs) return 'share-earlier';
-  const percent = cell.percentDegraded;
-  if (percent > 20) return 'share-high';
-  return percent > 10 ? 'share-mid' : 'share-low';
+  return SHARE_KIND_OF_LEVEL[gnssShareLevel(cell.percentDegraded)];
 }
 
 /** Camera heights the fade runs between: none at FAR or above, full at NEAR. */

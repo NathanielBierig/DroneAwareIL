@@ -18,7 +18,6 @@ const tally = (lat, aircraft, degraded, flagged) => ({
   degraded,
   flaggedAgoMs: flagged ? HOUR : null,
   observedAgoMs: 0,
-  recentLevel: null,
 });
 
 function setup() {

@@ -74,17 +74,17 @@ const HEX_LOOKS = Object.freeze([
   {
     swatch: 'solid',
     color: GNSS_VIOLET.high,
-    label: msg('Last {hours} h: low-accuracy share over 20%'),
+    label: msg('Last {hours} h: high, low-accuracy share over 20%'),
   },
   {
     swatch: 'fill',
     color: GNSS_VIOLET.medium,
-    label: msg('Last {hours} h: low-accuracy share 10–20%'),
+    label: msg('Last {hours} h: medium, low-accuracy share 10–20%'),
   },
   {
     swatch: 'fill',
     color: GNSS_VIOLET.faint,
-    label: msg('Last {hours} h: low-accuracy share up to 10%'),
+    label: msg('Last {hours} h: low, low-accuracy share up to 10%'),
   },
   {
     swatch: 'stripes',

@@ -51,6 +51,32 @@ export const GNSS_LIVE_WINDOW_MS = 24 * 60 * 60_000;
 export const GNSS_MEDIUM_PERCENT = 2;
 export const GNSS_HIGH_PERCENT = 10;
 
+/**
+ * Tiers of the 24 h low-accuracy share (issue 56): the ONE level the map's
+ * small hexes are shaded by and the brief reports. Up to 10% low, over 10% to
+ * 20% medium, over 20% high. The gpsjam bands above only decide whether an
+ * hour is "flagged" (indicators at all), never the level word.
+ */
+export const GNSS_SHARE_MEDIUM_PERCENT = 10;
+export const GNSS_SHARE_HIGH_PERCENT = 20;
+
+/** A share in percent (as shown, one decimal) to its level word. */
+export function gnssShareLevel(percent) {
+  if (percent > GNSS_SHARE_HIGH_PERCENT) return 'high';
+  return percent > GNSS_SHARE_MEDIUM_PERCENT ? 'medium' : 'low';
+}
+
+/**
+ * The 24 h share of a cell, rounded to one decimal as the map shows it, and
+ * its level. One degraded aircraft is discounted once over the 24 hours. Map
+ * and brief both call this, so they read the same number at the same edge.
+ */
+export function gnssShare(aircraft, degraded) {
+  const { percent } = gnssIntegrityLevel(aircraft, degraded);
+  const shown = Math.round(percent * 10) / 10;
+  return { percent: shown, level: gnssShareLevel(shown) };
+}
+
 /** Primary cell state: what the data shows (low navigation accuracy). */
 export const GNSS_ANOMALY_STATE = 'navigation-integrity-anomaly';
 export const GNSS_NOMINAL_STATE = 'nominal';
@@ -363,7 +389,7 @@ export function binGnssCells(store) {
 export function cellsFromTallies(tallies) {
   return tallies.map(({ id, aircraft, degraded }) => {
     const [lat, lon] = cellToLatLng(id);
-    const { percent, level } = gnssIntegrityLevel(aircraft, degraded);
+    const { level } = gnssIntegrityLevel(aircraft, degraded);
     return {
       id,
       lat,
@@ -371,7 +397,7 @@ export function cellsFromTallies(tallies) {
       boundary: cellToBoundary(id).map(([lat, lon]) => ({ lat, lon })),
       aircraft,
       degraded,
-      percentDegraded: Math.round(percent * 10) / 10,
+      percentDegraded: gnssShare(aircraft, degraded).percent,
       level,
     };
   });

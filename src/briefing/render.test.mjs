@@ -204,8 +204,11 @@ test('the page shows one tile per condition: big word, small number', () => {
 test('the rules table describes the live recency rule and the older fallback', () => {
   const brief = assessBriefing({ now: 0, altitudeM: 120, gnss: null, weather: null });
   const html = renderBriefing(brief, { lat: 32, lon: 35 });
-  assert.match(html, /flagged in the last 3 hours in a high hour: NO-GO/);
-  assert.match(html, /in a medium hour or level unknown: CAUTION/);
+  assert.match(html, /high and flagged in the last 3 hours: NO-GO/);
+  assert.match(html, /medium or low and flagged in the last 3 hours: CAUTION/);
+  // The map's tiers (issue 56).
+  assert.match(html, /low up to 10%, medium up to 20%, high above 20%/);
+  assert.match(html, /at least 2% of aircraft \(one discounted\) reported low accuracy/);
   assert.match(html, /flagged earlier with no aircraft since: CAUTION/);
   assert.match(html, /Without recency data/);
 });

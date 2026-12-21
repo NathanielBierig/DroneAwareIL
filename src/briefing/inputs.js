@@ -4,7 +4,7 @@ import { latLngToCell } from 'h3-js';
 import {
   GNSS_H3_RESOLUTION,
   GNSS_SMALL_H3_RESOLUTION,
-  gnssIntegrityLevel,
+  gnssShare,
 } from '../layers/gnss/records.js';
 import { recencyKind } from '../layers/gnss/look.js';
 import { BRIEFING_RULES } from './engine.js';
@@ -32,9 +32,10 @@ function distanceKm(lat1, lon1, lat2, lon2) {
  * map's own function, so the two never disagree. An answer without the
  * `flaggedAgoMs` field has unknown recency: `look` is null, never "normal".
  *
- * `recentLevel` is the worst level of the hours flagged in the last 3 hours,
- * as the server scored them (issue 23): 'medium', 'high' or null for none.
- * An answer without the field leaves it undefined (unknown), never medium.
+ * `percent` and `level` are the 24 h low-accuracy share and its level
+ * (`gnssShare`), the same number and tiers the map shades the hex by (issue
+ * 56). Whether that level counts now is the look's job: only a `recent` look
+ * (flagged in the last 3 hours) makes it a current level.
  *
  * @param {{id: string, aircraft: number, degraded: number}[]} cells
  *   `window.cells` of the /api/gnss-integrity response.
@@ -81,7 +82,7 @@ export function gnssAround(
       ...ages,
       look: 'no-data',
     };
-  const { percent, level } = gnssIntegrityLevel(aircraft, degraded);
+  const { percent, level } = gnssShare(aircraft, degraded);
   const coverage =
     aircraft < BRIEFING_RULES.gnss.minAircraft ? 'sparse' : 'observed';
   const known = cell && 'flaggedAgoMs' in cell;
@@ -104,12 +105,6 @@ export function gnssAround(
           : 0,
       })
     : null;
-  const recentLevel =
-    cell && 'recentLevel' in cell
-      ? cell.recentLevel === 'high' || cell.recentLevel === 'medium'
-        ? cell.recentLevel
-        : null
-      : undefined;
   return {
     coverage,
     aircraft,
@@ -121,7 +116,6 @@ export function gnssAround(
     flaggedAgoMs,
     observedAgoMs: ages.observedAgoMs,
     look,
-    recentLevel,
   };
 }
 

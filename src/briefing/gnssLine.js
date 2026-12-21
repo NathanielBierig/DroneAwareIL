@@ -45,8 +45,9 @@ export function gnssIndicatorLine(gnss) {
   // Flagged in the last 24 h: the same look name and last-seen time as the
   // map's hex card (ticket 11). The look is the one `gnssAround` took from the
   // map's recencyKind (issue 17), never worked out a second time here. Only
-  // when the 24 h share is high too does the line say many aircraft reported
-  // low accuracy; otherwise it names the look, as the map card does.
+  // when the hex is high on the map's share tiers (issue 56) does the line say
+  // many aircraft reported low accuracy; otherwise it names the look, as the
+  // map card does.
   const hex = gnss?.look
     ? explainGnssHex({ kind: gnss.look, flaggedAgoMs: gnss.flaggedAgoMs }, t)
     : null;
@@ -54,7 +55,8 @@ export function gnssIndicatorLine(gnss) {
   let text = gnss ? areaText : t(UNAVAILABLE_TEXT);
   if (hex) {
     const seen = hex.lastSeen ? ` ${hex.lastSeen}.` : '';
-    text = fromShare(gnss).accuracyFlag
+    // "Many aircraft" only at the map's high tier, flagged in the last 3 h.
+    text = gnss.look === 'recent' && gnss.level === 'high'
       ? `${areaText}${seen}`
       : `${hex.title}.${seen}`;
   }
