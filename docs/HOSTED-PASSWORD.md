@@ -13,6 +13,8 @@ How it works: `server/standalone/site-password.js` puts a browser password promp
 | `GEV_GUEST_TOKEN` | optional: a long random token, 24 characters or more | Turns on the guest link (below). Unset means off |
 | `GEV_PUBLIC` | leave unset; `1` only to open the site to everyone (below) | Public mode: no password at all. Without it, no password still means no start |
 | `GEV_API_LIMIT_PER_MIN` | leave unset (300) | Data requests a minute each visitor address may make before getting "429 Too many requests" |
+| `GEV_STATS_TOKEN` | optional: a long random token, 24 characters or more | Turns on your private visitor counter (below). Unset means no stats view |
+| `GEV_VISITS_FILE` | leave unset (the volume is used by itself) | Only to save visit counts somewhere else; `off` keeps them in memory |
 | `GEV_TRUSTED_PROXY_HOPS` | leave unset (1) | Only if the post-deploy check below shows Railway adds an extra hop |
 | `GEV_ALLOWED_HOSTS` | the site's address, e.g. `yourapp.up.railway.app` | Otherwise the server refuses the host's address |
 | `GEV_KEY_SETUP_TRUSTED_PEERS` | `none` | Nobody on the host can reach Provider Settings (hosted mode already defaults to this; setting it makes it explicit) |
@@ -91,6 +93,35 @@ The per-visitor limit needs the visitor's real address. Behind Railway's proxy t
    - **Bad, every answer `200`:** the forged header got through. Do not switch public mode on; report it.
    - All `401`: the password was wrong; run it again.
 3. Within that same minute, open the site on your phone over mobile data (not Wi-Fi). It must load normally. If it gets 429 too, every visitor shares one address (Railway adds an extra hop): set `GEV_TRUSTED_PROXY_HOPS` = `2`, redeploy and repeat.
+
+## Visitor counter (issue 61)
+
+A private count of visits that only you can see. No outside analytics service, no cookies, no stored addresses. It runs in hosted mode, with or without a password.
+
+What it counts, per day (Israel time), for the last 90 days:
+
+- `loads`: times someone opened the site's page. Data requests, panning the map and pages that do not exist do not count.
+- `visitors`: different visitors that day. A visitor is one network address on one day.
+- `passwordLoads` / `passwordVisitors` and `guestLoads` / `guestVisitors`: only while the password is on, split by password or guest link.
+- `bots`: page loads from programs that say they are a bot or a script. Not in `loads` or `visitors`.
+- `restarted`: the server restarted that day (a redeploy), so someone who came back after it is counted twice.
+
+How it stays private: the address is mixed with a random secret made fresh each day, which lives only in the server's memory and is thrown away at midnight. Only the day's totals are saved, to `visits.json` on the volume, so they survive a redeploy. Without the volume they reset on every redeploy.
+
+Switch on:
+
+1. Make a token with the same PowerShell line as the guest link above (use a new one, not the guest token).
+2. In Railway, add the service variable `GEV_STATS_TOKEN` with that value, and redeploy.
+3. The deploy log says `[visitor-stats] counting page loads, saving to /data/visits.json; stats view on`. If it says the token is shorter than 24 characters, the view stays off.
+4. Open `https://droneawareil.up.railway.app/api/visits/<token>` (while the password is on, the browser asks for it first). You get the daily totals, newest first. Keep the link to yourself, like a password; it is not linked anywhere on the site. A wrong token gets the normal "Unknown API route" 404.
+
+Each day, shortly after midnight Israel time, the Railway log has one line such as `[visitor-stats] 2026-12-21: 40 page loads, 12 visitors, 3 bot loads.`
+
+Good to know:
+
+- People sharing one network (an office, a school, a phone carrier) count as one visitor; one person on phone and laptop counts as two.
+- Like the guest link, the token sits in the address, so Railway's request log may show it. To change it, set a new `GEV_STATS_TOKEN` and redeploy; the counts are kept.
+- If the address check above found that all visitors share one address, `visitors` stays at 1 a day until `GEV_TRUSTED_PROXY_HOPS` is fixed.
 
 ## Keeping GNSS history across redeploys (Railway volume)
 
