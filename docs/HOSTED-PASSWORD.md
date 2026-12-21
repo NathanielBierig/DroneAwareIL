@@ -6,23 +6,23 @@ How it works: `server/standalone/site-password.js` puts a browser password promp
 
 ## Settings (on the host, never in the repo)
 
-| Setting | Value | Why |
-| --- | --- | --- |
-| `GEV_HOSTED` | `1` | Hosted mode: no password, no start |
-| `GEV_SITE_PASSWORD` | a long random password, 12 characters or more (20+ is better) | The lock. Keep it in your password manager only |
-| `GEV_GUEST_TOKEN` | optional: a long random token, 24 characters or more | Turns on the guest link (below). Unset means off |
-| `GEV_PUBLIC` | leave unset; `1` only to open the site to everyone (below) | Public mode: no password at all. Without it, no password still means no start |
-| `GEV_API_LIMIT_PER_MIN` | leave unset (300) | Data requests a minute each visitor address may make before getting "429 Too many requests" |
-| `GEV_STATS_TOKEN` | optional: a long random token, 24 characters or more | Turns on your private visitor counter (below). Unset means no stats view |
-| `GEV_VISITS_FILE` | leave unset (the volume is used by itself) | Only to save visit counts somewhere else; `off` keeps them in memory |
-| `GEV_TRUSTED_PROXY_HOPS` | leave unset (1) | Only if the post-deploy check below shows Railway adds an extra hop |
-| `GEV_ALLOWED_HOSTS` | the site's address, e.g. `yourapp.up.railway.app` | Otherwise the server refuses the host's address |
-| `GEV_KEY_SETUP_TRUSTED_PEERS` | `none` | Nobody on the host can reach Provider Settings (hosted mode already defaults to this; setting it makes it explicit) |
-| `RAILWAY_RUN_UID` | `0`, only with a volume | Lets the server write the volume; it drops back to the normal user at once |
-| `GEV_GNSS_HISTORY_FILE` | leave unset (the volume is used by itself) | Only to save GNSS history somewhere else |
-| `GEV_GNSS_POLLER` | leave unset (on in hosted mode); `off` to stop it | The server reads the aircraft feed by itself, so GNSS history fills with no browser open. That outgoing traffic also keeps Railway from putting the service to sleep. Off on your own computer unless set to `on` |
-| `GEV_GNSS_POLL_SECONDS` | leave unset (120); 60 to 3600 | Seconds between two reads. 120 is 720 reads a day. adsb.lol allows 500 a day without a key, so without one set 180 or more (480 a day). With the 1,000 a day key, keep it at 87 or more. A long gap may let Railway put the service to sleep |
-| `GEV_ADSBLOL_API_KEY` | your free adsb.lol key | Raises the limit to 1,000 a day with the free "adhoc" key (request form), or 7,200 with a feeder key. The 30-day anonymous key stays at 500. How to get one: https://www.adsb.lol/docs/open-data/api/. Without it the server logs once that it has no key |
+| Setting                       | Value                                                         | Why                                                                                                                                                                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GEV_HOSTED`                  | `1`                                                           | Hosted mode: no password, no start                                                                                                                                                                                                                        |
+| `GEV_SITE_PASSWORD`           | a long random password, 12 characters or more (20+ is better) | The lock. Keep it in your password manager only                                                                                                                                                                                                           |
+| `GEV_GUEST_TOKEN`             | optional: a long random token, 24 characters or more          | Turns on the guest link (below). Unset means off                                                                                                                                                                                                          |
+| `GEV_PUBLIC`                  | leave unset; `1` only to open the site to everyone (below)    | Public mode: no password at all. Without it, no password still means no start                                                                                                                                                                             |
+| `GEV_API_LIMIT_PER_MIN`       | leave unset (300)                                             | Data requests a minute each visitor address may make before getting "429 Too many requests"                                                                                                                                                               |
+| `GEV_STATS_TOKEN`             | optional: a long random token, 24 characters or more          | Turns on your private visitor counter (below). Unset means no stats view                                                                                                                                                                                  |
+| `GEV_VISITS_FILE`             | leave unset (the volume is used by itself)                    | Only to save visit counts somewhere else; `off` keeps them in memory                                                                                                                                                                                      |
+| `GEV_TRUSTED_PROXY_HOPS`      | leave unset (2 on Railway, 1 elsewhere)                       | Only if Railway changes how it fills `X-Forwarded-For` (check below)                                                                                                                                                                                      |
+| `GEV_ALLOWED_HOSTS`           | the site's address, e.g. `yourapp.up.railway.app`             | Otherwise the server refuses the host's address                                                                                                                                                                                                           |
+| `GEV_KEY_SETUP_TRUSTED_PEERS` | `none`                                                        | Nobody on the host can reach Provider Settings (hosted mode already defaults to this; setting it makes it explicit)                                                                                                                                       |
+| `RAILWAY_RUN_UID`             | `0`, only with a volume                                       | Lets the server write the volume; it drops back to the normal user at once                                                                                                                                                                                |
+| `GEV_GNSS_HISTORY_FILE`       | leave unset (the volume is used by itself)                    | Only to save GNSS history somewhere else                                                                                                                                                                                                                  |
+| `GEV_GNSS_POLLER`             | leave unset (on in hosted mode); `off` to stop it             | The server reads the aircraft feed by itself, so GNSS history fills with no browser open. That outgoing traffic also keeps Railway from putting the service to sleep. Off on your own computer unless set to `on`                                         |
+| `GEV_GNSS_POLL_SECONDS`       | leave unset (120); 60 to 3600                                 | Seconds between two reads. 120 is 720 reads a day. adsb.lol allows 500 a day without a key, so without one set 180 or more (480 a day). With the 1,000 a day key, keep it at 87 or more. A long gap may let Railway put the service to sleep              |
+| `GEV_ADSBLOL_API_KEY`         | your free adsb.lol key                                        | Raises the limit to 1,000 a day with the free "adhoc" key (request form), or 7,200 with a feeder key. The 30-day anonymous key stays at 500. How to get one: https://www.adsb.lol/docs/open-data/api/. Without it the server logs once that it has no key |
 
 Never put the password in `.env.example`, a commit, an issue or a chat. If it leaks, change it on the host and restart.
 
@@ -52,6 +52,7 @@ A secret link that opens the site without the password prompt, for example for a
 To revoke: change or delete `GEV_GUEST_TOKEN` in Railway and redeploy. Every guest cookie and the old link stop working at once. Changing the site password also revokes them.
 
 Good to know:
+
 - A wrong token gets the normal password prompt. After 10 wrong tries in 15 minutes from one address, that address gets only the prompt for the rest of the 15 minutes, even with the right token.
 - Everyone with the link shares it. Treat it like a password: it stays in the guest's browser history, and the host's request logs may show it.
 - The server never logs the token or the cookie.
@@ -59,6 +60,7 @@ Good to know:
 ## Public mode: open to everyone (issue 60)
 
 Opens the hosted site with no password, for a live link on GitHub. Before switching it on:
+
 - `docs/PUBLIC-RELEASE-CHECKLIST.md` allows it (items 2, Mapa, and 6, secrets and history scan, are still open there).
 - A hard spending limit is set in Railway: every visit costs a little.
 - The address check below has passed. Run it while the password is still on.
@@ -72,27 +74,21 @@ Then:
 To close it again: delete `GEV_PUBLIC` and redeploy. The password (and the guest link, if set) work again at once. Only exact on-words switch it on (`1`, `true`, `yes`, `on`); `0`, a typo or an empty value keep the site closed, and with no password the server refuses to start, as before.
 
 What protects the hosted site (on in hosted mode, with or without a password):
+
 - **Per-visitor limit.** Each visitor address may make 300 data (`/api`) requests a minute. Past that it gets "429 Too many requests" with a `Retry-After` time in seconds. Measured 2026-12-21: a page load makes 16 data requests, an open tab about 2 a minute, and each pan or zoom to a new area about 6. Someone moving the map 20 times a minute makes about 120, so 300 leaves room for that, reloads and a few people sharing one office network; a script hammering the data meets it within seconds. The Railway spending limit stays the real cost backstop.
 - **Browser caching.** The app files carry a "keep this" header. Measured 2026-12-21 on the built site, served locally: first load 10.0 MB before and after; a reload 1.00 MB before and 0.96 MB after (the server already answered most reloads with short "not changed" replies); the big change is requests, as a reload now asks the server for 5 static files instead of 156. What is still downloaded is the live map data. The page itself is always checked with the server, so a new deploy shows at once; Cesium, aircraft models and icons can be up to a day old after an upgrade. Not yet measured through Railway: on the first deploy, check a reload in the browser's network panel (most files "from disk cache" or "memory cache").
 - **Key settings locked.** The hosted server never has Provider Settings, and in public mode no address is trusted for it, whatever `GEV_KEY_SETUP_TRUSTED_PEERS` says.
 
-### Address check (before switching public mode on)
+### Address check (done 2026-12-21)
 
-The per-visitor limit needs the visitor's real address. Behind Railway's proxy the server takes the last address in the `X-Forwarded-For` header, the one Railway's proxy adds; anything before it was typed by the visitor and is ignored. Railway's docs do not describe this header (checked 2026-12-21), so check it once, with the password still on.
+The per-visitor limit and the visitor counter need the visitor's real address. Measured live on 2026-12-21 with `GET /api/client-key-shape`, which answers the caller with only kinds (public or private, IPv4 or IPv6, port or not) and short salted tags, never an address:
 
-1. After the deploy with this change, open a page of the site, then look in the Railway deploy log for one line starting `[api-rate-limit] proxy headers:`. It shows only counts, never an address.
-   - `1 X-Forwarded-For entry` (or more): good, go on.
-   - `NO X-Forwarded-For`: every visitor would share one address. Do not switch public mode on; this needs a code change.
-2. In PowerShell (replace the address with the site's; it asks for the password in a Windows prompt, and any user name works):
+- Railway sends `X-Forwarded-For` as **[visitor, Railway edge]**. The visitor entry stays the same across requests and equals `X-Real-IP`; the edge entry changes almost every request.
+- A visitor-sent `X-Forwarded-For` or `X-Real-IP` is replaced by Railway, not passed on, so it cannot be forged.
+- With the old default (trust 1 hop, take the last entry) the limit keyed on the changing edge address and never filled: 310 requests in 4 s, no 429, and the visitor counter counted edge servers as visitors. With 2 hops: 330 requests in 7 s gave 24 x 429 with `Retry-After`, and a faked header still got 429.
+- So on Railway the code now trusts 2 hops by default (`server/standalone/client-ip.js`). `GEV_TRUSTED_PROXY_HOPS` overrides it.
 
-   ```powershell
-   $c=Get-Credential; $u='https://droneawareil.up.railway.app/api/flights'; 1..310 | % { try { (Invoke-WebRequest $u -Credential $c -Headers @{'X-Forwarded-For'="10.0.0.$($_ % 250)"; 'X-Real-IP'="10.0.0.$($_ % 250)"} -UseBasicParsing).StatusCode } catch { $_.Exception.Response.StatusCode.value__ } } | Group-Object | Select Name,Count
-   ```
-
-   - **Good:** about 300 answers of `200`, then `429`. A forged header on each request did not give a fresh allowance.
-   - **Bad, every answer `200`:** the forged header got through. Do not switch public mode on; report it.
-   - All `401`: the password was wrong; run it again.
-3. Within that same minute, open the site on your phone over mobile data (not Wi-Fi). It must load normally. If it gets 429 too, every visitor shares one address (Railway adds an extra hop): set `GEV_TRUSTED_PROXY_HOPS` = `2`, redeploy and repeat.
+To check again (for example if Railway changes its proxy): open `https://<site>/api/client-key-shape` a few times. The `key` tag must equal the first `forwarded` tag and stay the same across requests. The first 3 hosted `/api` requests after each deploy also log the same shape (`[api-rate-limit] address shape:`).
 
 ## Visitor counter (issue 61)
 
@@ -121,7 +117,7 @@ Good to know:
 
 - People sharing one network (an office, a school, a phone carrier) count as one visitor; one person on phone and laptop counts as two.
 - Like the guest link, the token sits in the address, so Railway's request log may show it. To change it, set a new `GEV_STATS_TOKEN` and redeploy; the counts are kept.
-- If the address check above found that all visitors share one address, `visitors` stays at 1 a day until `GEV_TRUSTED_PROXY_HOPS` is fixed.
+- Counts before the 2026-12-21 hops fix are too high: each request counted as a new visitor (address check above).
 
 ## Keeping GNSS history across redeploys (Railway volume)
 

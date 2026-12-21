@@ -151,6 +151,23 @@ test('the visitor address is the proxy-added X-Forwarded-For entry, not a typed 
   assert.equal(trustedProxyHops({}), 1);
   assert.equal(trustedProxyHops({ GEV_TRUSTED_PROXY_HOPS: '2' }), 2);
   assert.equal(trustedProxyHops({ GEV_TRUSTED_PROXY_HOPS: 'lots' }), 1);
+  // Railway sends [visitor, Railway edge] (measured live 2026-12-21).
+  assert.equal(trustedProxyHops({ RAILWAY_SERVICE_ID: 'svc' }), 2);
+  assert.equal(
+    trustedProxyHops({
+      RAILWAY_SERVICE_ID: 'svc',
+      GEV_TRUSTED_PROXY_HOPS: '1',
+    }),
+    1,
+  );
+  assert.equal(
+    clientIp(
+      { headers: { 'x-forwarded-for': '198.51.100.7, 203.0.113.50' } },
+      { hosted: true, hops: trustedProxyHops({ RAILWAY_SERVICE_ID: 'svc' }) },
+    ),
+    '198.51.100.7',
+    'on Railway the visitor entry, not the changing edge entry',
+  );
 });
 
 test('a burst from one address gets 429 with Retry-After; other visitors do not', () => {
