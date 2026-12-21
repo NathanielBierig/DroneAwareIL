@@ -232,9 +232,11 @@ test('the first hosted /api request logs the proxy header shape once, never an a
     }),
   );
   hit(limit, req('/api/flights', { 'x-forwarded-for': '198.51.100.31' }));
-  assert.equal(logs.length, 1, 'once');
-  assert.match(logs[0], /2 X-Forwarded-For entries, X-Real-IP present/);
-  assert.equal(/\d+\.\d+\.\d+\.\d+/.test(logs[0]), false, 'no address');
+  const headerLines = logs.filter((l) => l.includes('proxy headers'));
+  assert.equal(headerLines.length, 1, 'once');
+  assert.match(headerLines[0], /2 X-Forwarded-For entries, X-Real-IP present/);
+  for (const line of logs)
+    assert.equal(/\d+\.\d+\.\d+\.\d+/.test(line), false, 'no address');
   assert.match(
     proxyHeaderShape(req('/api/x')),
     /NO X-Forwarded-For.*code change/,

@@ -23,6 +23,12 @@
  */
 import { isApiPath } from '../../build/vite.js';
 import { clientIp, trustedProxyHops } from './client-ip.js';
+import {
+  SHAPE_LOG_COUNT,
+  SHAPE_PATH,
+  clientKeyShape,
+  clientKeyShapeLine,
+} from './client-ip-shape.js';
 
 export const API_LIMIT_PER_WINDOW = 300;
 export const API_WINDOW_MS = 60 * 1000;
@@ -63,6 +69,7 @@ export function apiRateLimitMiddleware({
 } = {}) {
   const clients = new Map();
   let shapeLogged = !hosted;
+  let shapesLogged = 0;
   return (req, res, next) => {
     if (!isApiPath(req.url)) return next();
     if (!shapeLogged) {
@@ -70,6 +77,10 @@ export function apiRateLimitMiddleware({
       log(proxyHeaderShape(req));
     }
     const key = clientIp(req, { hosted, hops });
+    if (hosted && shapesLogged < SHAPE_LOG_COUNT) {
+      shapesLogged += 1;
+      log(clientKeyShapeLine(clientKeyShape(req, { key })));
+    }
     const time = now();
     let entry = clients.get(key);
     if (!entry || time - entry.start >= windowMs) {
@@ -82,7 +93,16 @@ export function apiRateLimitMiddleware({
       clients.set(key, entry);
     }
     entry.count += 1;
-    if (entry.count <= limit) return next();
+    if (entry.count <= limit) {
+      if (hosted && String(req.url || '').split('?')[0] === SHAPE_PATH) {
+        res.statusCode = 200;
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify(clientKeyShape(req, { key })));
+        return;
+      }
+      return next();
+    }
     const retryAfter = Math.max(
       1,
       Math.ceil((entry.start + windowMs - time) / 1000),
