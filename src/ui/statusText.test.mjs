@@ -33,12 +33,32 @@ test('en: status lines and errors show as they came', () => {
   for (const text of [
     ...STATUS_LINES,
     'ECCC HTTP 503',
-    'GNSS feed unavailable (HTTP 503)',
     'Upstream response too large',
   ]) {
     assert.equal(translateFeedError(text), text);
     assert.equal(translateStatusLine(text), text);
   }
+});
+
+test('en: adsb.lol hiccups read as plain words, not a server status', () => {
+  setLocale('en');
+  assert.equal(
+    translateFeedError('GNSS feed unavailable (HTTP 502)'),
+    'GNSS feed paused, retrying in a few minutes',
+  );
+  assert.equal(
+    translateFeedError('GNSS feed rate limited (HTTP 429)'),
+    'GNSS feed busy, retrying in a few minutes',
+  );
+  assert.equal(
+    translateFeedError('Flights HTTP 503'),
+    'Flights paused, retrying in a few minutes',
+  );
+  // Not a hiccup: a 404 still says what happened.
+  assert.equal(
+    translateFeedError('GNSS feed unavailable (HTTP 404)'),
+    'GNSS feed unavailable (HTTP 404)',
+  );
 });
 
 for (const locale of ['he']) {

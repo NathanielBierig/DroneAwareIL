@@ -40,8 +40,12 @@ for (const locale of ['he']) {
       setLocale(locale);
       try {
         const { info } = layer.getRowControls();
-        assert.ok(info.includes('HTTP'), info);
-        assert.doesNotMatch(info, /feed (unavailable|rate limited)/, info);
+        assert.ok(info.includes('GNSS'), info);
+        assert.doesNotMatch(
+          info,
+          /feed (unavailable|rate limited|paused|busy)|HTTP/,
+          info,
+        );
       } finally {
         setLocale('en');
         layer.destroy();

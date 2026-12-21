@@ -4661,5 +4661,8 @@
     "one": "{count} אזור",
     "two": "{count} אזורים",
     "other": "{count} אזורים"
-  }
+  },
+  "GNSS feed paused, retrying in a few minutes": "פיד ה-GNSS מושהה, ננסה שוב בעוד כמה דקות",
+  "GNSS feed busy, retrying in a few minutes": "פיד ה-GNSS עמוס, ננסה שוב בעוד כמה דקות",
+  "Flights paused, retrying in a few minutes": "נתוני הטיסות מושהים, ננסה שוב בעוד כמה דקות"
 }

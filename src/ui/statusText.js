@@ -27,6 +27,23 @@ const FEED_ERRORS = new Set([
   msg('OpenSky auth invalid'),
   msg('OpenSky auth failed'),
 ]);
+const PLAIN_FEED_ERROR_PATTERNS = [
+  // GNSS and flights come from adsb.lol through our server. When it is slow
+  // or briefly refuses us, say so in plain words, not as a server status
+  // (owner, 2026-12-21). The layer retries on its own.
+  [
+    /^GNSS feed unavailable \(HTTP 5\d\d\)$/,
+    () => t('GNSS feed paused, retrying in a few minutes'),
+  ],
+  [
+    /^GNSS feed rate limited \(HTTP 429\)$/,
+    () => t('GNSS feed busy, retrying in a few minutes'),
+  ],
+  [
+    /^Flights HTTP (429|5\d\d)$/,
+    () => t('Flights paused, retrying in a few minutes'),
+  ],
+];
 const FEED_ERROR_PATTERNS = [
   // Street Level provider errors (providers/{kartaview,panoramax}/source.js),
   // ahead of the generic "<source> HTTP <status>".
@@ -148,6 +165,10 @@ const ERROR_PATTERNS = [...ROUTING_ERROR_PATTERNS, ...FEED_ERROR_PATTERNS];
 
 /** One error text in the UI language, or null when nothing matches. */
 function feedErrorText(text) {
+  for (const [pattern, format] of PLAIN_FEED_ERROR_PATTERNS) {
+    const match = pattern.exec(text);
+    if (match) return format(match);
+  }
   if (FEED_ERRORS.has(text)) return t(text);
   const known = translateKnown(text);
   if (known !== text) return known;
