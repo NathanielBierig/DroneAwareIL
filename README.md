@@ -40,13 +40,13 @@ An OSINT drone conditions map of Israel: GNSS interference, official and communi
 
 ## Results in short
 
-Measured on the older daily flagging rule (full numbers and limits in [docs/VALIDATION.md](docs/VALIDATION.md)):
+Measured on the map's current small hexes and last-3-hour rule (full numbers, the older rule's numbers and limits in [docs/VALIDATION.md](docs/VALIDATION.md)):
 
-- 74.2% of cell-days flagged on documented interference days over Israel.
-- 1 of 2,368 cell-days flagged in a central Europe control.
-- 53.3% flagged over Israel on days with no documented event. That may be real ongoing interference or false alarms.
+- 47% of hex-days (95% CI 43 to 51%) reached medium or high on two documented Tel Aviv FIR interference days.
+- 52 of 14,170 hex-days (0.4%) reached medium or high in a central Europe control. The lowest violet tier fires there on one hex-day in five, so on its own it is not specific.
+- 30% reached medium or high over Israel on 11 days with no documented event. That may be real ongoing interference or false alarms.
 
-The 24-hour looks have **not** been validated yet. No single hex is validated, since no hex-level ground truth exists.
+No single hex is validated, since no hex-level ground truth exists.
 
 ## What it does not show
 
