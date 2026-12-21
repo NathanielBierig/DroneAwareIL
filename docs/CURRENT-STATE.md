@@ -10135,6 +10135,18 @@ preview's `no-cache` with `immutable` for a year on hashed `/assets/*`, a day on
 unhashed `/cesium/*`, `/models/*` and `/icons/*`, and `no-cache` on everything
 else; HTML and error answers are never long-cached.
 
+Visitor counter (issue 61, hosted only): `server/standalone/visitor-stats.js`
+counts page loads (GET `/` or `/index.html` as a document, ending 200 or 304;
+never `/api`, never the HTML fallback for other paths) and distinct visitors
+per Israel calendar day. A visitor is an HMAC of the `client-ip.js` address
+with a random salt made each day and held in memory only, so nothing saved can
+be turned back into an address; bot and script user agents are counted apart.
+While a password is set, visits split into password and guest link. Daily
+counts only (90 days) go to `visits.json` on the Railway volume
+(`GEV_VISITS_FILE` overrides, `off` for memory). `GET /api/visits/<GEV_STATS_TOKEN>`
+(24+ characters) answers JSON with `no-store`; any other token falls through to
+the API 404. One `[visitor-stats]` summary line a day goes to the log.
+
 ## Québec CCTV integration
 
 The regular CCTV source loader reads `public/quebec-cameras.json` by default
