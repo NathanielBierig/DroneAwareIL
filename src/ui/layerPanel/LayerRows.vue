@@ -106,11 +106,10 @@ defineProps({
               "
             ></span
             ><span class="data-toggle-legend-label">{{ entry.text }}</span
-            >{{ entry.countText ? ' ' : '' }}<span
-              v-if="entry.countText"
-              class="data-toggle-legend-count"
-              >{{ entry.countText }}</span
-            ></span
+            >{{ entry.countText ? ' ' : ''
+            }}<span v-if="entry.countText" class="data-toggle-legend-count">{{
+              entry.countText
+            }}</span></span
           ><details
             v-if="item.controls.legendMore?.length"
             class="data-toggle-legend-more"
@@ -130,11 +129,10 @@ defineProps({
                 "
               ></span
               ><span class="data-toggle-legend-label">{{ entry.text }}</span
-              >{{ entry.countText ? ' ' : '' }}<span
-                v-if="entry.countText"
-                class="data-toggle-legend-count"
-                >{{ entry.countText }}</span
-              ></span
+              >{{ entry.countText ? ' ' : ''
+              }}<span v-if="entry.countText" class="data-toggle-legend-count">{{
+                entry.countText
+              }}</span></span
             ></details
           ><div
             v-if="item.controls.info"

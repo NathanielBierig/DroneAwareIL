@@ -282,16 +282,26 @@ export function gnssIntegrityProxy({
     res.writeHead(200, {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',
-      ...(packed ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
+      ...(packed
+        ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }
+        : {}),
     });
     res.end(packed ?? body);
   }
 
   async function handler(req, res) {
-    const json = (status, value, stale = false, retryAfterS = 60, packed = null) => {
+    const json = (
+      status,
+      value,
+      stale = false,
+      retryAfterS = 60,
+      packed = null,
+    ) => {
       if (res.destroyed) return;
       res.writeHead(status, {
-        ...(packed ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
+        ...(packed
+          ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }
+          : {}),
         'Content-Type': 'application/json',
         'Cache-Control': 'no-store',
         ...(status === 405 ? { Allow: 'GET' } : {}),
@@ -305,8 +315,7 @@ export function gnssIntegrityProxy({
     if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
     const path = (req.url || '/').split('?')[0];
     // Held hours of earlier Israel days, for the quick picks (issue 38).
-    if (path === '/recent')
-      return sendPacks(req, res, smallStore.recentDays());
+    if (path === '/recent') return sendPacks(req, res, smallStore.recentDays());
     // The last 24 hours, for the live events list (issue 50).
     if (path === '/last24')
       return sendPacks(req, res, smallStore.last24Replay());
@@ -327,14 +336,14 @@ export function gnssIntegrityProxy({
         new URL(req.url, 'http://x').searchParams.get('res') ===
         String(GNSS_SMALL_H3_RESOLUTION);
       const body = {
-          ...publicValue,
-          ageMs,
-          // Cell tallies of the last 24 hours with how long ago each was
-          // last flagged and observed; no aircraft ids.
-          window: small
-            ? { ...smallStore.view(), resolution: GNSS_SMALL_H3_RESOLUTION }
-            : windowStore.view(),
-          ...(stale ? { stale: true } : {}),
+        ...publicValue,
+        ageMs,
+        // Cell tallies of the last 24 hours with how long ago each was
+        // last flagged and observed; no aircraft ids.
+        window: small
+          ? { ...smallStore.view(), resolution: GNSS_SMALL_H3_RESOLUTION }
+          : windowStore.view(),
+        ...(stale ? { stale: true } : {}),
       };
       // Well over a thousand small hexes a minute: compress them.
       const packed =

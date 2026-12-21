@@ -90,15 +90,25 @@ test('a clicked zone card never fades at the screen edge (issue 6: zones at sea 
     agency: 'Source: AIP Israel ENR 5.1',
   });
   assert.equal(card.edgeFade, 'none');
-  assert.ok(card.details.includes('Source: AIP Israel ENR 5.1'), 'the card names its source');
+  assert.ok(
+    card.details.includes('Source: AIP Israel ENR 5.1'),
+    'the card names its source',
+  );
 });
 
 test('when the AIP check is stuck an official card adds the newer-edition line after the CAA wording (issues 52, 54)', () => {
-  const afterCheck = (days) => Date.parse(`${AIP_STATUS.lastCheck}T00:00:00Z`) + days * 86_400_000;
-  const agency =
-    `Source: AIP Israel ENR 5.1, Civil Aviation Authority of Israel, ${AIP_STATUS.edition.amendment}, effective ${AIP_STATUS.edition.effectiveDate}. This is a snapshot of that one edition. The most up-to-date information is in the official AIP at https://www.gov.il/en/pages/electronic-aip . Consult NOTAM.`;
-  const zone = { stableId: 'aip:LLR01', name: 'Restricted area LLR01 (AIP Israel)', typeCode: 'C', type: 'Official restriction', agency };
-  const newer = 'A newer AIP edition may be out. Check the official AIP. https://www.gov.il/en/pages/electronic-aip';
+  const afterCheck = (days) =>
+    Date.parse(`${AIP_STATUS.lastCheck}T00:00:00Z`) + days * 86_400_000;
+  const agency = `Source: AIP Israel ENR 5.1, Civil Aviation Authority of Israel, ${AIP_STATUS.edition.amendment}, effective ${AIP_STATUS.edition.effectiveDate}. This is a snapshot of that one edition. The most up-to-date information is in the official AIP at https://www.gov.il/en/pages/electronic-aip . Consult NOTAM.`;
+  const zone = {
+    stableId: 'aip:LLR01',
+    name: 'Restricted area LLR01 (AIP Israel)',
+    typeCode: 'C',
+    type: 'Official restriction',
+    agency,
+  };
+  const newer =
+    'A newer AIP edition may be out. Check the official AIP. https://www.gov.il/en/pages/electronic-aip';
   const before = buildDroneAirspaceCard(zone, { now: afterCheck(30) });
   assert.ok(!before.details.includes(newer));
   const after = buildDroneAirspaceCard(zone, { now: afterCheck(46) });

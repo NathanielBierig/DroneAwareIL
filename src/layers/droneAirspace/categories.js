@@ -32,7 +32,7 @@ export const AIRPORT_RING_MAX_HEIGHT_M = 150_000;
 export const airportsVisibleAt = (heightM) =>
   !Number.isFinite(heightM) || heightM <= AIRPORT_RING_MAX_HEIGHT_M;
 
-const bboxArea =(polygons) => {
+const bboxArea = (polygons) => {
   let minLon = Infinity;
   let maxLon = -Infinity;
   let minLat = Infinity;
@@ -64,6 +64,7 @@ export function rowsToDraw(rows, hidden) {
 /** Toggle chips, one per category, in a fixed order with counts. */
 export function categoryCounts(rows) {
   const counts = Object.fromEntries(ZONE_CATEGORIES.map((c) => [c, 0]));
-  for (const row of rows) counts[row.category in counts ? row.category : 'other'] += 1;
+  for (const row of rows)
+    counts[row.category in counts ? row.category : 'other'] += 1;
   return counts;
 }

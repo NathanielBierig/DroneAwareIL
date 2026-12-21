@@ -14,9 +14,12 @@ import { onLocaleChange, t, tn } from '../i18n/index.js';
 export function gnssNoteText(summary) {
   if (!summary || !summary.observed || summary.recent > 2) return '';
   if (!summary.recent)
-    return t('No interference indicators seen in the last {hours} h. Not a clearance.', {
-      hours: summary.hours,
-    });
+    return t(
+      'No interference indicators seen in the last {hours} h. Not a clearance.',
+      {
+        hours: summary.hours,
+      },
+    );
   return tn(
     summary.recent,
     '{count} area with interference indicators in the last {hours} h',

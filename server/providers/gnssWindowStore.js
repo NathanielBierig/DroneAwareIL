@@ -1,6 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { isValidCell } from 'h3-js';
-import { readGnssHistoryFile, writeGnssHistoryFile } from './gnssHistoryFile.js';
+import {
+  readGnssHistoryFile,
+  writeGnssHistoryFile,
+} from './gnssHistoryFile.js';
 import {
   GNSS_LIVE_WINDOW_MS,
   GNSS_WINDOW_MS,
@@ -115,8 +118,7 @@ export function createGnssWindowStore({
     createHash('sha256').update(`${salt}|${hex}`).digest('hex').slice(0, 16);
   const hourOf = (ms) =>
     Math.floor(ms / GNSS_HISTORY_BUCKET_MS) * GNSS_HISTORY_BUCKET_MS;
-  const isClosed = (hour, at) =>
-    at >= hour + GNSS_HISTORY_BUCKET_MS + lateMs;
+  const isClosed = (hour, at) => at >= hour + GNSS_HISTORY_BUCKET_MS + lateMs;
 
   /** A tally's counts, allowing for counts carried over a restart. */
   const countsOf = (tally) => ({
@@ -203,7 +205,9 @@ export function createGnssWindowStore({
     const at = now();
     const tallies = readTallies(data, at);
     if (tallies === null) {
-      warn(`[gnss-history] ${historyFile} has an unexpected shape; starting empty`);
+      warn(
+        `[gnss-history] ${historyFile} has an unexpected shape; starting empty`,
+      );
       return;
     }
     let earliest = Infinity;
@@ -219,7 +223,13 @@ export function createGnssWindowStore({
         t.hour,
         isClosed(t.hour, at)
           ? { ...counts, lastSeenAt, lastDegradedAt }
-          : { aircraft: 0, degraded: 0, lastSeenAt, lastDegradedAt, carried: counts },
+          : {
+              aircraft: 0,
+              degraded: 0,
+              lastSeenAt,
+              lastDegradedAt,
+              carried: counts,
+            },
       );
       // Only the live window's hours count towards how full it is.
       if (at - t.hour <= windowMs) earliest = Math.min(earliest, t.hour);
@@ -268,7 +278,8 @@ export function createGnssWindowStore({
         sum.aircraft += counts.aircraft;
         sum.degraded += counts.degraded;
         const { level } = gnssIntegrityLevel(counts.aircraft, counts.degraded);
-        if (level !== 'low' && tally.lastDegradedAt != null) sum.flagged = start;
+        if (level !== 'low' && tally.lastDegradedAt != null)
+          sum.flagged = start;
       }
       if (!recorded) continue;
       hours[key] = [...sums]
@@ -301,7 +312,10 @@ export function createGnssWindowStore({
       const at = now();
       if (startedAt === null) startedAt = at;
       prune(at);
-      const seenAt = Math.min(Number.isFinite(observedAt) ? observedAt : at, at);
+      const seenAt = Math.min(
+        Number.isFinite(observedAt) ? observedAt : at,
+        at,
+      );
       const hour = hourOf(seenAt);
       // Too old for the window, or its hour's dedupe keys are already gone.
       if (at - hour > windowMs || isClosed(hour, at)) return;
@@ -311,22 +325,30 @@ export function createGnssWindowStore({
         if (!Number.isFinite(row?.lat) || !Number.isFinite(row?.lon)) continue;
         const id = hide(row.hex);
         for (const cell of cellsFor(row)) {
-        let hours = cells.get(cell);
-        if (!hours) cells.set(cell, (hours = new Map()));
-        let tally = hours.get(hour);
-        if (!tally)
-          hours.set(
-            hour,
-            (tally = { aircraft: 0, degraded: 0, lastSeenAt: seenAt, lastDegradedAt: null }),
-          );
-        const key = `${cell}|${id}`;
-        const was = keys.get(key);
-        if (was === undefined) tally.aircraft += 1;
-        if (row.degraded && was !== true) tally.degraded += 1;
-        keys.set(key, was === true || row.degraded === true);
-        tally.lastSeenAt = Math.max(tally.lastSeenAt, seenAt);
-        if (row.degraded)
-          tally.lastDegradedAt = Math.max(tally.lastDegradedAt ?? seenAt, seenAt);
+          let hours = cells.get(cell);
+          if (!hours) cells.set(cell, (hours = new Map()));
+          let tally = hours.get(hour);
+          if (!tally)
+            hours.set(
+              hour,
+              (tally = {
+                aircraft: 0,
+                degraded: 0,
+                lastSeenAt: seenAt,
+                lastDegradedAt: null,
+              }),
+            );
+          const key = `${cell}|${id}`;
+          const was = keys.get(key);
+          if (was === undefined) tally.aircraft += 1;
+          if (row.degraded && was !== true) tally.degraded += 1;
+          keys.set(key, was === true || row.degraded === true);
+          tally.lastSeenAt = Math.max(tally.lastSeenAt, seenAt);
+          if (row.degraded)
+            tally.lastDegradedAt = Math.max(
+              tally.lastDegradedAt ?? seenAt,
+              seenAt,
+            );
         }
       }
       dirty = true;
@@ -363,10 +385,16 @@ export function createGnssWindowStore({
           degraded += counts.degraded;
           lastSeenAt = Math.max(lastSeenAt, tally.lastSeenAt);
           if (tally.lastDegradedAt == null) continue;
-          const { level } = gnssIntegrityLevel(counts.aircraft, counts.degraded);
+          const { level } = gnssIntegrityLevel(
+            counts.aircraft,
+            counts.degraded,
+          );
           if (level === 'low') continue;
           lastFlaggedAt = Math.max(lastFlaggedAt, tally.lastDegradedAt);
-          if (at - tally.lastDegradedAt <= GNSS_RECENT_MS && recentLevel !== 'high')
+          if (
+            at - tally.lastDegradedAt <= GNSS_RECENT_MS &&
+            recentLevel !== 'high'
+          )
             recentLevel = level;
         }
         if (aircraft === 0) continue;

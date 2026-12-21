@@ -57,7 +57,11 @@ function hourFlags(pack) {
       // `ago` is whole hours since the hex was last flagged.
       if (!Number.isInteger(ago) || ago < 0 || ago > hour) continue;
       // A hex first listed now may have been flagged before it was listed.
-      if (ago === 0 && gnssIntegrityLevel(aircraft - before[0], degraded - before[1]).level === 'low')
+      if (
+        ago === 0 &&
+        gnssIntegrityLevel(aircraft - before[0], degraded - before[1]).level ===
+          'low'
+      )
         continue;
       flagged[hour - ago].add(id);
     }
@@ -119,7 +123,8 @@ export function findEvents(pack, { places = [], rules = EVENT_RULES } = {}) {
     const cells = kept.flat();
     const share = observed[hour] ? cells.length / observed[hour] : 0;
     const readable = shares[hour].observed >= REPLAY_STRIP_MIN_OBSERVED;
-    const passes = (hexes, min) => readable && cells.length >= hexes && share >= min;
+    const passes = (hexes, min) =>
+      readable && cells.length >= hexes && share >= min;
     return {
       hour,
       cells,
@@ -148,7 +153,9 @@ export function findEvents(pack, { places = [], rules = EVENT_RULES } = {}) {
   return runs
     .filter((run) => run.some((row) => row.starts))
     .map((run) => {
-      const peak = run.reduce((a, b) => (b.cells.length > a.cells.length ? b : a));
+      const peak = run.reduce((a, b) =>
+        b.cells.length > a.cells.length ? b : a,
+      );
       const startHour = run[0].hour;
       const endHour = run.at(-1).hour;
       const at = centre(peak.top);

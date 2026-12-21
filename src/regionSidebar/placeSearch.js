@@ -29,13 +29,20 @@ export function goToPlace(win, text) {
     const typed = String(text ?? '').trim();
     return {
       error: typed
-        ? t('No place called "{name}" in the list. Pick one from the list, or click the map.', { name: typed })
+        ? t(
+            'No place called "{name}" in the list. Pick one from the list, or click the map.',
+            { name: typed },
+          )
         : t('Type a town or city, or click the map.'),
     };
   }
   const detail = { lat: place.lat, lon: place.lon, name: place.name };
   win.dispatchEvent(new CustomEvent(GO_TO_EVENT, { detail }));
-  win.dispatchEvent(new CustomEvent(BRIEF_AT_EVENT, { detail: { lat: place.lat, lon: place.lon } }));
+  win.dispatchEvent(
+    new CustomEvent(BRIEF_AT_EVENT, {
+      detail: { lat: place.lat, lon: place.lon },
+    }),
+  );
   return { place };
 }
 
@@ -75,7 +82,8 @@ export function bindPlaceSearch({ win, doc, input, list, note }) {
   });
   // Choosing an entry from the list fires `input` with no typing behind it.
   input.addEventListener('input', (event) => {
-    const typing = event.inputType && event.inputType !== 'insertReplacementText';
+    const typing =
+      event.inputType && event.inputType !== 'insertReplacementText';
     if (typing) last = null;
     if (!typing && findSearchPlace(input.value)) run();
     else if (note.hidden === false) note.hidden = true;

@@ -17,7 +17,11 @@ export const MAP_MIN_PX = 320;
 /** Size limits per panel. `cssVar` is the variable the stylesheets read. */
 export const PANELS = Object.freeze({
   left: Object.freeze({ cssVar: '--side-dock-width', min: 220, max: 520 }),
-  right: Object.freeze({ cssVar: '--region-sidebar-width', min: 300, max: 720 }),
+  right: Object.freeze({
+    cssVar: '--region-sidebar-width',
+    min: 300,
+    max: 720,
+  }),
 });
 
 /**
@@ -27,7 +31,8 @@ export const PANELS = Object.freeze({
  * @param {number} viewport Window width, CSS px.
  */
 export function defaultPanelWidths(viewport) {
-  const clamp = (min, share, max) => Math.min(max, Math.max(min, viewport * share));
+  const clamp = (min, share, max) =>
+    Math.min(max, Math.max(min, viewport * share));
   return {
     strip: 48,
     dock: clamp(240, 0.24, 300),
@@ -49,12 +54,17 @@ export const KEY_BIG_STEP_PX = 64;
  */
 export function maxWidth(side, { viewport, reserved }) {
   const { min, max } = PANELS[side];
-  return Math.max(min, Math.min(max, Math.floor(viewport - reserved - MAP_MIN_PX)));
+  return Math.max(
+    min,
+    Math.min(max, Math.floor(viewport - reserved - MAP_MIN_PX)),
+  );
 }
 
 /** `px` held between the panel's minimum and maxWidth(). */
 export function clampWidth(side, px, room) {
-  return Math.round(Math.min(maxWidth(side, room), Math.max(PANELS[side].min, px)));
+  return Math.round(
+    Math.min(maxWidth(side, room), Math.max(PANELS[side].min, px)),
+  );
 }
 
 /**
@@ -135,7 +145,10 @@ export function bindPanelResize({
     pending = null;
   };
   const onMove = (event) => {
-    pending = widthFromPointer(side, event.clientX, { viewport: win.innerWidth, strip: strip() });
+    pending = widthFromPointer(side, event.clientX, {
+      viewport: win.innerWidth,
+      strip: strip(),
+    });
     if (!frame) frame = win.requestAnimationFrame(flush);
   };
   const stop = (event) => {

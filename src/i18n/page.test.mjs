@@ -100,7 +100,11 @@ test('choosing the active language, or one that falls back to it, changes nothin
   assert.equal(switchLocale('en', options), 'unchanged');
   assert.equal(switchLocale('xx', options), 'unchanged');
   assert.equal(storage.data.size, 0);
-  assert.equal(switchLocale('ru', options), 'unchanged', 'an unshipped language is English');
+  assert.equal(
+    switchLocale('ru', options),
+    'unchanged',
+    'an unshipped language is English',
+  );
   assert.equal(switchLocale('he-IL', options), 'switched');
   assert.equal(getLocale(), 'he');
   assert.equal(switchLocale('he', options), 'unchanged');

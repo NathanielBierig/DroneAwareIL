@@ -5,7 +5,10 @@
  */
 // A named import: the browser gets martinez's ESM build (no default export),
 // Node its UMD build (which also has `union` by name).
-import { diff as martinezDiff, union as martinezUnion } from 'martinez-polygon-clipping';
+import {
+  diff as martinezDiff,
+  union as martinezUnion,
+} from 'martinez-polygon-clipping';
 import { droneAirspaceAccent } from './cards.js';
 
 /**
@@ -13,7 +16,9 @@ import { droneAirspaceAccent } from './cards.js';
  * zone's own colour (by TYPE_CODE), so the outline and the fill agree.
  */
 export const tierOf = (row) =>
-  droneAirspaceAccent(row.typeCode) === droneAirspaceAccent('C') ? 'red' : 'orange';
+  droneAirspaceAccent(row.typeCode) === droneAirspaceAccent('C')
+    ? 'red'
+    : 'orange';
 
 /** A Polygon is [ring, ...]; a MultiPolygon is [[ring, ...], ...]. */
 const asMulti = (geometry) =>
@@ -41,7 +46,12 @@ function unionAll(polygons, union) {
 const bounds = ([exterior]) => {
   const lons = exterior.map(([lon]) => lon);
   const lats = exterior.map(([, lat]) => lat);
-  return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
+  return [
+    Math.min(...lons),
+    Math.min(...lats),
+    Math.max(...lons),
+    Math.max(...lats),
+  ];
 };
 
 const boundsMeet = ([w1, s1, e1, n1], [w2, s2, e2, n2]) =>

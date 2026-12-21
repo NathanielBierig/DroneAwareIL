@@ -7,10 +7,28 @@ export const placeName = (place) =>
 
 /** Civil cities and towns, as quick choices. Plain place names only. */
 export const PLACES = Object.freeze([
-  { id: 'tel-aviv', name: 'Tel Aviv', he: 'תל אביב', lat: 32.0853, lon: 34.7818 },
+  {
+    id: 'tel-aviv',
+    name: 'Tel Aviv',
+    he: 'תל אביב',
+    lat: 32.0853,
+    lon: 34.7818,
+  },
   { id: 'haifa', name: 'Haifa', he: 'חיפה', lat: 32.794, lon: 34.9896 },
-  { id: 'jerusalem', name: 'Jerusalem', he: 'ירושלים', lat: 31.7683, lon: 35.2137 },
-  { id: 'beer-sheva', name: "Be'er Sheva", he: 'באר שבע', lat: 31.253, lon: 34.7915 },
+  {
+    id: 'jerusalem',
+    name: 'Jerusalem',
+    he: 'ירושלים',
+    lat: 31.7683,
+    lon: 35.2137,
+  },
+  {
+    id: 'beer-sheva',
+    name: "Be'er Sheva",
+    he: 'באר שבע',
+    lat: 31.253,
+    lon: 34.7915,
+  },
   { id: 'eilat', name: 'Eilat', he: 'אילת', lat: 29.5577, lon: 34.9519 },
   { id: 'tiberias', name: 'Tiberias', he: 'טבריה', lat: 32.7959, lon: 35.5312 },
   { id: 'nahariya', name: 'Nahariya', he: 'נהריה', lat: 33.0058, lon: 35.0941 },
@@ -79,5 +97,7 @@ export function describeSpot(lat, lon) {
   if (!best || best.km > NEAR_PLACE_KM) return t('Selected coordinates');
   const km = Math.round(best.km);
   const name = placeName(best.place);
-  return km < 1 ? t('At {name}', { name }) : t('Near {name} ({km} km)', { name, km });
+  return km < 1
+    ? t('At {name}', { name })
+    : t('Near {name} ({km} km)', { name, km });
 }

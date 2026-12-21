@@ -719,7 +719,10 @@ test('?res=5 answers with small hexes; without it, the res 4 tallies', async () 
   const big = await request('/?lat=31&lon=35');
   const small = await request('/?lat=31&lon=35&res=5');
   assert.equal(big.body.window.resolution, undefined);
-  assert.deepEqual(big.body.window.cells.map((c) => c.id), [gnssCellKey(32, 34.9)]);
+  assert.deepEqual(
+    big.body.window.cells.map((c) => c.id),
+    [gnssCellKey(32, 34.9)],
+  );
   assert.equal(small.body.window.resolution, 5);
   assert.ok(small.body.window.cells.length > 1);
 });

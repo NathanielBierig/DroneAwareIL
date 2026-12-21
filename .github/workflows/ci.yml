@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches: [main]
 
@@ -63,10 +64,11 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-  street-level-browser:
-    # Hermetic: every Mapillary request is answered from fixtures, so the
-    # dummy token below never leaves the page.
-    name: Street Level browser gate
+  renderer-browser:
+    # Street Level (Mapillary) is an upstream feature DroneAwareIL does not
+    # ship, so its browser gate is no longer run here. The two renderer checks
+    # below stay because the map still uses that renderer.
+    name: Renderer browser checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -86,26 +88,6 @@ jobs:
       - name: Install locked dependencies and headless Chrome
         run: npm ci
 
-      - name: Build production bundle with a dummy Mapillary token
-        env:
-          MAPILLARY_CLIENT_TOKEN: 'MLY|0|qa-fixture'
-        run: npm run build
-
-      - name: Start the preview server
-        env:
-          MAPILLARY_CLIENT_TOKEN: 'MLY|0|qa-fixture'
-        run: |
-          npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
-          for attempt in $(seq 1 90); do
-            curl -sf http://localhost:4173/ > /dev/null && exit 0
-            sleep 2
-          done
-          cat preview.log
-          exit 1
-
-      - name: Street Level gate with Mapillary fixtures
-        run: npm run qa:street-level:fixtures -- --strict --url http://localhost:4173
-
       - name: The whole application on the stub renderer, with no Cesium loaded
         run: |
           mkdir -p qa-artifacts
@@ -115,10 +97,6 @@ jobs:
         run: |
           mkdir -p qa-artifacts
           npm run qa:conformance -- --json qa-artifacts/conformance.json
-
-      - name: Preview server log
-        if: failure()
-        run: cat preview.log
 
       - name: Upload gate evidence
         if: failure()

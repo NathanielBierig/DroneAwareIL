@@ -9,7 +9,10 @@ import { admitSameSiteKeyless } from './common/same-site.js';
 // calls an upstream service. A missing, broken or undated file is a 502 and
 // never an empty map: an empty answer would read as "no zones", which is not
 // the same as clear.
-const ZONE_FILE = new URL('../../src/data/zones/regional-zones.geojson', import.meta.url);
+const ZONE_FILE = new URL(
+  '../../src/data/zones/regional-zones.geojson',
+  import.meta.url,
+);
 
 /** Fixed-route zone file server for dev and preview. */
 export function regionZonesProxy({
@@ -17,7 +20,8 @@ export function regionZonesProxy({
 } = {}) {
   function load() {
     const collection = JSON.parse(readText());
-    const asOf = typeof collection?.as_of === 'string' ? collection.as_of : null;
+    const asOf =
+      typeof collection?.as_of === 'string' ? collection.as_of : null;
     const fetchedAt = asOf ? Date.parse(`${asOf}T00:00:00Z`) : NaN;
     if (!Number.isFinite(fetchedAt)) throw new Error('undated_zone_file');
     const rows = normalizeDroneAirspaceSnapshot(collection);
@@ -46,7 +50,8 @@ export function regionZonesProxy({
     if (admitSameSiteKeyless(req, res)) return;
     if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
     const path = (req.url || '/').split('?')[0];
-    if (path !== '/' && path !== '') return json(404, { error: 'unknown_route' });
+    if (path !== '/' && path !== '')
+      return json(404, { error: 'unknown_route' });
     try {
       json(200, load());
     } catch {

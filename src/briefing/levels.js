@@ -82,13 +82,20 @@ function recencyLine(g) {
       if (g.recentLevel === 'medium') return t('Last 3 h: medium indicators');
       return t('Last 3 h: flagged');
     case 'earlier-unseen':
-      return t('Last 3 h: not flagged. Earlier in 24 h: flagged, no aircraft since');
+      return t(
+        'Last 3 h: not flagged. Earlier in 24 h: flagged, no aircraft since',
+      );
     case 'earlier-cleared':
-      return t('Last 3 h: not flagged. Earlier in 24 h: flagged, normal reports since');
+      return t(
+        'Last 3 h: not flagged. Earlier in 24 h: flagged, normal reports since',
+      );
     case 'normal':
       return t('Last 3 h: not flagged. Earlier in 24 h: not flagged');
     case 'sparse':
-      return t('Fewer than {min} aircraft reported here, too few to call the area clear.', { min: BRIEFING_RULES.gnss.minAircraft });
+      return t(
+        'Fewer than {min} aircraft reported here, too few to call the area clear.',
+        { min: BRIEFING_RULES.gnss.minAircraft },
+      );
     default:
       return null;
   }
@@ -97,8 +104,13 @@ function recencyLine(g) {
 /** The numbers behind the word, one line each (issue 40). */
 const gnssLines = (g) =>
   [
-    t('{aircraft} aircraft in 24 h, {degraded} with low accuracy', { aircraft: g.aircraft, degraded: g.degraded }),
-    t('24 h share {percent}% (one aircraft discounted)', { percent: num(g.percent) }),
+    t('{aircraft} aircraft in 24 h, {degraded} with low accuracy', {
+      aircraft: g.aircraft,
+      degraded: g.degraded,
+    }),
+    t('24 h share {percent}% (one aircraft discounted)', {
+      percent: num(g.percent),
+    }),
     recencyLine(g),
     notDiagnosis(),
   ].filter(Boolean);
@@ -109,14 +121,17 @@ function recencyTile(g, brief) {
     ? t('flagged {ago}', { ago: ago(g.flaggedAgoMs) })
     : t('none flagged in 24 h');
   const recent =
-    g.look === 'recent' && (g.recentLevel === 'high' || g.recentLevel === 'medium')
+    g.look === 'recent' &&
+    (g.recentLevel === 'high' || g.recentLevel === 'medium')
       ? g.recentLevel
       : null;
   const level = recent ?? (g.look === 'normal' ? 'low' : null);
   return {
     id: 'gnss',
     label: L.gnss,
-    ...(level ? levelled(level) : { word: t(RECENCY_WORD[g.look] ?? W.THIN_DATA) }),
+    ...(level
+      ? levelled(level)
+      : { word: t(RECENCY_WORD[g.look] ?? W.THIN_DATA) }),
     severity: reason?.severity ?? 'caution',
     detail,
     lines: gnssLines(g),
@@ -132,20 +147,27 @@ function gnssTile(brief) {
       label: L.gnss,
       ...noData(),
       detail: t('no aircraft data'),
-      lines: [t('No aircraft data here. Not the same as clear.'), notDiagnosis()],
+      lines: [
+        t('No aircraft data here. Not the same as clear.'),
+        notDiagnosis(),
+      ],
     };
   if (g.look) return recencyTile(g, brief);
   const base = {
     id: 'gnss',
     label: L.gnss,
-    detail: t('{percent}% of {aircraft} aircraft low accuracy', { percent: num(g.percent), aircraft: g.aircraft }),
+    detail: t('{percent}% of {aircraft} aircraft low accuracy', {
+      percent: num(g.percent),
+      aircraft: g.aircraft,
+    }),
     lines: gnssLines(g),
   };
   if (g.level === 'high')
     return {
       ...base,
       ...levelled('high'),
-      severity: brief.reasons.find((r) => r.id === 'gnss-high')?.severity ?? 'no-go',
+      severity:
+        brief.reasons.find((r) => r.id === 'gnss-high')?.severity ?? 'no-go',
     };
   if (g.level === 'medium')
     return { ...base, ...levelled('medium'), severity: 'caution' };
@@ -168,12 +190,44 @@ function speedTile(id, label, kt, caution, noGo) {
   const limit = speedLimit(caution, noGo);
   const detail = isolate(`${num(kt)} kt`);
   if (kt >= noGo)
-    return { id, label, word: t(W.HIGH), level: 'high', severity: 'no-go', detail, limit };
+    return {
+      id,
+      label,
+      word: t(W.HIGH),
+      level: 'high',
+      severity: 'no-go',
+      detail,
+      limit,
+    };
   if (kt >= caution)
-    return { id, label, word: t(W.HIGH), level: 'high', severity: 'caution', detail, limit };
+    return {
+      id,
+      label,
+      word: t(W.HIGH),
+      level: 'high',
+      severity: 'caution',
+      detail,
+      limit,
+    };
   if (kt >= caution * 0.5)
-    return { id, label, word: t(W.MEDIUM), level: 'medium', severity: 'ok', detail, limit };
-  return { id, label, word: t(W.LOW), level: 'low', severity: 'ok', detail, limit };
+    return {
+      id,
+      label,
+      word: t(W.MEDIUM),
+      level: 'medium',
+      severity: 'ok',
+      detail,
+      limit,
+    };
+  return {
+    id,
+    label,
+    word: t(W.LOW),
+    level: 'low',
+    severity: 'ok',
+    detail,
+    limit,
+  };
 }
 
 /** A model estimate is never an observation: it says so and never goes past CAUTION. */
@@ -200,7 +254,13 @@ export function conditionTiles(brief) {
   const wind =
     c.windKt === null && mw && Number.isFinite(mw.windKt)
       ? estimateTile(
-          speedTile('wind', estimateLabel(windLabel), mw.windKt, g.wind.cautionKt, g.wind.noGoKt),
+          speedTile(
+            'wind',
+            estimateLabel(windLabel),
+            mw.windKt,
+            g.wind.cautionKt,
+            g.wind.noGoKt,
+          ),
         )
       : speedTile('wind', windLabel, c.windKt, g.wind.cautionKt, g.wind.noGoKt);
 
@@ -230,9 +290,20 @@ export function conditionTiles(brief) {
 
   const gustLimit = speedLimit(g.gust.cautionKt, g.gust.noGoKt);
   let gust;
-  if (c.gustKt === null && c.windKt === null && mw && Number.isFinite(mw.gustKt)) {
+  if (
+    c.gustKt === null &&
+    c.windKt === null &&
+    mw &&
+    Number.isFinite(mw.gustKt)
+  ) {
     gust = estimateTile(
-      speedTile('gust', estimateLabel(L.gust), mw.gustKt, g.gust.cautionKt, g.gust.noGoKt),
+      speedTile(
+        'gust',
+        estimateLabel(L.gust),
+        mw.gustKt,
+        g.gust.cautionKt,
+        g.gust.noGoKt,
+      ),
     );
   } else if (c.gustKt === null) {
     // No gust in a fresh report is real information ("none reported"); with no
@@ -256,13 +327,7 @@ export function conditionTiles(brief) {
             limit: gustLimit,
           };
   } else {
-    gust = speedTile(
-      'gust',
-      L.gust,
-      c.gustKt,
-      g.gust.cautionKt,
-      g.gust.noGoKt,
-    );
+    gust = speedTile('gust', L.gust, c.gustKt, g.gust.cautionKt, g.gust.noGoKt);
   }
 
   let visibility;
@@ -328,7 +393,9 @@ export function conditionTiles(brief) {
       severity:
         word === W.TOO_LOW ? 'no-go' : word === W.CLOSE ? 'caution' : 'ok',
       detail: isolate(`${Math.round(c.ceilingFt)} ft`),
-      limit: t('plan {plan} ft', { plan: Math.round(brief.altitudeM * FT_PER_M) }),
+      limit: t('plan {plan} ft', {
+        plan: Math.round(brief.altitudeM * FT_PER_M),
+      }),
     };
   }
 

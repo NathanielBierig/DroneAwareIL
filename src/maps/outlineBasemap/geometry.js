@@ -35,7 +35,10 @@ export function tilePixel(lon, lat, tx, ty, level, size = 256) {
 }
 
 const inside = (rect, [lon, lat]) =>
-  lon >= rect.west && lon <= rect.east && lat >= rect.south && lat <= rect.north;
+  lon >= rect.west &&
+  lon <= rect.east &&
+  lat >= rect.south &&
+  lat <= rect.north;
 
 /** Where the segment a-b crosses the line `axis = value` (axis 0: lon, 1: lat). */
 function cross(a, b, axis, value) {
@@ -71,7 +74,8 @@ export function clipRingToRect(ring, rect) {
       const currentIn = edge.keep(current);
       const previousIn = edge.keep(previous);
       if (currentIn) {
-        if (!previousIn) next.push(cross(previous, current, edge.axis, edge.value));
+        if (!previousIn)
+          next.push(cross(previous, current, edge.axis, edge.value));
         next.push(current);
       } else if (previousIn) {
         next.push(cross(previous, current, edge.axis, edge.value));
@@ -89,7 +93,10 @@ function distanceToSegment(p, a, b) {
   if (dx === 0 && dy === 0) return Math.hypot(p[0] - a[0], p[1] - a[1]);
   const t = Math.max(
     0,
-    Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)),
+    Math.min(
+      1,
+      ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy),
+    ),
   );
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 }

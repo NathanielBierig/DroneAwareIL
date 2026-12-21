@@ -38,8 +38,13 @@ export function heightKeepingScale(height, from, to) {
  * @param {Window} [o.win]
  * @returns {() => void} Undo.
  */
-export function installPanelScaleKeeper({ camera, container, win = globalThis.window }) {
-  if (!container || !win || typeof win.ResizeObserver !== 'function') return () => {};
+export function installPanelScaleKeeper({
+  camera,
+  container,
+  win = globalThis.window,
+}) {
+  if (!container || !win || typeof win.ResizeObserver !== 'function')
+    return () => {};
   let armedUntil = 0;
   let last = null;
   const arm = () => {
@@ -60,7 +65,11 @@ export function installPanelScaleKeeper({ camera, container, win = globalThis.wi
     if (height === null || Math.abs(height - pose.height) < 1) return;
     camera.setView({
       destination: { lon: pose.lon, lat: pose.lat, height },
-      orientation: { heading: pose.heading, pitch: pose.pitch, roll: pose.roll },
+      orientation: {
+        heading: pose.heading,
+        pitch: pose.pitch,
+        roll: pose.roll,
+      },
     });
   });
   observer.observe(container);

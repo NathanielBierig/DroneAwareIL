@@ -3639,6 +3639,15 @@
       "./standalone/catalog"
     ],
     "modules": [
+      "src/data/zones/aipEdition.js",
+      "src/data/zones/aip-status.json",
+      "src/data/droneMapCredits.js",
+      "src/layers/gnss/eventsList.js",
+      "src/layers/gnss/events.js",
+      "src/layers/gnss/recentDayText.js",
+      "src/layers/gnss/recentDays.js",
+      "src/app/layers/gnssReplayDays.js",
+      "src/app/panelScale.js",
       "src/layers/gnss/coverage.js",
       "src/config/region.js",
       "src/layers/flights/regionFilter.js",
@@ -5061,6 +5070,13 @@
   "application-layer-construction": {
     "exports": ["./application/layers"],
     "modules": [
+      "src/data/zones/aipEdition.js",
+      "src/data/zones/aip-status.json",
+      "src/layers/gnss/eventsList.js",
+      "src/layers/gnss/events.js",
+      "src/layers/gnss/recentDayText.js",
+      "src/layers/gnss/recentDays.js",
+      "src/app/layers/gnssReplayDays.js",
       "src/layers/gnss/coverage.js",
       "src/config/region.js",
       "src/layers/flights/regionFilter.js",
@@ -7109,6 +7125,10 @@
   "gnss": {
     "exports": ["./layers/gnss"],
     "modules": [
+      "src/layers/gnss/eventsList.js",
+      "src/layers/gnss/events.js",
+      "src/layers/gnss/recentDayText.js",
+      "src/layers/gnss/recentDays.js",
       "src/layers/gnss/coverage.js",
       "src/config/region.js",
       "src/layers/gnss/index.js",
@@ -7291,6 +7311,8 @@
   "drone-airspace": {
     "exports": ["./layers/drone-airspace"],
     "modules": [
+      "src/data/zones/aipEdition.js",
+      "src/data/zones/aip-status.json",
       "src/layers/droneAirspace/index.js",
       "src/sources/httpBody.js",
       "src/layers/droneAirspace/source.js",

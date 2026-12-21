@@ -30,8 +30,9 @@ export const AIRCRAFT_PROFILES = Object.freeze([
     gustCautionKt: 15,
     gustNoGoKt: 20,
     gnssHigh: 'caution',
-    gnssNote:
-      msg('Can fly manually without GNSS, so high interference is a caution, not a stop.'),
+    gnssNote: msg(
+      'Can fly manually without GNSS, so high interference is a caution, not a stop.',
+    ),
   }),
   profile({
     id: 'small-quad',
@@ -43,8 +44,9 @@ export const AIRCRAFT_PROFILES = Object.freeze([
     gustCautionKt: 17,
     gustNoGoKt: 23,
     gnssHigh: 'no-go',
-    gnssNote:
-      msg('Position hold and return-to-home depend on GNSS, so high interference is NO-GO.'),
+    gnssNote: msg(
+      'Position hold and return-to-home depend on GNSS, so high interference is NO-GO.',
+    ),
   }),
   profile({
     id: 'large-multirotor',
@@ -68,7 +70,9 @@ export const AIRCRAFT_PROFILES = Object.freeze([
     gustCautionKt: 18,
     gustNoGoKt: 24,
     gnssHigh: 'no-go',
-    gnssNote: msg('The autopilot depends on GNSS, so high interference is NO-GO.'),
+    gnssNote: msg(
+      'The autopilot depends on GNSS, so high interference is NO-GO.',
+    ),
   }),
   profile({
     id: 'large-uav',
@@ -80,8 +84,9 @@ export const AIRCRAFT_PROFILES = Object.freeze([
     gustCautionKt: 17,
     gustNoGoKt: 24,
     gnssHigh: 'no-go',
-    gnssNote:
-      msg('The autopilot depends on GNSS, so high interference is NO-GO. Launch and landing limits are lower than these cruise limits.'),
+    gnssNote: msg(
+      'The autopilot depends on GNSS, so high interference is NO-GO. Launch and landing limits are lower than these cruise limits.',
+    ),
   }),
 ]);
 

@@ -1,8 +1,5 @@
 import { isolate, t } from '../i18n/index.js';
-import {
-  recentDayPicks,
-  recordedRanges,
-} from '../layers/gnss/recentDays.js';
+import { recentDayPicks, recordedRanges } from '../layers/gnss/recentDays.js';
 import { recentDateText } from '../layers/gnss/recentDayText.js';
 
 /**
@@ -107,7 +104,8 @@ export function bindReplayMenu({
   now = () => Date.now(),
   document: doc = globalThis.document,
 }) {
-  if (!doc?.body || typeof layer?.onReplayChange !== 'function') return () => {};
+  if (!doc?.body || typeof layer?.onReplayChange !== 'function')
+    return () => {};
   if (!Array.isArray(days) || days.length === 0) return () => {};
 
   let state = layer.getReplayState?.() ?? null;
@@ -159,7 +157,8 @@ export function bindReplayMenu({
         item.textContent = option.label;
         item.title = option.title;
         item.setAttribute('aria-pressed', String(option.active));
-        if (busyDay && busyDay === option.day) item.setAttribute('aria-busy', 'true');
+        if (busyDay && busyDay === option.day)
+          item.setAttribute('aria-busy', 'true');
         item.addEventListener('click', () =>
           option.recent ? pickRecent(option) : pick(option.day),
         );

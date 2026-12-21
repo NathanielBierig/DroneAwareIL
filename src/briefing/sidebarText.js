@@ -22,7 +22,8 @@ export const T = new Proxy(TEXT, {
 });
 
 /** "4 checks fine", "1 check fine". */
-export const checksFine = (n) => tn(n, '{count} check fine', '{count} checks fine');
+export const checksFine = (n) =>
+  tn(n, '{count} check fine', '{count} checks fine');
 
 const VERDICT_WORDS = {
   GO: msg('Go'),
@@ -54,7 +55,8 @@ export function verdictLabel(verdict) {
 }
 
 /** The slim pinned bar: "Caution · Tel Aviv". */
-export const pinnedText = (verdict, place) => `${verdictWord(verdict)} · ${place}`;
+export const pinnedText = (verdict, place) =>
+  `${verdictWord(verdict)} · ${place}`;
 
 /**
  * The closed "Drone zones here" toggle's title. It must make sense on its own
@@ -114,14 +116,22 @@ export function advisorySummary(count, latest) {
  * @param {{now: number, weatherObservedAt?: number|null, station?: string|null,
  *   gnssAgeMs?: number|null, advisoriesChecked?: string|null}} parts
  */
-export function freshnessText({ now, weatherObservedAt, station, gnssAgeMs, advisoriesChecked }) {
+export function freshnessText({
+  now,
+  weatherObservedAt,
+  station,
+  gnssAgeMs,
+  advisoriesChecked,
+}) {
   const weather = Number.isFinite(weatherObservedAt)
     ? station
       ? t('weather {ago} ({station})', {
           ago: agoText(Math.max(0, now - weatherObservedAt), t),
           station,
         })
-      : t('weather {ago}', { ago: agoText(Math.max(0, now - weatherObservedAt), t) })
+      : t('weather {ago}', {
+          ago: agoText(Math.max(0, now - weatherObservedAt), t),
+        })
     : t('weather unavailable');
   const gnss = Number.isFinite(gnssAgeMs)
     ? t('GNSS {ago}', { ago: agoText(Math.max(0, gnssAgeMs), t) })
@@ -129,5 +139,9 @@ export function freshnessText({ now, weatherObservedAt, station, gnssAgeMs, advi
   const advisories = advisoriesChecked
     ? t('advisories checked {date}', { date: advisoriesChecked })
     : t('advisories unavailable');
-  return t('Data as of: {weather}, {gnss}, {advisories}.', { weather, gnss, advisories });
+  return t('Data as of: {weather}, {gnss}, {advisories}.', {
+    weather,
+    gnss,
+    advisories,
+  });
 }

@@ -7,7 +7,11 @@
 import { clustersToCells } from './aggregate.js';
 import { classifyCellsV2, labelCells, summarizeRegion } from './classifyV2.js';
 import { cellPercent } from './indicators.js';
-import { CLUSTER_MIN_AIRCRAFT, classifyArea, clusterConfidence } from './labels.js';
+import {
+  CLUSTER_MIN_AIRCRAFT,
+  classifyArea,
+  clusterConfidence,
+} from './labels.js';
 
 /**
  * The marker sentence the owner approved, word for word (design doc, label
@@ -42,7 +46,10 @@ const markerFor = (cluster, tone) => ({
   aircraft: cluster.aircraft,
   hours: cluster.hours,
   kind: cluster.kind,
-  confidence: clusterConfidence({ maxAircraft: cluster.aircraft, hours: cluster.hours }),
+  confidence: clusterConfidence({
+    maxAircraft: cluster.aircraft,
+    hours: cluster.hours,
+  }),
   tone,
   text: clusterMarkerText(cluster.aircraft),
 });
@@ -55,15 +62,28 @@ const markerFor = (cluster, tone) => ({
  */
 function clusterMarkers(summary, labelled) {
   const kept = {
-    fixedPoints: (summary?.fixedPoints ?? []).filter((c) => c.aircraft >= CLUSTER_MIN_AIRCRAFT),
-    attractors: (summary?.attractors ?? []).filter((c) => c.aircraft >= CLUSTER_MIN_AIRCRAFT),
+    fixedPoints: (summary?.fixedPoints ?? []).filter(
+      (c) => c.aircraft >= CLUSTER_MIN_AIRCRAFT,
+    ),
+    attractors: (summary?.attractors ?? []).filter(
+      (c) => c.aircraft >= CLUSTER_MIN_AIRCRAFT,
+    ),
   };
   const best = new Map();
-  for (const [list, kind] of [[kept.fixedPoints, 'fixed-point'], [kept.attractors, 'attractor']])
+  for (const [list, kind] of [
+    [kept.fixedPoints, 'fixed-point'],
+    [kept.attractors, 'attractor'],
+  ])
     for (const c of list) {
-      const [entry] = clustersToCells({ [kind === 'fixed-point' ? 'fixedPoints' : 'attractors']: [c] });
+      const [entry] = clustersToCells({
+        [kind === 'fixed-point' ? 'fixedPoints' : 'attractors']: [c],
+      });
       const have = best.get(entry.cell);
-      if (!have || c.aircraft > have.aircraft || (c.aircraft === have.aircraft && c.hours > have.hours))
+      if (
+        !have ||
+        c.aircraft > have.aircraft ||
+        (c.aircraft === have.aircraft && c.hours > have.hours)
+      )
         best.set(entry.cell, { ...c, cell: entry.cell, kind });
     }
   const toneOf = new Map(labelled.map((c) => [c.cell, c.label.tone]));
@@ -76,7 +96,9 @@ function clusterMarkers(summary, labelled) {
 const largestCluster = (list) =>
   list.reduce(
     (best, c) =>
-      !best || c.aircraft > best.aircraft || (c.aircraft === best.aircraft && c.hours > best.hours)
+      !best ||
+      c.aircraft > best.aircraft ||
+      (c.aircraft === best.aircraft && c.hours > best.hours)
         ? c
         : best,
     null,
@@ -99,7 +121,9 @@ const largestCluster = (list) =>
  */
 export function dayView(aggregate, { baseline = null } = {}) {
   const clusters = aggregate?.clusters ?? { maxAircraft: 0, hours: 0 };
-  const cellClusters = clustersToCells(clusters).filter((c) => c.aircraft >= CLUSTER_MIN_AIRCRAFT);
+  const cellClusters = clustersToCells(clusters).filter(
+    (c) => c.aircraft >= CLUSTER_MIN_AIRCRAFT,
+  );
   // A cluster's cell may have no accuracy row (nothing seen there): add it as
   // a thin cell so it can carry its own label.
   const have = new Set((aggregate?.cells ?? []).map((c) => c.cell));

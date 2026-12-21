@@ -49,7 +49,12 @@ export function rowHour(r) {
  */
 export function sharedPositionClusters(
   rows,
-  { minAircraft = 3, minAltFt = 1000, decimals = 5, minAltSpreadFt = 8000 } = {},
+  {
+    minAircraft = 3,
+    minAltFt = 1000,
+    decimals = 5,
+    minAltSpreadFt = 8000,
+  } = {},
 ) {
   // Aircraft on one instrument approach also share exact coordinates
   // (position decoding is quantised to a few metres) but at similar
@@ -63,7 +68,14 @@ export function sharedPositionClusters(
     if (!b)
       byKey.set(
         key,
-        (b = { lat: r.lat, lon: r.lon, set: new Set(), hours: new Set(), lo: Infinity, hi: -Infinity }),
+        (b = {
+          lat: r.lat,
+          lon: r.lon,
+          set: new Set(),
+          hours: new Set(),
+          lo: Infinity,
+          hi: -Infinity,
+        }),
       );
     b.set.add(r.icao);
     const hour = rowHour(r);
@@ -73,7 +85,9 @@ export function sharedPositionClusters(
   }
   const k = 10 ** decimals;
   return [...byKey.entries()]
-    .filter(([, b]) => b.set.size >= minAircraft && b.hi - b.lo >= minAltSpreadFt)
+    .filter(
+      ([, b]) => b.set.size >= minAircraft && b.hi - b.lo >= minAltSpreadFt,
+    )
     .map(([key, b]) => ({
       key,
       lat: Math.round(b.lat * k) / k,
@@ -100,14 +114,28 @@ export function jumpClusters(jumps, { binDeg = 0.01, minAircraft = 3 } = {}) {
     const bj = Math.round(j.toLon / binDeg);
     const key = `${bi},${bj}`;
     let b = bins.get(key);
-    if (!b) bins.set(key, (b = { lat: bi * binDeg, lon: bj * binDeg, set: new Set(), hours: new Set() }));
+    if (!b)
+      bins.set(
+        key,
+        (b = {
+          lat: bi * binDeg,
+          lon: bj * binDeg,
+          set: new Set(),
+          hours: new Set(),
+        }),
+      );
     b.set.add(j.icao);
     const hour = rowHour(j);
     if (hour != null) b.hours.add(hour);
   }
   return [...bins.values()]
     .filter((b) => b.set.size >= minAircraft)
-    .map((b) => ({ lat: +b.lat.toFixed(3), lon: +b.lon.toFixed(3), aircraft: b.set.size, hours: b.hours.size }))
+    .map((b) => ({
+      lat: +b.lat.toFixed(3),
+      lon: +b.lon.toFixed(3),
+      aircraft: b.set.size,
+      hours: b.hours.size,
+    }))
     .sort((x, y) => y.aircraft - x.aircraft);
 }
 
@@ -129,7 +157,11 @@ export function jumpAttractors(jumps, { binDeg = 0.01, minAircraft = 3 } = {}) {
     const bj = Math.round(j.toLon / binDeg);
     const key = `${bi},${bj}`;
     let b = bins.get(key);
-    if (!b) bins.set(key, (b = { lat: bi * binDeg, lon: bj * binDeg, set: new Set() }));
+    if (!b)
+      bins.set(
+        key,
+        (b = { lat: bi * binDeg, lon: bj * binDeg, set: new Set() }),
+      );
     b.set.add(j.icao);
   }
   const hits = [...bins.values()].filter((b) => b.set.size >= minAircraft);
@@ -142,9 +174,11 @@ export function jumpAttractors(jumps, { binDeg = 0.01, minAircraft = 3 } = {}) {
     attractorBins: hits.length,
     attractorAircraft: inHits.size,
     maxAircraft: hits[0]?.set.size ?? 0,
-    top: hits
-      .slice(0, 3)
-      .map((h) => ({ lat: +h.lat.toFixed(3), lon: +h.lon.toFixed(3), aircraft: h.set.size })),
+    top: hits.slice(0, 3).map((h) => ({
+      lat: +h.lat.toFixed(3),
+      lon: +h.lon.toFixed(3),
+      aircraft: h.set.size,
+    })),
   };
 }
 
@@ -161,7 +195,12 @@ export function jumpAttractors(jumps, { binDeg = 0.01, minAircraft = 3 } = {}) {
  * @param {Set<string>} jumpAny
  * @param {Set<string>} jumpGoodAccuracy
  */
-export function aircraftGroups(aircraft, lowAccuracy, jumpAny, jumpGoodAccuracy) {
+export function aircraftGroups(
+  aircraft,
+  lowAccuracy,
+  jumpAny,
+  jumpGoodAccuracy,
+) {
   const out = {
     aircraft: aircraft.size,
     neither: 0,
@@ -208,7 +247,11 @@ export function median(values) {
  * @param {number[]} reference the cell's percents on reference days
  * @returns {'unusual'|'usual'|'thin'|'no-baseline'}
  */
-export function unusualVsBaseline(percent, reference, { excess = 15, minRefDays = 3 } = {}) {
+export function unusualVsBaseline(
+  percent,
+  reference,
+  { excess = 15, minRefDays = 3 } = {},
+) {
   if (percent == null) return 'thin';
   if (reference.length < minRefDays) return 'no-baseline';
   return percent - median(reference) >= excess ? 'unusual' : 'usual';

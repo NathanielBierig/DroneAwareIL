@@ -4,7 +4,11 @@
 // summary come out, so a rolling baseline can be built from stored days.
 // Pure functions: no files, no network, no clock. Nothing returned carries an
 // aircraft identifier.
-import { cellPercent, jumpClusters, sharedPositionClusters } from './indicators.js';
+import {
+  cellPercent,
+  jumpClusters,
+  sharedPositionClusters,
+} from './indicators.js';
 import { CLUSTER_MIN_AIRCRAFT } from './labels.js';
 import { gnssCellKey } from './records.js';
 
@@ -24,7 +28,10 @@ const dayNumber = (day) => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
  *   sorted by cell. `percent` is the GPSJam-style percent (one aircraft
  *   discounted), or null under CELL_MIN_AIRCRAFT aircraft.
  */
-export function aggregateCellDay(rows, { minAircraft = CELL_MIN_AIRCRAFT } = {}) {
+export function aggregateCellDay(
+  rows,
+  { minAircraft = CELL_MIN_AIRCRAFT } = {},
+) {
   const cells = new Map();
   for (const r of rows) {
     const cell = r.cell ?? gnssCellKey(r.lat, r.lon);
@@ -55,20 +62,35 @@ export function aggregateCellDay(rows, { minAircraft = CELL_MIN_AIRCRAFT } = {})
  * @param {{icao: string, hour?: number, t?: number, lat: number, lon: number, altFt: number|null}[]} rows
  * @param {{icao: string, hour?: number, t?: number, toLat: number, toLon: number}[]} jumps
  */
-export function summarizeClusters(rows, jumps, { minAircraft = CLUSTER_MIN_AIRCRAFT } = {}) {
-  const fixedPoints = sharedPositionClusters(rows, { minAircraft }).map((c) => ({
-    lat: c.lat,
-    lon: c.lon,
-    aircraft: c.aircraft,
-    hours: c.hours,
-    altSpreadFt: c.altHiFt - c.altLoFt,
-  }));
+export function summarizeClusters(
+  rows,
+  jumps,
+  { minAircraft = CLUSTER_MIN_AIRCRAFT } = {},
+) {
+  const fixedPoints = sharedPositionClusters(rows, { minAircraft }).map(
+    (c) => ({
+      lat: c.lat,
+      lon: c.lon,
+      aircraft: c.aircraft,
+      hours: c.hours,
+      altSpreadFt: c.altHiFt - c.altLoFt,
+    }),
+  );
   const attractors = jumpClusters(jumps, { minAircraft });
   let top = null;
   for (const c of [...fixedPoints, ...attractors])
-    if (!top || c.aircraft > top.aircraft || (c.aircraft === top.aircraft && c.hours > top.hours))
+    if (
+      !top ||
+      c.aircraft > top.aircraft ||
+      (c.aircraft === top.aircraft && c.hours > top.hours)
+    )
       top = c;
-  return { maxAircraft: top?.aircraft ?? 0, hours: top?.hours ?? 0, fixedPoints, attractors };
+  return {
+    maxAircraft: top?.aircraft ?? 0,
+    hours: top?.hours ?? 0,
+    fixedPoints,
+    attractors,
+  };
 }
 
 /**
@@ -83,7 +105,11 @@ export function clustersToCells(summary) {
   const add = (c, kind) => {
     const cell = gnssCellKey(c.lat, c.lon);
     const have = byCell.get(cell);
-    if (!have || c.aircraft > have.aircraft || (c.aircraft === have.aircraft && c.hours > have.hours))
+    if (
+      !have ||
+      c.aircraft > have.aircraft ||
+      (c.aircraft === have.aircraft && c.hours > have.hours)
+    )
       byCell.set(cell, { cell, aircraft: c.aircraft, hours: c.hours, kind });
   };
   for (const c of summary?.fixedPoints ?? []) add(c, 'fixed-point');
@@ -98,7 +124,8 @@ export function clustersToCells(summary) {
  * @param {{rows: object[], jumps?: object[]}} input
  */
 export function buildDayAggregate(day, { rows, jumps = [] }, options = {}) {
-  if (typeof day !== 'string' || !DAY.test(day)) throw new Error(`aggregate needs a YYYY-MM-DD day, got ${day}`);
+  if (typeof day !== 'string' || !DAY.test(day))
+    throw new Error(`aggregate needs a YYYY-MM-DD day, got ${day}`);
   return {
     format: AGGREGATE_FORMAT,
     day,
@@ -124,7 +151,10 @@ export function mergeDayAggregate(history, aggregate, { keepDays = 90 } = {}) {
  * the last `windowDays`, minus `exclude`. Without `windowDays` every earlier
  * day counts (a fixed reference set such as September 2023).
  */
-export function referenceDays(history, { before, windowDays = Infinity, exclude = [] } = {}) {
+export function referenceDays(
+  history,
+  { before, windowDays = Infinity, exclude = [] } = {},
+) {
   const skip = new Set(exclude);
   const end = dayNumber(before);
   return history.filter((d) => {

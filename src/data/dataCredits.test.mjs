@@ -211,12 +211,8 @@ test('every Street Level imagery source is in the attribution lightbox', () => {
 });
 
 test('a credit with several links becomes one credit per link, in order', async () => {
-  const {
-    creditsFromMarkup,
-    OSM_CREDIT,
-    OPENMAPTILES_CREDIT,
-    WOF_CREDIT,
-  } = await import('./dataCredits.js');
+  const { creditsFromMarkup, OSM_CREDIT, OPENMAPTILES_CREDIT, WOF_CREDIT } =
+    await import('./dataCredits.js');
   const html = (key) => DATA_CREDITS.find((entry) => entry.key === key).html;
   const read = (markup) =>
     creditsFromMarkup(markup).map(({ text, href }) => [text, href]);

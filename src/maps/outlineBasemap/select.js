@@ -7,7 +7,10 @@
  */
 import { simplifyLine, splitLineByRect, worldPixel } from './geometry.js';
 
-const round3 = (p) => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000];
+const round3 = (p) => [
+  Math.round(p[0] * 1000) / 1000,
+  Math.round(p[1] * 1000) / 1000,
+];
 
 /** About 400 m: highways only need to read as lines. */
 const HIGHWAY_TOLERANCE = 0.004;
@@ -32,9 +35,11 @@ const RENAME = Object.freeze({
   Icel: 'Mersin',
 });
 
-export const MILITARY = /\b(base|kirya|brigade|unit|battalion|idf|air ?field|garrison|barracks|fort)\b/i;
+export const MILITARY =
+  /\b(base|kirya|brigade|unit|battalion|idf|air ?field|garrison|barracks|fort)\b/i;
 
-const inside = (r, lon, lat) => lon >= r.west && lon <= r.east && lat >= r.south && lat <= r.north;
+const inside = (r, lon, lat) =>
+  lon >= r.west && lon <= r.east && lat >= r.south && lat <= r.north;
 
 /** Distance between two points in degrees (flat; the window is small). */
 const apart = (a, b) => Math.hypot(a.lon - b.lon, a.lat - b.lat);
@@ -51,7 +56,11 @@ export function pickHighways(features, rect) {
     if (feature.properties?.type !== 'Major Highway') continue;
     const g = feature.geometry;
     const lines =
-      g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+      g.type === 'LineString'
+        ? [g.coordinates]
+        : g.type === 'MultiLineString'
+          ? g.coordinates
+          : [];
     for (const line of lines)
       // Cut to the window first: simplifying first could drop the only vertices inside it.
       for (const run of splitLineByRect(line, rect))
@@ -74,7 +83,12 @@ export function pickCities(features, extent, existing, near = extent) {
   const rows = [];
   for (const f of features) {
     const [lon, lat] = f.geometry.coordinates;
-    if (lon < extent.west || lon > extent.east || lat < extent.south || lat > extent.north)
+    if (
+      lon < extent.west ||
+      lon > extent.east ||
+      lat < extent.south ||
+      lat > extent.north
+    )
       continue;
     const p = f.properties;
     const ascii = p.NAMEASCII || p.NAME;
@@ -93,11 +107,18 @@ export function pickCities(features, extent, existing, near = extent) {
   rows.sort((a, b) => b.pop - a.pop);
   const kept = [];
   for (const row of rows) {
-    if (existing.some((e) => e.name === row.name || apart(e, row) < 0.15)) continue;
+    if (existing.some((e) => e.name === row.name || apart(e, row) < 0.15))
+      continue;
     if (kept.some((k) => apart(k, row) < 0.5)) continue;
     kept.push(row);
   }
-  return kept.map(({ name, kind, lat, lon, minZoom }) => ({ name, kind, lat, lon, minZoom }));
+  return kept.map(({ name, kind, lat, lon, minZoom }) => ({
+    name,
+    kind,
+    lat,
+    lon,
+    minZoom,
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -106,7 +127,11 @@ export function pickCities(features, extent, existing, near = extent) {
 // ---------------------------------------------------------------------------
 
 /** About 90 m for motorways and trunks, 130 m for primary roads: they only need to read as lines. */
-const OSM_ROAD_TOLERANCE = Object.freeze({ main: 0.0008, primary: 0.0012, secondary: 0.0016 });
+const OSM_ROAD_TOLERANCE = Object.freeze({
+  main: 0.0008,
+  primary: 0.0012,
+  secondary: 0.0016,
+});
 
 /** Latin letters, digits, spaces and common name punctuation. Hebrew, Arabic and the like are not drawn. */
 const LATIN_NAME = /^[\p{Script=Latin}\p{N}\s\-'’.,()/]+$/u;
@@ -165,11 +190,19 @@ const TILE_PX = 512;
 function labelBox(label, level) {
   const p = worldPixel(label.lon, label.lat, level, TILE_PX);
   const width = 7 + 6.6 * label.name.length;
-  return { left: p.x - 4, right: p.x + width + 2, top: p.y - 9, bottom: p.y + 7 };
+  return {
+    left: p.x - 4,
+    right: p.x + width + 2,
+    top: p.y - 9,
+    bottom: p.y + 7,
+  };
 }
 
 const overlap = (a, b, gap) =>
-  a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;
+  a.left < b.right + gap &&
+  b.left < a.right + gap &&
+  a.top < b.bottom + gap &&
+  b.top < a.bottom + gap;
 
 /**
  * Towns and villages to label, from raw OSM place nodes. A place gets the first
@@ -193,11 +226,23 @@ export function pickOsmPlaces(rows, existing) {
     if (!name) continue;
     if (placed.some((e) => e.name === name || apart(e, row) < 0.06)) continue;
     // For the Hebrew page: OSM's name:he, else the OSM name when it is Hebrew.
-    const nameHe = [row.name_he, row.name].find((n) => /[\u0590-\u05FF]/.test(n ?? '')) ?? null;
-    candidates.push({ name, nameHe, kind, lat: row.lat, lon: row.lon, pop: Number.parseInt(row.population, 10) || 0 });
+    const nameHe =
+      [row.name_he, row.name].find((n) => /[\u0590-\u05FF]/.test(n ?? '')) ??
+      null;
+    candidates.push({
+      name,
+      nameHe,
+      kind,
+      lat: row.lat,
+      lon: row.lon,
+      pop: Number.parseInt(row.population, 10) || 0,
+    });
   }
   candidates.sort(
-    (a, b) => OSM_RANK[a.kind] - OSM_RANK[b.kind] || b.pop - a.pop || a.name.localeCompare(b.name),
+    (a, b) =>
+      OSM_RANK[a.kind] - OSM_RANK[b.kind] ||
+      b.pop - a.pop ||
+      a.name.localeCompare(b.name),
   );
   const kept = [];
   for (const c of candidates) {
@@ -205,7 +250,8 @@ export function pickOsmPlaces(rows, existing) {
     for (let level = OSM_BASE_ZOOM[c.kind]; level <= OSM_MAX_ZOOM; level += 1) {
       const box = labelBox(c, level);
       const clash = [...placed, ...kept].some(
-        (other) => other.minZoom <= level && overlap(box, labelBox(other, level), 4),
+        (other) =>
+          other.minZoom <= level && overlap(box, labelBox(other, level), 4),
       );
       if (clash) continue;
       kept.push({

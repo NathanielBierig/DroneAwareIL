@@ -3,7 +3,6 @@
 import { msg } from '../i18n/index.js';
 import { formatDistanceText } from './distanceFormat.js';
 
-
 export const AWARENESS_RADIUS_M = 250000;
 export const AWARENESS_MAX_FLIGHT_SEARCH_RADIUS_M = 16000000;
 export const AWARENESS_RELATIONSHIP = Object.freeze({
@@ -165,13 +164,7 @@ export function getAwarenessNavigationTargets(
   const targets = [];
   for (const cohort of Array.isArray(cohorts) ? cohorts : []) {
     const layerId = cohort?.id;
-    if (
-      ![
-        'flights',
-        'military',
-        'ais-live-vessels',
-      ].includes(layerId)
-    )
+    if (!['flights', 'military', 'ais-live-vessels'].includes(layerId))
       continue;
     const sourceItems = Array.isArray(cohort?.summary?.navigationNearest)
       ? cohort.summary.navigationNearest

@@ -82,7 +82,9 @@ export function buildDroneAirspaceCard(row, { now = Date.now() } = {}) {
   // An official AIP area whose edition may have been replaced says so, on its
   // own line after the CAA wording (issue 52).
   const newer =
-    row.typeCode === 'P' || row.typeCode === 'C' ? newerEditionNoteFor(row.agency, now) : null;
+    row.typeCode === 'P' || row.typeCode === 'C'
+      ? newerEditionNoteFor(row.agency, now)
+      : null;
   if (newer) details.push(newer);
   details.push(t('Informational only · not for flight planning'));
 

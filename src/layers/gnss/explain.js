@@ -18,7 +18,9 @@ import { GNSS_RECENT_MS } from './look.js';
 const TITLES = Object.freeze({
   recent: msg('Interference indicators in the last {hours} h'),
   'earlier-unseen': msg('Indicators earlier in 24 h, no aircraft since'),
-  'earlier-cleared': msg('Indicators earlier in 24 h, newer reports looked normal'),
+  'earlier-cleared': msg(
+    'Indicators earlier in 24 h, newer reports looked normal',
+  ),
   // A recorded day has no ages: the level looks (index.js LEVEL_LABELS).
   high: msg('Low-accuracy score > 10%'),
   medium: msg('Low-accuracy score 2–10%'),

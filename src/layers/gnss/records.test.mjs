@@ -207,7 +207,9 @@ test('pentagon and polar cells give closed rings', () => {
 });
 
 test('server cell tallies rebuild into the same cells the layer draws', () => {
-  const store = new Map([['stale|x', { cell: 'x', seenAt: 0, degradedAt: null }]]);
+  const store = new Map([
+    ['stale|x', { cell: 'x', seenAt: 0, degradedAt: null }],
+  ]);
   const id = gnssCellKey(32.0, 34.8);
   replaceWithCellTallies(store, [{ id, aircraft: 10, degraded: 3 }], 1000);
   assert.equal(store.size, 10, 'the old store is replaced, not merged');

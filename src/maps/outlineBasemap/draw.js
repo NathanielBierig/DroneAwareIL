@@ -54,7 +54,13 @@ const LABEL_REACH = 130;
  * @param {typeof OUTLINE_STYLE} [style]
  * @param {{hebrew?: boolean}} [options] Hebrew place names where known.
  */
-export function drawOutlineTile(ctx, tile, data, style = OUTLINE_STYLE, { hebrew = false } = {}) {
+export function drawOutlineTile(
+  ctx,
+  tile,
+  data,
+  style = OUTLINE_STYLE,
+  { hebrew = false } = {},
+) {
   const { x: tx, y: ty, level } = tile;
   const size = tile.size ?? 512;
   const project = ([lon, lat]) => tilePixel(lon, lat, tx, ty, level, size);
@@ -66,12 +72,20 @@ export function drawOutlineTile(ctx, tile, data, style = OUTLINE_STYLE, { hebrew
   const topLeft = project([e.west, e.north]);
   const bottomRight = project([e.east, e.south]);
   const touchesData =
-    bottomRight.x > 0 && topLeft.x < size && bottomRight.y > 0 && topLeft.y < size;
+    bottomRight.x > 0 &&
+    topLeft.x < size &&
+    bottomRight.y > 0 &&
+    topLeft.y < size;
 
   if (touchesData) {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(topLeft.x, topLeft.y, bottomRight.x - topLeft.x, bottomRight.y - topLeft.y);
+    ctx.rect(
+      topLeft.x,
+      topLeft.y,
+      bottomRight.x - topLeft.x,
+      bottomRight.y - topLeft.y,
+    );
     ctx.clip();
 
     ctx.fillStyle = style.sea;
@@ -95,11 +109,32 @@ export function drawOutlineTile(ctx, tile, data, style = OUTLINE_STYLE, { hebrew
 
     if (data.osm) {
       if (level >= OSM_SECONDARY_MIN_LEVEL && data.osm.roads.secondary)
-        strokeLines(ctx, data.osm.roads.secondary, project, size, style.osmSecondary, 0.8);
+        strokeLines(
+          ctx,
+          data.osm.roads.secondary,
+          project,
+          size,
+          style.osmSecondary,
+          0.8,
+        );
       if (level >= OSM_PRIMARY_MIN_LEVEL)
-        strokeLines(ctx, data.osm.roads.primary, project, size, style.osmPrimary, 1);
+        strokeLines(
+          ctx,
+          data.osm.roads.primary,
+          project,
+          size,
+          style.osmPrimary,
+          1,
+        );
       if (level >= OSM_MAIN_MIN_LEVEL)
-        strokeLines(ctx, data.osm.roads.main, project, size, style.osmMain, 1.5);
+        strokeLines(
+          ctx,
+          data.osm.roads.main,
+          project,
+          size,
+          style.osmMain,
+          1.5,
+        );
     }
 
     ctx.setLineDash([3, 2]);
@@ -118,7 +153,15 @@ export function drawOutlineTile(ctx, tile, data, style = OUTLINE_STYLE, { hebrew
     ctx.restore();
   }
 
-  drawLabels(ctx, data.osm ? [...data.places, ...data.osm.places] : data.places, project, level, size, style, hebrew);
+  drawLabels(
+    ctx,
+    data.osm ? [...data.places, ...data.osm.places] : data.places,
+    project,
+    level,
+    size,
+    style,
+    hebrew,
+  );
 }
 
 /** Each list of lines' bounding boxes, worked out once: `[west, south, east, north]` per line, flat. */
@@ -128,7 +171,10 @@ function boxesOf(lines) {
   if (!boxes) {
     boxes = new Float64Array(lines.length * 4);
     lines.forEach((line, i) => {
-      let w = 999, s = 99, e = -999, n = -99;
+      let w = 999,
+        s = 99,
+        e = -999,
+        n = -99;
       for (const [lon, lat] of line) {
         if (lon < w) w = lon;
         if (lon > e) e = lon;
@@ -159,7 +205,8 @@ function strokeLines(ctx, lines, project, size, colour, width) {
   for (let i = 0; i < lines.length; i++) {
     const a = project([boxes[i * 4], boxes[i * 4 + 3]]); // west, north: top-left
     const b = project([boxes[i * 4 + 2], boxes[i * 4 + 1]]); // east, south: bottom-right
-    if (b.x < -pad || a.x > size + pad || b.y < -pad || a.y > size + pad) continue;
+    if (b.x < -pad || a.x > size + pad || b.y < -pad || a.y > size + pad)
+      continue;
     tracePath(ctx, lines[i], project, false);
   }
   ctx.stroke();
@@ -182,13 +229,26 @@ function drawLabels(ctx, places, project, level, size, style, hebrew) {
     if (level < place.minZoom) continue;
     if (place.kind === 'country' && level > COUNTRY_MAX_LEVEL) continue;
     const p = project([place.lon, place.lat]);
-    if (p.x < -reach || p.x > size + reach || p.y < -reach || p.y > size + reach)
+    if (
+      p.x < -reach ||
+      p.x > size + reach ||
+      p.y < -reach ||
+      p.y > size + reach
+    )
       continue;
-    if (place.kind === 'city' || place.kind === 'town' || place.kind === 'village') {
+    if (
+      place.kind === 'city' ||
+      place.kind === 'town' ||
+      place.kind === 'village'
+    ) {
       // Cities are the boldest; towns and villages (OpenStreetMap) a size down,
       // but the label box stays what select.js assumed when it spaced them.
       const colour =
-        place.kind === 'village' ? style.village : place.kind === 'town' ? style.town : style.city;
+        place.kind === 'village'
+          ? style.village
+          : place.kind === 'town'
+            ? style.town
+            : style.city;
       ctx.beginPath();
       ctx.arc(p.x, p.y, place.kind === 'village' ? 2 : 3, 0, Math.PI * 2);
       ctx.fillStyle = colour;

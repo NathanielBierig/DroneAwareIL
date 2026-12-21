@@ -15,22 +15,34 @@ const MONTH_DAYS = 30.44;
 /** A last check older than this many days is said to be possibly out of date. */
 const CHECK_MAX_DAYS = 7;
 const VERIFIED = Object.freeze({
-  'list-page': msg("Title and date are from the issuer's list page; full text not read here."),
-  page: msg("Summary is from the issuer's page; the full document was not read here."),
+  'list-page': msg(
+    "Title and date are from the issuer's list page; full text not read here.",
+  ),
+  page: msg(
+    "Summary is from the issuer's page; the full document was not read here.",
+  ),
   'full-text': '',
 });
 const REQUIRED = ['id', 'title', 'issuer', 'published', 'url', 'accessed'];
 
-const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const ESCAPES = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
 const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ESCAPES[c]);
 
 /** How old a publication date is, in words. A bad or future date is "date unknown". */
 export function staleLabel(published, now) {
   const at = Date.parse(published);
-  if (!Number.isFinite(at) || at > now + DAY_MS) return t('publication date unknown');
+  if (!Number.isFinite(at) || at > now + DAY_MS)
+    return t('publication date unknown');
   const days = Math.floor((now - at) / DAY_MS);
   if (days <= 0) return t('published today');
-  if (days < 60) return tn(days, 'published {count} day ago', 'published {count} days ago');
+  if (days < 60)
+    return tn(days, 'published {count} day ago', 'published {count} days ago');
   const months = Math.round(days / MONTH_DAYS);
   // A full year old or more is flagged, so the label never reads as current.
   return days >= 365
@@ -73,7 +85,10 @@ export function validateAdvisories(data) {
       if (seen.has(entry.id)) problems.push(`${at}: duplicate id`);
       seen.add(entry.id);
     }
-    if (!(entry?.verified in VERIFIED)) problems.push(`${at}: verified must be one of ${Object.keys(VERIFIED).join(', ')}`);
+    if (!(entry?.verified in VERIFIED))
+      problems.push(
+        `${at}: verified must be one of ${Object.keys(VERIFIED).join(', ')}`,
+      );
   });
   return problems;
 }
@@ -104,7 +119,8 @@ export function advisoryLines(data, now) {
   }));
 }
 
-const safeUrl = (url) => (/^https?:\/\//i.test(String(url)) ? String(url) : null);
+const safeUrl = (url) =>
+  /^https?:\/\//i.test(String(url)) ? String(url) : null;
 
 function lineItem(row) {
   const href = safeUrl(row.url);
@@ -132,7 +148,9 @@ export function latestAdvisory(rows) {
 
 /** The newest "last checked" date across the file, for the "Data as of" line. */
 export function advisoriesCheckedOn(data) {
-  const dates = (data?.entries ?? []).map((e) => e.accessed).filter((d) => typeof d === 'string' && d);
+  const dates = (data?.entries ?? [])
+    .map((e) => e.accessed)
+    .filter((d) => typeof d === 'string' && d);
   return dates.length ? dates.sort().at(-1) : null;
 }
 
@@ -141,13 +159,17 @@ export function advisoriesCheckedOn(data) {
  * check date counts, so one entry left unchecked is not hidden by the others.
  */
 function outdatedNote(rows, now) {
-  const [oldest] = rows.map((row) => String(row.accessed)).sort((a, b) => (Date.parse(a) || 0) - (Date.parse(b) || 0));
+  const [oldest] = rows
+    .map((row) => String(row.accessed))
+    .sort((a, b) => (Date.parse(a) || 0) - (Date.parse(b) || 0));
   const days = Math.floor((now - Date.parse(oldest)) / DAY_MS);
   if (days <= CHECK_MAX_DAYS) return '';
   return `<p class="notice" role="note">${esc(t("These advisories may be out of date: last checked {date}. See the issuers' pages for the latest.", { date: oldest }))}</p>`;
 }
 
-const CONTEXT_ONLY = msg('Advisories are context only and do not change the verdict above.');
+const CONTEXT_ONLY = msg(
+  'Advisories are context only and do not change the verdict above.',
+);
 
 /** The briefing's "Latest published advisory" block: one entry, open. */
 export function latestAdvisoryHtml(data, now) {
