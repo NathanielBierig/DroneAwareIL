@@ -53,10 +53,10 @@ export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
   const body = doc.body;
   const isPhone = () => win.innerWidth <= PHONE_MAX_PX;
   const heights = () => {
-    // The raised sheet sits 10px above the phone tab bar.
+    // The raised sheet sits flush on the phone tab bar (issue 63).
     const bar = doc.getElementById('mobile-tab-bar');
     const top = bar?.getBoundingClientRect?.().top;
-    const bottom = top > 0 ? win.innerHeight - top + 10 : 68;
+    const bottom = top > 0 ? win.innerHeight - top : 58;
     return snapHeights(win.innerHeight, bottom, HANDLE_PX);
   };
 

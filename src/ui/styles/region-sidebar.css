@@ -235,12 +235,19 @@ body.region-sidebar-collapsed #region-sidebar {
    bottom of the screen while open, and this one steps aside for them. */
 @media (max-width: 700px) {
   body {
-    --region-sheet-bottom: calc(var(--mobile-tab-space, 58px) + 10px);
+    /* Flush on the tab bar (issue 63): both use --mobile-tab-space, so they
+       move together when the safe-area inset or Safari's bars change. */
+    --region-sheet-bottom: var(--mobile-tab-space, 58px);
     --region-sheet-grab: 24px;
   }
-  body.region-sidebar-collapsed {
-    /* Above the world time bar (about 96px tall). */
-    --region-sheet-bottom: calc(var(--mobile-tab-space, 58px) + 10px + 104px);
+  /* Down, above the world time bar (about 96px tall), but only while that
+     bar shows: it is hidden unless a recorded day replays without the
+     REPLAY banner (layers.css, region-focus.css). Reserving the room
+     always left a strip of map between the sheet and the tab bar. */
+  body.region-sidebar-collapsed.gnss-replaying:not(
+      :has(#replay-banner:not([hidden]))
+    ) {
+    --region-sheet-bottom: calc(var(--mobile-tab-space, 58px) + 104px);
   }
   #region-sidebar {
     position: fixed;
@@ -253,9 +260,11 @@ body.region-sidebar-collapsed #region-sidebar {
     max-width: none;
     height: var(--region-sheet-h, 52vh);
     max-height: calc(100vh - 96px);
+    max-height: calc(100dvh - 96px);
     border-top: 0;
-    border-radius: 0 0 14px 14px;
-    box-shadow: 0 10px 34px rgb(0 0 0 / 0.55);
+    border-bottom: 0;
+    border-radius: 0;
+    box-shadow: 0 -10px 34px rgb(0 0 0 / 0.55);
     overscroll-behavior: contain;
     transition:
       height 0.22s ease,
