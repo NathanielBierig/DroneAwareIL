@@ -16,6 +16,7 @@ import {
 } from './site-password.js';
 import { staticCachePlugin } from './static-cache.js';
 import { standaloneVoiceTools } from './voiceTools.js';
+import { visitorStatsPlugin } from './visitor-stats.js';
 import { unwatchedRuntimeDirsPlugin } from './unwatched-cache.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -47,6 +48,8 @@ export function standaloneConfig(
       // for the built site (preview only). Both before any provider route.
       apiRateLimitPlugin({ hosted }),
       staticCachePlugin(),
+      // Issue 61: private visitor counter and owner-only stats view (hosted only).
+      visitorStatsPlugin({ hosted, password: sitePassword, root }),
       ...localProviderPlugins({
         realtime: { tools },
         gemini: { tools },
