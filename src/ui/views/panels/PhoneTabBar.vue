@@ -2,19 +2,18 @@
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { t } from '../../../i18n/index.js';
+import { phoneBarTabs } from '../../mobileSheets.js';
 import { useDisplayStore } from '../../stores/display.js';
-import { useSpaceMissionsStore } from '../../stores/spaceMissions.js';
 import UiButton from '../../kit/UiButton.vue';
 import UiIcon from '../../kit/UiIcon.vue';
 
 // The phone shell's tab bar and sheet backdrop. They join the end of the
 // page when the shell first publishes, after the scene's credits, and leave
 // it when the shell is destroyed; desktop CSS hides them meanwhile.
+// Only Layers is a tab; the Help (?) and History buttons take the bar's
+// other two columns (issue 64, styles/mobile-shell.css).
 const { phoneShell: phone } = storeToRefs(useDisplayStore());
-const { enabled: missionsEnabled } = storeToRefs(useSpaceMissionsStore());
-const tabs = computed(() =>
-  phone.value?.tabs.filter((tab) => tab.sheet !== 'missions' || missionsEnabled.value),
-);
+const tabs = computed(() => phoneBarTabs(phone.value?.tabs ?? []));
 </script>
 
 <template>

@@ -1,4 +1,4 @@
-import { isolate, t } from '../i18n/index.js';
+import { isolate, onLocaleChange, t } from '../i18n/index.js';
 import { recentDayPicks, recordedRanges } from '../layers/gnss/recentDays.js';
 import { recentDateText } from '../layers/gnss/recentDayText.js';
 
@@ -119,28 +119,38 @@ export function bindReplayMenu({
   button.type = 'button';
   button.id = 'side-replay-button';
   button.className = 'side-replay-button';
-  button.setAttribute('aria-label', t('Replay a recorded day'));
-  button.title = t('Replay a recorded day');
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', 'side-replay-menu');
   button.appendChild(historyIcon(doc));
+  // Shown only in the phone bar, under the icon (issue 64).
+  const barLabel = doc.createElement('span');
+  barLabel.className = 'side-bar-label';
+  barLabel.setAttribute('aria-hidden', 'true');
+  button.appendChild(barLabel);
 
   const menu = doc.createElement('div');
   menu.id = 'side-replay-menu';
   menu.className = 'side-replay-menu';
   menu.setAttribute('role', 'group');
-  menu.setAttribute('aria-label', t('Live data or a recorded day'));
   menu.hidden = true;
 
   const heading = doc.createElement('p');
   heading.className = 'side-replay-heading';
-  heading.textContent = t('Replay a recorded day');
   const list = doc.createElement('div');
   list.className = 'side-replay-options';
   const status = doc.createElement('p');
   status.className = 'side-replay-status';
   status.setAttribute('role', 'status');
   menu.append(heading, list, status);
+
+  // The phone's one-tap language toggle switches in place: relabel.
+  function label() {
+    button.setAttribute('aria-label', t('Replay a recorded day'));
+    button.title = t('Replay a recorded day');
+    barLabel.textContent = t('History');
+    menu.setAttribute('aria-label', t('Live data or a recorded day'));
+    heading.textContent = t('Replay a recorded day');
+  }
 
   function render() {
     button.classList.toggle('is-replaying', Boolean(state));
@@ -263,11 +273,17 @@ export function bindReplayMenu({
     state = next ?? null;
     render();
   });
+  label();
   render();
+  const offLocale = onLocaleChange?.(() => {
+    label();
+    render();
+  });
   doc.body.append(button, menu);
 
   return () => {
     stop?.();
+    offLocale?.();
     doc.removeEventListener('keydown', onKey);
     doc.removeEventListener('pointerdown', onOutside, true);
     button.remove();

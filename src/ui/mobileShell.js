@@ -28,6 +28,8 @@ export {
   MOBILE_SHELL_CLASS,
   MOBILE_SHEET_ATTR,
   MOBILE_SHEET_PANELS,
+  PHONE_BAR_SHEETS,
+  phoneBarTabs,
   sheetForPanelId,
 } from './mobileSheets.js';
 
