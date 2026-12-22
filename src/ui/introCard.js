@@ -248,6 +248,10 @@ function howTo(doc, open) {
     step(doc, t('History'), t('replays a recorded day.')),
   );
   details.append(el(doc, 'summary', null, t('How to use it')), steps);
+  // On a short screen the steps open below the fold of the scrolling middle.
+  details.addEventListener('toggle', () => {
+    if (details.open) details.scrollIntoView?.({ block: 'nearest' });
+  });
   return details;
 }
 

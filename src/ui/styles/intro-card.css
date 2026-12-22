@@ -100,12 +100,12 @@
 .intro-body {
   flex: 0 1 auto;
   min-height: 0;
+  margin-top: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 .intro-tagline {
-  margin-top: 4px;
   font-size: 14.5px;
 }
 .intro-awareness {
@@ -281,6 +281,12 @@
   font-weight: 600;
   cursor: pointer;
 }
+/* It has the focus when the card opens, so its ring is in the accent's own
+   family instead of the app's white one (which is !important). */
+.intro-got:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, #fff) !important;
+  outline-offset: 2px;
+}
 .intro-got:hover {
   filter: brightness(1.08);
 }
@@ -300,7 +306,7 @@ body.mobile-shell .intro-layer {
   z-index: 166;
   place-items: start stretch;
   padding: calc(
-      var(--mobile-top-inset, 0px) + var(--mobile-top-strip, 40px) + 8px
+      var(--mobile-top-inset, 0px) + var(--mobile-top-strip, 40px) + 16px
     )
     12px calc(var(--mobile-tab-space, 58px) + 8px);
 }
