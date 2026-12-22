@@ -6,10 +6,9 @@
   --mobile-tab-height: 58px;
   --mobile-bottom-inset: env(safe-area-inset-bottom, 0px);
   --mobile-top-inset: env(safe-area-inset-top, 0px);
-  /* The credit line's band at the top (one or two small lines), and the
-     whole top strip with the language toggle under it (issue 64). */
-  --mobile-credit-space: 22px;
-  --mobile-top-strip: 56px;
+  /* The top row (issue 64): the credit line at the start, the language
+     toggle at the end; what sits at the top of the map starts under it. */
+  --mobile-top-strip: 40px;
   --mobile-tab-space: calc(
     var(--mobile-tab-height) + var(--mobile-bottom-inset)
   );
@@ -420,14 +419,15 @@ body.mobile-shell[data-mobile-sheet]:not(.recording-mode):not(
     .cockpit-mode
   ):not(.ui-clean-view)
   #cesium-credits {
-  top: calc(var(--mobile-top-inset) + 4px) !important;
+  top: calc(var(--mobile-top-inset) + 6px) !important;
   right: auto;
   bottom: auto !important;
   left: 8px;
   z-index: 172;
-  /* The width applies before the 0.72 scale, so the scaled line ends 8px
-     from the right edge; a long line wraps rather than running off it. */
-  width: calc((100vw - 16px) / 0.72) !important;
+  /* The width applies before the 0.72 scale, so the scaled line stops
+     short of the language toggle across the row; a long line wraps rather
+     than running under it. */
+  width: calc((100vw - 96px) / 0.72) !important;
   max-width: none !important;
   white-space: normal;
   /* The credit box hangs from this empty container; Hebrew's rules clip it. */
@@ -443,12 +443,12 @@ body.mobile-shell[data-mobile-sheet]:not(.recording-mode):not(
     .cockpit-mode
   ):not(.ui-clean-view)
   #gev-credits {
-  top: calc(var(--mobile-top-inset) + 4px) !important;
+  top: calc(var(--mobile-top-inset) + 6px) !important;
   right: auto;
   bottom: auto !important;
   left: 8px;
   z-index: 172;
-  width: calc((100vw - 16px) / 0.72) !important;
+  width: calc((100vw - 96px) / 0.72) !important;
   max-width: none !important;
   white-space: normal;
   /* The credit box hangs from this empty container; Hebrew's rules clip it. */
@@ -465,6 +465,21 @@ body.mobile-shell #cesium-credits .cesium-widget-credits {
   bottom: auto;
 }
 
+/* Hebrew mirrors the row: the credit line at the top right, the toggle at
+   the top left. */
+html[dir='rtl']
+  body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view)
+  :is(#cesium-credits, #gev-credits) {
+  right: 8px;
+  left: auto;
+  transform-origin: right top;
+}
+
+html[dir='rtl'] body.mobile-shell #cesium-credits .cesium-widget-credits {
+  right: 0;
+  left: auto;
+}
+
 body.mobile-shell #cesium-credits a,
 body.mobile-shell #cesium-credits button,
 body.mobile-shell #gev-credits a,
@@ -479,22 +494,21 @@ body.mobile-shell:not(.cockpit-mode) #view-switcher {
 }
 
 /* The first-visit hint, the replay banner and the GNSS note start under the
-   credit line, beside the language toggle (issue 64). Physical sides, like
-   the toggle. */
+   top row, across the map (issue 64). */
 body.mobile-shell .click-hint,
 html[dir] body.mobile-shell .click-hint {
-  top: calc(var(--mobile-top-inset) + var(--mobile-credit-space));
+  top: calc(var(--mobile-top-inset) + var(--mobile-top-strip));
   right: 10px;
-  left: 94px;
+  left: 10px;
   max-width: none;
 }
 
 /* A recorded day's banner takes the hint's place (the hint hides while it
    shows, region-focus.css). */
 body.mobile-shell .replay-banner {
-  top: calc(var(--mobile-top-inset) + var(--mobile-credit-space));
+  top: calc(var(--mobile-top-inset) + var(--mobile-top-strip));
   right: 10px;
-  left: 94px;
+  left: 10px;
   max-width: none;
   transform: none;
 }
@@ -503,14 +517,14 @@ body.mobile-shell .gnss-note {
   top: calc(var(--mobile-top-inset) + var(--mobile-top-strip));
 }
 
-/* The language toggle: small, under the credit line in the top left corner
-   in both languages (physical left, so it does not jump after a tap), above
-   every sheet and card, below the full-screen help panel (180). */
+/* The language toggle: small and still at the end of the top row, opposite
+   the credit line (top right in English, top left in Hebrew), above every
+   sheet and card, below the full-screen help panel (180). */
 body.mobile-shell #corner-actions {
-  top: calc(var(--mobile-top-inset) + var(--mobile-credit-space));
-  right: auto;
+  top: calc(var(--mobile-top-inset) + 6px);
   bottom: auto;
-  left: 10px;
+  inset-inline-start: auto;
+  inset-inline-end: 10px;
   z-index: 173;
 }
 

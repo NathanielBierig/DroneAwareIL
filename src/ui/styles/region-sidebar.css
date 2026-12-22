@@ -263,7 +263,7 @@ body.region-sidebar-collapsed #region-sidebar {
     max-height: calc(100dvh - 96px);
     max-height: calc(
       100dvh - var(--region-sheet-bottom) - var(--region-sheet-grab) -
-        var(--mobile-top-strip, 62px) - var(--mobile-top-inset, 0px)
+        var(--mobile-top-strip, 40px) - var(--mobile-top-inset, 0px)
     );
     border-top: 0;
     border-bottom: 0;

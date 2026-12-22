@@ -594,7 +594,7 @@ test('the phone shell keeps the required attribution visible', () => {
   // It must beat the dock's :has() placements, so the offsets are !important.
   assert.match(
     idleCredit,
-    /top: calc\(var\(--mobile-top-inset\) \+ 4px\) !important;/,
+    /top: calc\(var\(--mobile-top-inset\) \+ 6px\) !important;/,
   );
   assert.match(idleCredit, /bottom: auto !important;/);
   assert.doesNotMatch(
@@ -608,7 +608,7 @@ test('the phone shell keeps the required attribution visible', () => {
   assert.match(idleCredit, /white-space: normal;/);
   assert.match(
     idleCredit,
-    /[^-]width: calc\(\(100vw - 16px\) \/ 0\.72\) !important;/,
+    /[^-]width: calc\(\(100vw - 96px\) \/ 0\.72\) !important;/,
   );
   assert.match(idleCredit, /max-width: none !important;/);
   assert.match(idleCredit, /scale: 0\.72;/);
@@ -640,7 +640,7 @@ test('the phone shell keeps the required attribution visible', () => {
   assert.doesNotMatch(region, /#cesium-credits|#gev-credits/);
 });
 
-test('the phone language toggle sits under the credit line, above the sheets', () => {
+test('the phone language toggle ends the top row, opposite the credit line, above the sheets', () => {
   const css = readFileSync(
     new URL('./styles/mobile-shell.css', import.meta.url),
     'utf8',
@@ -648,8 +648,9 @@ test('the phone language toggle sits under the credit line, above the sheets', (
   const corner = /body\.mobile-shell #corner-actions \{([^}]*)\}/.exec(css)[1];
   assert.match(
     corner,
-    /top: calc\(var\(--mobile-top-inset\) \+ var\(--mobile-credit-space\)\);/,
+    /top: calc\(var\(--mobile-top-inset\) \+ 6px\);/,
   );
+  assert.match(corner, /inset-inline-end: 10px;/);
   assert.match(corner, /bottom: auto;/);
   // Above the region sheet (160), sheets and cards (170), below help (180).
   const z = Number(/z-index: (\d+);/.exec(corner)[1]);
@@ -716,11 +717,11 @@ test('the phone bar is Layers, then the Help and History buttons', () => {
   // so a card never hides that the map shows a recorded day.
   assert.match(
     dock,
-    /body\.mobile-shell:has\(#replay-banner:not\(\[hidden\]\)\) \.side-cards \{ top: calc\( var\(--mobile-credit-space, 22px\) \+ var\(--replay-banner-space, 84px\)/,
+    /body\.mobile-shell:has\(#replay-banner:not\(\[hidden\]\)\) \.side-cards \{ top: calc\( var\(--mobile-top-strip, 40px\) \+ var\(--replay-banner-space, 64px\)/,
   );
   assert.match(
     mobile,
-    /body\.mobile-shell \.replay-banner \{[^}]*top: calc\(var\(--mobile-top-inset\) \+ var\(--mobile-credit-space\)\);[^}]*left: 94px;/,
+    /body\.mobile-shell \.replay-banner \{[^}]*top: calc\(var\(--mobile-top-inset\) \+ var\(--mobile-top-strip\)\);[^}]*left: 10px;/,
   );
   // The help pulse never runs for reduced motion.
   assert.match(

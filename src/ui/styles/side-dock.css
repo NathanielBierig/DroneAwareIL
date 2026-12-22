@@ -470,16 +470,16 @@ body.mobile-shell .side-replay-menu {
   max-height: calc(100dvh - var(--mobile-tab-space, 58px) - 80px);
   overflow-y: auto;
 }
-/* Phone: the cards start under the top strip (credit line and language). */
+/* Phone: the cards start under the top row (credit line and language). */
 body.mobile-shell .side-cards {
-  top: calc(var(--mobile-top-strip, 56px) + env(safe-area-inset-top, 0px));
+  top: calc(var(--mobile-top-strip, 40px) + env(safe-area-inset-top, 0px));
 }
-/* A recorded day's banner sits in the strip beside the language toggle
-   (mobile-shell.css) and can wrap to a few lines: the cards start under it,
+/* A recorded day's banner sits under the top row (mobile-shell.css) and
+   can wrap to a few lines: the cards start under it,
    so a card never hides that the map shows a recorded day. */
 body.mobile-shell:has(#replay-banner:not([hidden])) .side-cards {
   top: calc(
-    var(--mobile-credit-space, 22px) + var(--replay-banner-space, 84px) +
+    var(--mobile-top-strip, 40px) + var(--replay-banner-space, 64px) +
       env(safe-area-inset-top, 0px)
   );
 }
