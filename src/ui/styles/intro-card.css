@@ -1,0 +1,319 @@
+/*
+ * The first-time intro card (issue 65, src/ui/introCard.js), after the owner's
+ * mockup of 2026-12-22. The layer dims the map but takes no clicks, so the map
+ * and the panels keep working around the card. Desktop: centred over the map
+ * (the body is the map pane, region-sidebar.css), right of the layers dock.
+ */
+.intro-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  padding: 16px;
+  padding-left: calc(var(--side-dock-edge, 0px) + 16px);
+  background: rgba(3, 5, 9, 0.45);
+  pointer-events: none;
+  animation: intro-dim 0.45s ease both;
+}
+.intro-card {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(380px, 100%);
+  max-height: 100%;
+  padding: 18px 18px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  border-radius: 18px;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 21, 32, 0.96),
+    rgba(9, 12, 19, 0.97)
+  );
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+  color: #f0f3f8;
+  font: 14px/1.4 var(--font-sans, system-ui, sans-serif);
+  pointer-events: auto;
+  animation: intro-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.intro-card.is-settled {
+  animation: none;
+}
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes intro-dim {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-layer,
+  .intro-card {
+    animation: none;
+  }
+}
+
+.intro-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+}
+.intro-brand h2 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.intro-brand h2 span {
+  color: var(--accent);
+}
+.intro-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #9aa4b2;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.intro-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* A short screen scrolls the middle; the title and Got it stay in place. */
+.intro-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.intro-tagline {
+  margin-top: 4px;
+  font-size: 14.5px;
+}
+.intro-awareness {
+  width: fit-content;
+  margin-top: 8px;
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: #c9d4ff;
+  font-size: 11.5px;
+}
+
+.intro-group {
+  margin-top: 14px;
+}
+.intro-group h3 {
+  margin-bottom: 7px;
+  color: #9aa4b2;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.intro-card ul {
+  list-style: none;
+}
+.intro-rows {
+  display: grid;
+  gap: 6px;
+}
+.intro-rows--two {
+  grid-template-columns: 1fr 1fr;
+  column-gap: 10px;
+}
+.intro-row {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.intro-row svg {
+  display: block;
+}
+.intro-card b {
+  font-weight: 600;
+}
+.intro-row small {
+  color: #9aa4b2;
+  font-size: 12px;
+}
+
+.intro-verdicts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.intro-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--intro-verdict) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--intro-verdict) 8%, transparent);
+  color: var(--intro-verdict);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.intro-pill::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.intro-how {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.intro-how summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.intro-how summary::-webkit-details-marker {
+  display: none;
+}
+/* A drawn chevron: it points along the text and turns down when open. */
+.intro-how summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-inline: 2px 1px;
+  border: solid var(--accent);
+  border-width: 1.6px 1.6px 0 0;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+.intro-how summary:dir(rtl)::before {
+  transform: rotate(-135deg);
+}
+.intro-how[open] summary::before,
+.intro-how[open] summary:dir(rtl)::before {
+  transform: rotate(135deg);
+}
+.intro-how ol {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding-inline-start: 20px;
+  color: #d6dce6;
+  font-size: 13px;
+}
+.intro-how ol b {
+  color: #f0f3f8;
+}
+
+.intro-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+.intro-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: #9aa4b2;
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  cursor: pointer;
+}
+.intro-key:hover {
+  color: #f0f3f8;
+}
+.intro-qmark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+.intro-got {
+  flex: none;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.intro-got:hover {
+  filter: brightness(1.08);
+}
+
+/* Spaced capitals are a Latin habit; Hebrew letters stay together. */
+.intro-card:dir(rtl) :is(.intro-group h3, .intro-pill) {
+  letter-spacing: 0;
+}
+.intro-card:dir(rtl) .intro-group h3 {
+  font-size: 11.5px;
+}
+
+/* Phone: near the top, under the credit line and language button, and never
+   over the bar. Above the conditions sheet (161) and map cards (170 stays
+   above: a card means a spot was picked, which closes this one). */
+body.mobile-shell .intro-layer {
+  z-index: 166;
+  place-items: start stretch;
+  padding: calc(
+      var(--mobile-top-inset, 0px) + var(--mobile-top-strip, 40px) + 8px
+    )
+    12px calc(var(--mobile-tab-space, 58px) + 8px);
+}
+body.mobile-shell .intro-card {
+  width: auto;
+}
+
+/* One first-visit message at a time: the click hint is the next step, after
+   the card closes. */
+body.intro-open :is(.click-hint, .gnss-note) {
+  visibility: hidden;
+}
+body:is(.ui-clean-view, .recording-mode, .cockpit-mode, .ui-embed)
+  .intro-layer {
+  display: none;
+}

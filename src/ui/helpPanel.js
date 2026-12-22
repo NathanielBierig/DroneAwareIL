@@ -20,8 +20,9 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Grey of the "no zone data" area: same triple as src/layers/droneAirspace/noData.js. */
 const NO_ZONE_DATA_GREY = 'rgb(140, 146, 156)';
 
-/** The briefing's verdict colours (src/briefing/briefing.css, dark theme). */
-const VERDICTS = Object.freeze([
+/** The briefing's verdict colours (src/briefing/briefing.css, dark theme);
+ * the intro card (introCard.js) uses them too. */
+export const VERDICTS = Object.freeze([
   {
     word: 'GO',
     color: '#3fb950',
