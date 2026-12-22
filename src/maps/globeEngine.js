@@ -18,6 +18,7 @@ import { KEYLESS_TERRAIN_URL } from './keylessTerrain.js';
 import baseOutlineData from '../data/basemap/outlineBasemap.json' with { type: 'json' };
 import osmDetail from '../data/basemap/osmDetail.json' with { type: 'json' };
 import { drawOutlineTile } from './outlineBasemap/draw.js';
+import { drawStreetTile, streetMinLevel } from './streetDetail.js';
 import { getLocale, onLocaleChange } from '../i18n/index.js';
 
 /**
@@ -260,15 +261,28 @@ export const globeMapEngine = Object.freeze({
         tileSize: OUTLINE_TILE_SIZE,
         maxLevel: OUTLINE_MAX_LEVEL,
         credit: credit(outlineData.meta.credit),
-        drawTile: ({ x, y, level }, canvas) =>
+        // Zoomed in to about a city: OpenStreetMap's streets and parks in the
+        // night look (`streetDetail.js`); the plain outline if they fail.
+        drawTile: async ({ x, y, level }, canvas) => {
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          const tile = { x, y, level, size: OUTLINE_TILE_SIZE };
+          const minLevel = streetMinLevel(globalThis.innerWidth);
+          if (
+            await drawStreetTile(ctx, tile, {
+              size: OUTLINE_TILE_SIZE,
+              minLevel,
+            })
+          )
+            return;
           drawOutlineTile(
-            canvas.getContext('2d'),
-            { x, y, level, size: OUTLINE_TILE_SIZE },
+            ctx,
+            tile,
             outlineData,
             undefined,
             // Hebrew place names on a Hebrew page.
             { hebrew: getLocale().startsWith('he') },
-          ),
+          );
+        },
       }),
     esri: () =>
       Object.freeze({

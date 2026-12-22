@@ -18,8 +18,12 @@
   /* Where the map starts to the right of the dock (panel open or closed). */
   --side-dock-edge: var(--side-dock-strip);
 }
-body:not(.mobile-shell):not(.cockpit-mode):has(#data-panel.active:not(.collapsed)),
-body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode) {
+body:not(.mobile-shell):not(.cockpit-mode):has(
+    #data-panel.active:not(.collapsed)
+  ),
+body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
+    .recording-mode
+  ) {
   --side-dock-edge: calc(var(--side-dock-strip) + var(--side-dock-width));
 }
 
@@ -27,7 +31,9 @@ body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.re
    exactly at each panel and its centre is the middle of what is visible.
    The camera keeps that centre when a panel changes width
    (src/app/panelScale.js). */
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
+    .recording-mode
+  )
   #cesiumContainer {
   left: var(--side-dock-edge);
   right: 0;
@@ -35,7 +41,9 @@ body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mo
 }
 
 /* The strip on the screen edge, full height, behind the layers button. */
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
+    .recording-mode
+  )
   #left-panel-stack::before {
   content: '';
   position: fixed;
@@ -77,10 +85,14 @@ body:not(.mobile-shell):not(.cockpit-mode) #left-panel-stack > #data-panel {
   max-height: none !important;
   transform: translateX(-12px);
 }
-body:not(.mobile-shell):not(.cockpit-mode) #left-panel-stack > #data-panel.active {
+body:not(.mobile-shell):not(.cockpit-mode)
+  #left-panel-stack
+  > #data-panel.active {
   transform: none;
 }
-body:not(.mobile-shell):not(.cockpit-mode) #data-panel #data-toggles.data-toggle-list {
+body:not(.mobile-shell):not(.cockpit-mode)
+  #data-panel
+  #data-toggles.data-toggle-list {
   max-height: none !important;
 }
 body:not(.mobile-shell):not(.cockpit-mode) #data-panel .panel-glow {
@@ -109,9 +121,13 @@ body:not(.mobile-shell):not(.cockpit-mode) .click-hint {
   right: auto;
   max-width: min(420px, calc(100% - var(--side-dock-edge) - 24px));
 }
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
+    .recording-mode
+  )
   #cesium-credits,
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
+    .recording-mode
+  )
   #gev-credits {
   left: calc(var(--side-dock-edge) + 12px) !important;
   right: auto !important;
@@ -398,16 +414,17 @@ body.mobile-shell .side-cards[data-place='low'] {
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1px solid transparent;
+  /* Accent so first-time visitors spot the help and map key. */
+  border: 1px solid color-mix(in srgb, var(--accent, #3b82f6) 55%, transparent);
   border-radius: 10px;
-  background: transparent;
-  color: var(--text-secondary, #c9d1d9);
+  background: color-mix(in srgb, var(--accent, #3b82f6) 14%, transparent);
+  color: var(--accent, #3b82f6);
   cursor: pointer;
 }
 .side-help-button:hover,
 .side-help-button.is-open {
-  border-color: var(--glass-border-hover, rgba(255, 255, 255, 0.2));
-  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--accent, #3b82f6);
+  background: color-mix(in srgb, var(--accent, #3b82f6) 26%, transparent);
   color: var(--text-primary, #f0f6fc);
 }
 .side-help-panel {
@@ -544,11 +561,14 @@ body.mobile-shell .side-cards[data-place='low'] {
 }
 .side-help-panel .help-swatch--stripes {
   border: 1px solid var(--help-swatch);
-  background: repeating-linear-gradient(
-    45deg,
-    var(--help-swatch) 0 2px,
-    transparent 2px 5px
-  );
+  /* Thin stripes over a light tint, as on the map (owner, 2026-12-22). */
+  background:
+    repeating-linear-gradient(
+      45deg,
+      var(--help-swatch) 0 1px,
+      transparent 1px 4px
+    ),
+    color-mix(in srgb, var(--help-swatch) 15%, transparent);
 }
 .side-help-panel .help-swatch--empty {
   border: 1px dashed var(--help-swatch);
@@ -570,7 +590,7 @@ body.mobile-shell .side-help-button {
   top: calc(10px + env(safe-area-inset-top, 0px));
   left: 58px;
   z-index: 165;
-  border-color: var(--glass-border);
+  border-color: color-mix(in srgb, var(--accent, #3b82f6) 70%, transparent);
   background: rgba(10, 13, 20, 0.9);
 }
 body.mobile-shell .side-help-panel {
@@ -595,7 +615,9 @@ body.mobile-shell .side-help-panel {
 #side-dock-toggle {
   display: none;
 }
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
+    .recording-mode
+  )
   #side-dock-toggle {
   display: grid;
   place-items: center;
@@ -627,11 +649,13 @@ body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mo
 body.help-open #side-dock-toggle {
   display: none !important;
 }
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode):has(
-    #data-panel.active:not(.collapsed)
-  )
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
+    .recording-mode
+  ):has(#data-panel.active:not(.collapsed))
   #side-dock-resize,
-body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)
+body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
+    .recording-mode
+  )
   #side-dock-resize {
   display: block;
   position: fixed;

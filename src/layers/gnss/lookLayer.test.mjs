@@ -11,7 +11,7 @@ const anchor = { latitude: 32, longitude: 35 };
 
 const fakeCanvas = (width, height) => {
   const ctx = {};
-  for (const m of ['clearRect', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'arc', 'fill'])
+  for (const m of ['clearRect', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'arc', 'fill', 'fillRect'])
     ctx[m] = () => {};
   return { width, height, getContext: () => ctx };
 };

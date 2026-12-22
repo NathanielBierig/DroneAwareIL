@@ -110,6 +110,25 @@ export function zoomFade(heightM) {
   return Math.round(t * t * (3 - 2 * t) * FADE_STEPS) / FADE_STEPS;
 }
 
+/** Camera height the stripes' on-screen size is set at (the far look). */
+export const GNSS_STRIPE_REF_M = 180_000;
+/** The most a pattern repeats per tile of the far look (about street level). */
+const STRIPE_SCALE_MAX = 64;
+
+/**
+ * How many times more a hex's pattern repeats at a camera height, so stripes
+ * and dots stay the same thin size on screen as you zoom in, as the borders
+ * do (owner, 2026-12-22: "two thin stripes, not wide bars"). A power of two,
+ * so a redraw happens only each time the zoom doubles.
+ * @param {number} heightM
+ * @returns {number} 1 at the far look or higher, up to 64.
+ */
+export function stripeScale(heightM) {
+  if (!Number.isFinite(heightM) || heightM <= 0) return 1;
+  const doublings = Math.round(Math.log2(GNSS_STRIPE_REF_M / heightM));
+  return Math.min(STRIPE_SCALE_MAX, 2 ** Math.max(0, doublings));
+}
+
 /** Fill opacity once fully faded. */
 const NEAR_ALPHA = Object.freeze({
   'share-low': 0.05,
@@ -123,11 +142,11 @@ const NEAR_OUTLINE = Object.freeze({
   'share-low': ['#c4b5fd', 0.85, 1.5],
   'share-mid': ['#a78bfa', 0.95, 2.5],
   'share-high': ['#7c3aed', 1, 3.5],
-  'share-earlier': ['#c4b5fd', 0.8, 1],
+  'share-earlier': ['#c4b5fd', 0.45, 1],
   recent: ['#7c3aed', 1, 3],
   high: ['#7c3aed', 1, 3],
   medium: ['#a78bfa', 0.95, 2],
-  'earlier-unseen': ['#c4b5fd', 0.9, 1.5],
+  'earlier-unseen': ['#c4b5fd', 0.45, 1],
 });
 
 const lerp = (from, to, t) => from + (to - from) * t;
@@ -194,20 +213,30 @@ const rgba = (hex, alpha) => {
 /** The patterned kinds (medium: dots; earlier, no aircraft since: stripes). */
 const PATTERNS = Object.freeze({
   medium: { name: 'dots', color: GNSS_VIOLET.medium, alpha: 0.7, near: 0.3 },
+  // Owner's pick (stripe designer, 2026-12-22): soft stripes over a light
+  // tint, so the area reads without hiding the map.
   'earlier-unseen': {
     name: 'stripes',
     color: GNSS_VIOLET.medium,
-    alpha: 0.7,
-    near: 0.22,
+    alpha: 0.25,
+    near: 0.2,
+    // Zoomed in you are inside one hex: the tint all but goes, the thin
+    // stripes stay, so the street map reads (owner: "details matter more").
+    tint: 0.12,
+    nearTint: 0.02,
   },
 });
 
-function drawPattern(ctx, { name, color, alpha }) {
+function drawPattern(ctx, { name, color, alpha, tint = 0 }) {
   ctx.clearRect(0, 0, TILE, TILE);
+  if (tint > 0) {
+    ctx.fillStyle = rgba(color, tint);
+    ctx.fillRect(0, 0, TILE, TILE);
+  }
   if (name === 'stripes') {
-    // Two 45-degree stripes a tile; the wrapped ends make it seamless.
+    // Two thin 45-degree stripes a tile; the wrapped ends make it seamless.
     ctx.strokeStyle = rgba(color, alpha);
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 1.5;
     for (const offset of [-TILE, -TILE / 2, 0, TILE / 2, TILE]) {
       ctx.beginPath();
       ctx.moveTo(offset, TILE);
@@ -253,7 +282,11 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
       const canvas = createCanvas(TILE, TILE);
       const ctx = canvas?.getContext?.('2d');
       if (ctx) {
-        drawPattern(ctx, { ...spec, alpha: lerp(spec.alpha, spec.near, fade) });
+        drawPattern(ctx, {
+          ...spec,
+          alpha: lerp(spec.alpha, spec.near, fade),
+          tint: lerp(spec.tint ?? 0, spec.nearTint ?? spec.tint ?? 0, fade),
+        });
         image = { canvas, key: `gnss-${id}-${spec.name}` };
       }
     } catch {
@@ -263,10 +296,10 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
     return image;
   }
 
-  const patterned = (kind, fade) => {
+  const patterned = (kind, fade, scale) => {
     const image = tile(kind, fade);
     return image
-      ? { image, repeat: [REPEAT, REPEAT] }
+      ? { image, repeat: [REPEAT * scale, REPEAT * scale] }
       : hexColor(
           PATTERNS[kind].color,
           lerp(SOLID_ALPHA[kind] ?? 0.3, 0.08, fade),
@@ -277,12 +310,12 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
   const solid = (kind, color, alpha, fade) =>
     hexColor(color, lerp(alpha, NEAR_ALPHA[kind], fade));
 
-  function baseStyle(kind, fade) {
+  function baseStyle(kind, fade, scale) {
     switch (kind) {
       case 'share-earlier':
         return {
-          fill: patterned('earlier-unseen', fade),
-          outline: hexColor(GNSS_VIOLET.medium, 0.4),
+          fill: patterned('earlier-unseen', fade, scale),
+          outline: hexColor('#c4b5fd', 0.45),
           outlineWidth: 1,
         };
       case 'share-low':
@@ -302,9 +335,9 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
         };
       case 'earlier-unseen':
         return {
-          fill: patterned('earlier-unseen', fade),
-          outline: hexColor(GNSS_VIOLET.medium, 0.85),
-          outlineWidth: 1.2,
+          fill: patterned('earlier-unseen', fade, scale),
+          outline: hexColor('#c4b5fd', 0.45),
+          outlineWidth: 1,
         };
       case 'earlier-cleared':
         // No fill: newer reports looked fine. A violet outline, wider and
@@ -323,7 +356,7 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
         };
       case 'medium':
         return {
-          fill: patterned('medium', fade),
+          fill: patterned('medium', fade, scale),
           outline: hexColor(GNSS_VIOLET.medium, 0.8),
           outlineWidth: 1.2,
         };
@@ -358,9 +391,10 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
      * The shape fields for a kind: `fill`, `outline`, `outlineWidth`.
      * @param {'high'|'medium'|'normal'|'sparse'|'no-data'|'recent'|'earlier-unseen'|'earlier-cleared'} kind
      * @param {number} [fade] From `zoomFade`; 0 is the far-away look.
+     * @param {number} [scale] From `stripeScale`; 1 is the far-away look.
      */
-    style(kind, fade = 0) {
-      const style = baseStyle(kind, fade);
+    style(kind, fade = 0, scale = 1) {
+      const style = baseStyle(kind, fade, scale);
       return fade && NEAR_OUTLINE[kind]
         ? { ...style, ...fadedOutline(kind, style, fade) }
         : style;
