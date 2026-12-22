@@ -4691,5 +4691,9 @@
   "replays a recorded day.": "מריצה מחדש יום מוקלט.",
   "Full key any time": "מקרא מלא בכל עת",
   "Got it": "הבנתי",
-  "{date}, {time} UTC": "{date}, {time} שעון UTC"
+  "{date}, {time} UTC": "{date}, {time} שעון UTC",
+  "AIP Israel ENR 5.1 (CAA, one edition)": "AIP Israel ENR 5.1 (רשות התעופה האזרחית, מהדורה אחת)",
+  "OurAirports (indicative)": "OurAirports (משוער)",
+  "latest official AIP: gov.il/en/pages/electronic-aip": "ה-AIP הרשמי העדכני: gov.il/en/pages/electronic-aip",
+  "consult NOTAM": "יש לבדוק NOTAM (consult NOTAM)"
 }

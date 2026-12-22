@@ -353,8 +353,15 @@ export function createDroneAirspaceLayer({
     icon: '🚫',
     // The Civil Aviation Authority of Israel allowed the AIP areas on condition
     // that the map says where the latest official source is (2026-11-29).
-    source:
-      'AIP Israel ENR 5.1 (CAA, one edition) · OpenAIP · OurAirports (indicative) · latest official AIP: gov.il/en/pages/electronic-aip · consult NOTAM',
+    // The Layers panel translates each " · " part on its own (issue 66); the
+    // gov.il link and "consult NOTAM" stay in every language.
+    source: [
+      msg('AIP Israel ENR 5.1 (CAA, one edition)'),
+      'OpenAIP',
+      msg('OurAirports (indicative)'),
+      msg('latest official AIP: gov.il/en/pages/electronic-aip'),
+      msg('consult NOTAM'),
+    ].join(' · '),
     updateInterval: 3600000,
 
     init(viewer) {
