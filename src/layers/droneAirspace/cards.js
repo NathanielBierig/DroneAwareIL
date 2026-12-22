@@ -1,6 +1,7 @@
 /** Card model for one selected special-use airspace zone. Pure — no Cesium types. */
 
 import { t } from '../../i18n/index.js';
+import { zoneNameText, zoneSourceText } from './zoneText.js';
 import { newerEditionNoteFor } from '../../data/zones/aipEdition.js';
 
 export const DRONE_AIRSPACE_OVERLAY_SOURCE_ID = 'drone-airspace';
@@ -78,7 +79,7 @@ export function buildDroneAirspaceCard(row, { now = Date.now() } = {}) {
   const details = [facts.join(' · ')];
   const place = placeLine(row);
   if (place) details.push(place);
-  if (row.agency) details.push(row.agency);
+  if (row.agency) details.push(zoneSourceText(row.agency));
   // An official AIP area whose edition may have been replaced says so, on its
   // own line after the CAA wording (issue 52).
   const newer =
@@ -89,7 +90,7 @@ export function buildDroneAirspaceCard(row, { now = Date.now() } = {}) {
   details.push(t('Informational only · not for flight planning'));
 
   const type = row.type ? t(row.type) : 'SUA';
-  const title = `${type} · ${row.name || t('Unnamed zone')}`;
+  const title = `${type} · ${zoneNameText(row.name) || t('Unnamed zone')}`;
   return {
     id: `drone-airspace-card:${row.stableId}`,
     selected: true,

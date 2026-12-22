@@ -10,9 +10,9 @@ const TYPE_LABELS = Object.freeze({
   P: msg('Prohibited'),
   R: msg('Restricted'),
   // This fork's tiers: C is an official published restriction (red), U is an
-  // unconfirmed or indicative zone (orange).
+  // unofficial or indicative zone (orange).
   C: msg('Official restriction (AIP Israel, CAA)'),
-  U: msg('Unconfirmed zone'),
+  U: msg('Unofficial zone'),
 });
 
 /** Legend categories a zone can belong to (toggles and legend rows). */

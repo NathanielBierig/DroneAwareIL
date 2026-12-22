@@ -56,7 +56,7 @@ test('the help covers briefing, verdicts, zones, the six hex looks, no data and 
     'NO-GO',
     'NO DATA',
     'Official restriction (AIP Israel, CAA)',
-    'Unconfirmed zone',
+    'Unofficial zone',
     'Grey area: we hold no zone data there',
     'Last 3 h: high, low-accuracy share over 20%',
     'Last 3 h: medium, low-accuracy share 10–20%',

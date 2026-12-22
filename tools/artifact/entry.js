@@ -148,7 +148,7 @@ function drawLegend() {
   const bad = snap.gnssRows.filter((r) => r.degraded).length;
   $('legend').innerHTML =
     `<li><span class="sw official"></span>Official restriction: ${official}. None yet, because no official source may be copied.</li>` +
-    `<li><span class="sw unconfirmed"></span>Unconfirmed zone: ${unconfirmed}. A 5 km buffer around a scheduled civil airport. Not an official restriction.</li>` +
+    `<li><span class="sw unconfirmed"></span>Unofficial zone: ${unconfirmed}. A 5 km buffer around a scheduled civil airport. Not an official restriction.</li>` +
     `<li><span class="sw ok"></span>Aircraft reporting good navigation accuracy: ${snap.gnssRows.length - bad}.</li>` +
     `<li><span class="sw bad"></span>Aircraft reporting low accuracy: ${bad}. This is an interference indicator, not a cause.</li>` +
     `<li class="nodata">Nothing drawn means no zone data here. It is not the same as clear.</li>`;

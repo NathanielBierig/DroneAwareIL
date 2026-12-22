@@ -118,7 +118,7 @@ export function convertOpenAipAirspaces(items, { asOf, bbox }) {
         ? it.name.trim()
         : RESTRICTED_TYPES.has(it.type)
           ? GENERIC_NAME
-          : 'Airspace (community data, unconfirmed)';
+          : 'Airspace (community data, unofficial)';
     features.push({
       type: 'Feature',
       id: `openaip:${it._id}`,

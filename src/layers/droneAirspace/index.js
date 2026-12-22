@@ -589,7 +589,7 @@ export function createDroneAirspaceLayer({
           label: t('Official restriction (AIP Israel, CAA)'),
           color: droneAirspaceAccent('C'),
         },
-        { label: t('Unconfirmed zone'), color: droneAirspaceAccent('U') },
+        { label: t('Unofficial zone'), color: droneAirspaceAccent('U') },
       ];
       const [r, g, b] = NO_DATA_COLOR;
       return {
@@ -605,7 +605,7 @@ export function createDroneAirspaceLayer({
             ...(index === 0
               ? {
                   blurb: t(
-                    'Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.',
+                    'Red is an official published restriction, shown with its source and date. Orange is an unofficial or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.',
                   ),
                 }
               : {}),

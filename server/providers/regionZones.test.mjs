@@ -39,7 +39,7 @@ test('serves normalized rows with their dates, source and licence', async () => 
   assert.equal(res.body.rows.length, 1);
   assert.deepEqual(
     [res.body.rows[0].stableId, res.body.rows[0].typeCode, res.body.rows[0].type],
-    ['a:1', 'U', 'Unconfirmed zone'],
+    ['a:1', 'U', 'Unofficial zone'],
   );
   assert.equal(res.body.asOf, '2026-11-22');
   assert.equal(res.body.source, 'Test source');

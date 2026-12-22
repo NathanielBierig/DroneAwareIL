@@ -55,7 +55,7 @@ export const DRONE_MAP_CREDITS = Object.freeze([
   {
     key: 'openaip',
     html:
-      'Unconfirmed airspace: ' +
+      'Unofficial airspace: ' +
       link('https://www.openaip.net', 'openaip.net') +
       ' (' +
       link('https://creativecommons.org/licenses/by-nc/4.0/', 'CC BY-NC 4.0') +
