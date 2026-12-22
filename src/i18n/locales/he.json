@@ -4666,5 +4666,5 @@
   "GNSS feed busy, retrying in a few minutes": "פיד ה-GNSS עמוס, ננסה שוב בעוד כמה דקות",
   "Flights paused, retrying in a few minutes": "נתוני הטיסות מושהים, ננסה שוב בעוד כמה דקות",
   "Help": "עזרה",
-  "Switch language to {language}": "החלפת השפה: {language}"
+  "Language: {language}, tap for {other}": "שפה: {language}. הקשה תעביר ל: {other}"
 }

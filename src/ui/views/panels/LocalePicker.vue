@@ -100,13 +100,18 @@ const otherLocale = computed(() =>
 const toggles = computed(
   () => phone.value && otherLocale.value !== null,
 );
-const otherName = computed(() =>
-  otherLocale.value
-    ? props.nativeNames[otherLocale.value] || otherLocale.value
-    : '',
+const nameOf = (code) => props.nativeNames[code] || code;
+// The toggle shows the language the page is in now (issue 64): showing the
+// other one read as if the page were already in it.
+const PHONE_SHORT_NAMES = Object.freeze({ en: 'EN', he: 'עב' });
+const currentShort = computed(
+  () => PHONE_SHORT_NAMES[props.current] || props.current.toUpperCase(),
 );
 const toggleLabel = computed(() =>
-  t('Switch language to {language}', { language: otherName.value }),
+  t('Language: {language}, tap for {other}', {
+    language: nameOf(props.current),
+    other: otherLocale.value ? nameOf(otherLocale.value) : '',
+  }),
 );
 
 let swallowSpaceKeyup = false;
@@ -226,7 +231,7 @@ defineExpose({ open, close, isOpen: () => model.open });
   <div id="locale-picker" ref="root" class="locale-picker" v-class-toggle="{ 'is-open': view.open }" @focusout="onFocusOut">
     <UiButton ref="button" class="locale-picker-button" v-class-toggle="{ 'locale-picker-toggle': toggles }" :aria-haspopup="toggles ? undefined : 'listbox'" :aria-expanded="toggles ? undefined : String(view.open)" :aria-controls="toggles ? undefined : ids.popup" :aria-label="toggles ? toggleLabel : buttonLabel" :title="toggles ? toggleLabel : t('Change the interface language')" @click="onButtonClick" @keydown="onButtonKeyDown" @keyup="onButtonKeyUp">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="locale-picker-globe"><path v-for="d in LOCALE_PICKER_ICONS.globe.stroke" :key="d" :d="d" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      <span v-if="toggles" class="locale-picker-other" :lang="otherLocale" aria-hidden="true">{{ otherName }}</span>
+      <span v-if="toggles" class="locale-picker-current" :lang="current" aria-hidden="true">{{ currentShort }}</span>
       <span v-else class="locale-picker-code" translate="no" aria-hidden="true">{{ current.toUpperCase() }}</span>
       <svg v-if="!toggles" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="locale-picker-caret"><path v-for="d in LOCALE_PICKER_ICONS.caret.fill" :key="d" :d="d" fill="currentColor" /></svg>
     </UiButton>
