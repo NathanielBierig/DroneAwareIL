@@ -7,17 +7,30 @@
  *
  * The outline map's tiles are 512 px Web Mercator tiles; one at level L is
  * the 2x2 OpenStreetMap 256 px tiles at level L + 1, drawn at their own size.
- * The owner picked the switch on a flat comparison map at its zoom 11 (256 px
- * tiles): the same ground detail as a 512 px tile at level 10.
+ * Where it switches depends on the screen (owner, 2026-12-22, after the
+ * demo): a laptop shows far more ground at one level, and level 10 switched
+ * there at about 40 km across, "way too far out"; about a city is right.
  *
- * The night look is the owner's pick "F" (prototype 2026-12-22): CSS
- * `brightness(0.42) saturate(0.7) contrast(1.25) sepia(0.15) hue-rotate(180deg)`.
- * It is applied to the pixels here, as one colour matrix, so every browser
- * draws it the same (Safari's canvas has no `filter`).
+ * The night look is one of the owner's prototype looks (`STREET_LOOKS`, the
+ * CSS filters of the comparison page), applied to the pixels as one colour
+ * matrix, so every browser draws it the same (Safari's canvas has no
+ * `filter`).
  */
 
-/** The first outline level drawn from OpenStreetMap tiles. */
-export const STREET_MIN_LEVEL = 10;
+/** The first outline level drawn from OpenStreetMap tiles, by screen. */
+export const STREET_MIN_LEVEL = Object.freeze({ phone: 11, desktop: 12 });
+/** Narrower than this (CSS px) counts as a phone. */
+export const PHONE_MAX_WIDTH = 768;
+
+/**
+ * The first street level for a screen width.
+ * @param {number} [widthPx] The window's CSS width; unknown counts as desktop.
+ */
+export function streetMinLevel(widthPx) {
+  return Number.isFinite(widthPx) && widthPx < PHONE_MAX_WIDTH
+    ? STREET_MIN_LEVEL.phone
+    : STREET_MIN_LEVEL.desktop;
+}
 export const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 /** OpenStreetMap's deepest tile level. */
 const OSM_MAX_LEVEL = 19;
@@ -27,10 +40,15 @@ const OSM_MAX_LEVEL = 19;
  * goes on the outline tile, or none below the switch level.
  * @param {{x: number, y: number, level: number}} tile
  * @param {number} [size] The outline tile's width in pixels.
+ * @param {number} [minLevel] The first street level (`streetMinLevel`).
  * @returns {{url: string, dx: number, dy: number, size: number}[]}
  */
-export function streetTilesFor({ x, y, level }, size = 512) {
-  if (!(level >= STREET_MIN_LEVEL)) return [];
+export function streetTilesFor(
+  { x, y, level },
+  size = 512,
+  minLevel = STREET_MIN_LEVEL.desktop,
+) {
+  if (!(level >= minLevel)) return [];
   const z = Math.min(level + 1, OSM_MAX_LEVEL);
   const split = 2 ** (z - level); // 2, or 1 past OSM's deepest level
   const part = size / split;
@@ -114,33 +132,76 @@ function compose(b, a) {
   ]);
 }
 
-/** The night look as one matrix, the CSS functions in their order. */
-export const NIGHT_MATRIX = Object.freeze(
-  [brightness(0.42), saturate(0.7), contrast(1.25), sepia(0.15), hueRotate(180)]
-    .reduce((acc, m) => compose(m, acc))
-    .map((row) => Object.freeze(row)),
-);
+const invert = () => [
+  [-1, 0, 0, 1],
+  [0, -1, 0, 1],
+  [0, 0, -1, 1],
+];
 
 /**
- * Darkens RGBA pixels in place to the night look (alpha kept).
- * @param {Uint8ClampedArray} data
- * @param {readonly (readonly number[])[]} [m]
+ * The owner's prototype looks, as their CSS filter functions in order. Each
+ * look is stages of steps: CSS clamps every colour between steps, so a step
+ * that can leave the 0..1 range (a hue turn) ends a stage and is clamped
+ * before the next.
  */
-export function applyNightLook(data, m = NIGHT_MATRIX) {
-  const [r0, r1, r2, r3] = m[0];
-  const [g0, g1, g2, g3] = m[1];
-  const [b0, b1, b2, b3] = m[2];
-  const o0 = r3 * 255;
-  const o1 = g3 * 255;
-  const o2 = b3 * 255;
-  for (let i = 0; i < data.length; i += 4) {
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
-    // A Uint8ClampedArray rounds and clamps each value on its own.
-    data[i] = r0 * r + r1 * g + r2 * b + o0;
-    data[i + 1] = g0 * r + g1 * g + g2 * b + o1;
-    data[i + 2] = b0 * r + b1 * g + b2 * b + o2;
+export const STREET_LOOKS = Object.freeze({
+  // D: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9)
+  D: [
+    [invert(), hueRotate(180)],
+    [brightness(0.9), contrast(0.9)],
+  ],
+  // E: brightness(0.55) saturate(0.85) contrast(1.1)
+  E: [[brightness(0.55), saturate(0.85), contrast(1.1)]],
+  // F: brightness(0.42) saturate(0.7) contrast(1.25) sepia(0.15) hue-rotate(180deg)
+  F: [
+    [
+      brightness(0.42),
+      saturate(0.7),
+      contrast(1.25),
+      sepia(0.15),
+      hueRotate(180),
+    ],
+  ],
+});
+/** The look in use (owner, 2026-12-22: "lets test D first", after F). */
+export const STREET_LOOK = 'D';
+
+/** A look as one matrix a stage. */
+export function lookStages(name) {
+  return Object.freeze(
+    STREET_LOOKS[name].map((steps) =>
+      Object.freeze(
+        steps
+          .reduce((acc, m) => compose(m, acc))
+          .map((row) => Object.freeze(row)),
+      ),
+    ),
+  );
+}
+export const NIGHT_STAGES = lookStages(STREET_LOOK);
+
+/**
+ * Recolours RGBA pixels in place to the night look (alpha kept), stage by
+ * stage; writing to a Uint8ClampedArray rounds and clamps between stages.
+ * @param {Uint8ClampedArray} data
+ * @param {readonly (readonly (readonly number[])[])[]} [stages]
+ */
+export function applyNightLook(data, stages = NIGHT_STAGES) {
+  for (const m of stages) {
+    const [r0, r1, r2, r3] = m[0];
+    const [g0, g1, g2, g3] = m[1];
+    const [b0, b1, b2, b3] = m[2];
+    const o0 = r3 * 255;
+    const o1 = g3 * 255;
+    const o2 = b3 * 255;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      data[i] = r0 * r + r1 * g + r2 * b + o0;
+      data[i + 1] = g0 * r + g1 * g + g2 * b + o1;
+      data[i + 2] = b0 * r + b1 * g + b2 * b + o2;
+    }
   }
 }
 
@@ -157,16 +218,16 @@ async function loadTileImage(url) {
  * fails, leaving the canvas for the caller to draw the plain outline on.
  * @param {CanvasRenderingContext2D} ctx
  * @param {{x: number, y: number, level: number}} tile
- * @param {{size?: number, loadImage?: (url: string) => Promise<any>}} [options]
+ * @param {{size?: number, minLevel?: number, loadImage?: (url: string) => Promise<any>}} [options]
  *   `loadImage` is for tests.
  * @returns {Promise<boolean>}
  */
 export async function drawStreetTile(
   ctx,
   tile,
-  { size = 512, loadImage = loadTileImage } = {},
+  { size = 512, minLevel, loadImage = loadTileImage } = {},
 ) {
-  const parts = streetTilesFor(tile, size);
+  const parts = streetTilesFor(tile, size, minLevel);
   if (!parts.length) return false;
   let images;
   try {

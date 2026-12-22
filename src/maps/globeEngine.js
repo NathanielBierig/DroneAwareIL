@@ -18,7 +18,7 @@ import { KEYLESS_TERRAIN_URL } from './keylessTerrain.js';
 import baseOutlineData from '../data/basemap/outlineBasemap.json' with { type: 'json' };
 import osmDetail from '../data/basemap/osmDetail.json' with { type: 'json' };
 import { drawOutlineTile } from './outlineBasemap/draw.js';
-import { drawStreetTile } from './streetDetail.js';
+import { drawStreetTile, streetMinLevel } from './streetDetail.js';
 import { getLocale, onLocaleChange } from '../i18n/index.js';
 
 /**
@@ -266,7 +266,13 @@ export const globeMapEngine = Object.freeze({
         drawTile: async ({ x, y, level }, canvas) => {
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
           const tile = { x, y, level, size: OUTLINE_TILE_SIZE };
-          if (await drawStreetTile(ctx, tile, { size: OUTLINE_TILE_SIZE }))
+          const minLevel = streetMinLevel(globalThis.innerWidth);
+          if (
+            await drawStreetTile(ctx, tile, {
+              size: OUTLINE_TILE_SIZE,
+              minLevel,
+            })
+          )
             return;
           drawOutlineTile(
             ctx,
