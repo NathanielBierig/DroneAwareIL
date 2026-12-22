@@ -304,12 +304,12 @@ export function renderIntroCard(doc, { howOpen = false } = {}) {
     awareness,
     group(
       doc,
-      t('Zones'),
+      t('No-fly zones'),
       list(
         doc,
         'intro-rows intro-rows--two',
         row(doc, zoneSwatch(doc, droneAirspaceAccent('C')), t('Official')),
-        row(doc, zoneSwatch(doc, droneAirspaceAccent('U')), t('Unconfirmed')),
+        row(doc, zoneSwatch(doc, droneAirspaceAccent('U')), t('Unofficial')),
       ),
     ),
     group(

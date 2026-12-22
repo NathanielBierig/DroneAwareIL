@@ -163,8 +163,9 @@ test('the wording: awareness only, signs not jamming, and empty is never clear',
   assert.match(text, /Awareness only, not for flight decisions/);
   assert.match(text, /GNSS interference signs/);
   assert.match(text, /any location in Israel/);
+  assert.match(text, /No-fly zones ?Official ?Unofficial/);
   assert.match(text, /Verdict for a location/);
-  assert.doesNotMatch(text, /jam|spoof|no-fly/i);
+  assert.doesNotMatch(text, /jam|spoof/i);
   // "clear" is said once, to say an empty hex is not it.
   assert.equal(text.match(/clear/gi).length, 1);
   assert.match(text, /Nothing too few planes\. Not "clear"/);
@@ -216,7 +217,7 @@ test('a language change while it shows keeps the fold and the focus', async () =
   try {
     assert.match(card().textContent, /למודעות בלבד, לא להחלטות טיסה/);
     assert.match(card().textContent, /אין טיסה/);
-    assert.match(card().textContent, /לא אומר "תקין"/);
+    assert.match(card().textContent, /לא "פנוי"/);
     assert.equal(card().querySelector('.intro-how').open, true);
     assert.equal(document.activeElement.className, 'intro-got');
     assert.ok(card().classList.contains('is-settled'));
