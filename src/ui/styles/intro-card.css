@@ -103,7 +103,20 @@
   margin-top: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* Dark and thin, like the card, never the browser's white bar (issue 66). */
+  color-scheme: dark;
   scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.intro-body::-webkit-scrollbar {
+  width: 6px;
+}
+.intro-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.intro-body::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.2);
 }
 .intro-tagline {
   font-size: 14.5px;

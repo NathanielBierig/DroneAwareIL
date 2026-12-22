@@ -240,3 +240,12 @@ test('the page loads the card, and the styles keep the hint back and the motion 
   );
   assert.match(css, /var\(--mobile-tab-space, 58px\)/);
 });
+
+test('a scrolling intro card has a dark, thin scrollbar, never a white one (issue 66)', () => {
+  const css = read('./styles/intro-card.css').replace(/\s+/g, ' ');
+  const body = /\.intro-body \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(body, /color-scheme: dark;/);
+  assert.match(body, /scrollbar-width: thin;/);
+  assert.match(body, /scrollbar-color: rgba\(255, 255, 255, 0\.2\) transparent;/);
+  assert.match(css, /\.intro-body::-webkit-scrollbar-track \{ background: transparent; \}/);
+});
