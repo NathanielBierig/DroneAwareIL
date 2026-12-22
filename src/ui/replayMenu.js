@@ -1,6 +1,9 @@
 import { isolate, onLocaleChange, t } from '../i18n/index.js';
 import { recentDayPicks, recordedRanges } from '../layers/gnss/recentDays.js';
-import { recentDateText } from '../layers/gnss/recentDayText.js';
+import {
+  featuredDateText,
+  recentDateText,
+} from '../layers/gnss/recentDayText.js';
 
 /**
  * "Replay a recorded day" in the side menu (ticket 19): a button in the side
@@ -45,7 +48,9 @@ export function replayMenuOptions(days, state) {
       id: entry.day,
       day: entry.day,
       // The date and why the day is here ("16 Oct 2023 · spoofing reported").
-      label: entry.reason ? `${entry.label} · ${t(entry.reason)}` : entry.label,
+      label: entry.reason
+        ? `${featuredDateText(entry.day)} · ${t(entry.reason)}`
+        : featuredDateText(entry.day),
       title:
         entry.kind === 'report'
           ? t(

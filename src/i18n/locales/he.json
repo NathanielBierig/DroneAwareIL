@@ -4690,5 +4690,6 @@
   "turns zones, GNSS and wind on or off.": "מדליק ומכבה אזורים, GNSS ורוח.",
   "replays a recorded day.": "מריצה מחדש יום מוקלט.",
   "Full key any time": "מקרא מלא בכל עת",
-  "Got it": "הבנתי"
+  "Got it": "הבנתי",
+  "{date}, {time} UTC": "{date}, {time} שעון UTC"
 }

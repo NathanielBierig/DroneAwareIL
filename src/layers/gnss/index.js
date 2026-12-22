@@ -66,7 +66,7 @@ import {
   recordedRanges,
 } from './recentDays.js';
 import { createEventsList } from './eventsList.js';
-import { recentDateText } from './recentDayText.js';
+import { featuredDateText, recentDateText } from './recentDayText.js';
 
 /**
  * The draw set the cells are drawn in starts with this; each layer has its
@@ -1048,7 +1048,7 @@ export function createGnssIntegrityLayer({
           : []),
         ...replayDays.map((entry) => ({
           id: `replay-${entry.day}`,
-          label: entry.label,
+          label: featuredDateText(entry.day),
           title:
             (entry.reason ? `${t(entry.reason)}. ` : '') +
             (entry.kind === 'report'
