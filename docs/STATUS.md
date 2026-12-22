@@ -7,6 +7,13 @@ Last updated: 2026-12-22. One page on purpose: keep it short and move old detail
 - **Ways of working:** the owner approves every change, commit and push. The main session pushes; automatic pushing is off. Plain summaries, no em dashes.
 - **Older handoffs** (2026-11-22 to 2026-12-02 sessions, owner questions, gotchas in full): `docs/archive/STATUS-HISTORY-2026-11.md`. Older to-do lists and the first roadmap are in `docs/archive/` too.
 
+## Phone layout, issue 64 (branch ticket/t64-phone-layout, 2026-12-22, not merged)
+- Phone bar is Layers, Help (?) and History; Briefing and Search are off it (the sheets stay defined for upstream code). The real ? and History buttons sit in the bar, so their behaviour is unchanged.
+- Language button on a phone: small, top left, one tap switches English/Hebrew. Desktop keeps the menu.
+- Map credit line at the top of the screen on a phone, small and still, only its links tappable (OpenStreetMap policy: always visible). The hint, replay banner and cards start under it.
+- The ? pulses once after the map loads (not with reduced motion). Page and map use 100dvh; the bar pads by the safe area.
+- Checked: touched tests pass; 375x812 and 375x667 in English and Hebrew, with a replay and a card, and desktop, in the local preview. Not tried on a real iPhone. Shots in C:/dev/prototypes/t64-phone-shots.
+
 ## Street map, thin stripes, blue ? (merged 2026-12-22)
 - Owner approved after a laptop, phone and before/after demo. Zoomed in to about a city (outline level 11 on a laptop, 10 on a phone, owner's pick after two demos), the outline map draws OpenStreetMap's tiles in the owner's "D" look (inverted, black; E and F kept in `STREET_LOOKS`); a failed tile falls back to the plain outline. GNSS striped hexes: soft stripes over a light tint that fades zoomed in, thin outline, and the pattern repeats more as you zoom so stripes stay thin on screen. Help (?) button is accent blue.
 - Checked: touched tests pass; looked at phone and desktop sizes locally with a copy of live GNSS data. Not tried on a real phone.
