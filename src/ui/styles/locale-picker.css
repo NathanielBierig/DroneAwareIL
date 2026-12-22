@@ -297,3 +297,18 @@ body.cockpit-mode .cockpit-position-readout {
     padding-block: 0.7rem;
   }
 }
+
+/* Phone shell (issue 64): a one-tap toggle naming the other language, small
+   in the top left corner (placed by mobile-shell.css). */
+.locale-picker-toggle {
+  gap: 0.3rem;
+  padding: 0.3rem 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0;
+}
+
+.locale-picker-toggle .locale-picker-globe {
+  width: 0.85rem;
+  height: 0.85rem;
+}

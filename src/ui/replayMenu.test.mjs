@@ -2,6 +2,7 @@ import '../testSupport/registerDom.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { setLocale } from '../i18n/index.js';
 import { bindReplayMenu, replayMenuOptions } from './replayMenu.js';
 
 const DAYS = [
@@ -215,4 +216,21 @@ test('an unreachable server is not reported as an empty day', async () => {
     'The recorded days could not be read. Try again.',
   );
   assert.equal(texts()[1], 'Yesterday · Dec 13');
+});
+
+test('the button carries a History label for the phone bar and follows a language switch (issue 64)', (t) => {
+  fresh();
+  t.after(() => setLocale('en'));
+  const unbind = bindReplayMenu({ layer: fakeLayer(), days: DAYS, document });
+  const button = document.getElementById('side-replay-button');
+  const label = button.querySelector('.side-bar-label');
+  assert.equal(label.textContent, 'History');
+  assert.equal(label.getAttribute('aria-hidden'), 'true');
+  setLocale('he');
+  assert.equal(label.textContent, 'היסטוריה');
+  assert.equal(button.getAttribute('aria-label'), 'הפעלה חוזרת של יום מוקלט');
+  unbind();
+  setLocale('en');
+  // Unbound, it no longer listens.
+  assert.equal(label.textContent, 'היסטוריה');
 });

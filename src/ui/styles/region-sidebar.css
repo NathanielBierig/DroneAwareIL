@@ -261,6 +261,10 @@ body.region-sidebar-collapsed #region-sidebar {
     height: var(--region-sheet-h, 52vh);
     max-height: calc(100vh - 96px);
     max-height: calc(100dvh - 96px);
+    max-height: calc(
+      100dvh - var(--region-sheet-bottom) - var(--region-sheet-grab) -
+        var(--mobile-top-strip, 40px) - var(--mobile-top-inset, 0px)
+    );
     border-top: 0;
     border-bottom: 0;
     border-radius: 0;
@@ -346,17 +350,10 @@ body.region-sidebar-collapsed #region-sidebar {
     display: none;
   }
 
-  /* The map credits sit just above the sheet and its grab bar, so they stay
-     readable (OpenStreetMap licence) at every height. */
-  body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view):not([data-mobile-sheet]) #cesium-credits,
-  body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view):not([data-mobile-sheet]) #gev-credits {
-    bottom: calc(
-      var(--region-sheet-bottom) + var(--region-sheet-h, 52vh) + var(--region-sheet-grab) + 6px
-    ) !important;
-  }
-
-  /* At full height the credits move to the top strip, where the first-visit
-     click hint sits: the hint steps aside (the sheet already answers it). */
+  /* The map credits stay still in the top strip at every sheet height
+     (issue 64, mobile-shell.css), so the sheet never reaches above it.
+     At full height the first-visit click hint steps aside (the sheet
+     already answers it). */
   body[data-region-sheet='full'] #click-hint {
     display: none;
   }

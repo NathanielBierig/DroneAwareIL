@@ -17,6 +17,7 @@ import { h, render as renderVue } from 'vue';
 import { t } from '../i18n/index.js';
 import { EXCLUSIVE_SURFACE_CLASSES } from '../exclusiveSurfaces.js';
 import { LABEL_LAYERS } from './contextLayerTabs.js';
+import { PHONE_BAR_SHEETS } from './mobileSheets.js';
 import OmnibarGuide from './views/panels/OmnibarGuide.vue';
 
 const LEFT_RAIL = '.ui-rail--left .ui-rail__item';
@@ -70,15 +71,23 @@ const screenIsOwned = (doc) =>
 
 /** Steps that open a side panel from its rail, unless it is already open. */
 function openPanelSteps(rail, item, label) {
+  const phone = () =>
+    globalThis.document?.body.classList.contains('mobile-shell');
   const button = () =>
-    MOBILE_PANELS[item] &&
-    globalThis.document?.body.classList.contains('mobile-shell')
+    MOBILE_PANELS[item] && phone()
       ? $(`#mobile-tab-bar [data-mobile-sheet="${MOBILE_PANELS[item]}"]`)
       : $(`${rail}[data-rail-item="${item}"]`);
   return [
     {
       targets: () => [button()],
       text: () => t('Open {panel}', { panel: label }),
+      // The phone bar holds only Layers, Help and History (issue 64): a step
+      // for a tab it no longer has (Briefing, More) is skipped, never shown
+      // pointing at nothing.
+      skip: () =>
+        phone() &&
+        Boolean(MOBILE_PANELS[item]) &&
+        !PHONE_BAR_SHEETS.includes(MOBILE_PANELS[item]),
       done: () =>
         button()?.getAttribute('aria-pressed') === 'true' ||
         button()?.getAttribute('aria-expanded') === 'true',

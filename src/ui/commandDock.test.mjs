@@ -325,28 +325,24 @@ test('the phone tab bar joins the end of the page while the shell publishes', as
       (tab) =>
         `${tab.dataset.mobileSheet}:${tab.querySelector('.mobile-tab-icon').textContent}:${tab.querySelector('.mobile-tab-label').textContent}`,
     ),
-    [
-      'layers:layers:Layers',
-      'cameras:videocam:Cameras',
-      'context:radar:Briefing',
-      'search:search:Search',
-      'more:more_horiz:More',
-    ],
+    // Only Layers is a tab; Help and History are their own buttons in the
+    // bar's other columns (issue 64).
+    ['layers:layers:Layers'],
   );
   assert.deepEqual(
     tabs.map((tab) => tab.getAttribute('aria-expanded')),
-    ['false', 'false', 'false', 'false', 'false'],
+    ['false'],
   );
   store.publishPhoneShell({
     enabled: true,
-    sheet: 'context',
+    sheet: 'layers',
     tabs: MOBILE_TABS,
   });
   await nextTick();
   assert.equal(backdrop.hidden, false);
   assert.deepEqual(
     tabs.map((tab) => tab.getAttribute('aria-expanded')),
-    ['false', 'false', 'true', 'false', 'false'],
+    ['true'],
   );
   store.publishPhoneShell({ enabled: false, sheet: null, tabs: MOBILE_TABS });
   await nextTick();
@@ -354,7 +350,7 @@ test('the phone tab bar joins the end of the page while the shell publishes', as
   assert.equal(backdrop.hidden, true);
   assert.deepEqual(
     tabs.map((tab) => tab.getAttribute('aria-expanded')),
-    ['false', 'false', 'false', 'false', 'false'],
+    ['false'],
   );
   store.publishPhoneShell(null);
   await nextTick();
@@ -401,12 +397,13 @@ test('closing a sheet returns focus to its tab once the tab bar shows it closed'
   let shell = init();
   t.after(() => shell.destroy());
   await nextTick();
-  const tab = $('#mobile-tab-bar [data-mobile-sheet="search"]');
+  const tab = $('#mobile-tab-bar [data-mobile-sheet="layers"]');
   tab.focus();
   tab.click();
   await nextTick();
   assert.equal(tab.getAttribute('aria-expanded'), 'true');
-  assert.equal(document.activeElement?.id, 'location-search');
+  // Focus moves into the sheet (here a stand-in control).
+  document.body.appendChild(document.createElement('button')).focus();
   let expandedAtFocus = null;
   tab.addEventListener('focus', () => {
     expandedAtFocus = tab.getAttribute('aria-expanded');
@@ -452,10 +449,10 @@ test('closing a sheet returns focus to its tab once the tab bar shows it closed'
   shell = init();
   await nextTick();
   assert.equal(document.querySelectorAll('#mobile-tab-bar').length, 1);
-  $('#mobile-tab-bar [data-mobile-sheet="more"]').click();
+  $('#mobile-tab-bar [data-mobile-sheet="layers"]').click();
   await nextTick();
   assert.equal(
-    $('#mobile-tab-bar [data-mobile-sheet="more"]').getAttribute(
+    $('#mobile-tab-bar [data-mobile-sheet="layers"]').getAttribute(
       'aria-expanded',
     ),
     'true',

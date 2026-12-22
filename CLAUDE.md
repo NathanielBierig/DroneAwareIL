@@ -1,7 +1,7 @@
 # OSINT Drone Map (Israel region)
 
 ## What this is
-Public portfolio project (repo public since 2026-12-21; the live site stays password protected), a defense-tech resume piece. A drone-focused OSINT map of Israel, Gaza, and a margin around the borders (south Lebanon, southern Syria, eastern Mediterranean). Cloned from bilawalsidhu/gods-eye-view (MIT). Keep LICENSE and attribution. Dataset terms live in DATA_SOURCES.md.
+Public portfolio project (repo public since 2026-12-21; the live site public since 2026-12-21 with `GEV_PUBLIC=1`), a defense-tech resume piece. A drone-focused OSINT map of Israel, Gaza, and a margin around the borders (south Lebanon, southern Syria, eastern Mediterranean). Cloned from bilawalsidhu/gods-eye-view (MIT). Keep LICENSE and attribution. Dataset terms live in DATA_SOURCES.md.
 Core idea: GNSS interference analysis. Depth on ONE analytic layer beats many layers. Strip upstream layers that do not serve drone airspace awareness (CCTV, bikeshare, radio, etc.).
 
 ## Commands

@@ -349,3 +349,86 @@ test('the provider settings corner shows the picker only while the shell publish
   await nextTick();
   assert.equal(document.getElementById('locale-picker') === null, true);
 });
+
+test('on a phone the button switches between two languages in one tap (issue 64)', async (t) => {
+  const listeners = new Set();
+  const query = {
+    matches: true,
+    addEventListener: (type, fn) => listeners.add(fn),
+    removeEventListener: (type, fn) => listeners.delete(fn),
+  };
+  const before = globalThis.matchMedia;
+  globalThis.matchMedia = (text) => {
+    assert.equal(text, '(max-width: 720px)');
+    return query;
+  };
+  t.after(() => {
+    globalThis.matchMedia = before;
+  });
+  document.body.replaceChildren();
+  const host = document.body.appendChild(document.createElement('div'));
+  const chosen = [];
+  const app = createApp({
+    render: () =>
+      h(LocalePicker, {
+        current: 'en',
+        locales: ['en', 'he'],
+        nativeNames: { en: 'English', he: 'עברית' },
+        onSelect: (locale) => chosen.push(locale),
+      }),
+  });
+  app.mount(host);
+  t.after(() => app.unmount());
+  const button = document.querySelector('.locale-picker-button');
+  // It shows the language the page is in now, says what a tap does, and is
+  // a plain button, not a list opener.
+  assert.equal(
+    button.getAttribute('aria-label'),
+    'Language: English, tap for עברית',
+  );
+  assert.equal(button.title, 'Language: English, tap for עברית');
+  assert.equal(button.hasAttribute('aria-haspopup'), false);
+  assert.equal(button.classList.contains('locale-picker-toggle'), true);
+  assert.equal(document.querySelector('.locale-picker-current').textContent, 'EN');
+  assert.equal(document.getElementById('locale-picker-popup'), null);
+  button.click();
+  await nextTick();
+  await nextTick();
+  assert.deepEqual(chosen, ['he']);
+  // Wider than a phone: the menu picker again.
+  for (const fn of listeners) fn({ matches: false });
+  await nextTick();
+  assert.equal(button.getAttribute('aria-haspopup'), 'listbox');
+  assert.ok(document.getElementById('locale-picker-popup'));
+});
+
+test('on a Hebrew page the phone toggle shows עב and offers English', async (t) => {
+  const before = globalThis.matchMedia;
+  globalThis.matchMedia = () => ({
+    matches: true,
+    addEventListener() {},
+    removeEventListener() {},
+  });
+  t.after(() => {
+    globalThis.matchMedia = before;
+  });
+  document.body.replaceChildren();
+  const host = document.body.appendChild(document.createElement('div'));
+  const chosen = [];
+  const app = createApp({
+    render: () =>
+      h(LocalePicker, {
+        current: 'he',
+        locales: ['en', 'he'],
+        nativeNames: { en: 'English', he: 'עברית' },
+        onSelect: (locale) => chosen.push(locale),
+      }),
+  });
+  app.mount(host);
+  t.after(() => app.unmount());
+  assert.equal(document.querySelector('.locale-picker-current').textContent, 'עב');
+  document.querySelector('.locale-picker-button').click();
+  await nextTick();
+  await nextTick();
+  assert.deepEqual(chosen, ['en']);
+});

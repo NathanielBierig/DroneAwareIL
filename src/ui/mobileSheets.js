@@ -24,3 +24,23 @@ export function sheetForPanelId(panelId) {
   }
   return null;
 }
+
+/**
+ * The sheets the phone bar shows as tabs (issue 64). The bar holds Layers,
+ * then the Help (?) and History buttons, which CSS places in its other two
+ * columns (styles/mobile-shell.css). Briefing (the upstream context rail,
+ * which could freeze a phone) and Search (the upstream search dock; search
+ * lives in the Conditions sheet) are left out; Cameras, Missions and More
+ * were already unused. The other sheets stay defined, so upstream code and
+ * its tests keep working.
+ */
+export const PHONE_BAR_SHEETS = Object.freeze(['layers']);
+
+/**
+ * @template {{sheet: string}} T
+ * @param {readonly T[]} tabs
+ * @returns {T[]} The tabs the phone bar shows, in their order.
+ */
+export function phoneBarTabs(tabs) {
+  return tabs.filter((tab) => PHONE_BAR_SHEETS.includes(tab.sheet));
+}

@@ -2,7 +2,12 @@ import '../testSupport/registerDom.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { bindHelpPanel, renderHelpContent } from './helpPanel.js';
+import {
+  PULSE_CLASS,
+  bindHelpPanel,
+  pulseOnceWhenShown,
+  renderHelpContent,
+} from './helpPanel.js';
 
 const fresh = () => {
   document.body.replaceChildren();
@@ -157,4 +162,73 @@ test('the help names the AIP edition behind the official zones, with the officia
   assert.match(line.textContent, /AIRAC AMDT 002\/2026/);
   assert.match(line.textContent, /2026-11-26/);
   assert.equal(line.querySelector('a').getAttribute('href'), 'https://www.gov.il/en/pages/electronic-aip');
+});
+
+function pulseFixture({ loader = true } = {}) {
+  document.body.replaceChildren();
+  let screen = null;
+  if (loader) {
+    screen = document.createElement('div');
+    screen.id = 'loading-screen';
+    document.body.append(screen);
+  }
+  const button = document.createElement('button');
+  document.body.append(button);
+  const timers = [];
+  const setTimer = (fn, ms) => {
+    timers.push({ fn, ms });
+    return timers.length;
+  };
+  const runTimers = () => {
+    for (const timer of timers.splice(0)) timer.fn();
+  };
+  return { screen, button, timers, setTimer, runTimers };
+}
+
+test('the ? pulses once after the loading screen hides, then stays still (issue 64)', async () => {
+  const f = pulseFixture();
+  pulseOnceWhenShown({
+    doc: document,
+    button: f.button,
+    setTimer: f.setTimer,
+    clearTimer: () => {},
+  });
+  assert.equal(f.timers.length, 0, 'nothing while the map is loading');
+  f.screen.classList.add('hidden');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(f.timers.length, 1);
+  f.runTimers();
+  assert.equal(f.button.classList.contains(PULSE_CLASS), true);
+  f.button.dispatchEvent(new Event('animationend'));
+  assert.equal(f.button.classList.contains(PULSE_CLASS), false);
+  // The fallback timer finds nothing left to do, and the class never returns.
+  f.runTimers();
+  f.screen.classList.remove('hidden');
+  f.screen.classList.add('hidden');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(f.timers.length, 0);
+  assert.equal(f.button.classList.contains(PULSE_CLASS), false);
+});
+
+test('with no loading screen the ? pulses at once; reduced motion still ends it', () => {
+  const f = pulseFixture({ loader: false });
+  pulseOnceWhenShown({
+    doc: document,
+    button: f.button,
+    setTimer: f.setTimer,
+    clearTimer: () => {},
+  });
+  f.runTimers();
+  assert.equal(f.button.classList.contains(PULSE_CLASS), true);
+  // No animation runs (reduced motion, or a desktop): the timer ends it.
+  f.runTimers();
+  assert.equal(f.button.classList.contains(PULSE_CLASS), false);
+});
+
+test('the ? carries a Help label for the phone bar', () => {
+  fresh();
+  bindHelpPanel({ document });
+  const label = document.querySelector('#side-help-button .side-bar-label');
+  assert.equal(label.textContent, 'Help');
+  assert.equal(label.getAttribute('aria-hidden'), 'true');
 });

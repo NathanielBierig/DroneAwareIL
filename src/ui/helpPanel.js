@@ -291,6 +291,64 @@ function helpIcon(doc) {
 const LAYERS_OPEN = '#data-panel.active:not(.collapsed)';
 const LAYERS_BUTTON = '.gev-panel-rail--left [data-rail-item="data-panel"]';
 
+export const PULSE_CLASS = 'is-pulsing';
+/** The loading screen fades out over 0.8 s (controls.css); pulse after it. */
+const PULSE_DELAY_MS = 900;
+/** Longer than the animation, in case animationend never comes. */
+const PULSE_MAX_MS = 2000;
+
+/**
+ * Pulse the help button once when the map first shows, so a first-time
+ * visitor notices it (issue 64): after the loading screen is hidden, or at
+ * once when there is none. The class is removed when the animation ends, so
+ * it never replays. CSS decides where it animates (phone only, and not under
+ * prefers-reduced-motion).
+ * @param {{doc: Document, button: Element, setTimer?: typeof setTimeout,
+ *   clearTimer?: typeof clearTimeout,
+ *   MutationObserverImpl?: typeof MutationObserver}} input
+ * @returns {() => void} Cancels a pulse that has not finished.
+ */
+export function pulseOnceWhenShown({
+  doc,
+  button,
+  setTimer = globalThis.setTimeout,
+  clearTimer = globalThis.clearTimeout,
+  MutationObserverImpl = globalThis.MutationObserver,
+}) {
+  const loader = doc.getElementById?.('loading-screen');
+  const timers = [];
+  let observer = null;
+  let done = false;
+  const stop = () => {
+    if (done) return;
+    done = true;
+    observer?.disconnect();
+    for (const timer of timers) clearTimer(timer);
+    button.classList.remove(PULSE_CLASS);
+    button.removeEventListener('animationend', stop);
+  };
+  const pulse = () => {
+    observer?.disconnect();
+    timers.push(
+      setTimer(() => {
+        if (done) return;
+        button.addEventListener('animationend', stop);
+        button.classList.add(PULSE_CLASS);
+        timers.push(setTimer(stop, PULSE_MAX_MS));
+      }, PULSE_DELAY_MS),
+    );
+  };
+  const shown = () => !loader || loader.classList.contains('hidden');
+  if (shown()) pulse();
+  else if (typeof MutationObserverImpl === 'function') {
+    observer = new MutationObserverImpl(() => {
+      if (shown()) pulse();
+    });
+    observer.observe(loader, { attributes: true, attributeFilter: ['class'] });
+  }
+  return stop;
+}
+
 /**
  * Put the help button and panel on the page. Returns a function that removes
  * them. The panel and the layers panel share the dock column, so opening one
@@ -306,6 +364,10 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
   button.setAttribute('aria-controls', 'side-help-panel');
   button.setAttribute('aria-expanded', 'false');
   button.appendChild(helpIcon(doc));
+  // Shown only in the phone bar, under the icon (issue 64).
+  const barLabel = el(doc, 'span', 'side-bar-label');
+  barLabel.setAttribute('aria-hidden', 'true');
+  button.appendChild(barLabel);
 
   const panel = el(doc, 'aside', 'side-help-panel');
   panel.id = 'side-help-panel';
@@ -324,6 +386,7 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
     const text = t('Help and map key');
     button.setAttribute('aria-label', text);
     button.title = text;
+    barLabel.textContent = t('Help');
     title.textContent = text;
     close.setAttribute('aria-label', t('Close help'));
   }
@@ -375,8 +438,10 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
     panel.hidden ? label() : setOpen(true),
   );
   doc.body.append(button, panel);
+  const stopPulse = pulseOnceWhenShown({ doc, button });
 
   return () => {
+    stopPulse();
     offLocale?.();
     doc.removeEventListener('keydown', onKey);
     doc.removeEventListener('click', onRail, true);

@@ -358,23 +358,130 @@ body.recording-mode .side-cards {
   display: none;
 }
 
-/* Phone: no edge strip, so the button is its own small glass tile at the top
-   left of the map, and its menu opens under it. */
+/* The label under the icon shows only in the phone bar (issue 64). */
+.side-bar-label {
+  display: none;
+}
+
+/* Phone (issue 64): no edge strip. The History and Help (?) buttons are the
+   bar's last and middle columns (#mobile-tab-bar, mobile-shell.css), drawn
+   over the bar like its tabs, so they keep their own behaviour. The bar is
+   three equal columns between its side paddings; logical sides, so they
+   mirror with the bar in Hebrew. */
+body.mobile-shell .side-replay-button,
+body.mobile-shell .side-help-button {
+  top: auto;
+  bottom: var(--mobile-bottom-inset, 0px);
+  z-index: 171;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: calc((100vw - 8px) / 3);
+  height: var(--mobile-tab-height, 58px);
+  padding: 6px 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-secondary, #c9d1d9);
+  font: 500 10px/1.2 var(--font-sans);
+  letter-spacing: 0.04em;
+  -webkit-tap-highlight-color: transparent;
+}
 body.mobile-shell .side-replay-button {
-  top: calc(10px + env(safe-area-inset-top, 0px));
-  left: 10px;
-  z-index: 165;
-  border-color: var(--glass-border);
-  background: rgba(10, 13, 20, 0.9);
+  left: auto;
+  right: auto;
+  inset-inline-end: max(4px, env(safe-area-inset-right, 0px));
 }
+body.mobile-shell .side-help-button {
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+}
+body.mobile-shell .side-replay-button svg,
+body.mobile-shell .side-help-button svg {
+  width: 24px;
+  height: 24px;
+}
+body.mobile-shell .side-bar-label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.mobile-shell .side-replay-button:hover,
+body.mobile-shell .side-help-button:hover {
+  border: 0;
+  background: none;
+}
+body.mobile-shell .side-replay-button.is-open,
+body.mobile-shell .side-help-button.is-open {
+  border: 0;
+  background: none;
+  color: var(--accent);
+}
+body.mobile-shell .side-replay-button.is-replaying {
+  color: #c4b5fd;
+}
+body.mobile-shell .side-help-button {
+  color: var(--accent, #3b82f6);
+}
+body.mobile-shell .side-replay-button:focus-visible,
+body.mobile-shell .side-help-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+/* Full-screen modes hide them on a phone too: the bar rule above would
+   otherwise outrank the shared hide rules. */
+body.mobile-shell.ui-clean-view .side-replay-button,
+body.mobile-shell.recording-mode .side-replay-button,
+body.mobile-shell.cockpit-mode .side-replay-button,
+body.mobile-shell.ui-clean-view .side-help-button,
+body.mobile-shell.recording-mode .side-help-button,
+body.mobile-shell.cockpit-mode .side-help-button {
+  display: none;
+}
+/* The ? pulses once when the map first shows (src/ui/helpPanel.js). */
+@keyframes side-help-pulse {
+  0%,
+  100% {
+    scale: 1;
+    filter: none;
+  }
+  45% {
+    scale: 1.4;
+    filter: drop-shadow(0 0 6px var(--accent, #3b82f6));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.mobile-shell .side-help-button.is-pulsing svg {
+    animation: side-help-pulse 0.7s ease-in-out 1;
+  }
+}
+/* The menu opens above the bar, at the History end. */
 body.mobile-shell .side-replay-menu {
-  top: calc(56px + env(safe-area-inset-top, 0px));
-  left: 10px;
+  top: auto;
+  bottom: calc(var(--mobile-tab-space, 58px) + 8px);
+  left: auto;
+  inset-inline-end: 10px;
   z-index: 175;
+  max-height: calc(100dvh - var(--mobile-tab-space, 58px) - 80px);
+  overflow-y: auto;
 }
-/* Phone: the cards start under the replay button. */
+/* Phone: the cards start under the top row (credit line and language). */
 body.mobile-shell .side-cards {
-  top: calc(56px + env(safe-area-inset-top, 0px));
+  top: calc(var(--mobile-top-strip, 40px) + env(safe-area-inset-top, 0px));
+}
+/* A recorded day's banner sits under the top row (mobile-shell.css) and
+   can wrap to a few lines: the cards start under it,
+   so a card never hides that the map shows a recorded day. */
+body.mobile-shell:has(#replay-banner:not([hidden])) .side-cards {
+  top: calc(
+    var(--mobile-top-strip, 40px) + var(--replay-banner-space, 64px) +
+      env(safe-area-inset-top, 0px)
+  );
 }
 
 /* Phone: a card means the map was already clicked, so the hint has done its
@@ -397,6 +504,9 @@ body.mobile-shell .side-cards[data-place='low'] {
   top: auto;
   bottom: 96px;
   align-items: flex-end;
+}
+body.mobile-shell .side-cards[data-place='low'] {
+  bottom: calc(var(--mobile-tab-space, 58px) + 38px);
 }
 
 /*
@@ -585,14 +695,7 @@ body.cockpit-mode .side-help-panel {
   display: none;
 }
 
-/* Phone: a tile beside the replay tile, and a full-width sheet. */
-body.mobile-shell .side-help-button {
-  top: calc(10px + env(safe-area-inset-top, 0px));
-  left: 58px;
-  z-index: 165;
-  border-color: color-mix(in srgb, var(--accent, #3b82f6) 70%, transparent);
-  background: rgba(10, 13, 20, 0.9);
-}
+/* Phone: the button is in the bar (above), and the panel a full-width sheet. */
 body.mobile-shell .side-help-panel {
   inset: 0;
   z-index: 180;
