@@ -46,11 +46,22 @@ test('every key the leftover test looks for is one the app always writes', () =>
   }
 });
 
-test('any share link the user brought is left alone', () => {
-  assert.equal(homeHashFor('#v=2&lat=1&lon=2'), null);
+test('a copied share link is left alone', () => {
   assert.equal(homeHashFor('#anything'), null);
   // An old copied long link carries its copy time.
   assert.equal(homeHashFor(`${LIVE_HASH}&at=1700000000`), null);
+});
+
+test('a zoomed-in view address with no copy time opens zoomed out (owner, 2026-12-23)', () => {
+  // A part-written address, an old bookmark or a demo link: the map always
+  // opens on the whole region, not on the spot the address points at.
+  const options = { viewportWidth: 390 };
+  const home = homeHashFor('', options);
+  assert.equal(homeHashFor('#v=2&lat=1&lon=2', options), home);
+  assert.equal(
+    homeHashFor('#v=2&lat=32.0853&lon=34.7818&alt=2500&pitch=-90&heading=0&map=outline', options),
+    home,
+  );
 });
 
 test('the home view is the same view the briefing Open the map button uses', () => {
@@ -78,5 +89,4 @@ test('on a desktop window Israel sits in the middle of the map, which starts at 
     const canvas = width - sidebar - strip - dock;
     assert.equal(at(hash, 'alt'), Math.round((330000 * canvas) / (canvas + strip + dock)));
   }
-  assert.equal(homeHashFor('#v=2&lat=1&lon=2', { viewportWidth: 1440 }), null);
 });

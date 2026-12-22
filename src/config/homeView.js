@@ -24,14 +24,16 @@ const HOME_LON = 34.9;
 // Estimates, good to a few pixels.
 const DESKTOP_MIN_PX = 701;
 
-// Keys the app writes into the address every time the view changes, and that
-// no hand-written link carries in full. With no copy time (`at`), such an
-// address is what the last visit left behind, not a link someone sent.
+// Keys the app writes into the address every time the view changes. Kept for
+// the test that ties them to sharelink.js.
 export const LIVE_KEYS = 'roll bloom bi bv si hud dm kf ko cr scf'.split(' ');
 
+// A view address with no copy time (`at`) is the last visit's own address, an
+// old bookmark or a hand-written link: the map opens zoomed out on the whole
+// region all the same (owner, 2026-12-23). Only a copied link keeps its view.
 function isLeftover(hash) {
   const params = new URLSearchParams(hash.slice(1));
-  return !params.has('at') && LIVE_KEYS.every((key) => params.has(key));
+  return !params.has('at') && params.has('lat');
 }
 
 /**
@@ -55,7 +57,8 @@ function homeHashForWidth(viewportWidth) {
  * The hash to apply for a given current hash, or null to leave it alone. Every
  * visit starts straight, with the default layers: a bare address, the briefing
  * page's "Open the map" link and the last visit's own address all get the home
- * view. A link somebody sent is left alone.
+ * view, and so does any other view address with no copy time. A copied link
+ * somebody sent is left alone.
  */
 export function homeHashFor(currentHash, { viewportWidth } = {}) {
   const fresh =
