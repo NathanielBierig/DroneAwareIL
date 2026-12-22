@@ -36,6 +36,7 @@ import {
   lookKind,
   recencyKind,
   shareKind,
+  stripeScale,
   zoomFade,
 } from './look.js';
 import { hexColor } from '../../render/color.js';
@@ -360,6 +361,8 @@ export function createGnssIntegrityLayer({
   let _removeCameraChanged = null;
   // How far the fills are faded for the camera height (issue 49).
   let _fade = 0;
+  // How many times more the stripes repeat, so they stay thin on screen.
+  let _scale = 1;
   let _removeFade = [];
   let _coverage = null;
   let _retryTimer = null;
@@ -411,7 +414,9 @@ export function createGnssIntegrityLayer({
 
   /** Redraw when a zoom crosses a fade step; replay days too. */
   function refreshFade() {
-    if (_enabled && _fills && zoomFade(viewHeight(_viewer)) !== _fade) render();
+    if (!_enabled || !_fills) return;
+    const height = viewHeight(_viewer);
+    if (zoomFade(height) !== _fade || stripeScale(height) !== _scale) render();
   }
 
   function scheduleCameraRefresh() {
@@ -653,11 +658,13 @@ export function createGnssIntegrityLayer({
     syncOverlays();
     reportLive();
     _fade = zoomFade(viewHeight(_viewer));
+    _scale = stripeScale(viewHeight(_viewer));
     if (smallMode()) {
       const kinds = _cells.map(smallKind);
       _drawnKinds = new Map(_cells.map((cell, n) => [cell.id, kinds[n]]));
       const signature = JSON.stringify([
         _fade,
+        _scale,
         _cells.map((cell, n) => [cell.id, kinds[n]]),
       ]);
       if (signature === _signature) return;
@@ -666,7 +673,7 @@ export function createGnssIntegrityLayer({
         _cells.map((cell, n) => ({
           id: `${layer.id}:${cell.id}`,
           geometry: { kind: 'polygon', rings: [ringPositions(cell.id, cell)] },
-          ...look.style(kinds[n], _fade),
+          ...look.style(kinds[n], _fade, _scale),
           height: 'clampGround',
         })),
       );
@@ -684,6 +691,7 @@ export function createGnssIntegrityLayer({
     // do not. The look includes recency, so a hex ageing past 3 h redraws.
     const signature = JSON.stringify([
       _fade,
+      _scale,
       view
         ? view.map(({ id, state }, index) => [id, state, kinds[index]])
         : _cells.map(({ id }, index) => [id, kinds[index]]),
@@ -708,7 +716,7 @@ export function createGnssIntegrityLayer({
           id: `${layer.id}:${entry.id}`,
           geometry: { kind: 'polygon', rings: [positions] },
           // Violet, with patterns for the blanks (look.js).
-          ...look.style(kind, _fade),
+          ...look.style(kind, _fade, _scale),
           height: 'clampGround',
         });
       });
@@ -725,7 +733,7 @@ export function createGnssIntegrityLayer({
           id: `${layer.id}:${cell.id}`,
           // H3 edges are great-circle arcs, as a polygon's edges are drawn.
           geometry: { kind: 'polygon', rings: [positions] },
-          ...look.style(kinds[index], _fade),
+          ...look.style(kinds[index], _fade, _scale),
           height: 'clampGround',
         };
       }),

@@ -75,8 +75,11 @@ export interface ImagerySpec {
   worldStyle?: 'aerial' | 'aerialLabels';
   /** URL or URL template (`{x}`, `{y}`, `{z}`, `{s}`, `{time}`). */
   url?: string;
-  /** `'canvas'` (`imageHooks`): draws one tile. */
-  drawTile?: (tile: TileRequest, canvas: HTMLCanvasElement) => void;
+  /** `'canvas'` (`imageHooks`): draws one tile, at once or by the promise it returns. */
+  drawTile?: (
+    tile: TileRequest,
+    canvas: HTMLCanvasElement,
+  ) => void | Promise<void>;
   subdomains?: string[];
   tiling?: TilingScheme;
   rectangle?: GeoRect;
