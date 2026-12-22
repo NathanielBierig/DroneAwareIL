@@ -7,12 +7,13 @@ Last updated: 2026-12-22. One page on purpose: keep it short and move old detail
 - **Ways of working:** the owner approves every change, commit and push. The main session pushes; automatic pushing is off. Plain summaries, no em dashes.
 - **Older handoffs** (2026-11-22 to 2026-12-02 sessions, owner questions, gotchas in full): `docs/archive/STATUS-HISTORY-2026-11.md`. Older to-do lists and the first roadmap are in `docs/archive/` too.
 
-## First-time intro card, issue 65 (branch ticket/t65-intro-card, 2026-12-22, not merged)
+## First-time intro card, issue 65 (merged and pushed 2026-12-23 as 4740c848b, live)
 - New visitors see one card over the map: what the site is, the zone and GNSS hex looks, the verdicts, a folded "How to use it". Code: `src/ui/introCard.js`, styles `src/ui/styles/intro-card.css`. Colours come from the map (`droneAirspaceAccent`, `GNSS_VIOLET`, `SHARE_ALPHA`) and the help panel's `VERDICTS` (a test ties those to `briefing.css`).
 - Shown until it is closed once (localStorage `droneaware:intro-seen:v1`): Got it, close, Escape, or by using the site (picking a spot, Layers, Help, History, the conditions sheet). Not modal; the language button does not close it. Not shown in an embedded map.
 - With the other first-visit pieces: it waits for the loading screen; the click hint and the GNSS note hide while it is open and the hint shows after it; the guided walks only start when asked for; the upstream WelcomeView still never shows.
 - Changed from the mockup: Stripes says "earlier today", without "no planes since", because the live small hexes are striped whether or not planes came later. Hebrew shows the verdicts in Hebrew, as the sidebar does. The card says "No-fly zones" and "Unofficial" (owner, 2026-12-22); the rest of the site still says "unconfirmed". Hebrew follows the mockup `he.html`; the owner may still change it.
 - Checked: touched tests pass; phone 375x812 and 375x667 and laptop 1440x900, English and Hebrew. Not tried on a real phone. Shots in C:/dev/prototypes/intro-built.
+- Live check 2026-12-23: shows on first visit, gone after Got it and reload, English laptop and Hebrew phone look right. Open: a white scrollbar shows inside the card in mid-size windows. Hebrew check found 6 gaps elsewhere (history dates, help key verdict words, zone source line, community zone names, credits, phone hint says "side bar").
 
 ## Phone layout, issue 64 (branch ticket/t64-phone-layout, 2026-12-22, not merged)
 - Phone bar is Layers, Help (?) and History; Briefing and Search are off it (the sheets stay defined for upstream code). The real ? and History buttons sit in the bar, so their behaviour is unchanged.

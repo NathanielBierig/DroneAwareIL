@@ -31,6 +31,7 @@ An OSINT drone conditions map of Israel: GNSS interference, official and communi
 
 - **Clickable hexes and zones** that explain themselves: what it is, where it comes from, and for a hex when interference was last seen.
 - **Layers panel docked at the left edge**, with the zone and GNSS keys beside it and **Replay a recorded day** in the same strip. Replays are clearly labelled as replays.
+- **First-visit card:** new visitors get one short card with the zone colours, the GNSS hex looks and the verdict words, in English or Hebrew. It shows once.
 - **? help** in the same strip: what the verdict words mean, the zone colours, the hex looks, and a link to how the GNSS warning was tested.
 - **Drone zones** in one colour scheme: red for official areas from the Israeli AIP, orange for unofficial or unconfirmed ones. Each official zone shows its AIP edition and "Consult NOTAM".
 - **Wind and weather** from airport reports (METAR and TAF) and forecast winds, with forecasts labelled as forecasts.
