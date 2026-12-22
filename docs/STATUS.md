@@ -1,11 +1,18 @@
 # Status (session handoff)
 
-Last updated: 2026-12-22. One page on purpose: keep it short and move old detail to `docs/archive/`.
+Last updated: 2026-12-23. One page on purpose: keep it short and move old detail to `docs/archive/`.
 
 ## Where things stand
 - **The plan is issue 1** in GitHub Issues (spec: drone conditions map with GNSS interference as the lead layer, owner decisions of 2026-12-10). The work is split into tickets 2 to 15; check their state with `gh issue list --repo NathanielBierig/DroneAwareIL`.
 - **Ways of working:** the owner approves every change, commit and push. The main session pushes; automatic pushing is off. Plain summaries, no em dashes.
 - **Older handoffs** (2026-11-22 to 2026-12-02 sessions, owner questions, gotchas in full): `docs/archive/STATUS-HISTORY-2026-11.md`. Older to-do lists and the first roadmap are in `docs/archive/` too.
+
+## Hebrew gaps, intro scrollbar, Unofficial everywhere, issue 66 (branch ticket/t66-he-fixes, 2026-12-23, not merged)
+- Hebrew: featured History days use the Hebrew date format (`featuredDateText`); the help key verdict words match the conditions card; the Layers zone source line is translated part by part, keeping the edition, gov.il link and "consult NOTAM"; community zone names and OpenAIP/OurAirports source lines are translated at display (`src/layers/droneAirspace/zoneText.js`), the official AIP source line stays as published; map and sidebar credit wording translated, names and licences kept; phones get their own hint ("Tap anywhere on the map", no side bar) and the loading or "load failed" chip sits under it.
+- Intro card: dark, thin scrollbar (`color-scheme: dark`, translucent thumb).
+- Unofficial (owner, 2026-12-23): orange zones say "Unofficial" / לא רשמי in the legend, help, popups, briefing tag, credits, README and the demo artifact. The OpenAIP generic zone name in the tool and the shipped zone file now says "unofficial". CSS class names stay `unconfirmed`.
+- Checked: touched tests pass, `npm run i18n` complete; Hebrew at 375x812, 375x667 and 1440x900, and the intro card at 846x1004 and 846x700, in the local preview. Not tried on a real phone. Headless Chromium uses overlay scrollbars, so the dark bar was checked by computed style, not by eye.
+- Open: (1) The "Data attribution" list (behind the Hebrew link) is still English sentences around provider names; not in this issue. (2) At 846 px wide the intro card is squeezed to about 220 px by the side panels, which is why it scrolls; worth a look. (3) "Consult NOTAM" shows in English beside its Hebrew, as in the briefing.
 
 ## First-time intro card, issue 65 (merged and pushed 2026-12-23 as 4740c848b, live)
 - New visitors see one card over the map: what the site is, the zone and GNSS hex looks, the verdicts, a folded "How to use it". Code: `src/ui/introCard.js`, styles `src/ui/styles/intro-card.css`. Colours come from the map (`droneAirspaceAccent`, `GNSS_VIOLET`, `SHARE_ALPHA`) and the help panel's `VERDICTS` (a test ties those to `briefing.css`).
