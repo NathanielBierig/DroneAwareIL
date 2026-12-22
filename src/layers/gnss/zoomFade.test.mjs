@@ -7,7 +7,12 @@ import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
 import { fakeCameraPort } from '../../testSupport/fakeCameraPort.mjs';
 import { createGnssIntegrityLayer } from './index.js';
 import { replayPackGrid, smallReplayCellIds } from './replay.js';
-import { GNSS_STRIPE_REF_M, createGnssLook, stripeScale, zoomFade } from './look.js';
+import {
+  GNSS_STRIPE_REF_M,
+  createGnssLook,
+  stripeScale,
+  zoomFade,
+} from './look.js';
 
 const HOUR = 3_600_000;
 const FAR = 600_000;
@@ -165,7 +170,11 @@ test('destroy drops the camera listeners', async () => {
 
 test('stripes stay thin on screen: the pattern repeats twice as often each time the zoom doubles', () => {
   assert.equal(stripeScale(GNSS_STRIPE_REF_M), 1);
-  assert.equal(stripeScale(GNSS_STRIPE_REF_M * 4), 1, 'never coarser than the far look');
+  assert.equal(
+    stripeScale(GNSS_STRIPE_REF_M * 4),
+    1,
+    'never coarser than the far look',
+  );
   assert.equal(stripeScale(GNSS_STRIPE_REF_M / 2), 2);
   assert.equal(stripeScale(GNSS_STRIPE_REF_M / 16), 16);
   assert.equal(stripeScale(500), 64, 'capped at about street level');
@@ -175,12 +184,16 @@ test('stripes stay thin on screen: the pattern repeats twice as often each time 
   for (const kind of ['share-earlier', 'earlier-unseen', 'medium']) {
     const far = look.style(kind, 1, 1).fill;
     const near = look.style(kind, 1, 8).fill;
-    assert.deepEqual(near.repeat, far.repeat.map((r) => r * 8), kind);
+    assert.deepEqual(
+      near.repeat,
+      far.repeat.map((r) => r * 8),
+      kind,
+    );
     assert.equal(near.image, far.image, 'the same tile, only repeated more');
   }
 });
 
-test('striped hexes: the owner\'s look (soft stripes over a light tint, a thin outline)', () => {
+test("striped hexes: the owner's look (soft stripes over a light tint, a thin outline)", () => {
   const look = createGnssLook({ createCanvas: fakeCanvas });
   const far = look.style('share-earlier');
   assert.ok(far.fill.image.canvas.alphas.includes(0.25), 'stripes at 0.25');
@@ -188,6 +201,14 @@ test('striped hexes: the owner\'s look (soft stripes over a light tint, a thin o
   assert.equal(far.outlineWidth, 1);
   assert.ok(Math.abs(far.outline[3] - 0.45) < 1e-9);
   const near = look.style('share-earlier', 1);
+  assert.ok(
+    near.fill.image.canvas.alphas.some((a) => Math.abs(a - 0.02) < 1e-6),
+    'zoomed in the tint all but goes',
+  );
+  assert.ok(
+    near.fill.image.canvas.alphas.includes(0.2),
+    'the thin stripes stay',
+  );
   assert.equal(near.outlineWidth, 1, 'the outline stays thin zoomed in');
   assert.ok(Math.abs(near.outline[3] - 0.45) < 1e-9);
 });
@@ -196,14 +217,25 @@ test('live: zooming in redraws a striped hex with its pattern repeated more, and
   const viewer = {};
   const camera = fakeCameraPort({ pose: { height: GNSS_STRIPE_REF_M } });
   const { draw, unbind } = bindFakeDraw(viewer, { camera: camera.port });
-  const earlier = { id: latLngToCell(32, 34.9, 5), aircraft: 20, degraded: 8, flaggedAgoMs: 9 * HOUR, observedAgoMs: 0 };
+  const earlier = {
+    id: latLngToCell(32, 34.9, 5),
+    aircraft: 20,
+    degraded: 8,
+    flaggedAgoMs: 9 * HOUR,
+    observedAgoMs: 0,
+  };
   const layer = createGnssIntegrityLayer({
     createCanvas: fakeCanvas,
     source: {
       getSnapshot: async () => ({
         rows: [],
         ageMs: 0,
-        window: { filledMs: 0, filling: false, resolution: 5, cells: [earlier] },
+        window: {
+          filledMs: 0,
+          filling: false,
+          resolution: 5,
+          cells: [earlier],
+        },
       }),
     },
     viewAnchor: () => ({ latitude: 32, longitude: 35 }),
@@ -212,8 +244,10 @@ test('live: zooming in redraws a striped hex with its pattern repeated more, and
   layer.init(viewer);
   layer.enable();
   await layer.update();
-  const set = () => [...draw.sets.values()].find((r) => /gnss-integrity:\d+$/.test(r.spec.id));
-  const striped = () => [...set().items.values()].find((item) => item.fill?.image)?.fill;
+  const set = () =>
+    [...draw.sets.values()].find((r) => /gnss-integrity:\d+$/.test(r.spec.id));
+  const striped = () =>
+    [...set().items.values()].find((item) => item.fill?.image)?.fill;
   const moveTo = (height) => {
     camera.setPose({ height });
     camera.emit('moveEnd');

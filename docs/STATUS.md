@@ -1,11 +1,16 @@
 # Status (session handoff)
 
-Last updated: 2026-12-14. One page on purpose: keep it short and move old detail to `docs/archive/`.
+Last updated: 2026-12-22. One page on purpose: keep it short and move old detail to `docs/archive/`.
 
 ## Where things stand
 - **The plan is issue 1** in GitHub Issues (spec: drone conditions map with GNSS interference as the lead layer, owner decisions of 2026-12-10). The work is split into tickets 2 to 15; check their state with `gh issue list --repo NathanielBierig/DroneAwareIL`.
 - **Ways of working:** the owner approves every change, commit and push. The main session pushes; automatic pushing is off. Plain summaries, no em dashes.
 - **Older handoffs** (2026-11-22 to 2026-12-02 sessions, owner questions, gotchas in full): `docs/archive/STATUS-HISTORY-2026-11.md`. Older to-do lists and the first roadmap are in `docs/archive/` too.
+
+## Street map, thin stripes, blue ? (branch `ticket/street-map-stripes`, 2026-12-22)
+- Done, **not merged or pushed**, waiting for the owner's review. Zoomed in to about a city (outline level 10, the owner's "zoom 11"), the outline map draws OpenStreetMap's tiles in the owner's "F" night look; a failed tile falls back to the plain outline. GNSS striped hexes: soft stripes over a light tint that fades zoomed in, thin outline, and the pattern repeats more as you zoom so stripes stay thin on screen. Help (?) button is accent blue.
+- Checked: touched tests pass; looked at phone and desktop sizes locally with a copy of live GNSS data. Not tried on a real phone.
+- Open: (1) Speed on phones: each street tile is about 14 ms of main-thread work on the dev PC once loaded (a phone will be slower). If fast zooming stutters, the cheaper route is a separate OSM layer recoloured on the GPU with Cesium's layer brightness, contrast, saturation and hue. (2) OSM tile policy read and recorded in `docs/sources.md` (no bulk or offline use; heavy use can be blocked). (3) The switch level is one constant (`STREET_MIN_LEVEL` in `src/maps/streetDetail.js`).
 
 ## UX review fixes (2026-12-14)
 - Merged into local `main` in eight groups (`git log --first-parent`), owner approved; **not pushed**. Full tests: 0 failures; build passes; English and Hebrew load. The version before is tagged `v0.4.1-pre-ux`.

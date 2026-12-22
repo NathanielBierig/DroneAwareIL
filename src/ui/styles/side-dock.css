@@ -561,11 +561,14 @@ body.mobile-shell .side-cards[data-place='low'] {
 }
 .side-help-panel .help-swatch--stripes {
   border: 1px solid var(--help-swatch);
-  background: repeating-linear-gradient(
-    45deg,
-    var(--help-swatch) 0 2px,
-    transparent 2px 5px
-  );
+  /* Thin stripes over a light tint, as on the map (owner, 2026-12-22). */
+  background:
+    repeating-linear-gradient(
+      45deg,
+      var(--help-swatch) 0 1px,
+      transparent 1px 4px
+    ),
+    color-mix(in srgb, var(--help-swatch) 15%, transparent);
 }
 .side-help-panel .help-swatch--empty {
   border: 1px dashed var(--help-swatch);

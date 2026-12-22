@@ -220,7 +220,10 @@ const PATTERNS = Object.freeze({
     color: GNSS_VIOLET.medium,
     alpha: 0.25,
     near: 0.2,
+    // Zoomed in you are inside one hex: the tint all but goes, the thin
+    // stripes stay, so the street map reads (owner: "details matter more").
     tint: 0.12,
+    nearTint: 0.02,
   },
 });
 
@@ -279,7 +282,11 @@ export function createGnssLook({ createCanvas = defaultCanvas } = {}) {
       const canvas = createCanvas(TILE, TILE);
       const ctx = canvas?.getContext?.('2d');
       if (ctx) {
-        drawPattern(ctx, { ...spec, alpha: lerp(spec.alpha, spec.near, fade) });
+        drawPattern(ctx, {
+          ...spec,
+          alpha: lerp(spec.alpha, spec.near, fade),
+          tint: lerp(spec.tint ?? 0, spec.nearTint ?? spec.tint ?? 0, fade),
+        });
         image = { canvas, key: `gnss-${id}-${spec.name}` };
       }
     } catch {
