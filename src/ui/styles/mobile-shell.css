@@ -40,6 +40,11 @@
   body.mobile-shell {
     height: 100dvh;
   }
+
+  /* The map is positioned, so it sizes from the viewport, not the body. */
+  body.mobile-shell #cesiumContainer {
+    height: 100dvh;
+  }
 }
 
 body.mobile-shell #mobile-tab-bar {
@@ -480,13 +485,18 @@ body.mobile-shell .click-hint,
 html[dir] body.mobile-shell .click-hint {
   top: calc(var(--mobile-top-inset) + var(--mobile-credit-space));
   right: 10px;
-  left: 86px;
+  left: 94px;
   max-width: none;
 }
 
+/* A recorded day's banner takes the hint's place (the hint hides while it
+   shows, region-focus.css). */
 body.mobile-shell .replay-banner {
-  top: calc(var(--mobile-top-inset) + var(--mobile-top-strip));
-  max-width: calc(100vw - 20px);
+  top: calc(var(--mobile-top-inset) + var(--mobile-credit-space));
+  right: 10px;
+  left: 94px;
+  max-width: none;
+  transform: none;
 }
 
 body.mobile-shell .gnss-note {

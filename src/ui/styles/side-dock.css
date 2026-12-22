@@ -433,6 +433,16 @@ body.mobile-shell .side-help-button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -4px;
 }
+/* Full-screen modes hide them on a phone too: the bar rule above would
+   otherwise outrank the shared hide rules. */
+body.mobile-shell.ui-clean-view .side-replay-button,
+body.mobile-shell.recording-mode .side-replay-button,
+body.mobile-shell.cockpit-mode .side-replay-button,
+body.mobile-shell.ui-clean-view .side-help-button,
+body.mobile-shell.recording-mode .side-help-button,
+body.mobile-shell.cockpit-mode .side-help-button {
+  display: none;
+}
 /* The ? pulses once when the map first shows (src/ui/helpPanel.js). */
 @keyframes side-help-pulse {
   0%,
@@ -463,6 +473,15 @@ body.mobile-shell .side-replay-menu {
 /* Phone: the cards start under the top strip (credit line and language). */
 body.mobile-shell .side-cards {
   top: calc(var(--mobile-top-strip, 56px) + env(safe-area-inset-top, 0px));
+}
+/* A recorded day's banner sits in the strip beside the language toggle
+   (mobile-shell.css) and can wrap to a few lines: the cards start under it,
+   so a card never hides that the map shows a recorded day. */
+body.mobile-shell:has(#replay-banner:not([hidden])) .side-cards {
+  top: calc(
+    var(--mobile-credit-space, 22px) + var(--replay-banner-space, 84px) +
+      env(safe-area-inset-top, 0px)
+  );
 }
 
 /* Phone: a card means the map was already clicked, so the hint has done its

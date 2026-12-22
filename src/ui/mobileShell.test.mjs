@@ -701,6 +701,27 @@ test('the phone bar is Layers, then the Help and History buttons', () => {
     dock,
     /body\.mobile-shell \.side-replay-menu \{[^}]*bottom: calc\(var\(--mobile-tab-space, 58px\) \+ 8px\);/,
   );
+  // Full-screen modes still hide both on a phone: the bar rule above would
+  // otherwise outrank the shared hide rules.
+  for (const mode of ['ui-clean-view', 'recording-mode', 'cockpit-mode'])
+    for (const button of ['side-replay-button', 'side-help-button'])
+      assert.ok(
+        dock.includes(`body.mobile-shell.${mode} .${button}`),
+        `${mode} hides ${button}`,
+      );
+  const hide = dock.indexOf('body.mobile-shell.ui-clean-view .side-replay-button');
+  assert.ok(hide > dock.indexOf('body.mobile-shell .side-replay-button, body.mobile-shell .side-help-button {'));
+  assert.match(dock.slice(hide, dock.indexOf('}', hide)), /display: none;/);
+  // A recorded day's banner sits beside the toggle; cards start under it,
+  // so a card never hides that the map shows a recorded day.
+  assert.match(
+    dock,
+    /body\.mobile-shell:has\(#replay-banner:not\(\[hidden\]\)\) \.side-cards \{ top: calc\( var\(--mobile-credit-space, 22px\) \+ var\(--replay-banner-space, 84px\)/,
+  );
+  assert.match(
+    mobile,
+    /body\.mobile-shell \.replay-banner \{[^}]*top: calc\(var\(--mobile-top-inset\) \+ var\(--mobile-credit-space\)\);[^}]*left: 94px;/,
+  );
   // The help pulse never runs for reduced motion.
   assert.match(
     dock,
