@@ -161,11 +161,10 @@ export function renderHelpContent(doc) {
 
   const verdicts = el(doc, 'dl', 'help-verdicts');
   for (const verdict of VERDICTS) {
-    const word = el(doc, 'dt', 'help-verdict-word', verdict.word);
+    // The words the conditions sidebar and the intro card show, in the
+    // page's language (issue 66).
+    const word = el(doc, 'dt', 'help-verdict-word', t(verdict.word));
     word.style.setProperty('--help-verdict', verdict.color);
-    // The word is English in every language, like the sidebar.
-    word.setAttribute('lang', 'en');
-    word.setAttribute('dir', 'ltr');
     verdicts.append(word, el(doc, 'dd', null, t(verdict.text)));
   }
 

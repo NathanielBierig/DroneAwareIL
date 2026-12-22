@@ -2,6 +2,7 @@ import '../testSupport/registerDom.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { setLocale } from '../i18n/index.js';
 import {
   PULSE_CLASS,
   bindHelpPanel,
@@ -231,4 +232,20 @@ test('the ? carries a Help label for the phone bar', () => {
   const label = document.querySelector('#side-help-button .side-bar-label');
   assert.equal(label.textContent, 'Help');
   assert.equal(label.getAttribute('aria-hidden'), 'true');
+});
+
+test('Hebrew: the verdict words match the conditions card (issue 66)', () => {
+  fresh();
+  setLocale('he');
+  try {
+    const stop = bindHelpPanel();
+    document.getElementById('side-help-button').click();
+    const words = [
+      ...document.querySelectorAll('#side-help-panel .help-verdict-word'),
+    ].map((word) => word.textContent);
+    assert.deepEqual(words, ['תקין', 'זהירות', 'אין טיסה', 'אין נתונים']);
+    stop();
+  } finally {
+    setLocale('en');
+  }
 });
