@@ -86,9 +86,12 @@ test('phone top-bar actions mirror with the logo', () => {
   assert.match(actions, /inset-inline-start: auto;/);
   assert.match(actions, /inset-inline-end: 12px;/);
   assert.doesNotMatch(actions, /(?:^|\s)right:/);
+  // The language toggle stays in the top left corner in both languages
+  // (issue 64), so it does not jump away from the finger after a tap.
   const corner = ruleBody(mobile, 'body.mobile-shell #corner-actions');
-  assert.match(corner, /inset-inline-end: 12px;/);
-  assert.doesNotMatch(corner, /(?:^|\s)right:/);
+  assert.match(corner, /(?:^|\s)left: 10px;/);
+  assert.match(corner, /(?:^|\s)right: auto;/);
+  assert.doesNotMatch(corner, /inset-inline/);
 });
 
 test('the Space Missions counter reads as a number pair in right-to-left', () => {

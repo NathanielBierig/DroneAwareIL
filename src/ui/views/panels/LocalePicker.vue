@@ -17,6 +17,7 @@ import {
   localeOptionCode,
 } from '../../localePicker.js';
 import { vClassToggle } from '../../rail/classToggle.js';
+import { MOBILE_SHELL_MEDIA_QUERY } from '../../mobileShell.js';
 import UiButton from '../../kit/UiButton.vue';
 
 // The interface language picker. The model in localePicker.js holds the
@@ -83,6 +84,31 @@ const buttonLabel = computed(() =>
   }),
 );
 
+// On a phone with two languages the button is a one-tap toggle (issue 64):
+// the list opened under the Conditions sheet and could not be tapped there.
+const phoneQuery = globalThis.matchMedia?.(MOBILE_SHELL_MEDIA_QUERY) ?? null;
+const phone = shallowRef(Boolean(phoneQuery?.matches));
+const onPhoneChange = (event) => {
+  phone.value = event.matches;
+  if (event.matches) close();
+};
+const otherLocale = computed(() =>
+  props.locales.length === 2
+    ? props.locales.find((code) => code !== props.current) ?? null
+    : null,
+);
+const toggles = computed(
+  () => phone.value && otherLocale.value !== null,
+);
+const otherName = computed(() =>
+  otherLocale.value
+    ? props.nativeNames[otherLocale.value] || otherLocale.value
+    : '',
+);
+const toggleLabel = computed(() =>
+  t('Switch language to {language}', { language: otherName.value }),
+);
+
 let swallowSpaceKeyup = false;
 
 function close({ restoreFocus = false } = {}) {
@@ -136,11 +162,16 @@ function onDocumentPointerDown(event) {
 }
 
 function onButtonClick() {
+  if (toggles.value) {
+    choose(otherLocale.value);
+    return;
+  }
   if (model.open) close({ restoreFocus: true });
   else open();
 }
 
 function onButtonKeyDown(event) {
+  if (toggles.value) return;
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
   event.preventDefault();
   event.stopPropagation();
@@ -180,21 +211,26 @@ function onFocusOut(event) {
 }
 
 onMounted(() => {
+  phoneQuery?.addEventListener?.('change', onPhoneChange);
   if (props.focus) button.value?.$el.focus({ preventScroll: true });
 });
-onBeforeUnmount(() => close());
+onBeforeUnmount(() => {
+  phoneQuery?.removeEventListener?.('change', onPhoneChange);
+  close();
+});
 
 defineExpose({ open, close, isOpen: () => model.open });
 </script>
 
 <template>
   <div id="locale-picker" ref="root" class="locale-picker" v-class-toggle="{ 'is-open': view.open }" @focusout="onFocusOut">
-    <UiButton ref="button" class="locale-picker-button" aria-haspopup="listbox" :aria-expanded="String(view.open)" :aria-controls="ids.popup" :aria-label="buttonLabel" :title="t('Change the interface language')" @click="onButtonClick" @keydown="onButtonKeyDown" @keyup="onButtonKeyUp">
+    <UiButton ref="button" class="locale-picker-button" v-class-toggle="{ 'locale-picker-toggle': toggles }" :aria-haspopup="toggles ? undefined : 'listbox'" :aria-expanded="toggles ? undefined : String(view.open)" :aria-controls="toggles ? undefined : ids.popup" :aria-label="toggles ? toggleLabel : buttonLabel" :title="toggles ? toggleLabel : t('Change the interface language')" @click="onButtonClick" @keydown="onButtonKeyDown" @keyup="onButtonKeyUp">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="locale-picker-globe"><path v-for="d in LOCALE_PICKER_ICONS.globe.stroke" :key="d" :d="d" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      <span class="locale-picker-code" translate="no" aria-hidden="true">{{ current.toUpperCase() }}</span>
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="locale-picker-caret"><path v-for="d in LOCALE_PICKER_ICONS.caret.fill" :key="d" :d="d" fill="currentColor" /></svg>
+      <span v-if="toggles" class="locale-picker-other" :lang="otherLocale" aria-hidden="true">{{ otherName }}</span>
+      <span v-else class="locale-picker-code" translate="no" aria-hidden="true">{{ current.toUpperCase() }}</span>
+      <svg v-if="!toggles" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="locale-picker-caret"><path v-for="d in LOCALE_PICKER_ICONS.caret.fill" :key="d" :d="d" fill="currentColor" /></svg>
     </UiButton>
-    <div :id="ids.popup" class="locale-picker-popup" :hidden="!view.open">
+    <div v-if="!toggles" :id="ids.popup" class="locale-picker-popup" :hidden="!view.open">
       <div :id="ids.heading" class="locale-picker-heading">{{ t('Interface language') }}</div>
       <input v-if="model.searchable" ref="search" class="locale-picker-search" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="true" :aria-controls="ids.listbox" :aria-label="t('Search languages')" :placeholder="t('Search languages')" :aria-activedescendant="activeDescendant" @input="onSearchInput" />
       <ul ref="listbox" :id="ids.listbox" class="locale-picker-list ui-scroll" role="listbox" :aria-labelledby="ids.heading" tabindex="-1" :aria-activedescendant="model.searchable ? undefined : activeDescendant" @click="onListClick" @pointermove="onListPointerMove">
