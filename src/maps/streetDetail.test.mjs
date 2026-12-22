@@ -20,7 +20,7 @@ test('the street map starts about a city: level 11 on a laptop, 10 on a phone (o
   assert.equal(streetMinLevel(375), 10);
   assert.equal(
     streetMinLevel(undefined),
-    12,
+    11,
     'unknown width counts as desktop',
   );
   assert.deepEqual(
