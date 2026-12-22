@@ -3,7 +3,7 @@ import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp, h, onMounted } from 'vue';
-import { startGuide } from './omnibarGuide.js';
+import { FEATURE_GUIDES, layerGuide, startGuide } from './omnibarGuide.js';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const $ = (selector) => document.querySelector(selector);
@@ -169,4 +169,18 @@ test('each further target of a step gets its own ring after the callout', async 
   await frame();
   assert.deepEqual(subs(), [sub]);
   assert.equal(sub.style.opacity, '0');
+});
+
+test('on a phone, a step for a bar tab that is gone (Briefing) is skipped; Layers still shows (issue 64)', (t) => {
+  document.body.replaceChildren();
+  document.body.classList.add('mobile-shell');
+  t.after(() => document.body.classList.remove('mobile-shell'));
+  const context = FEATURE_GUIDES.context();
+  const openContext = context[0];
+  assert.match(openContext.text(), /Context/);
+  assert.equal(openContext.skip(), true, 'no Briefing tab on the phone bar');
+  const layers = layerGuide('flights')[0];
+  if (layers?.skip) assert.equal(layers.skip(), false, 'Layers is still in the bar');
+  document.body.classList.remove('mobile-shell');
+  assert.equal(openContext.skip(), false, 'desktop still opens Context');
 });
