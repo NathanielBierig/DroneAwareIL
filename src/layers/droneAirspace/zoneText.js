@@ -4,7 +4,7 @@
  * (BEN GURION CTR, LLP19) and the official AIP source line stay as written:
  * the AIP wording is a condition of the CAA's permission.
  */
-import { isolate, msg, t } from '../../i18n/index.js';
+import { msg, t } from '../../i18n/index.js';
 
 const DATE = String.raw`(\d{4}-\d{2}-\d{2})`;
 
@@ -25,8 +25,7 @@ export function zoneNameText(name) {
   const key = NAMES.get(name);
   if (key) return t(key);
   const airport = AIRPORT_BUFFER.exec(name);
-  if (airport)
-    return t('{airport} airport buffer', { airport: isolate(airport[1]) });
+  if (airport) return t('{airport} airport buffer', { airport: airport[1] });
   return name;
 }
 
@@ -39,7 +38,7 @@ const SOURCES = [
     text: (date) =>
       t(
         'OpenAIP (CC BY-NC 4.0), community data, not an official restriction. As of {date}.',
-        { date: isolate(date) },
+        { date },
       ),
   },
   {
@@ -49,7 +48,7 @@ const SOURCES = [
     text: (edition, url, date) =>
       t(
         'OpenAIP (CC BY-NC 4.0), community data, not an official restriction. This area is not in the current AIP Israel ENR 5.1 (edition effective {edition}); the official AIP at {url} and NOTAM decide. As of {date}.',
-        { edition: isolate(edition), url: isolate(url), date: isolate(date) },
+        { edition, url, date },
       ),
   },
   {
@@ -59,7 +58,7 @@ const SOURCES = [
     text: (date) =>
       t(
         'OurAirports (public domain). Indicative 5 km airport buffer, not an official restriction. As of {date}.',
-        { date: isolate(date) },
+        { date },
       ),
   },
 ];
