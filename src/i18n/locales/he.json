@@ -4705,5 +4705,7 @@
   "Map data": "נתוני מפה",
   "Zones: AIP Israel (Civil Aviation Authority) and": "אזורים: AIP Israel (רשות התעופה האזרחית) וגם",
   "licence|modified": "בשינויים",
-  "Aircraft and GNSS:": "כלי טיס ו-GNSS:"
+  "Aircraft and GNSS:": "כלי טיס ו-GNSS:",
+  "Tap anywhere on the map": "הקישו בכל מקום במפה",
+  "to see its airspace zones and conditions.": "כדי לראות את אזורי המרחב האווירי והתנאים שלו."
 }
