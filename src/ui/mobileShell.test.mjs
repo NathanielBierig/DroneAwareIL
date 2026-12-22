@@ -5,7 +5,9 @@ import { StyleManager } from './applicationShell.js';
 import {
   MOBILE_SHEET_PANELS,
   MOBILE_TABS,
+  PHONE_BAR_SHEETS,
   initMobileShell,
+  phoneBarTabs,
   nextSheet,
   sheetForPanelId,
 } from './mobileShell.js';
@@ -577,51 +579,133 @@ test('the phone shell keeps the required attribution visible', () => {
     const open = css.indexOf('{', end);
     return css.slice(open, css.indexOf('}', open));
   };
-  const lift = (block) =>
-    Number(
-      /bottom: calc\(var\(--mobile-tab-space\) \+ (\d+)px \+ var\(--world-timeline-lift, 0px\)\)/.exec(
-        block,
-      )?.[1],
-    );
   const z = (block) => Number(/z-index: (\d+);/.exec(block)?.[1]);
+  // Issue 64: the credit line sits still at the top of the screen, the same
+  // with or without a sheet open, above every sheet and card.
   const idleCredit = rule(
-    'body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view) #cesium-credits',
+    'body.mobile-shell[data-mobile-sheet]:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view) #cesium-credits',
   );
-  const dock = rule('body.mobile-shell #command-dock');
-  const voice = rule('body.mobile-shell #command-dock #gev-voice-control');
-  const voiceHeightPx = Number(/height: ([\d.]+)rem/.exec(voice)[1]) * 16;
-  // Idle: the credit line clears the voice bar, which clears the tab bar.
-  assert.ok(lift(idleCredit) > lift(dock) + voiceHeightPx);
-  // It must beat the dock's :has() placements, so the offset is !important.
-  assert.match(idleCredit, /\) !important;/);
+  assert.ok(
+    css.includes(
+      'body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view) #cesium-credits, body.mobile-shell[data-mobile-sheet]',
+    ),
+    'one rule places the credit with and without a sheet',
+  );
+  // It must beat the dock's :has() placements, so the offsets are !important.
+  assert.match(
+    idleCredit,
+    /top: calc\(var\(--mobile-top-inset\) \+ 4px\) !important;/,
+  );
+  assert.match(idleCredit, /bottom: auto !important;/);
   assert.doesNotMatch(
     idleCredit,
     /display:\s*none|visibility:\s*hidden|opacity:\s*0/,
   );
-  // A long credit line (map plus outline credits) wraps inside the screen:
-  // it wraps, and the box gets a real width, set before the 0.8 scale, so it
-  // is divided by it.
+  // Hebrew's rules clip the empty container; the credit box hangs out of it.
+  assert.match(idleCredit, /overflow: visible;/);
+  // A long credit line wraps inside the screen: the box gets a real width,
+  // set before the 0.72 scale, so it is divided by it.
   assert.match(idleCredit, /white-space: normal;/);
   assert.match(
     idleCredit,
-    /[^-]width: calc\(\(100vw - 20px\) \/ 0\.8\) !important;/,
+    /[^-]width: calc\(\(100vw - 16px\) \/ 0\.72\) !important;/,
   );
   assert.match(idleCredit, /max-width: none !important;/);
-  assert.match(idleCredit, /scale: 0\.8;/);
-  // Open sheet: above everything the sheet covers, drawn above the sheets.
-  const sheetCredit = rule(
-    'body.mobile-shell[data-mobile-sheet]:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view) #cesium-credits',
-  );
+  assert.match(idleCredit, /scale: 0\.72;/);
+  // Hard to tap by accident: only its links take taps.
+  assert.match(idleCredit, /pointer-events: none;/);
   assert.match(
-    sheetCredit,
-    /bottom: calc\(var\(--mobile-sheet-cover, 0px\) \+ 6px\) !important;/,
+    rule('body.mobile-shell #gev-credits button'),
+    /pointer-events: auto;/,
   );
+  // Cesium's box hangs down from the top instead of up from the bottom.
+  assert.match(
+    rule('body.mobile-shell #cesium-credits .cesium-widget-credits'),
+    /top: 0; bottom: auto;/,
+  );
+  // Drawn above every sheet, the dock and the tab bar.
   const openDock = rule('body.mobile-shell[data-mobile-sheet] #command-dock');
   const railSheet = rule(
     "body.mobile-shell[data-mobile-sheet='more'] #left-panel-stack",
   );
-  assert.ok(z(sheetCredit) > z(openDock));
-  assert.ok(z(sheetCredit) > z(railSheet));
+  const tabBar = rule('body.mobile-shell #mobile-tab-bar');
+  assert.ok(z(idleCredit) > z(openDock));
+  assert.ok(z(idleCredit) > z(railSheet));
+  assert.ok(z(idleCredit) > z(tabBar));
+  // The region sheet no longer moves the credit (region-sidebar.css).
+  const region = readFileSync(
+    new URL('./styles/region-sidebar.css', import.meta.url),
+    'utf8',
+  );
+  assert.doesNotMatch(region, /#cesium-credits|#gev-credits/);
+});
+
+test('the phone language toggle sits under the credit line, above the sheets', () => {
+  const css = readFileSync(
+    new URL('./styles/mobile-shell.css', import.meta.url),
+    'utf8',
+  ).replace(/\s+/g, ' ');
+  const corner = /body\.mobile-shell #corner-actions \{([^}]*)\}/.exec(css)[1];
+  assert.match(
+    corner,
+    /top: calc\(var\(--mobile-top-inset\) \+ var\(--mobile-credit-space\)\);/,
+  );
+  assert.match(corner, /bottom: auto;/);
+  // Above the region sheet (160), sheets and cards (170), below help (180).
+  const z = Number(/z-index: (\d+);/.exec(corner)[1]);
+  assert.ok(z > 170 && z < 180, String(z));
+});
+
+test('the phone bar is Layers, then the Help and History buttons', () => {
+  assert.deepEqual(PHONE_BAR_SHEETS, ['layers']);
+  assert.deepEqual(
+    phoneBarTabs(MOBILE_TABS).map(({ sheet }) => sheet),
+    ['layers'],
+  );
+  // Briefing (context) and Search stay defined for upstream code, off the bar.
+  assert.ok(MOBILE_TABS.some(({ sheet }) => sheet === 'context'));
+  assert.ok(MOBILE_TABS.some(({ sheet }) => sheet === 'search'));
+  const mobile = readFileSync(
+    new URL('./styles/mobile-shell.css', import.meta.url),
+    'utf8',
+  ).replace(/\s+/g, ' ');
+  assert.match(
+    mobile,
+    /body\.mobile-shell #mobile-tab-bar \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/,
+  );
+  // The real buttons take the bar's other columns, over the bar and its
+  // safe area, below the replay menu (175) and help panel (180).
+  const dock = readFileSync(
+    new URL('./styles/side-dock.css', import.meta.url),
+    'utf8',
+  ).replace(/\s+/g, ' ');
+  const both =
+    /body\.mobile-shell \.side-replay-button, body\.mobile-shell \.side-help-button \{([^}]*)\}/.exec(
+      dock,
+    )[1];
+  assert.match(both, /bottom: var\(--mobile-bottom-inset, 0px\);/);
+  assert.match(both, /height: var\(--mobile-tab-height, 58px\);/);
+  assert.match(both, /width: calc\(\(100vw - 8px\) \/ 3\);/);
+  const z = Number(/z-index: (\d+);/.exec(both)[1]);
+  assert.ok(z > 170 && z < 175, String(z));
+  assert.match(
+    dock,
+    /body\.mobile-shell \.side-replay-button \{[^}]*inset-inline-end:/,
+  );
+  assert.match(
+    dock,
+    /body\.mobile-shell \.side-help-button \{[^}]*left: 50%;[^}]*translate: -50% 0;/,
+  );
+  // The replay menu opens above the bar.
+  assert.match(
+    dock,
+    /body\.mobile-shell \.side-replay-menu \{[^}]*bottom: calc\(var\(--mobile-tab-space, 58px\) \+ 8px\);/,
+  );
+  // The help pulse never runs for reduced motion.
+  assert.match(
+    dock,
+    /@media \(prefers-reduced-motion: no-preference\) \{ body\.mobile-shell \.side-help-button\.is-pulsing svg \{ animation: side-help-pulse/,
+  );
 });
 
 function touchEvent(

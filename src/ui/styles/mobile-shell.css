@@ -6,6 +6,10 @@
   --mobile-tab-height: 58px;
   --mobile-bottom-inset: env(safe-area-inset-bottom, 0px);
   --mobile-top-inset: env(safe-area-inset-top, 0px);
+  /* The credit line's band at the top (one or two small lines), and the
+     whole top strip with the language toggle under it (issue 64). */
+  --mobile-credit-space: 22px;
+  --mobile-top-strip: 56px;
   --mobile-tab-space: calc(
     var(--mobile-tab-height) + var(--mobile-bottom-inset)
   );
@@ -29,6 +33,15 @@
   display: none;
 }
 
+/* The page is the visible area, not the tallest one, so nothing sits under
+   Safari's bottom toolbar (issue 64); the bar pads by the safe area too. */
+@supports (height: 1dvh) {
+  html:has(body.mobile-shell),
+  body.mobile-shell {
+    height: 100dvh;
+  }
+}
+
 body.mobile-shell #mobile-tab-bar {
   position: fixed;
   right: 0;
@@ -36,8 +49,9 @@ body.mobile-shell #mobile-tab-bar {
   left: 0;
   z-index: 170;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  /* Three equal columns: Layers, then the Help (?) and History buttons,
+     which side-dock.css places over the other two (issue 64). */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   height: var(--mobile-tab-space);
   padding: 0 max(4px, env(safe-area-inset-right, 0px))
     var(--mobile-bottom-inset) max(4px, env(safe-area-inset-left, 0px));
@@ -388,67 +402,106 @@ body.mobile-shell #command-dock #gev-voice-control {
   transform: none;
 }
 
-/* ── Credits and corner chips clear the tab bar ────────────────────────── */
-/* While the tab bar shows, the credit line sits above the voice bar. The
-   dock's placements (including the Minimal HUD's :has() variant) outrank any
-   phone selector, so the offset must win. Clean view keeps its own corner. */
+/* ── Top strip: credit line and language toggle (issue 64) ─────────────── */
+/* The required map attribution (OpenStreetMap tile policy: never behind a
+   toggle) sits small and still at the very top, above every sheet, so it
+   never moves with them and is out of a thumb's way. Only its links take
+   taps. The dock's placements (including the Minimal HUD's :has() variant)
+   outrank any phone selector, so the placement must win. Clean view keeps
+   its own corner. */
 body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view)
-  #cesium-credits {
-  right: auto;
-  bottom: calc(var(--mobile-tab-space) + 106px + var(--world-timeline-lift, 0px)) !important;
-  left: 10px;
-  /* With the base rule's nowrap the credits run off the right edge, and a
-     max-width alone wrapped them into a narrow column: the line needs wrapping
-     and a real width. The width applies before the 0.8 scale, keeping the
-     scaled line 10px from the right edge, so every credit and "Data
-     attribution" stay on screen. Like the offset above, it must beat the
-     dock's width: auto !important. */
-  width: calc((100vw - 20px) / 0.8) !important;
-  max-width: none !important;
-  white-space: normal;
-  transform-origin: left bottom;
-  scale: 0.8;
-}
-
-body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view)
-  #gev-credits {
-  right: auto;
-  bottom: calc(var(--mobile-tab-space) + 106px + var(--world-timeline-lift, 0px)) !important;
-  left: 10px;
-  width: calc((100vw - 20px) / 0.8) !important;
-  max-width: none !important;
-  white-space: normal;
-  transform-origin: left bottom;
-  scale: 0.8;
-}
-
-/* An open sheet lifts the required attribution above everything it covers. */
+  #cesium-credits,
 body.mobile-shell[data-mobile-sheet]:not(.recording-mode):not(
     .cockpit-mode
   ):not(.ui-clean-view)
   #cesium-credits {
-  bottom: calc(var(--mobile-sheet-cover, 0px) + 6px) !important;
-  z-index: 166;
+  top: calc(var(--mobile-top-inset) + 4px) !important;
+  right: auto;
+  bottom: auto !important;
+  left: 8px;
+  z-index: 172;
+  /* The width applies before the 0.72 scale, so the scaled line ends 8px
+     from the right edge; a long line wraps rather than running off it. */
+  width: calc((100vw - 16px) / 0.72) !important;
+  max-width: none !important;
+  white-space: normal;
+  /* The credit box hangs from this empty container; Hebrew's rules clip it. */
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: left top;
+  scale: 0.72;
 }
 
+body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view)
+  #gev-credits,
 body.mobile-shell[data-mobile-sheet]:not(.recording-mode):not(
     .cockpit-mode
   ):not(.ui-clean-view)
   #gev-credits {
-  bottom: calc(var(--mobile-sheet-cover, 0px) + 6px) !important;
-  z-index: 166;
+  top: calc(var(--mobile-top-inset) + 4px) !important;
+  right: auto;
+  bottom: auto !important;
+  left: 8px;
+  z-index: 172;
+  width: calc((100vw - 16px) / 0.72) !important;
+  max-width: none !important;
+  white-space: normal;
+  /* The credit box hangs from this empty container; Hebrew's rules clip it. */
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: left top;
+  scale: 0.72;
 }
 
-/* The view switcher clears the tab bar and the voice bar, opposite the credit. */
+/* Cesium hangs its credit box from the bottom of the (empty) container;
+   at the top it hangs down instead. */
+body.mobile-shell #cesium-credits .cesium-widget-credits {
+  top: 0;
+  bottom: auto;
+}
+
+body.mobile-shell #cesium-credits a,
+body.mobile-shell #cesium-credits button,
+body.mobile-shell #gev-credits a,
+body.mobile-shell #gev-credits button {
+  pointer-events: auto;
+}
+
+/* The view switcher clears the tab bar and the voice bar. */
 body.mobile-shell:not(.cockpit-mode) #view-switcher {
   right: 12px;
   bottom: calc(var(--mobile-tab-space) + 106px + var(--world-timeline-lift, 0px));
 }
 
+/* The first-visit hint, the replay banner and the GNSS note start under the
+   credit line, beside the language toggle (issue 64). Physical sides, like
+   the toggle. */
+body.mobile-shell .click-hint,
+html[dir] body.mobile-shell .click-hint {
+  top: calc(var(--mobile-top-inset) + var(--mobile-credit-space));
+  right: 10px;
+  left: 86px;
+  max-width: none;
+}
+
+body.mobile-shell .replay-banner {
+  top: calc(var(--mobile-top-inset) + var(--mobile-top-strip));
+  max-width: calc(100vw - 20px);
+}
+
+body.mobile-shell .gnss-note {
+  top: calc(var(--mobile-top-inset) + var(--mobile-top-strip));
+}
+
+/* The language toggle: small, under the credit line in the top left corner
+   in both languages (physical left, so it does not jump after a tap), above
+   every sheet and card, below the full-screen help panel (180). */
 body.mobile-shell #corner-actions {
-  top: calc(var(--mobile-top-inset) + 60px);
-  inset-inline-end: 12px;
+  top: calc(var(--mobile-top-inset) + var(--mobile-credit-space));
+  right: auto;
   bottom: auto;
+  left: 10px;
+  z-index: 173;
 }
 
 /* Full-screen modes hide the phone chrome like the desktop chrome. Scene
