@@ -18,7 +18,7 @@
  */
 
 /** The first outline level drawn from OpenStreetMap tiles, by screen. */
-export const STREET_MIN_LEVEL = Object.freeze({ phone: 11, desktop: 12 });
+export const STREET_MIN_LEVEL = Object.freeze({ phone: 10, desktop: 11 });
 /** Narrower than this (CSS px) counts as a phone. */
 export const PHONE_MAX_WIDTH = 768;
 

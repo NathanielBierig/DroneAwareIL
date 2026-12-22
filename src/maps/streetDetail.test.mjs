@@ -12,24 +12,24 @@ import {
   streetTilesFor,
 } from './streetDetail.js';
 
-test('the street map starts about a city: level 12 on a laptop, 11 on a phone (owner, after the demo)', () => {
-  assert.deepEqual({ ...STREET_MIN_LEVEL }, { phone: 11, desktop: 12 });
-  assert.equal(streetMinLevel(1440), 12);
-  assert.equal(streetMinLevel(PHONE_MAX_WIDTH), 12);
-  assert.equal(streetMinLevel(PHONE_MAX_WIDTH - 1), 11);
-  assert.equal(streetMinLevel(375), 11);
+test('the street map starts about a city: level 11 on a laptop, 10 on a phone (owner, after two demo rounds)', () => {
+  assert.deepEqual({ ...STREET_MIN_LEVEL }, { phone: 10, desktop: 11 });
+  assert.equal(streetMinLevel(1440), 11);
+  assert.equal(streetMinLevel(PHONE_MAX_WIDTH), 11);
+  assert.equal(streetMinLevel(PHONE_MAX_WIDTH - 1), 10);
+  assert.equal(streetMinLevel(375), 10);
   assert.equal(
     streetMinLevel(undefined),
     12,
     'unknown width counts as desktop',
   );
   assert.deepEqual(
-    streetTilesFor({ x: 1, y: 1, level: 11 }),
+    streetTilesFor({ x: 1, y: 1, level: 10 }),
     [],
     'desktop by default',
   );
-  assert.equal(streetTilesFor({ x: 1, y: 1, level: 12 }).length, 4);
-  assert.equal(streetTilesFor({ x: 1, y: 1, level: 11 }, 512, 11).length, 4);
+  assert.equal(streetTilesFor({ x: 1, y: 1, level: 11 }).length, 4);
+  assert.equal(streetTilesFor({ x: 1, y: 1, level: 10 }, 512, 10).length, 4);
 });
 
 test('one 512 px outline tile is the 2x2 OpenStreetMap tiles one level deeper', () => {
