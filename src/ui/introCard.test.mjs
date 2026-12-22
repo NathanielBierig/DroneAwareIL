@@ -132,6 +132,32 @@ test('opening Help, History or Layers closes the card, and still opens them', ()
   }
 });
 
+test('raising the conditions sheet on a phone closes the card; a resting one does not', async () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const { classList } = document.body;
+  for (const raise of [
+    () => classList.remove('region-sidebar-collapsed'),
+    () => classList.add('region-sheet-dragging'),
+  ]) {
+    fresh();
+    classList.add('mobile-shell', 'region-sidebar-collapsed');
+    open();
+    classList.add('something-else');
+    await settle();
+    assert.ok(card());
+    raise();
+    await settle();
+    assert.equal(card(), null);
+  }
+  // On a laptop the sidebar sits beside the card.
+  fresh();
+  classList.add('region-sidebar-collapsed');
+  open();
+  classList.remove('region-sidebar-collapsed');
+  await settle();
+  assert.ok(card());
+});
+
 test('the wording: awareness only, signs not jamming, and empty is never clear', () => {
   const text = renderIntroCard(document).textContent;
   assert.match(text, /Awareness only, not for flight decisions/);

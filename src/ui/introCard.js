@@ -6,6 +6,9 @@ import {
 } from '../layers/gnss/look.js';
 import { droneAirspaceAccent } from '../layers/droneAirspace/cards.js';
 import { BRIEF_AT_EVENT } from '../regionSidebar/briefAt.js';
+import { COLLAPSED_CLASS } from '../regionSidebar/collapse.js';
+import { DRAGGING_CLASS } from '../regionSidebar/phoneSheet.js';
+import { MOBILE_SHELL_CLASS } from './mobileSheets.js';
 import { isEmbedded } from '../app/embed.js';
 import { VERDICTS } from './helpPanel.js';
 
@@ -42,7 +45,6 @@ const OPENERS = [
   '#side-replay-button',
   '#mobile-tab-bar .mobile-tab',
   '.gev-panel-rail--left [data-rail-item]',
-  '#region-sidebar-toggle',
 ].join(', ');
 
 function el(doc, tag, className, text) {
@@ -376,6 +378,26 @@ function whenMapShows(doc, show) {
 }
 
 /**
+ * Run `raised` when the phone's conditions sheet leaves its resting place
+ * under the card. A tap, a drag and other code can all raise it, so this
+ * follows its state on <body> (regionSidebar/phoneSheet.js), not the gestures.
+ */
+function whenSheetRises(body, raised) {
+  const isUp = () =>
+    body.classList.contains(MOBILE_SHELL_CLASS) &&
+    (!body.classList.contains(COLLAPSED_CLASS) ||
+      body.classList.contains(DRAGGING_CLASS));
+  let was = isUp();
+  const observer = new MutationObserver(() => {
+    const now = isUp();
+    if (now && !was) raised();
+    was = now;
+  });
+  observer.observe(body, { attributes: true, attributeFilter: ['class'] });
+  return () => observer.disconnect();
+}
+
+/**
  * Show the intro card to a visitor who has not closed it before.
  * @param {{document?: Document, storage?: Storage|null, embedded?: boolean}} [options]
  * @returns {() => void} Takes it off the page without marking it as seen.
@@ -393,6 +415,7 @@ export function bindIntroCard({
   layer.id = 'intro-layer';
   layer.setAttribute('translate', 'no');
   let offLocale = null;
+  let offSheet = null;
 
   function fill(options) {
     const card = renderIntroCard(doc, options);
@@ -411,6 +434,7 @@ export function bindIntroCard({
     doc.addEventListener('click', onOpener, true);
     win.addEventListener(BRIEF_AT_EVENT, dismiss);
     offLocale = onLocaleChange?.(relabel);
+    offSheet = whenSheetRises(doc.body, dismiss);
     card.querySelector('.intro-got').focus({ preventScroll: true });
   }
 
@@ -431,6 +455,7 @@ export function bindIntroCard({
   function remove() {
     stopWaiting();
     offLocale?.();
+    offSheet?.();
     doc.removeEventListener('keydown', onKey);
     doc.removeEventListener('click', onOpener, true);
     win.removeEventListener(BRIEF_AT_EVENT, dismiss);
