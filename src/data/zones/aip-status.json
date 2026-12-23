@@ -4,10 +4,15 @@
     "amendment": "AIRAC AMDT 002/2026",
     "effectiveDate": "2026-11-26"
   },
-  "lastCheck": "2026-12-16",
+  "lastCheck": "2026-12-23",
   "published": {
     "amendment": "AIRAC AMDT 002/2026",
     "effectiveDate": "2026-11-26"
   },
-  "nextIssues": []
+  "nextIssues": [
+    {
+      "effectiveDate": "2027-02-18",
+      "amendment": "AIRAC AMDT 001/2027"
+    }
+  ]
 }
