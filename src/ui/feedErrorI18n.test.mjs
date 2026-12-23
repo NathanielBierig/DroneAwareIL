@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LayerPanel } from './layerPanel.js';
-import { setLocale } from '../i18n/index.js';
+import { setLocale, t } from '../i18n/index.js';
 import { httpError, LiveSourceError } from '../sources/live/contract.js';
 
 const panel = LayerPanel.prototype;
@@ -61,7 +61,16 @@ for (const locale of ['he']) {
         );
       }
       assert.match(flightsRow('Source snapshot 7 min old'), /\b7\b/);
-      assert.match(flightsRow('Flights HTTP 503'), /\b503\b/);
+      // A status the row still names keeps its number.
+      assert.match(flightsRow('Flights HTTP 404'), /\b404\b/);
+      // Since b641313 (owner, 2026-12-21) an adsb.lol 429 or 5xx reads as
+      // plain words with no server status.
+      const paused = flightsRow('Flights HTTP 503');
+      assert.ok(
+        paused.includes(t('Flights paused, retrying in a few minutes')),
+        paused,
+      );
+      assert.doesNotMatch(paused, /HTTP|\b503\b/, paused);
     } finally {
       setLocale('en');
     }
