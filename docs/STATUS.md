@@ -15,6 +15,10 @@ Last updated: 2026-12-22. One page on purpose: keep it short and move old detail
 - Checked: touched tests pass; phone 375x812 and 375x667 and laptop 1440x900, English and Hebrew. Not tried on a real phone. Shots in C:/dev/prototypes/intro-built.
 - Live check 2026-12-23: shows on first visit, gone after Got it and reload, English laptop and Hebrew phone look right. Open: a white scrollbar shows inside the card in mid-size windows. Hebrew check found 6 gaps elsewhere (history dates, help key verdict words, zone source line, community zone names, credits, phone hint says "side bar").
 
+## Cockpit CSS test fix (branch ticket/fix-cockpit-css-test, 2026-12-23, not merged)
+- `cockpitBodyClasses.test.mjs` failed on main since 4bdbc3a: the intro card hid itself with `body:is(..., .cockpit-mode, ...) .intro-layer`. The rule was right (only matches `<body>`), but the test only accepts `body.name`. CSS now lists `body.name .intro-layer` per class; test unchanged. Open choice: teach the test `body:is(...)` instead.
+- Full `npm test` on main (cloud, Node 22): 3 real failures, `viteBuild.test.mjs` (visitor-stats plugin from 841819b not in the pinned order), `feedErrorI18n.test.mjs` (he: "paused" text from b641313 has no 503) and this one. 34 more cancelled tests in cctvVegvesen, buildRailPathsCli, osmFeaturesRoute, places are Node 22 only (all pass on Node 24). `docs/KNOWN-TEST-FAILURES.md` not updated yet.
+
 ## Phone layout, issue 64 (branch ticket/t64-phone-layout, 2026-12-22, not merged)
 - Phone bar is Layers, Help (?) and History; Briefing and Search are off it (the sheets stay defined for upstream code). The real ? and History buttons sit in the bar, so their behaviour is unchanged.
 - Language button on a phone: small, top left, one tap switches English/Hebrew. Desktop keeps the menu.
