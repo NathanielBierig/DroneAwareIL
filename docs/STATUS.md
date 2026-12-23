@@ -7,6 +7,9 @@ Last updated: 2026-12-22. One page on purpose: keep it short and move old detail
 - **Ways of working:** the owner approves every change, commit and push. The main session pushes; automatic pushing is off. Plain summaries, no em dashes.
 - **Older handoffs** (2026-11-22 to 2026-12-02 sessions, owner questions, gotchas in full): `docs/archive/STATUS-HISTORY-2026-11.md`. Older to-do lists and the first roadmap are in `docs/archive/` too.
 
+## Feed error i18n test fix (branch ticket/fix-feed-error-i18n-test, 2026-12-23, not merged)
+- `src/ui/feedErrorI18n.test.mjs` failed in Hebrew: it expected "503" in the Flights row, but b641313 (owner, 2026-12-21) shows an adsb.lol 429 or 5xx as "paused, retrying in a few minutes" with no status. Hebrew entry was correct. Test now checks the paused wording for 503 and that a 404 keeps its number. No app code changed.
+
 ## First-time intro card, issue 65 (merged and pushed 2026-12-23 as 4740c848b, live)
 - New visitors see one card over the map: what the site is, the zone and GNSS hex looks, the verdicts, a folded "How to use it". Code: `src/ui/introCard.js`, styles `src/ui/styles/intro-card.css`. Colours come from the map (`droneAirspaceAccent`, `GNSS_VIOLET`, `SHARE_ALPHA`) and the help panel's `VERDICTS` (a test ties those to `briefing.css`).
 - Shown until it is closed once (localStorage `droneaware:intro-seen:v1`): Got it, close, Escape, or by using the site (picking a spot, Layers, Help, History, the conditions sheet). Not modal; the language button does not close it. Not shown in an embedded map.
