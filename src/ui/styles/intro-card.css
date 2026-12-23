@@ -12,7 +12,13 @@
   grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 16px;
-  padding-left: calc(var(--side-dock-edge, 0px) + 16px);
+  /* Right of the layers dock when there is room; in a mid-size window the
+     card slides over the dock, just enough to stay 360px wide (the layer takes
+     no clicks, and the card is closed with one tap). */
+  padding-left: max(
+    16px,
+    min(calc(var(--side-dock-edge, 0px) + 16px), calc(100% - 376px))
+  );
   background: rgba(3, 5, 9, 0.45);
   pointer-events: none;
   animation: intro-dim 0.45s ease both;

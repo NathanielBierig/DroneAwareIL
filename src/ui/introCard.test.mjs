@@ -249,3 +249,14 @@ test('a scrolling intro card has a dark, thin scrollbar, never a white one (issu
   assert.match(body, /scrollbar-color: rgba\(255, 255, 255, 0\.2\) transparent;/);
   assert.match(css, /\.intro-body::-webkit-scrollbar-track \{ background: transparent; \}/);
 });
+
+test('in a mid-size window the card slides over the layers dock instead of squeezing', () => {
+  const css = read('./styles/intro-card.css').replace(/\s+/g, ' ');
+  const layer = /\.intro-layer \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  // Never narrower than 360px while the pane allows it: the left padding is
+  // capped at the pane width minus the card and its right margin.
+  assert.match(
+    layer,
+    /padding-left: max\( 16px, min\(calc\(var\(--side-dock-edge, 0px\) \+ 16px\), calc\(100% - 376px\)\) \);/,
+  );
+});
