@@ -824,9 +824,8 @@ export function creditsFromMarkup(html) {
 /** Add a data credit to the attribution list through the renderer. */
 function addDataCredit(viewer, credit) {
   const credits = findCredits(viewer);
-  if (!credits) return false;
-  for (const one of creditsFromMarkup(credit.html)) credits.addStatic(one);
-  return true;
+  if (!credits) return null;
+  return creditsFromMarkup(credit.html).map((one) => credits.addStatic(one));
 }
 
 /** @type {Set<string>} Keys of dynamic credits already registered this session. */
@@ -855,6 +854,9 @@ export function registerDynamicCredit(viewer, credit) {
  * @param {object} viewer — the scene object the renderer is bound to
  */
 export function registerDataCredits(viewer, credits = DATA_CREDITS) {
-  if (!viewer) return;
-  for (const credit of credits) addDataCredit(viewer, credit);
+  if (!viewer) return () => {};
+  const offs = credits.flatMap((credit) => addDataCredit(viewer, credit) ?? []);
+  return () => {
+    for (const off of offs.splice(0)) off?.();
+  };
 }
