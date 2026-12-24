@@ -840,7 +840,7 @@ export class IntelHUD {
   }
 
   /**
-   * Explicit HUD mode control for scene/recording playback.
+   * Explicit HUD mode control for the HUD toggle and restored views.
    * @param {'auto'|'on'|'off'} mode - `'auto'` re-enables style-driven
    *   show/hide; `'on'`/`'off'` force visibility and disable auto-mode.
    */

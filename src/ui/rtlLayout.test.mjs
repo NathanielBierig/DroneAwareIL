@@ -94,7 +94,7 @@ test('phone top-bar actions mirror with the logo', () => {
   assert.doesNotMatch(corner, /(?:^|\s)(?:left|right):/);
   assert.match(
     mobile,
-    /html\[dir='rtl'\]\s+body\.mobile-shell:not\(\.recording-mode\):not\(\.cockpit-mode\):not\(\.ui-clean-view\)\s+:is\(#cesium-credits, #gev-credits\) \{\s*right: 8px;\s*left: auto;\s*transform-origin: right top;/,
+    /html\[dir='rtl'\]\s+body\.mobile-shell:not\(\.cockpit-mode\):not\(\.ui-clean-view\)\s+:is\(#cesium-credits, #gev-credits\) \{\s*right: 8px;\s*left: auto;\s*transform-origin: right top;/,
   );
 });
 

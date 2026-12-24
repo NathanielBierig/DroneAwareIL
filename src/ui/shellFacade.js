@@ -912,35 +912,11 @@ export class ShellFacade {
 
   /**
    * Snapshots the full visual state (active style, bloom, sharpen, HUD, detection,
-   * per-style shader uniform values) for serialization or scene recipe capture.
+   * per-style shader uniform values) for serialization.
    * @returns {object} Serializable visual state object.
    */
   getVisualState() {
     return this._visualSettings.getVisualState(...arguments);
-  }
-
-  /**
-   * Resets the safe-frame overlay to its inactive state on init.
-   * @returns {void}
-   */
-  _initRecordingOverlay() {
-    return this._recording._initRecordingOverlay();
-  }
-
-  /**
-   * Enters or exits recording mode. When active, hides UI chrome via a body class,
-   * displays a safe-frame composition overlay (16:9 or 9:16), and switches
-   * the HUD to the specified mode. Exiting restores the HUD mode and layout
-   * variant that were active before recording started.
-   * @param {boolean} enabled - Whether to enable recording mode.
-   * @param {object} [options]
-   * @param {boolean} [options.hidePanels=true] - Hide all panel chrome.
-   * @param {string} [options.hudMode='minimal'] - HUD mode while recording ('off'|'minimal'|'full'|'auto').
-   * @param {string} [options.safeFrame='16:9'] - Aspect ratio for the safe-frame overlay.
-   * @returns {void}
-   */
-  setRecordingMode(enabled, options) {
-    return this._recording.setRecordingMode(enabled, options);
   }
 
   /** Reveal the map-only parameter surface in the standard Display scroll owner. */

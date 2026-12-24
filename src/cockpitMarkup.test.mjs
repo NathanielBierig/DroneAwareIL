@@ -292,7 +292,6 @@ test('Cockpit owns a focused shared Display portal', () => {
     /@media \(max-width: 520px\)\s*\{[\s\S]*?#title-bar h1 > span:last-child,[\s\S]*?#title-bar \.subtitle\s*\{\s*display:\s*none;/,
   );
   assert.match(css, /body\.ui-clean-view #top-center-actions/);
-  assert.match(css, /body\.recording-mode #top-center-actions/);
   assert.equal(
     (html.match(/id="hud-toggle"/g) || []).length,
     1,

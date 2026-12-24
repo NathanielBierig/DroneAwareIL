@@ -13,7 +13,6 @@ import { ShareRestoration } from './shareRestoration.js';
 import { DisplayBindings } from './displayBindings.js';
 import { createStateChannel } from '../app/stateChannel.js';
 import { UiLifetime } from './uiLifetime.js';
-import { RecordingControls } from './recordingControls.js';
 import { readShellElements } from './shellElements.js';
 import { CockpitCoordinator } from './cockpitCoordinator.js';
 import { LayerClearing } from './clearSelectedLayers.js';
@@ -63,7 +62,6 @@ import { installEntityContext } from './entityContextBridge.js';
 import { installRailEdgeScroll } from './railEdgeScroll.js';
 import { useCockpitStore } from './stores/cockpit.js';
 import { useGlobeActionsStore } from './stores/globeActions.js';
-import { useRecordingStore } from './stores/recording.js';
 import { onPlacePacksLoadingChange } from '../data/placeBelow.js';
 import {
   hideOsmCredit,
@@ -83,7 +81,6 @@ import { withPlacePacks } from './placePacksLoading.js';
  * - Location bar with city/POI preset pills, QWERTY key navigation,
  *   geocoding search, and inter-city world-jump transitions.
  * - Orbit controller integration for POI fly-around.
- * - Recording mode with safe-frame overlay and HUD mode switching.
  * - Share link encoding/decoding (delegates to ShareLinkManager).
  * - Detection overlay mode cycling and density tuning.
  * - Toast notification system.
@@ -131,12 +128,6 @@ export class StyleManager extends ShellFacade {
     } = services;
     this.services = services;
     this._lifetime = new UiLifetime();
-    this._recording = new RecordingControls({
-      syncShareState: () => this._syncShareState(),
-      syncHudControls: () => this._visualSettings._syncHudControls(),
-      publishSafeFrame: (frame) =>
-        useRecordingStore(applicationPinia()).publishSafeFrame(frame),
-    });
     Object.assign(this, readShellElements());
     this._panelChrome = new PanelChrome({
       elements: {
@@ -361,7 +352,6 @@ export class StyleManager extends ShellFacade {
     this.hud = new IntelHUD(viewer, {
       publish: (view) => hudStore.publish(view),
     });
-    this._recording.hud = this.hud;
     this._cockpitCoordinator = new CockpitCoordinator({
       viewer,
       services: {
@@ -599,7 +589,6 @@ export class StyleManager extends ShellFacade {
     this._initModels3dToggle();
     this._applyGlobalPostDefaults();
     this._initOrbit();
-    this._initRecordingOverlay();
     this._startAnimationLoop();
     this._startLoadingStatusTicker();
     this._publishActiveStyle();
@@ -1142,7 +1131,6 @@ export class StyleManager extends ShellFacade {
         enabled: !!this._models3dEnabled,
         mode: this._models3dMode || 'proximity',
       },
-      recording: !!this._recording._recordingMode,
       cleanView: document.body.classList.contains('ui-clean-view'),
     };
   }
@@ -1208,7 +1196,7 @@ export class StyleManager extends ShellFacade {
   }
 
   /**
-   * Applies recording-friendly post-processing and shader uniform overrides.
+   * Applies post-processing and shader uniform overrides.
    * @param {object} preset
    */
   applyCinematicPreset(preset = {}) {
@@ -1469,7 +1457,6 @@ export class StyleManager extends ShellFacade {
     this._locationNavigation.destroy();
     this._lifetime.destroy();
     useLocaleStore(applicationPinia()).publishPicker(null);
-    this._recording.destroy();
     this._mobileShell?.destroy();
     this._panelNavigation?.destroy();
     this._ui.destroy();

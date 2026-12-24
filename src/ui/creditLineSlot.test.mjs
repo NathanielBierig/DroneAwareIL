@@ -14,7 +14,7 @@ const sheet = (name) =>
 const flat = (css) => css.replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')');
 const dock = flat(sheet('side-dock.css'));
 const DESKTOP =
-  'body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)';
+  'body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view)';
 
 /** The declarations of every rule with exactly this selector. */
 function rules(css, selector) {

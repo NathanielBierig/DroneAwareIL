@@ -9,12 +9,7 @@ import { bandBesideMidpointObstacles } from './panelRailGeometry.js';
 import { settleSideAccordion } from './panelAccordion.js';
 
 /** Modes that lay the desktop controls out their own way (desktop-dock.css). */
-const OWN_LAYOUT = [
-  'mobile-shell',
-  'cockpit-mode',
-  'ui-clean-view',
-  'recording-mode',
-];
+const OWN_LAYOUT = ['mobile-shell', 'cockpit-mode', 'ui-clean-view'];
 const desktopLayout = (documentRef) =>
   !OWN_LAYOUT.some((name) => documentRef?.body?.classList?.contains?.(name));
 

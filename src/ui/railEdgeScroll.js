@@ -65,7 +65,7 @@ export function installRailEdgeScroll(doc = globalThis.document) {
   /** Set once removed, so frames already queued do nothing. */
   let removed = false;
 
-  // Clean view and recording hide the rails with visibility and opacity,
+  // Clean view hides the rails with visibility and opacity,
   // which keep their boxes, so a box alone does not mean the rail shows.
   const showing = (node) =>
     node.getBoundingClientRect().width > 0 &&

@@ -145,7 +145,6 @@ try {
       const stoppedBeforeRestoration =
         ui._panelLayout.destroyed &&
         ui._feedback.destroyed &&
-        ui._recording.destroyed &&
         cockpit.destroyed &&
         portal.stopped &&
         cockpit._listenerRemovers.length === 0 &&

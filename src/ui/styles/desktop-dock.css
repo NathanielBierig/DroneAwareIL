@@ -1,7 +1,7 @@
 /* Shared desktop command surface. Mobile and exclusive owners keep their layout. */
 body:not(.mobile-shell):not(.cockpit-mode):not(
     .ui-clean-view
-  ):not(.recording-mode) {
+  ) {
   --desktop-dock-width: clamp(400px, 32vw, 460px);
   /* Clear of the attribution line under it, however many lines it wraps
      onto (--credit-line-height, src/ui/creditLineHeight.js). */

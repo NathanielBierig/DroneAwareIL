@@ -21,9 +21,7 @@
 body:not(.mobile-shell):not(.cockpit-mode):has(
     #data-panel.active:not(.collapsed)
   ),
-body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
-    .recording-mode
-  ) {
+body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view) {
   --side-dock-edge: calc(var(--side-dock-strip) + var(--side-dock-width));
 }
 
@@ -31,9 +29,7 @@ body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
    exactly at each panel and its centre is the middle of what is visible.
    The camera keeps that centre when a panel changes width
    (src/app/panelScale.js). */
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
-    .recording-mode
-  )
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view)
   #cesiumContainer {
   left: var(--side-dock-edge);
   right: 0;
@@ -41,9 +37,7 @@ body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
 }
 
 /* The strip on the screen edge, full height, behind the layers button. */
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
-    .recording-mode
-  )
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view)
   #left-panel-stack::before {
   content: '';
   position: fixed;
@@ -121,13 +115,9 @@ body:not(.mobile-shell):not(.cockpit-mode) .click-hint {
   right: auto;
   max-width: min(420px, calc(100% - var(--side-dock-edge) - 24px));
 }
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
-    .recording-mode
-  )
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view)
   #cesium-credits,
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
-    .recording-mode
-  )
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view)
   #gev-credits {
   left: calc(var(--side-dock-edge) + 12px) !important;
   right: auto !important;
@@ -140,9 +130,7 @@ body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
  * language button in the bottom right corner, and wraps. Where the map is too
  * narrow for the two side by side, the line sits above the button instead.
  */
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
-    .recording-mode
-  )
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view)
   #cesium-credits {
   right: 12px !important;
   width: auto !important;
@@ -151,9 +139,7 @@ body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
   text-align: left;
   container: map-credits / inline-size;
 }
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
-    .recording-mode
-  )
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view)
   #cesium-credits
   .cesium-widget-credits {
   right: auto !important;
@@ -169,9 +155,7 @@ body:not(.mobile-shell):not(.cockpit-mode)
   white-space: nowrap;
 }
 @container map-credits (max-width: 540px) {
-  body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
-      .recording-mode
-    )
+  body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view)
     #cesium-credits
     .cesium-widget-credits {
     bottom: 2.4rem;
@@ -405,13 +389,10 @@ body.mobile-shell .side-card {
   display: none;
 }
 body.ui-clean-view .side-replay-button,
-body.recording-mode .side-replay-button,
 body.cockpit-mode .side-replay-button,
 body.ui-clean-view .side-replay-menu,
-body.recording-mode .side-replay-menu,
 body.cockpit-mode .side-replay-menu,
-body.ui-clean-view .side-cards,
-body.recording-mode .side-cards {
+body.ui-clean-view .side-cards {
   display: none;
 }
 
@@ -493,10 +474,8 @@ body.mobile-shell .side-help-button:focus-visible {
 /* Full-screen modes hide them on a phone too: the bar rule above would
    otherwise outrank the shared hide rules. */
 body.mobile-shell.ui-clean-view .side-replay-button,
-body.mobile-shell.recording-mode .side-replay-button,
 body.mobile-shell.cockpit-mode .side-replay-button,
 body.mobile-shell.ui-clean-view .side-help-button,
-body.mobile-shell.recording-mode .side-help-button,
 body.mobile-shell.cockpit-mode .side-help-button {
   display: none;
 }
@@ -744,10 +723,8 @@ body.mobile-shell .side-cards[data-place='low'] {
   color: #8ab4ff;
 }
 body.ui-clean-view .side-help-button,
-body.recording-mode .side-help-button,
 body.cockpit-mode .side-help-button,
 body.ui-clean-view .side-help-panel,
-body.recording-mode .side-help-panel,
 body.cockpit-mode .side-help-panel {
   display: none;
 }
@@ -775,9 +752,7 @@ body.mobile-shell .side-help-panel {
 #side-dock-toggle {
   display: none;
 }
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
-    .recording-mode
-  )
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view)
   #side-dock-toggle {
   display: grid;
   place-items: center;
@@ -809,13 +784,9 @@ body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
 body.help-open #side-dock-toggle {
   display: none !important;
 }
-body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
-    .recording-mode
-  ):has(#data-panel.active:not(.collapsed))
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):has(#data-panel.active:not(.collapsed))
   #side-dock-resize,
-body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
-    .recording-mode
-  )
+body.help-open:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view)
   #side-dock-resize {
   display: block;
   position: fixed;

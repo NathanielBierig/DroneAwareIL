@@ -2,8 +2,7 @@
  * qa-attribution-b12.mjs — visual + state proof for Batch 12 (data attribution).
  *
  * Findings H10 + H11 (docs/pre-ship-audit-2026-07-01.md):
- *   H10 — the Google/Cesium credit MUST stay visible in clean-view AND
- *         recording modes (those are the modes used to record demos).
+ *   H10 — the Google/Cesium credit MUST stay visible in clean-view.
  *   H11 — every data layer's required attribution must surface in the
  *         expandable bottom-left "Data attribution" lightbox.
  *
@@ -11,8 +10,7 @@
  *   (i)   per-layer credits are registered in viewer.creditDisplay (H11),
  *         and appear in the "Data attribution" lightbox when opened;
  *   (ii)  enabling datacenters + submarine cables keeps their credits present;
- *   (iii) toggling clean-view keeps #cesium-credits visible (screenshot);
- *   (iv)  toggling recording-mode keeps #cesium-credits visible (screenshot).
+ *   (iii) toggling clean-view keeps #cesium-credits visible (screenshot).
  *
  * Run:  node scripts/qa-attribution-b12.mjs --url http://localhost:4300
  */
@@ -362,19 +360,6 @@ async function main() {
     `credit text = "${cleanVis.text}"`,
   );
   await page.evaluate(() => document.body.classList.remove('ui-clean-view'));
-
-  // ── (iv) recording-mode: credit line STILL visible ────────────────
-  console.log('\nH10 — recording-mode keeps the credit line visible');
-  await page.evaluate(() => document.body.classList.add('recording-mode'));
-  await new Promise((r) => setTimeout(r, 400));
-  const recVis = await creditVisibility();
-  await page.screenshot({ path: resolve(SHOT_DIR, 'recording-mode.png') });
-  check(
-    'recording-mode: #cesium-credits not display:none',
-    recVis.present && recVis.display !== 'none' && recVis.visibility !== 'hidden',
-    `display=${recVis.display} visibility=${recVis.visibility} w=${Math.round(recVis.width)} h=${Math.round(recVis.height)}`,
-  );
-  await page.evaluate(() => document.body.classList.remove('recording-mode'));
 
   // baseline (normal) screenshot for comparison
   await new Promise((r) => setTimeout(r, 300));

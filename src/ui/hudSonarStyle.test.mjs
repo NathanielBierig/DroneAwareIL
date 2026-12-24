@@ -27,8 +27,12 @@ import { decodeShareView, encodeShareView } from '../share/viewCodec.js';
 import { toLegacyShareState } from '../share/legacyShareState.js';
 import { STYLES } from './visualPresets.js';
 
+// Prettier may wrap a class inside `:not(…)`; read it on one line.
 const read = (relative) =>
-  readFileSync(new URL(relative, import.meta.url), 'utf8');
+  readFileSync(new URL(relative, import.meta.url), 'utf8').replace(
+    /:not\(\s+(\.[\w-]+)\s+\)/g,
+    ':not($1)',
+  );
 
 function cssRuleBody(styles, selector) {
   const match = styles.match(new RegExp(`${selector.source}\\s*\\{([^}]+)\\}`));
@@ -476,7 +480,7 @@ test('the desktop bottom row: credits on the Power Up baseline, the dock lifted,
       );
       assert.match(
         trays,
-        /:not\(\s*\.recording-mode\s*\)\s*#cesium-credits\s*\.cesium-widget-credits \{\s*width: max-content;\s*max-width: calc\(100vw - 1\.5rem - 26rem\);/,
+        /:not\(\s*\.ui-clean-view\s*\)\s*#cesium-credits\s*\.cesium-widget-credits \{\s*width: max-content;\s*max-width: calc\(100vw - 1\.5rem - 26rem\);/,
       );
       return anchor && box && [null, anchor[1], box[1]];
     })(),
@@ -505,18 +509,18 @@ test('the desktop bottom row: credits on the Power Up baseline, the dock lifted,
   // right, with the Minimal HUD too (its placement names #intel-hud).
   assert.match(
     trayWide,
-    /html\[dir='rtl'\]\s*body:not\(\.context-docked\):not\(\.ui-clean-view\):not\(\.recording-mode\)\s*:is\(#cesium-credits, #gev-credits\),\s*html\[dir='rtl'\]\s*body:not\(\.context-docked\):not\(\.ui-clean-view\):not\(\.recording-mode\):has\(\s*#intel-hud\[data-variant='minimal'\]\.active\s*\)\s*:is\(#cesium-credits, #gev-credits\) \{\s*right: 1\.5rem;\s*left: auto;/,
+    /html\[dir='rtl'\]\s*body:not\(\.context-docked\):not\(\.ui-clean-view\)\s*:is\(#cesium-credits, #gev-credits\),\s*html\[dir='rtl'\]\s*body:not\(\.context-docked\):not\(\.ui-clean-view\):has\(\s*#intel-hud\[data-variant='minimal'\]\.active\s*\)\s*:is\(#cesium-credits, #gev-credits\) \{\s*right: 1\.5rem;\s*left: auto;/,
   );
   // Its box hangs from the anchor's right edge there, and in the Omnibar
   // layout at every width; never in clean view or recording, where the
   // anchor stays on the left.
   assert.match(
     trayWide,
-    /body:not\(\.context-docked\):not\(\.ui-clean-view\):not\(\.recording-mode\)\s*#cesium-credits\s*\.cesium-widget-credits \{\s*right: 0;\s*left: auto;/,
+    /body:not\(\.context-docked\):not\(\.ui-clean-view\)\s*#cesium-credits\s*\.cesium-widget-credits \{\s*right: 0;\s*left: auto;/,
   );
   assert.match(
     trays,
-    /html\[dir='rtl'\]\s*body:not\(\.mobile-shell\)[^{]*:not\(\.recording-mode\):not\(\.context-docked\)[^{]*#cesium-credits\s*\.cesium-widget-credits \{\s*right: 0;\s*left: auto;/,
+    /html\[dir='rtl'\]\s*body:not\(\.mobile-shell\)[^{]*:not\(\.context-docked\)[^{]*#cesium-credits\s*\.cesium-widget-credits \{\s*right: 0;\s*left: auto;/,
   );
   // There the readout clears the row under it, however many lines it wraps
   // onto (--credit-line-height).
@@ -682,7 +686,7 @@ test('shared panel hooks affect only opted-in rail surfaces without overriding d
   );
   assert.match(
     styles,
-    /body:is\(\.ui-clean-view, \.recording-mode\)[^{]+\{[^}]*visibility: hidden !important;[^}]*pointer-events: none !important;/,
+    /body\.ui-clean-view[^{]+\{[^}]*visibility: hidden !important;[^}]*pointer-events: none !important;/,
   );
 });
 

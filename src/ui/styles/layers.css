@@ -250,9 +250,8 @@ body.mobile-shell #right-context-rail > .gev-panel-rail,
 body.cockpit-mode .gev-panel-rail {
   display: none;
 }
-/* Clean view and recording hide the panels one by one, not their stacks. */
-body.ui-clean-view .gev-panel-rail,
-body.recording-mode .gev-panel-rail {
+/* Clean view hides the panels one by one, not their stacks. */
+body.ui-clean-view .gev-panel-rail {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -424,9 +423,7 @@ body.recording-mode .gev-panel-rail {
 }
 
 body.ui-clean-view #right-context-rail,
-body.recording-mode #right-context-rail,
-body.ui-clean-view #right-context-rail > [data-panel-id],
-body.recording-mode #right-context-rail > [data-panel-id] {
+body.ui-clean-view #right-context-rail > [data-panel-id] {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;

@@ -58,9 +58,7 @@ html:lang(he) {
    `font` shorthand; in both RTL languages the words come from the page's
    own font stack. */
 html:is(:lang(ar), :lang(he))
-  :is(
-    .tr3b-toggle
-  ) {
+  .tr3b-toggle {
   font-family: var(--font-mono);
 }
 /* The intel and cockpit HUDs keep JetBrains Mono leading for their Latin
@@ -178,8 +176,7 @@ html[dir='rtl'] .gev-anno-text {
    them and the current item looks like the total. Translated counters say
    «من» instead. */
 html[dir='rtl']
-  :is(
-    #cockpit-brief-position) {
+  #cockpit-brief-position {
   direction: ltr;
   unicode-bidi: isolate;
 }

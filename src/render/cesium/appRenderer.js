@@ -101,7 +101,7 @@ export function createCesiumRendererPlugin({
       clock,
     }) {
       signal?.throwIfAborted();
-      // Provider attribution stays visible, including clean-view and recording.
+      // Provider attribution stays visible, including clean view.
       const creditContainer = document.createElement('div');
       creditContainer.id = 'cesium-credits';
       document.body.appendChild(creditContainer);

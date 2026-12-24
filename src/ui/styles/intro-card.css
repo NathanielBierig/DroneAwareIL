@@ -341,7 +341,6 @@ body.intro-open :is(.click-hint, .gnss-note) {
 /* One `body.name` per class, not `body:is(…)`: cockpitBodyClasses.test.mjs
    only accepts a Cockpit body class written straight onto `body`. */
 body.ui-clean-view .intro-layer,
-body.recording-mode .intro-layer,
 body.cockpit-mode .intro-layer,
 body.ui-embed .intro-layer {
   display: none;

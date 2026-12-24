@@ -239,7 +239,7 @@ export function prefersReducedMotion() {
 /**
  * Whether an element is actually on screen right now.
  *
- * `getClientRects()` alone is not enough: clean-UI and recording mode hide the
+ * `getClientRects()` alone is not enough: clean-UI mode hides the
  * chips with `opacity: 0 !important; visibility: hidden !important` on the
  * chip CONTAINER, and the traffic/CCTV chips sit at `opacity: 0` until they
  * get `.visible`. All of those still report client rects, so a naive check
