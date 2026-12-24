@@ -2,7 +2,7 @@ import { installRegionCameraLock } from './regionCameraLock.js';
 import { installPanelScaleKeeper } from './panelScale.js';
 import { createApplicationOperations } from './operations.js';
 import { registerDataCredits } from '../data/dataCredits.js';
-import { DRONE_MAP_CREDITS } from '../data/droneMapCredits.js';
+import { bindDroneMapCredits } from '../data/droneMapCredits.js';
 import { mountCreditsView } from '../ui/creditsView.js';
 import { trackCreditLineHeight } from '../ui/creditLineHeight.js';
 import { MapStackController } from '../mapStackController.js';
@@ -179,7 +179,9 @@ export async function createApplicationScene({
     }),
   );
   // Only the sources this map uses, unless a caller passes its own list.
-  registerDataCredits(viewer, credits ?? DRONE_MAP_CREDITS);
+  // In the page language, following a language switch (issue 66).
+  if (credits) registerDataCredits(viewer, credits);
+  else bindDroneMapCredits(viewer);
   // The credits, in the application's own line, unless the renderer shows
   // them in a display of its own.
   if (!hooks.ownCreditDisplay) defer(mountCreditsView(viewer));

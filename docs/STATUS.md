@@ -16,7 +16,8 @@ Last updated: 2026-12-23. One page on purpose: keep it short and move old detail
 - Intro card: dark, thin scrollbar (`color-scheme: dark`, translucent thumb).
 - Unofficial (owner, 2026-12-23): orange zones say "Unofficial" / לא רשמי in the legend, help, popups, briefing tag, credits, README and the demo artifact. The OpenAIP generic zone name in the tool and the shipped zone file now says "unofficial". CSS class names stay `unconfirmed`.
 - Checked: touched tests pass, `npm run i18n` complete; Hebrew at 375x812, 375x667 and 1440x900, and the intro card at 846x1004 and 846x700, in the local preview. Not tried on a real phone. Headless Chromium uses overlay scrollbars, so the dark bar was checked by computed style, not by eye.
-- Open: (1) The "Data attribution" list (behind the Hebrew link) is still English sentences around provider names; not in this issue. (2) Intro card squeezed at 846 px: fixed on ticket/intro-card-width. (3) "Consult NOTAM" shows in English beside its Hebrew, as in the briefing.
+- Data attribution list: now in the page language too and redrawn on a language switch (`bindDroneMapCredits`); English output is unchanged byte for byte. Provider names, links, licences, the AIP wording and the adsbdb route-data restriction stay as written.
+- Open: (1) The adsbdb restriction stays in English on purpose (legal wording). (2) "Consult NOTAM" shows in English beside its Hebrew, as in the briefing.
 
 ## Feed error i18n test fix (merged 2026-12-24)
 - `src/ui/feedErrorI18n.test.mjs` failed in Hebrew: it expected "503" in the Flights row, but b641313 (owner, 2026-12-21) shows an adsb.lol 429 or 5xx as "paused, retrying in a few minutes" with no status. Hebrew entry was correct. Test now checks the paused wording for 503 and that a 404 keeps its number. No app code changed.
@@ -28,6 +29,9 @@ Last updated: 2026-12-23. One page on purpose: keep it short and move old detail
 - Changed from the mockup: Stripes says "earlier today", without "no planes since", because the live small hexes are striped whether or not planes came later. Hebrew shows the verdicts in Hebrew, as the sidebar does. The card says "No-fly zones" and "Unofficial" (owner, 2026-12-22); since issue 66 the whole site says "Unofficial". Hebrew follows the mockup `he.html`; the owner may still change it.
 - Checked: touched tests pass; phone 375x812 and 375x667 and laptop 1440x900, English and Hebrew. Not tried on a real phone. Shots in C:/dev/prototypes/intro-built.
 - Live check 2026-12-23: shows on first visit, gone after Got it and reload, English laptop and Hebrew phone look right. The white scrollbar and the 6 Hebrew gaps found here are fixed on the issue 66 branch.
+
+## CI on main (fixed 2026-12-24)
+- CI had been red since 2026-12-21. It stopped at the formatting check, before any test ran. Fixed: formatting, the package ownership list (`scripts/package-boundaries.json`) and the plugin order test (visitor-stats). Run `npm run format:check` and `npm run check:boundaries` before a push.
 
 ## Cockpit CSS test fix (merged 2026-12-24)
 - `cockpitBodyClasses.test.mjs` failed on main since 4bdbc3a: the intro card hid itself with `body:is(..., .cockpit-mode, ...) .intro-layer`. The rule was right (only matches `<body>`), but the test only accepts `body.name`. CSS now lists `body.name .intro-layer` per class; test unchanged. Open choice: teach the test `body:is(...)` instead.
