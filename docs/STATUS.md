@@ -12,8 +12,9 @@ Last updated: 2026-12-24. One page on purpose: keep it short and move old detail
 - Shared parts that stay, for kept features: aircraft tracking and the camera (click a plane, follow), the regional weather and news brief (Context panel), `/api/weather-effects` (tools server), Draw and Import, the share-link codec.
 - Old share links open. Retired, never reused: layer tokens `q`, `d`, `6`, `7`, panel 7, field 29 (`docs/SHARE-LINK-FORMAT.md`, "Retired parts").
 - The military filter still fails closed; `militaryHidden.test.mjs` is unchanged. So planes show on the second feed update, about 30 s after opening, as before.
-- First load (production build, 1440x900, English): @@FIRSTLOAD@@
-- `scripts/qa-*.mjs`: 16 more removed, each run or read and confirmed dead. @@QA@@
+- First load (production build, 1440x900, English): compressed 4.73 MB to 4.55 MB, JavaScript 2.95 MB to 2.78 MB. The app's own main file: 3,282 kB to 2,766 kB (982 to 826 kB compressed). Most of the rest is Cesium.
+- `scripts/qa-*.mjs`: 17 more removed, each run or read and confirmed dead. `qa-stub-boot` had its list of removed layers trimmed and runs. 43 files left (4 are helpers). Of those, about 20 fail or time out here, the ones compared failing the same way on `main`, because they need live feeds, a Google key or controls this map hides. Owner to decide: repair or delete.
+- Checked on production builds of this branch and of `main` side by side: 375x812, 846x1004, 1440x900, English and Hebrew, intro card, map, and a click on a (made-up) plane. Layout and computed styles match. Not checked: live feeds (blocked here), a real phone, the live site.
 
 ## Upstream layers removed, issue 68 (merged 2026-12-24)
 - Gone, with code, routes, UI, tests, translations and docs: cameras, transport, vessels, satellites, launches, hazards, wildlife, air quality, radio, street level, recent imagery, local receivers, contacts, the military flights layer, voice and chat with OpenAI and Gemini, `pinokio/` and `prototype/`.
