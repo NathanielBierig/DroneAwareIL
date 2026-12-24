@@ -74,14 +74,12 @@ Runnable gate entrypoints document what they assert and how to invoke them.
 Most need a dev server; some also need a specific provider key or port. Follow
 the entrypoint's header rather than assuming every matching file accepts the
 same arguments. Some have an `npm run` alias, such as `qa:map-source-tray`.
-Some still name upstream layers this map removed (issue 68) and need updating
+Some still name upstream layers this map removed (issues 68 and 69) and need updating
 before use.
 
 If you aren't sure which gate covers your change, search `docs/CURRENT-STATE.md`
 for the feature: it names the gate for many of them, and it's the authoritative
-runtime reference either way. `scripts/qa-l9-matrix.mjs` aggregates the broader
-release-candidate checks and selected harnesses; it does not replace the focused
-gate for the feature you changed.
+runtime reference either way.
 
 > **CI covers only some of these for you.** The workflow runs the setup policy
 > checks, the formatting and package-boundary checks, the unit suite and the

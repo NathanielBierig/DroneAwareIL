@@ -1341,7 +1341,6 @@ and ALL/360°/FLAT must not break short labels mid-word. Collapsed Weather follo
 the same exclusive-rail hiding rule as the other readouts.
 The imagery mode row reserves 26px for the 24px buttons and group borders so
 the complete button and inset keyboard-focus outline remain visible.
-Browser acceptance: `QA_BASE_URL=http://127.0.0.1:4173 node scripts/qa-segmented-controls.mjs`.
 
 ## Application shortcuts and shader parameter controls
 
@@ -2880,8 +2879,8 @@ The GEV classifier remains unvalidated; anomalies do not confirm interference.
 See [method, provenance and limits](../DATA_SOURCES.md#gnss-integrity), including
 MLAT-positioned GPS loss, derived-field exclusions and the NIC 0 exception.
 `scripts/qa-gnss.mjs` covers live freshness, bands, built primitives, camera/globe
-anchors, recovery, keyboard and mobile states; emergency repainting is covered
-by `scripts/qa-emergency-squawk.mjs`. Both accept `--timeout-ms` for slow boot.
+anchors, recovery, keyboard and mobile states. It accepts `--timeout-ms` for
+slow boot.
 
 Fire Perimeters uses capped, timed server reads with stale-on-error caching and a per-client limit. A stale snapshot is served for at most 24 hours; the layer row then reads STALE, dated by that snapshot's fetch, and `get_fire_perimeters` returns `stale` and `retrieved_at` with "(data may be stale)" in its summary. Unchanged snapshots retain geometry; link checks cancel on disable or selection change, and the row legend shows reported containment.
 
@@ -4873,12 +4872,6 @@ During orbit replay, the camera continues following the selected vehicle but eas
   (`QA_BASE_URL=http://localhost:4173 npm run qa:map-source-tray`). Add
   `-- --keyless` to force the no-ion-token expectations on a keyed server; both
   invocations are gates.
-- `scripts/qa-l9-matrix.mjs`: the L9 release-candidate QA matrix in one command
-  (`node scripts/qa-l9-matrix.mjs --url http://localhost:4173`). Orchestrates
-  the `qa-*.mjs` fleet plus `track-regression` as subprocesses and adds
-  repo/feed/in-browser probes; a check whose key the target lacks is SKIPPED
-  with an OWNER-RUN tag rather than failed. Run with `--list` to print the
-  manual checks it cannot automate.
 
 ## Maintenance Rule
 
@@ -5088,9 +5081,7 @@ when their footprints touch or contain one another, never across a seam toleranc
   parsing are unchanged. Specialized tuner graphics and calibration chips
   retain their own controls. Provider settings and scene-authoring dialogs are
   outside this change.
-- `scripts/qa-form-fields.mjs` exercises native selections, number validity,
-  calibration commit/cancel and stale-camera/disposal guards against an installed
-  controller with fixture ports, plus default and narrow translated layouts.
+
 
 ## Docker health reporting
 

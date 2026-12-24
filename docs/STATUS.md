@@ -7,13 +7,19 @@ Last updated: 2026-12-24. One page on purpose: keep it short and move old detail
 - **Ways of working:** the owner approves every change, commit and push. The main session pushes; automatic pushing is off. Plain summaries, no em dashes.
 - **Older handoffs** (2026-11-22 to 2026-12-02 sessions, owner questions, gotchas in full): `docs/archive/STATUS-HISTORY-2026-11.md`. Older to-do lists and the first roadmap are in `docs/archive/` too.
 
+## Last upstream features removed, issue 69 (branch ticket/69-cut-extras, not merged)
+- Gone, with code, UI, styles, tests, translations and docs: data centers, dams, sea marks, ski pistes, Stories, the scene director (scenes, recording mode, camera export), the Data Library, the cockpit view and its TR-3B toggle.
+- Shared parts that stay, for kept features: aircraft tracking and the camera (click a plane, follow), the regional weather and news brief (Context panel), `/api/weather-effects` (tools server), Draw and Import, the share-link codec.
+- Old share links open. Retired, never reused: layer tokens `q`, `d`, `6`, `7`, panel 7, field 29 (`docs/SHARE-LINK-FORMAT.md`, "Retired parts").
+- The military filter still fails closed; `militaryHidden.test.mjs` is unchanged. So planes show on the second feed update, about 30 s after opening, as before.
+- First load (production build, 1440x900, English): @@FIRSTLOAD@@
+- `scripts/qa-*.mjs`: 16 more removed, each run or read and confirmed dead. @@QA@@
+
 ## Upstream layers removed, issue 68 (merged 2026-12-24)
 - Gone, with code, routes, UI, tests, translations and docs: cameras, transport, vessels, satellites, launches, hazards, wildlife, air quality, radio, street level, recent imagery, local receivers, contacts, the military flights layer, voice and chat with OpenAI and Gemini, `pinokio/` and `prototype/`.
 - Kept: the military classification. It still fails closed: `src/layers/flights/militaryHidden.test.mjs`.
 - Old share links open. Removed layers and entity kinds are retired, never reused (`docs/SHARE-LINK-FORMAT.md`, "Retired parts").
 - First load (production build, 1440x900, English): 8.64 MB to 4.52 MB; JavaScript 5.77 MB to 2.97 MB. A 4 KB height grid covers the region (`src/data/geoidRegion.json`); the 1.85 MB world grid loads only outside it. If `REGION_BBOX` grows, run `node scripts/build-geoid-region.mjs`.
-- Still here, owner decided 2026-12-24 to cut them (issue 69): datacenters, dams, sea marks, ski pistes, Stories, the scene director, Data Library, cockpit.
-- `scripts/qa-*.mjs` (manual, not in CI): three that tested only removed layers are gone. Many of the rest test the upstream screens; the two compared (`qa-layer-panel`, `qa-visual-input`) fail the same way on the code from before issue 68. Owner to decide: keep, repair or delete.
 
 ## Pre-launch fixes, issue 67 (merged 2026-12-24)
 - `/results.html` and `/briefing.html` follow the map's language (`?lang=`, then the stored choice), full Hebrew, right to left: `src/briefing/pageLanguage.js` plus `data-i18n` in the markup. `npm run i18n` now checks both pages. The Help link passes the language on. Names, licences and EASA/CAA titles stay as written.

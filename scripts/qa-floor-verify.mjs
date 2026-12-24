@@ -8,7 +8,7 @@
 import puppeteer from 'puppeteer';
 import fs from 'node:fs';
 
-// QA_BASE_URL matches the sibling harnesses (qa-height-datum / qa-cctv-v2) so a
+// QA_BASE_URL matches the other harnesses so a
 // secondary checkout can verify against its own dev server instead of the default :4173.
 const APP_URL = process.env.QA_BASE_URL || 'http://localhost:4173';
 // CLI: --lat --lon --floor-min --floor-max (defaults: Austin airport)
@@ -156,7 +156,7 @@ await browser.close();
 // Exit code (2026-08-19): this harness printed VERDICT: FAIL and still exited 0,
 // so a real regression (taxiing contacts rendering under the mesh) stayed
 // invisible to every automated caller. Now it reports like its siblings
-// (qa-height-datum / qa-cctv-v2): 0 = PASS, 1 = FAIL, 2 = could-not-measure.
+// (the other harnesses): 0 = PASS, 1 = FAIL, 2 = could-not-measure.
 // INCONCLUSIVE is deliberately NOT 0 — a run that measured no usable contacts
 // proves nothing, and must not read as a pass. The VERDICT line is unchanged,
 // so anything scraping stdout (the L9 QA matrix) is unaffected.
