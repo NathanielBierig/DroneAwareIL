@@ -8,14 +8,12 @@ import WeatherReadout from './weather/WeatherReadout.vue';
 const appearedPanels = new WeakSet();
 const openPanels = new WeakMap();
 const ORDER = [
-  'weather-cyclones',
   'wind',
   'weather-radar',
   'weather-satellite',
   'weather-lightning',
-  'air-quality',
 ];
-const OBSERVED = new Set(ORDER.slice(2, 5));
+const OBSERVED = new Set(ORDER.slice(1));
 const utc = (time) =>
   Number.isFinite(Date.parse(time))
     ? `${formatUtcDayMonth(time)} ${utcClock(time)}`
@@ -271,15 +269,7 @@ export function createWeatherPanel({
         openId = added.at(-1).id;
         openPanels.set(page, openId);
       } else if (ids.size && !ids.has(openId)) {
-        openId =
-          (!hasAppeared &&
-            !openId &&
-            ordered.find(
-              ({ id, list }) =>
-                id === 'weather-cyclones' && list?.items?.length,
-            )?.id) ||
-          ordered[0]?.id ||
-          null;
+        openId = ordered[0]?.id || null;
       }
       if (ids.size) hasAppeared = true;
       previousIds = ids;

@@ -88,19 +88,15 @@ function assertLegacyRoundTrip(hash) {
   return { parsed, state, encoded };
 }
 
-test('the HAL example survives the round trip and shrinks to 42 characters', () => {
+test('the HAL example survives the round trip and shrinks to 39 characters', () => {
   const { parsed, state, encoded } = assertLegacyRoundTrip(HAL_EXAMPLE_HASH);
   assert.equal(HAL_EXAMPLE_HASH.length, 302);
   // Its long form predates the Space Missions panel: that entry says nothing.
-  assert.equal(encoded.length, 42);
-  assert.equal(encoded, 'ARCg-SQYrah3ILAJKB4wO1IEAIQAEGIDNLAByAELpA');
+  assert.equal(encoded.length, 39);
+  assert.equal(encoded, 'ARCg-SQYrah3ILAJKB4wO1ICAIBiAzSwAcgBC4A');
   assert.equal(parsed.roll, 360);
   assert.equal(state.roll, 0);
-  assert.deepEqual(state.layerState.enabledLayerIds, [
-    'ais-live-vessels',
-    'flights',
-    'satellites',
-  ]);
+  assert.deepEqual(state.layerState.enabledLayerIds, ['flights']);
   assert.equal(state.layerState.options.flights.models3d, true);
   assert.equal(state.layerState.options.wind.overlay, 'none');
   assert.deepEqual(
@@ -173,33 +169,15 @@ test('a tracking selection becomes a thing view and back', () => {
     flights.state.layerState.options.flights.selectedFlightsTrackingId,
     null,
   );
-  const military = assertLegacyRoundTrip('v=2&lat=1&lon=2&l=m&lo=f.u.~ae1234');
-  assert.deepEqual(military.state.view.entity, {
-    kind: 'military_aircraft',
-    id: '~ae1234',
-  });
-  const satellite = assertLegacyRoundTrip('v=2&lat=1&lon=2&l=s&lo=s.t.25544');
-  assert.deepEqual(satellite.state.view.entity, {
-    kind: 'satellite',
-    id: '25544',
-  });
-  assert.equal(
-    toLegacyShareState(satellite.state).layerState.options.satellites
-      .selectedSatTrackingId,
-    25544,
-  );
-});
-
-test('thing views the long form cannot express convert without one', () => {
-  const layerState = createDefaultLayerState();
-  layerState.enabledLayerIds = ['ais-live-vessels'];
-  const vessel = toLegacyShareState({
-    lat: 1,
-    lon: 2,
-    layerState,
-    view: { kind: 'thing', entity: { kind: 'vessel', id: '366999712' } },
-  });
-  assert.deepEqual(vessel.layerState, layerState);
+  // A followed military aircraft or satellite went with its layer.
+  for (const hash of [
+    'v=2&lat=1&lon=2&l=m&lo=f.u.~ae1234',
+    'v=2&lat=1&lon=2&l=s&lo=s.t.25544',
+  ]) {
+    const { state } = assertLegacyRoundTrip(hash);
+    assert.deepEqual(state.view, { kind: 'place' });
+    assert.deepEqual(state.layerState.enabledLayerIds, []);
+  }
 });
 
 test('a thing view turns its layer on, with or without a layer set', () => {
@@ -215,10 +193,6 @@ test('a thing view turns its layer on, with or without a layer set', () => {
     );
     assert.equal(legacy.layerStateInvalid, false);
   }
-  const vessel = toLegacyShareState({
-    view: { kind: 'thing', entity: { kind: 'vessel', id: '366999712' } },
-  });
-  assert.deepEqual(vessel.layerState.enabledLayerIds, ['ais-live-vessels']);
   // A place view without a layer set leaves the recipient's layers alone.
   assert.equal(toLegacyShareState({ lat: 1, lon: 2 }).layerState, null);
 });

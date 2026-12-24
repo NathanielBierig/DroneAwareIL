@@ -12,7 +12,7 @@ const { hud } = storeToRefs(useHudStore());
 // The corners and edges render from mount, before IntelHUD presents them:
 // the panel layout controllers register them as obstacles synchronously,
 // right after IntelHUD is built.
-const EMPTY = Object.freeze({ vessel: {}, sensor: [], recShown: null });
+const EMPTY = Object.freeze({ sensor: [], recShown: null });
 const view = computed(() => hud.value ?? EMPTY);
 // The selected vehicle's readout offers the same entry as the Contacts
 // button, so first person needs no Contacts panel. The Cockpit controller
@@ -20,7 +20,7 @@ const view = computed(() => hud.value ?? EMPTY);
 const { presence: cockpit } = storeToRefs(useCockpitStore());
 // The entry names the subject it would ride (cockpitEntryFace).
 const entry = computed(() =>
-  cockpitEntryFace(cockpit.value?.entryKind, cockpit.value?.entryFace),
+  cockpitEntryFace(cockpit.value?.entryFace),
 );
 </script>
 
@@ -57,7 +57,6 @@ const entry = computed(() =>
       <div class="hud-content" style="text-align: right">
         <div class="hud-readout"><div id="hud-gsd">{{ view.gsd }}</div></div>
         <div class="hud-readout"><div id="hud-alt">{{ view.alt }}</div></div>
-        <div class="hud-readout"><div id="hud-ais-vessel" :class="['hud-ais-vessel', { active: view.vessel.active }]">{{ view.vessel.text }}</div></div>
         <UiButton id="cockpit-entry-readout" :hidden="!cockpit?.entryAvailable">
           <UiIcon :name="entry.icon" :size="null" />
           <span>{{ entry.label }}</span>

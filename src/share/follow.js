@@ -15,7 +15,7 @@ const freezeAll = (rows) =>
  * Things a view can follow. `code` is permanent and is also the number of the
  * thing-message field that carries this kind's id, so the kind costs nothing
  * on the wire. `idForm` picks the compact numeric spelling (a 24-bit ICAO
- * address or a decimal number); any other identifier travels as text.
+ * address); any other identifier travels as text.
  * `tracking` names the layer-state slot that holds the same selection in the
  * long form.
  */
@@ -27,27 +27,11 @@ export const SHARE_VIEW_ENTITY_KINDS = freezeAll([
     idForm: 'hex24',
     tracking: 'flights',
   },
-  {
-    code: 2,
-    kind: 'military_aircraft',
-    layerId: 'military',
-    idForm: 'hex24',
-    tracking: 'military',
-  },
-  {
-    code: 3,
-    kind: 'vessel',
-    layerId: 'ais-live-vessels',
-    idForm: 'decimal',
-    tracking: null,
-  },
-  {
-    code: 4,
-    kind: 'satellite',
-    layerId: 'satellites',
-    idForm: 'decimal',
-    tracking: 'satellites',
-  },
+  // Retired with their layers: the codes stay taken, and a link that follows
+  // one opens as a place at its camera.
+  { code: 2, kind: 'military_aircraft', retired: true },
+  { code: 3, kind: 'vessel', retired: true },
+  { code: 4, kind: 'satellite', retired: true },
 ]);
 /**
  * The frozen meaning of an omitted follow-offset field. An offset whose
@@ -119,27 +103,6 @@ function enuBasis(lat, lon) {
 }
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
-/**
- * The follow offset that puts the camera at `camera` (lat, lon, alt) while
- * following an entity at `fix`: the inverse of {@link followCameraFor}, on
- * the same sphere, in whole metres and degrees. Null when the camera is not
- * above the entity's local horizontal (a view from below it, or through the
- * earth, has no follow offset), or is at the entity.
- */
-export function followOffsetFor(fix, camera) {
-  const at = toEcef(fix.lat, fix.lon, fix.alt);
-  const from = toEcef(camera.lat, camera.lon, camera.alt);
-  const basis = enuBasis(fix.lat, fix.lon);
-  const delta = [0, 1, 2].map((i) => from[i] - at[i]);
-  const local = {
-    east: dot(delta, basis.east),
-    north: dot(delta, basis.north),
-    up: dot(delta, basis.up),
-  };
-  if (!(local.up > 0)) return null;
-  return followOffsetFromEnu(local);
-}
 
 /**
  * Where the camera sits while following an entity at `fix` from `offset`,

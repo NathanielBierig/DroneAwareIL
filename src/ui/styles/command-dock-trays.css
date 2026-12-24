@@ -1,12 +1,12 @@
-/* ── Command dock refinement: stacked trays + voice states ── */
+/* ── Command dock refinement: stacked trays ── */
 #command-dock {
-  --dock-voice-width: 8.75rem;
+  --dock-middle-width: 8.75rem;
   --dock-location-pinned-height: 0px;
   --dock-presets-pinned-height: 0px;
   --dock-pinned-stack-height: 0px;
   --dock-lower-pinned-height: 0px;
   --dock-unified-width: calc(
-    var(--dock-side-compact) * 2 + var(--dock-voice-width)
+    var(--dock-side-compact) * 2 + var(--dock-middle-width)
   );
   --dock-location-open: max(34rem, calc(var(--dock-unified-width) + 0.75rem));
   --dock-presets-open: max(34rem, calc(var(--dock-unified-width) + 0.75rem));
@@ -207,10 +207,6 @@
   bottom: calc(100% + 1.2rem + var(--dock-lower-pinned-height));
 }
 
-#command-dock.dock-has-pinned-tray .gev-voice-error-tray {
-  bottom: calc(100% + 1.7rem + var(--dock-pinned-stack-height));
-}
-
 #command-dock .location-pill,
 #command-dock .poi-pill,
 #command-dock .btn-label {
@@ -220,232 +216,6 @@
 #command-dock #location-search,
 #command-dock #location-search.expanded {
   font-size: 0.68rem;
-}
-
-#command-dock > #gev-voice-control {
-  grid-template-columns: 3rem minmax(0, 1fr);
-  grid-template-rows: 0.8rem 2.25rem 0.85rem;
-  gap: 0.12rem 0.28rem;
-  width: var(--dock-voice-width);
-  flex-basis: var(--dock-voice-width);
-  height: 5.35rem;
-  margin-top: -0.97rem;
-  margin-bottom: -0.97rem;
-  padding: 0.32rem 0.38rem 0.3rem;
-  overflow: visible;
-}
-
-#command-dock .gev-voice-heading {
-  grid-column: 2;
-  grid-row: 1;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-#command-dock .gev-voice-kicker {
-  position: static;
-  padding-right: 0;
-  font-size: 0.46rem;
-  font-weight: 500;
-  letter-spacing: 0.08rem;
-}
-
-#command-dock #gev-voice-button {
-  grid-column: 1;
-  grid-row: 1 / 4;
-  align-self: center;
-  width: 2.65rem;
-  height: 4.15rem;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-#command-dock .gev-mic-orbit {
-  flex: 0 0 2.45rem;
-  width: 2.45rem;
-  height: 2.45rem;
-  aspect-ratio: 1;
-  box-sizing: border-box;
-  background: rgba(79, 140, 255, 0.06);
-  border: 1px solid rgba(79, 140, 255, 0.48);
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 0.18rem rgba(79, 140, 255, 0.06),
-    0 0 0.9rem rgba(79, 140, 255, 0.12);
-}
-
-#command-dock .gev-mic-label {
-  display: block;
-  margin-top: 0.18rem;
-  font-size: 0.42rem;
-  letter-spacing: 0.035rem;
-}
-
-#command-dock .gev-voice-visualizer {
-  grid-column: 2;
-  grid-row: 2;
-  align-self: stretch;
-  box-sizing: border-box;
-  height: 2.25rem;
-  padding: 0.3rem 0.05rem 0.12rem;
-  overflow: hidden;
-  visibility: visible;
-  opacity: 0.54;
-  transform: none;
-  transition: opacity 180ms ease;
-}
-
-#command-dock
-  #gev-voice-control[data-status='connecting']
-  .gev-voice-visualizer,
-#command-dock #gev-voice-control[data-status='listening'] .gev-voice-visualizer,
-#command-dock
-  #gev-voice-control[data-status='executing']
-  .gev-voice-visualizer {
-  visibility: visible;
-  opacity: 1;
-  transform: none;
-}
-
-#command-dock #gev-voice-status {
-  position: static;
-  width: auto;
-  padding-top: 0;
-  color: var(--accent);
-  font-size: 0.43rem;
-  text-align: left;
-}
-
-#command-dock #gev-voice-detail {
-  grid-column: 2;
-  grid-row: 3;
-  align-self: start;
-  padding-top: 0.12rem;
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 0.39rem;
-  font-weight: 500;
-  letter-spacing: 0.035rem;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-#command-dock #gev-voice-control[data-status='connecting'] #gev-voice-detail,
-#command-dock #gev-voice-control[data-status='listening'] #gev-voice-detail,
-#command-dock #gev-voice-control[data-status='executing'] #gev-voice-detail {
-  grid-row: 3;
-  font-size: 0.43rem;
-}
-
-#command-dock #gev-voice-control[data-status='error'] {
-  display: grid;
-  align-items: initial;
-  width: var(--dock-voice-width);
-  border-color: rgba(255, 92, 110, 0.58);
-  border-radius: 0.4rem;
-}
-
-#command-dock #gev-voice-control[data-status='error'] .gev-voice-readout {
-  display: contents;
-}
-
-#command-dock #gev-voice-control[data-status='error'] #gev-voice-detail {
-  max-width: none;
-  overflow: hidden;
-  color: #ffb4bd;
-  line-height: 1.2;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-#command-dock .gev-voice-error-tray {
-  position: absolute;
-  bottom: calc(100% + 0.7rem);
-  left: 50%;
-  z-index: 8;
-  width: clamp(19rem, 29vw, 24rem);
-  padding: 0.85rem 0.9rem;
-  visibility: hidden;
-  opacity: 0;
-  color: rgba(255, 220, 224, 0.92);
-  background: rgba(34, 10, 16, 0.96);
-  border: 1px solid rgba(255, 92, 110, 0.5);
-  border-radius: 0.42rem;
-  box-shadow:
-    0 0.9rem 2.2rem rgba(0, 0, 0, 0.62),
-    0 0 1.4rem rgba(255, 92, 110, 0.08);
-  backdrop-filter: blur(28px) saturate(1.25);
-  -webkit-backdrop-filter: blur(28px) saturate(1.25);
-  pointer-events: none;
-  transform: translate(-50%, 0.55rem) scale(0.985);
-  transform-origin: bottom center;
-  transition:
-    opacity 180ms ease,
-    visibility 180ms ease,
-    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-/* The side wings sit at z-index 100 (controls.css, location.css), so their
-   open trays would cover the alert; lift the voice column while it shows. */
-#command-dock > #gev-voice-control[data-status='error']:not(.error-dismissed) {
-  z-index: 101;
-}
-
-#command-dock
-  #gev-voice-control[data-status='error']:not(.error-dismissed)
-  .gev-voice-error-tray {
-  visibility: visible;
-  opacity: 1;
-  pointer-events: auto;
-  transform: translate(-50%, 0) scale(1);
-}
-
-#command-dock .gev-voice-error-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  color: #ff8f9d;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.1rem;
-}
-
-#command-dock .gev-voice-error-dismiss {
-  padding: 0.25rem 0.42rem;
-  color: rgba(255, 220, 224, 0.72);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 143, 157, 0.32);
-  border-radius: 0.2rem;
-  font-family: var(--font-mono);
-  font-size: 0.43rem;
-  letter-spacing: 0.06rem;
-  cursor: pointer;
-}
-
-#command-dock #gev-voice-error-detail {
-  margin-top: 0.65rem;
-  color: rgba(255, 232, 235, 0.92);
-  font-family: var(--font-sans);
-  font-size: 0.78rem;
-  line-height: 1.45;
-}
-
-#command-dock .gev-voice-error-hint {
-  margin-top: 0.5rem;
-  color: rgba(255, 196, 203, 0.58);
-  font-family: var(--font-mono);
-  font-size: 0.52rem;
-  line-height: 1.45;
-  letter-spacing: 0.035rem;
 }
 
 /* From 1200px the attribution row sits on the bottom edge, on the Power Up
@@ -530,13 +300,11 @@ body:not(.ui-clean-view):not(.recording-mode):has(
 
 /* Cesium draws the line in an absolutely placed box inside the empty
    #cesium-credits anchor, so the cap and the wrapping go on that box: from
-   1200px, and in the Omnibar layout at every width, whose attribution row
-   shares the bottom edge with the corner row (omnibar-dock.css). */
+   1200px, and in the desktop layout at every width, whose attribution row
+   shares the bottom edge with the corner row (desktop-dock.css). */
 body:not(.mobile-shell):not(.cockpit-mode):not(.scene-playback-mode):not(
     .ui-clean-view
-  ):not(.recording-mode):where(
-    :has(#gev-omnibar):has(#command-dock > #gev-voice-control)
-  )
+  ):not(.recording-mode)
   #cesium-credits
   .cesium-widget-credits {
   width: max-content;
@@ -549,9 +317,7 @@ body:not(.mobile-shell):not(.cockpit-mode):not(.scene-playback-mode):not(
 html[dir='rtl']
   body:not(.mobile-shell):not(.cockpit-mode):not(.scene-playback-mode):not(
     .ui-clean-view
-  ):not(.recording-mode):not(.context-docked):where(
-    :has(#gev-omnibar):has(#command-dock > #gev-voice-control)
-  )
+  ):not(.recording-mode):not(.context-docked)
   #cesium-credits
   .cesium-widget-credits {
   right: 0;
@@ -613,13 +379,9 @@ html[dir='rtl']
     max-width: calc(100vw - 1.5rem);
   }
 
-  #command-dock .gev-voice-error-tray {
-    width: min(24rem, calc(100vw - 1.5rem));
-  }
-
   /* The wings shrink to --dock-side-compact at this width, open or closed (an
      open tray pops out above the dock), which is too narrow for the text
-     labels; they would spill over the voice control and take its taps. The
+     labels; they would spill out of the wing. The
      wings show only their icon; the toggles keep their aria-label. */
   :root #command-dock :is(#location-bar, #control-panel) .panel-title,
   :root
@@ -644,7 +406,7 @@ html[dir='rtl']
 @media (max-width: 620px) {
   #command-dock {
     --dock-side-compact: 3.25rem;
-    --dock-voice-width: 8.75rem;
+    --dock-middle-width: 8.75rem;
   }
 
   #left-panel-stack {

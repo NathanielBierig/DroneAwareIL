@@ -1,7 +1,6 @@
 import { catalogControlServices } from './catalog.js';
 import { StyleManager } from '../ui/composition.js';
 import { applyStartView, START_VIEW } from '../camera.js';
-import { initCockpitCloudEffects } from '../cockpitCloudEffects.js';
 import { createViewSky } from '../viewSky.js';
 import { findGlobe } from '../render/rendererOf.js';
 import { useDisplayStore } from '../ui/stores/display.js';
@@ -22,7 +21,7 @@ export { START_VIEW };
  * start view unless given, for a host whose `startView` only carries a view
  * across a rebuild.
  * `startLayers` are the layer ids a bare address (one that carries no link)
- * starts with: none by default; a host may pass `['flights', 'satellites']`.
+ * starts with: none by default; a host may pass `['flights', 'wind']`.
  * `services.cockpitSubjects` adds the application's own first-person subjects
  * to the Cockpit (src/cockpitSubjectProviders.js).
  */
@@ -67,17 +66,6 @@ export function createApplicationControls({
   defer(() => styleManager.orbitController.stop());
   defer(() => styleManager.hud.destroy());
   defer(() => styleManager.dispose());
-  // The previous multi-canvas weather compositor remains disabled. Cockpit
-  // clouds use a separate, capped low-resolution GPU pass that never attaches
-  // Cesium fog or post-process stages and is fully stopped in map mode.
-  const weatherEffects = null;
-  // Where the renderer draws weather, it draws the cockpit's clouds too.
-  const cockpitCloudEffects = findGlobe(viewer)?.weather
-    ? null
-    : initCockpitCloudEffects(viewer, {
-        weatherService: operations.requests.weather,
-      });
-  defer(() => cockpitCloudEffects?.destroy());
   // The atmosphere, sun lighting, sun, moon, stars and Milky Way the user
   // chooses in the Display panel.
   const viewSky = createViewSky(viewer, {
@@ -89,5 +77,5 @@ export function createApplicationControls({
     ? t('Restoring shared view...')
     : t('Loading');
 
-  return { styleManager, weatherEffects, cockpitCloudEffects };
+  return { styleManager };
 }

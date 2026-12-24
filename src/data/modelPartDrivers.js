@@ -22,12 +22,9 @@
  *   4,400 m up), and up otherwise. Their doors (`door…`) open over the first
  *   quarter of the gear's travel and stay open while it is out; flaps
  *   (`flap…`) follow the gear in the air and are up on the ground.
- * - **Vessels** ({@link vesselPartState}): spin parts named `radar…` sweep
- *   while the vessel is under way, faster than {@link UNDER_WAY_MPS}.
- * - **Road and rail vehicles** ({@link groundVehiclePartState}): spin parts
- *   named `axle…` roll with the vehicle's speed (their pivot's height is the
- *   wheel's radius), and slide parts named `doors…` are open while the
- *   vehicle is stopped at a stop.
+ * - **Airport vehicles** ({@link groundVehiclePartState}): spin parts named
+ *   `axle…` roll with the vehicle's speed (their pivot's height is the
+ *   wheel's radius).
  *
  * Fractions and speeds are rounded ({@link DEPLOY_STEP}, {@link SPEED_STEP_MPS})
  * so a record that barely changes asks for the same state.
@@ -45,10 +42,6 @@ export const GEAR_TAKEOFF_M = Object.freeze([100, 300]);
 export const APPROACH_MPS = 85;
 /** Altitude (m) under which a descending aircraft may be on approach, where no ground height is known. */
 export const APPROACH_CEILING_M = 5000;
-/** Speed (m/s) above which a vessel is under way. */
-export const UNDER_WAY_MPS = 0.5;
-/** Speed (m/s) under which a vehicle at a stop is stopped there. */
-export const STOPPED_MPS = 0.5;
 /** Deploy fractions are rounded to this step. */
 export const DEPLOY_STEP = 1 / 32;
 /** Speeds are rounded to this step (m/s) before they turn wheels. */
@@ -60,7 +53,6 @@ export const SPIN_RATES_DPS = Object.freeze({
   rotor: 1080,
   prop: 1500,
   fan: 900,
-  radar: 144,
 });
 
 /** A wheel's radius (m) where its axle's pivot does not say. */
@@ -96,7 +88,7 @@ export function enginesTurn({ onGround, speedMps }) {
 /** A spin part's rate by its name, or 0 for a name not listed. */
 function spinRate(name) {
   if (name === 'rotor_tail') return SPIN_RATES_DPS.rotor_tail;
-  for (const prefix of ['rotor', 'prop', 'fan', 'radar'])
+  for (const prefix of ['rotor', 'prop', 'fan'])
     if (name.startsWith(prefix)) return SPIN_RATES_DPS[prefix];
   return 0;
 }
@@ -181,7 +173,7 @@ export function aircraftPartState(table, aircraft) {
 /**
  * The part state of a contact in an aircraft layer: an airport vehicle
  * (class `vehicle`) is a road vehicle ({@link groundVehiclePartState}, its
- * wheels rolling with its speed, never at a stop), every other contact an
+ * wheels rolling with its speed), every other contact an
  * aircraft ({@link aircraftPartState}).
  * @param {import('../render/modelParts').PartTable|null|undefined} table
  * @param {{klass?: string|null, onGround?: boolean,
@@ -196,37 +188,19 @@ export function aircraftLayerPartState(table, contact) {
 }
 
 /**
- * A vessel's part state, by the rule in the module comment; undefined when
- * it is not under way or its model has no radar.
+ * An airport vehicle's part state, by the rule in the module comment;
+ * undefined when it does not move or its model has no part the rule drives.
  * @param {import('../render/modelParts').PartTable|null|undefined} table
- * @param {{speedMps?: number|null}} vessel
+ * @param {{speedMps?: number|null}} vehicle
  * @returns {import('../render/contract/draw').ModelPartState|undefined}
  */
-export function vesselPartState(table, { speedMps }) {
-  if (!table || !(typeof speedMps === 'number' && speedMps > UNDER_WAY_MPS))
-    return undefined;
-  const spin = {};
-  for (const part of partsOf(table, 'spin', ['radar']))
-    spin[part.name] = SPIN_RATES_DPS.radar;
-  return stateOf(spin, {});
-}
-
-/**
- * A road or rail vehicle's part state, by the rule in the module comment;
- * undefined when it neither moves nor stands at a stop, or its model has no
- * part the rule drives.
- * @param {import('../render/modelParts').PartTable|null|undefined} table
- * @param {{speedMps?: number|null, atStop?: boolean}} vehicle
- * @returns {import('../render/contract/draw').ModelPartState|undefined}
- */
-export function groundVehiclePartState(table, { speedMps, atStop }) {
+export function groundVehiclePartState(table, { speedMps }) {
   if (!table) return undefined;
   const speed =
     typeof speedMps === 'number' && Number.isFinite(speedMps)
       ? rounded(Math.max(0, speedMps), SPEED_STEP_MPS)
       : 0;
   const spin = {};
-  const deploy = {};
   if (speed > 0)
     for (const part of partsOf(table, 'spin', ['axle'])) {
       const radius =
@@ -236,8 +210,5 @@ export function groundVehiclePartState(table, { speedMps, atStop }) {
       if (sign !== 0)
         spin[part.name] = (sign * speed * RADIANS_TO_DEGREES) / radius;
     }
-  if (atStop && speed < STOPPED_MPS)
-    for (const part of partsOf(table, 'slide', ['doors']))
-      deploy[part.name] = 1;
-  return stateOf(spin, deploy);
+  return stateOf(spin, {});
 }

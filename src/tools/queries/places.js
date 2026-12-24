@@ -1,4 +1,4 @@
-/** Place search and routing queries. */
+/** Place search queries. */
 
 import { defineTool, ToolError } from '../catalog.js';
 import {
@@ -132,57 +132,6 @@ export const placesNearby = defineTool({
           ? ` (nearby search returns at most ${NEARBY_RESULTS} places).`
           : '.'),
       data: { ...capRows(rows, args.limit), may_have_more: limited },
-    };
-  },
-});
-
-export const planRoute = defineTool({
-  name: 'plan_route',
-  title: 'Plan a route',
-  description:
-    'Walking, driving or cycling route between two locations over ' +
-    'OpenStreetMap, with distance, duration and a simplified path.',
-  inputSchema: {
-    type: 'object',
-    properties: {
-      from: POINT_SCHEMA,
-      to: POINT_SCHEMA,
-      mode: { type: 'string', enum: Object.keys(MODES) },
-    },
-    required: ['from', 'to'],
-    additionalProperties: false,
-  },
-  requires: ['routing'],
-  async run(args, { services, signal }) {
-    const [from, to] = await Promise.all([
-      resolvePoint(args.from, { services, signal }),
-      resolvePoint(args.to, { services, signal }),
-    ]);
-    const mode = args.mode ?? 'walk';
-    const route = await services.routing.route([from, to], MODES[mode], {
-      signal,
-    });
-    if (!route?.ok)
-      throw new ToolError(
-        'invalid_arguments',
-        `No ${mode} route from ${from.label} to ${to.label}: ${route?.error || 'no route found'}`,
-      );
-    const path = thinEvenly(route.geometry, MAX_ROUTE_POINTS).map(
-      ([lon, lat]) => [round(lon, 5), round(lat, 5)],
-    );
-    const km = route.distanceM / 1000;
-    const minutes = Math.round(route.durationS / 60);
-    return {
-      summary: `${mode[0].toUpperCase()}${mode.slice(1)} from ${from.label} to ${to.label}: ${km.toFixed(1)} km, about ${minutes} minutes.`,
-      data: {
-        mode,
-        from,
-        to,
-        distance_m: route.distanceM,
-        duration_s: route.durationS,
-        path_lon_lat: path,
-        path_points: route.geometry.length,
-      },
     };
   },
 });

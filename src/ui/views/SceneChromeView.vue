@@ -7,19 +7,15 @@ import { useRecordingStore } from '../stores/recording.js';
 import { useStatusStore } from '../stores/status.js';
 import { useWorldOverlayActionsStore } from '../stores/worldOverlayActions.js';
 import { vClassToggle } from '../rail/classToggle.js';
-import ImagerySplitView from './panels/ImagerySplitView.vue';
-import MissionReplayOverlay from './panels/MissionReplayOverlay.vue';
 import DataPacks from './panels/DataPacks.vue';
 import SceneInteractions from './panels/SceneInteractions.vue';
 import SplitFlapText from './panels/SplitFlapText.vue';
 import WindInspectionMarker from './panels/WindInspectionMarker.vue';
 import CelestialRing from './panels/CelestialRing.vue';
 import ScreenAnnotations from './panels/ScreenAnnotations.vue';
-import AwarenessDirection from './panels/AwarenessDirection.vue';
 import UiButton from '../kit/UiButton.vue';
 import GlobeActions from './panels/GlobeActions.vue';
 import { useGlobeActionsStore } from '../stores/globeActions.js';
-import Omnibar from './panels/Omnibar.vue';
 import RenderFailure from './panels/RenderFailure.vue';
 import WorldTimeline from './panels/WorldTimeline.vue';
 
@@ -28,8 +24,8 @@ const globeActions = useGlobeActionsStore();
 // The ACTIVE STYLE corner shows the style VisualSettings publishes.
 const { style } = storeToRefs(useDisplayStore());
 // The status chips, toast and FPS readout show what ShellFeedback,
-// CctvControls, createToast() and createFrameRateMonitor() publish.
-const { loading, traffic, cctv, toast, fps } = storeToRefs(useStatusStore());
+// createToast() and createFrameRateMonitor() publish.
+const { loading, toast, fps } = storeToRefs(useStatusStore());
 // The safe frame a recording composes in, as RecordingControls publishes it.
 const { safeFrame } = storeToRefs(useRecordingStore());
 // The ORBIT indicator LocationControls offers with the location tray.
@@ -91,18 +87,9 @@ const vToastText = {
 
   <!-- Top-center camera and share actions -->
   <GlobeActions />
-  <Omnibar />
   <div id="global-loading-status" role="status" aria-live="polite" aria-atomic="true" :hidden="loading ? loading.hidden : true" :data-state="loading?.state ?? undefined">
     <SplitFlapText id="global-loading-label" :text="loading ? loading.label : t('LOADING LIVE DATA')" :stopped="!!loading?.stopped" />
     <span id="global-loading-detail">{{ loading ? loading.detail : '' }}</span>
-  </div>
-  <div id="traffic-sync-chip" aria-live="polite" v-class-toggle="{ visible: !!traffic?.visible }">
-    <SplitFlapText id="traffic-sync-label" :text="traffic ? traffic.label : t('syncing road network')" :immediate="!!traffic?.immediate" :stopped="!!traffic?.stopped" />
-    <span id="traffic-sync-progress">{{ traffic ? traffic.progress : '0%' }}</span>
-  </div>
-  <div id="cctv-sync-chip" aria-live="polite" v-class-toggle="{ visible: !!cctv?.visible }">
-    <SplitFlapText id="cctv-sync-label" :text="cctv ? cctv.label : t('loading frames')" :immediate="!!cctv?.immediate" :stopped="!!cctv?.stopped" />
-    <span id="cctv-sync-progress">{{ cctv ? cctv.progress : '0/0' }}</span>
   </div>
 
   <!-- Toast notification -->
@@ -117,13 +104,10 @@ const vToastText = {
     <div v-if="location?.orbit" id="orbit-indicator" v-class-toggle="{ active: location.orbit.active }"><span class="orbit-icon">↻</span> {{ t('ORBIT') }}</div>
   </Teleport>
 
-  <ImagerySplitView />
   <DataPacks />
   <CelestialRing />
   <SceneInteractions />
   <WindInspectionMarker />
-  <MissionReplayOverlay />
   <ScreenAnnotations />
-  <AwarenessDirection />
   <WorldTimeline />
 </template>

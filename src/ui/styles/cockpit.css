@@ -285,7 +285,6 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
   color: var(--cockpit-accent);
   opacity: 0.9;
 }
-/* A bridge has no altitude tape; course over ground replaces the readout. */
 #cockpit-altitude-rim[hidden] {
   display: none;
 }
@@ -548,16 +547,6 @@ body.cockpit-mode:has(#left-panel-stack > .panel-collapsible:not(.collapsed))
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.16em;
-}
-.cockpit-live-dot {
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--cockpit-accent);
-  box-shadow: 0 0 8px var(--cockpit-accent);
-  animation: cockpit-live 1.6s ease-in-out infinite;
 }
 @keyframes cockpit-live {
   50% {
@@ -960,53 +949,6 @@ body.cockpit-mode #view-switcher button {
   background: rgba(0, 7, 12, 0.74);
   white-space: nowrap;
 }
-.cockpit-context-window {
-  position: absolute;
-  z-index: 4;
-  top: auto;
-  left: var(--cockpit-context-left, clamp(24px, 4vw, 58px));
-  bottom: var(--cockpit-bottom-rail-safe);
-  display: grid;
-  gap: 7px;
-  width: var(--cockpit-side-panel-width);
-  max-height: min(42vh, 410px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  box-sizing: border-box;
-  padding: 11px 12px 10px;
-  border: 1px solid color-mix(in srgb, var(--cockpit-accent) 30%, transparent);
-  border-top-color: color-mix(in srgb, var(--cockpit-accent) 64%, transparent);
-  border-radius: 8px 24px 24px 8px;
-  background: rgba(0, 7, 12, 0.68);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 0 28px rgba(0, 0, 0, 0.26);
-  transform: perspective(900px) rotateY(4deg) translateZ(18px);
-  transform-origin: left center;
-  transform-style: preserve-3d;
-  pointer-events: auto;
-  text-shadow: 0 0 8px
-    color-mix(in srgb, var(--cockpit-accent) 45%, transparent);
-  scrollbar-color: color-mix(in srgb, var(--cockpit-accent) 45%, transparent)
-    transparent;
-  scrollbar-width: thin;
-  transition:
-    width 180ms ease,
-    background-color 180ms ease,
-    border-radius 180ms ease;
-}
-#cockpit-context[hidden] {
-  display: none;
-}
-.cockpit-context-window[data-state='uncertain'] {
-  border-top-color: rgba(116, 219, 255, 0.72);
-}
-/* CONTACT LOST reuses the amber the app already spends on unknown/stale inputs
-   (.cockpit-context-cohorts > div.unknown, .cockpit-brief-status[data-state="unavailable"]),
-   so a held last-known readout never reads as a live one. */
-.cockpit-context-window[data-state='lost'] {
-  border-top-color: rgba(213, 168, 99, 0.72);
-}
 /* The Cockpit cards' headers (Contact, the briefing) share their frame: a
    title column over a hairline, a kicker in the accent, and a row of square
    actions. Each card sets only its spacing and sizes. */
@@ -1044,240 +986,6 @@ body.cockpit-mode #view-switcher button {
   border-color: var(--cockpit-accent);
   color: #fff;
   outline: none;
-}
-.cockpit-context-header {
-  gap: 5px 10px;
-  padding: 0 5px 7px;
-}
-.cockpit-context-kicker {
-  font-size: 8px;
-  letter-spacing: 0.2em;
-}
-#cockpit-context-subject {
-  color: #fff;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-}
-.cockpit-context-qualifier {
-  grid-column: 1 / -1;
-  justify-self: start;
-  color: rgba(116, 219, 255, 0.82);
-  font-size: 7px;
-  letter-spacing: 0.16em;
-  white-space: nowrap;
-}
-.cockpit-context-weather {
-  display: inline-flex;
-  min-width: 48px;
-  height: 20px;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 0 7px;
-  border: 1px solid color-mix(in srgb, var(--cockpit-accent) 46%, transparent);
-  border-radius: 999px;
-  background: color-mix(
-    in srgb,
-    var(--cockpit-accent) 8%,
-    rgba(0, 7, 12, 0.78)
-  );
-  color: color-mix(in srgb, var(--cockpit-accent) 82%, white);
-  font: 700 6px/1 var(--font-mono);
-  letter-spacing: 0.1em;
-  cursor: pointer;
-}
-.cockpit-context-weather strong {
-  color: #fff;
-  font: inherit;
-}
-.cockpit-context-weather[aria-pressed='false'] {
-  border-color: rgba(244, 251, 255, 0.15);
-  background: rgba(0, 7, 12, 0.54);
-  color: rgba(244, 251, 255, 0.42);
-}
-.cockpit-context-weather[aria-pressed='false'] strong {
-  color: rgba(244, 251, 255, 0.5);
-}
-.cockpit-context-weather:hover,
-.cockpit-context-weather:focus-visible {
-  border-color: var(--cockpit-accent);
-  color: #fff;
-  outline: none;
-}
-.cockpit-context-actions {
-  gap: 4px;
-}
-.cockpit-context-actions button {
-  width: 28px;
-}
-.cockpit-context-actions button:disabled {
-  border-color: rgba(244, 251, 255, 0.1);
-  color: rgba(244, 251, 255, 0.2);
-  cursor: default;
-}
-.cockpit-context-actions .material-symbols-outlined {
-  font-size: 15px;
-}
-.cockpit-context-cohorts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-.cockpit-context-cohorts > div {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: baseline;
-  gap: 3px 8px;
-  min-width: 0;
-  padding: 6px 9px;
-  border-inline-start: 1px solid
-    color-mix(in srgb, var(--cockpit-accent) 40%, transparent);
-  background: rgba(0, 7, 12, 0.34);
-}
-.cockpit-context-cohorts span {
-  color: var(--cockpit-accent);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-}
-.cockpit-context-cohorts strong {
-  justify-self: end;
-  color: #fff;
-  font-size: 17px;
-  font-weight: 600;
-}
-.cockpit-context-cohorts small {
-  grid-column: 1 / -1;
-  overflow: hidden;
-  color: rgba(244, 251, 255, 0.4);
-  font-size: 6px;
-  letter-spacing: 0.05em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cockpit-context-cohorts > div.unknown {
-  border-inline-start-color: rgba(213, 168, 99, 0.58);
-}
-.cockpit-context-cohorts > div.unknown strong {
-  color: #d5a863;
-}
-.cockpit-context-nearest {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto;
-  grid-template-rows: auto auto;
-  align-items: center;
-  gap: 2px 8px;
-  padding: 3px 5px 2px;
-}
-#cockpit-context-direction {
-  grid-row: 1 / 3;
-  color: var(--cockpit-accent);
-  font-size: 22px;
-  transform-origin: 50% 50%;
-  transition: transform 180ms ease-out;
-}
-#cockpit-context-direction.unknown {
-  opacity: 0.3;
-}
-.cockpit-context-nearest > div {
-  grid-column: 2;
-  grid-row: 1;
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.cockpit-context-nearest small {
-  color: rgba(244, 251, 255, 0.42);
-  font-size: 6px;
-  letter-spacing: 0.12em;
-}
-#cockpit-context-nearest-label {
-  overflow: hidden;
-  color: #fff;
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#cockpit-context-bearing,
-#cockpit-context-distance {
-  color: var(--cockpit-accent);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-}
-#cockpit-context-bearing {
-  grid-column: 2;
-  grid-row: 2;
-  justify-self: start;
-}
-#cockpit-context-distance {
-  grid-column: 3;
-  grid-row: 1 / 3;
-}
-#cockpit-context-distance {
-  color: #fff;
-}
-.cockpit-context-footer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px 0;
-  border-top: 1px solid rgba(244, 251, 255, 0.08);
-  color: rgba(244, 251, 255, 0.4);
-  font-size: 6px;
-  letter-spacing: 0.11em;
-}
-.cockpit-context-window[data-state='uncertain'] #cockpit-context-uncertainty {
-  color: #74dbff;
-}
-.cockpit-context-window[data-state='lost'] #cockpit-context-uncertainty {
-  color: #d5a863;
-  font-weight: 600;
-}
-/* The held values are last-known, not current — dim them to match the cue. */
-.cockpit-context-window[data-state='lost']
-  :is(.cockpit-context-cohorts, .cockpit-context-nearest) {
-  opacity: 0.55;
-}
-#cockpit-hud.context-active .cockpit-pitch-rail-left {
-  opacity: 0.16;
-  transition: opacity 180ms ease;
-}
-.cockpit-context-window[data-layout-mode='rail-left-constrained'] {
-  gap: 5px;
-  padding-top: 8px;
-  padding-bottom: 8px;
-}
-.cockpit-context-window[data-collapsed='true'] {
-  width: min(248px, 22vw);
-  max-height: none;
-  gap: 0;
-  padding: 9px 10px;
-  border-radius: 7px 18px 18px 7px;
-  background: rgba(0, 7, 12, 0.54);
-}
-.cockpit-context-window[data-collapsed='true'] .cockpit-context-header {
-  gap: 8px;
-  padding: 0;
-  border-bottom: 0;
-}
-.cockpit-context-window[data-collapsed='true']
-  :is(
-    .cockpit-context-qualifier,
-    .cockpit-context-cohorts,
-    .cockpit-context-nearest,
-    .cockpit-context-footer,
-    .cockpit-context-actions button:not(#cockpit-context-toggle)
-  ) {
-  display: none;
-}
-.cockpit-context-window[data-collapsed='true'] #cockpit-context-subject {
-  font-size: 8px;
-  letter-spacing: 0.08em;
 }
 #cockpit-hud.signals-active .cockpit-pitch-rail-right {
   opacity: 0.16;
@@ -1367,13 +1075,6 @@ body.cockpit-mode #view-switcher button {
     0 8px 32px rgba(0, 0, 0, 0.42),
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
-.cockpit-utility-control.is-expanded:has([data-cockpit-launcher='radio']) {
-  width: var(--cockpit-radio-expanded-width, 232px);
-}
-.cockpit-utility-controls.layout-primary-only
-  > .cockpit-utility-control:not(.is-expanded) {
-  display: none;
-}
 .cockpit-utility-launcher {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1397,9 +1098,6 @@ body.cockpit-mode #view-switcher button {
 }
 [data-cockpit-launcher='display'] {
   width: var(--left-collapsed-width, 176px);
-}
-[data-cockpit-launcher='radio'] {
-  width: var(--cockpit-radio-collapsed-width, 148px);
 }
 .cockpit-utility-control.is-expanded .cockpit-utility-launcher {
   width: 100%;
@@ -1503,50 +1201,6 @@ body.cockpit-mode #view-switcher button {
   width: 100%;
   min-height: 38px;
   box-sizing: border-box;
-}
-.cockpit-radio-compact {
-  width: 100%;
-}
-.cockpit-radio-station {
-  overflow: hidden;
-  color: #fff;
-  font: 500 8px/1.2 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cockpit-radio-transport {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-.cockpit-radio-transport button {
-  min-height: 32px;
-  border: 1px solid rgba(65, 220, 231, 0.24);
-  border-radius: 6px;
-  background: rgba(65, 220, 231, 0.05);
-  color: #9ceaf1;
-  cursor: pointer;
-}
-.cockpit-radio-transport button:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
-}
-.cockpit-radio-transport button.active {
-  border-color: var(--cockpit-accent);
-  color: #fff;
-}
-.cockpit-radio-volume {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 8px;
-  color: rgba(244, 251, 255, 0.58);
-  font: 7px/1 var(--font-mono);
-  letter-spacing: 0.1em;
-}
-.cockpit-radio-volume input {
-  width: 100%;
 }
 .cockpit-signal-header {
   gap: 10px;
@@ -1695,66 +1349,6 @@ html:not([lang='en']) #cockpit-brief-auto {
   color: color-mix(in srgb, var(--cockpit-accent) 78%, white);
   font-size: 10px;
   letter-spacing: 0.11em;
-}
-.cockpit-signal-target {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(14px, 1fr) 12px;
-  align-items: center;
-  gap: 7px;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: color-mix(in srgb, var(--cockpit-accent) 78%, white);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.11em;
-  text-align: left;
-  cursor: pointer;
-}
-.cockpit-signal-list li.military .cockpit-signal-target {
-  color: #f0c968;
-}
-.cockpit-signal-target-label {
-  overflow: hidden;
-  color: currentColor !important;
-  font: inherit;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cockpit-signal-target-rule {
-  height: 1px;
-  overflow: visible !important;
-  background: linear-gradient(90deg, currentColor, transparent);
-  opacity: 0.42;
-  transition:
-    opacity 160ms ease,
-    transform 160ms ease;
-  transform-origin: left center;
-}
-.cockpit-signal-target-chevron {
-  overflow: visible !important;
-  color: currentColor !important;
-  font-size: 12px !important;
-  line-height: 1;
-  transition: transform 160ms ease;
-}
-.cockpit-signal-target:hover,
-.cockpit-signal-target:focus-visible {
-  color: #fff;
-  outline: none;
-  text-shadow: 0 0 8px
-    color-mix(in srgb, var(--cockpit-accent) 72%, transparent);
-}
-.cockpit-signal-target:hover .cockpit-signal-target-rule,
-.cockpit-signal-target:focus-visible .cockpit-signal-target-rule {
-  opacity: 0.82;
-  transform: scaleX(1.04);
-}
-.cockpit-signal-target:hover .cockpit-signal-target-chevron,
-.cockpit-signal-target:focus-visible .cockpit-signal-target-chevron {
-  transform: translateX(2px);
 }
 .cockpit-signal-list li.warning strong {
   color: #d5a863;
@@ -1960,57 +1554,6 @@ html:not([lang='en']) .cockpit-brief-tabs button {
 .cockpit-brief-tabs button[hidden] {
   display: none;
 }
-
-/* The briefing's LIVE page: the LIVE section's parts (live.css) in the
-   card's measure. */
-.cockpit-live-subject {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  color: #fff;
-  font-size: 9px;
-  letter-spacing: 0.1em;
-}
-.cockpit-live-subject strong {
-  overflow: hidden;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cockpit-live-subject .live-badge {
-  flex: none;
-  font-size: 7px;
-}
-.cockpit-live-pick {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin: 5px 0 6px;
-}
-.cockpit-live-pick .live-stream-title {
-  font-size: 8px;
-}
-.cockpit-live-pick .live-step .material-symbols-outlined {
-  font-size: 14px;
-}
-.cockpit-live-status {
-  margin: 5px 0 0;
-  color: rgba(244, 251, 255, 0.7);
-  font-size: 7px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.cockpit-live-credit {
-  margin: 4px 0 0;
-  color: rgba(182, 226, 241, 0.72);
-  font: 600 7px/1.2 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.cockpit-live-credit a {
-  color: inherit;
-}
 .cockpit-signal-window[data-layout-mode='rail-right-constrained'] {
   gap: 5px;
 }
@@ -2064,11 +1607,7 @@ body.cockpit-mode
     #title-bar,
     #style-indicator,
     #top-center-actions,
-    #traffic-sync-chip,
-    #cctv-sync-chip,
     #command-dock,
-    #military-awareness-panel,
-    #military-awareness-direction-overlay,
     #cockpit-entry
   ) {
   display: none !important;
@@ -2173,7 +1712,6 @@ body.cockpit-mode #intel-hud .hud-right-edge {
   }
   body.cockpit-mode #left-panel-stack,
   body.cockpit-mode #intel-hud,
-  body.cockpit-mode .cockpit-context-window,
   body.cockpit-mode .cockpit-signal-window {
     display: none !important;
   }
@@ -2187,17 +1725,17 @@ body.cockpit-mode #intel-hud .hud-right-edge {
     flex-direction: row;
     max-width: calc(100vw - 24px);
   }
-  /* Phone flight and bridge views: one row centred on the Reset/Exit axis,
+  /* Phone flight view: one row centred on the Reset/Exit axis,
      10px below the roll arc (.cockpit-roll-arc: 2px + 96px into the visor).
      Shorter screens reserve 36px around the 46% centre of .cockpit-reticle
      (about 25px tall on phones), plus an 8px gap below the 42px row.
      The row stops at 72px, below the vision controls. Windows under 240px
      tall, and narrow ones under 450px tall, keep the right-aligned row above
      Reset/Exit, clear of Reset, LOOK AHEAD and the Stories button, as do
-     satellite and provider views. */
+     provider views. */
   @media (min-width: 390px) and (min-height: 240px), (min-height: 450px) {
     body.cockpit-mode.mobile-shell
-      #cockpit-hud:not([data-generic]):not([data-subject='satellite'])
+      #cockpit-hud:not([data-generic])
       .cockpit-utility-controls {
       top: clamp(
         72px,
@@ -2263,22 +1801,6 @@ body.cockpit-mode #intel-hud .hud-right-edge {
     grid-template-columns: minmax(76px, 1fr) auto minmax(76px, 1fr);
     gap: 8px;
   }
-  .cockpit-context-window {
-    top: auto;
-    left: 12px;
-    right: 12px;
-    bottom: 180px;
-    width: auto;
-    max-height: min(38vh, 280px);
-    padding: 10px 12px 8px;
-    border-radius: 20px 20px 10px 10px;
-    transform: translateZ(22px);
-  }
-  .cockpit-context-window[data-collapsed='true'] {
-    right: auto;
-    width: min(248px, calc(100vw - 24px));
-    max-height: none;
-  }
   .cockpit-signal-window {
     top: 112px;
     right: 12px;
@@ -2292,31 +1814,6 @@ body.cockpit-mode #intel-hud .hud-right-edge {
     left: auto;
     width: min(248px, calc(100vw - 24px));
     max-height: none;
-  }
-  .cockpit-context-header {
-    grid-template-columns: 1fr auto;
-  }
-  .cockpit-context-qualifier {
-    display: none;
-  }
-  .cockpit-context-cohorts small {
-    display: none;
-  }
-  .cockpit-context-cohorts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .cockpit-context-cohorts > div {
-    padding: 4px 6px;
-  }
-  .cockpit-context-nearest {
-    grid-template-columns: 20px minmax(0, 1fr) auto;
-    gap: 6px;
-  }
-  #cockpit-context-bearing {
-    display: none;
-  }
-  .cockpit-context-footer {
-    font-size: 5px;
   }
   .cockpit-compass-tape span {
     transform: translateX(calc(-50% + (var(--slot) * 52px)))

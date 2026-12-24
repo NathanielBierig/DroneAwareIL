@@ -322,7 +322,7 @@ body.cockpit-mode #world-timeline {
   }
 }
 
-/* On phones the bar sits just above the tab bar, under the voice dock, with
+/* On phones the bar sits just above the tab bar, with
    the track and the speed on a row of their own beneath play and live. */
 body.mobile-shell:has(#world-timeline) {
   --world-timeline-lift: 80px;

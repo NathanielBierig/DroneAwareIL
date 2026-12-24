@@ -17,14 +17,12 @@ import {
   compassMarkerSlot,
   scrollingCompassDivisions,
   formatAltitudeRulerTick,
-  formatCockpitContextScope,
   formatCockpitEmergency,
   formatCompassDivision,
   formatHeadingReadout,
   formatSpeedRulerTick,
   normalizeHeading,
   relativeBearing,
-  resolveCockpitContextReadout,
   resolveHudRailLayout,
   resolveTrackedAircraftInfo,
   slewHeading,
@@ -96,28 +94,6 @@ test('cockpit altitude reads zero on the ground without changing airborne MSL', 
   assert.equal(cockpitAltitudeDisplayFt(200.56, true), 0);
   assert.ok(Math.abs(cockpitAltitudeDisplayFt(3048, false) - 10000) < 0.01);
   assert.equal(cockpitAltitudeDisplayFt(null, false), null);
-});
-
-test('cockpit Context scope distinguishes radius-complete feeds from viewport installations', () => {
-  assert.equal(
-    formatCockpitContextScope('TEST123', 250000, 'CURRENT VIEWPORT ONLY'),
-    'TEST123 · 250 KM AIR/SEA WINDOW · INSTALLATIONS CURRENT VIEWPORT ONLY',
-  );
-  assert.equal(
-    formatCockpitContextScope('TEST123', 250000),
-    'TEST123 · 250 KM AIR/SEA WINDOW',
-  );
-});
-
-test('cockpit Context scope preserves zero and replaces missing values intentionally', () => {
-  assert.equal(
-    formatCockpitContextScope('', 0),
-    '— · 0 KM AIR/SEA WINDOW',
-  );
-  assert.equal(
-    formatCockpitContextScope(undefined, Number.NaN, {}),
-    '— · — KM AIR/SEA WINDOW',
-  );
 });
 
 test('altitude ruler chooses tighter intervals close to the surface', () => {
@@ -439,148 +415,13 @@ test('HUD rail layout can anchor controls to the start of the safe corridor', ()
   assert.equal(layout.safeBottom, 940);
 });
 
-// --- Contact panel readout (Monday recording bug: NEXT onto a non-aircraft) ---
-
-const TRACKED_INFO = Object.freeze({
-  layerId: 'flights',
-  icao24: 'aaa077',
-  latitude: 30.2,
-  longitude: -97.7,
-});
-
-function contextSnapshot(subject, extra = {}) {
-  return {
-    subject,
-    evaluatedAt: 1_700_000_000_000,
-    radiusM: 250_000,
-    cohorts: [],
-    navigation: { canPrevious: true, canNext: true },
-    ...extra,
-  };
-}
-
-test('Contact panel hides only when there is no snapshot at all', () => {
-  const readout = resolveCockpitContextReadout({ snapshot: null, info: TRACKED_INFO });
-  assert.equal(readout.visible, false);
-  assert.equal(readout.mode, 'standby');
-  assert.equal(
-    resolveCockpitContextReadout({ info: TRACKED_INFO }).visible,
-    false,
-    'a missing snapshot argument is the same standby case',
-  );
-});
-
-test('Contact panel survives NEXT onto a vessel or installation subject', () => {
-  // The panel owns the NEXT button. Hiding it because the subject is not the
-  // tracked aircraft strands the operator with no way back (owner hit this on
-  // camera: "click next... whole left panel disappears").
-  for (const subject of [
-    { layerId: 'ais-live-vessels', id: '353136000', label: 'MAERSK DETROIT' },
-    { layerId: 'military-installations', id: 'fort-hood', label: 'FORT CAVAZOS' },
-    { layerId: 'military', id: 'ae01ce', label: 'RCH451' },
-  ]) {
-    const readout = resolveCockpitContextReadout({
-      snapshot: contextSnapshot(subject),
-      info: TRACKED_INFO,
-    });
-    assert.equal(readout.visible, true, `${subject.layerId} subject must keep the panel up`);
-    assert.equal(readout.mode, 'foreign');
-    assert.equal(readout.subjectMatchesTracked, false);
-  }
-});
-
-test('a foreign subject dashes the aircraft-relative fields and keeps the rest live', () => {
-  const readout = resolveCockpitContextReadout({
-    snapshot: contextSnapshot({ layerId: 'ais-live-vessels', id: '353136000', label: 'MAERSK DETROIT' }),
-    info: TRACKED_INFO,
-  });
-  assert.equal(readout.visible, true);
-  assert.equal(readout.mode, 'foreign');
-  // Nose-relative direction/bearing are measured in the tracked aircraft's own
-  // frame while every other row value is measured from the subject; rendering
-  // both live would present one mixed-frame reading as a single measurement.
-  assert.equal(readout.aircraftRelative, false);
-  assert.equal(readout.contactLost, false, 'subject-frame values still refresh');
-});
-
-test('the tracked aircraft as subject keeps every field in its own frame', () => {
-  const readout = resolveCockpitContextReadout({
-    snapshot: contextSnapshot({ layerId: 'flights', id: 'aaa077', label: 'SWA1234' }),
-    info: TRACKED_INFO,
-  });
-  assert.equal(readout.visible, true);
-  assert.equal(readout.mode, 'tracked');
-  assert.equal(readout.subjectMatchesTracked, true);
-  assert.equal(readout.aircraftRelative, true);
-  assert.equal(readout.contactLost, false);
-});
-
-test('a fast-culled subject keeps the panel up as CONTACT LOST instead of collapsing it', () => {
-  for (const subject of [
-    { layerId: 'flights', id: 'aaa077', label: 'SWA1234' },
-    { layerId: 'ais-live-vessels', id: '353136000', label: 'MAERSK DETROIT' },
-  ]) {
-    const readout = resolveCockpitContextReadout({
-      snapshot: contextSnapshot(subject, { subjectPresent: false }),
-      info: TRACKED_INFO,
-    });
-    assert.equal(readout.visible, true, 'a lost contact must not take the panel down');
-    assert.equal(readout.mode, 'lost');
-    assert.equal(readout.contactLost, true, 'last-known values stay on screen');
-  }
-});
-
-test('an explicitly present subject is never reported lost', () => {
-  const present = resolveCockpitContextReadout({
-    snapshot: contextSnapshot({ layerId: 'flights', id: 'aaa077' }, { subjectPresent: true }),
-    info: TRACKED_INFO,
-  });
-  assert.equal(present.contactLost, false);
-  assert.equal(present.mode, 'tracked');
-  // Snapshots from before the presence field existed must not read as lost.
-  const legacy = resolveCockpitContextReadout({
-    snapshot: contextSnapshot({ layerId: 'flights', id: 'aaa077' }),
-    info: TRACKED_INFO,
-  });
-  assert.equal(legacy.contactLost, false);
-});
-
-test('the tracked flight layer is resolved by normalized tracked identity', () => {
+test('the tracked aircraft is stamped with the layer that owns it', () => {
   const civilian = { icao24: 'aaa077', callsign: 'SWA1234' };
-  const military = { icao24: 'ae01ce', callsign: 'RCH451' };
-  // Both layers describe a tracked aircraft during a cross-layer handoff;
-  // civilian-first precedence would hand the cockpit the wrong aircraft.
-  assert.equal(
-    resolveTrackedAircraftInfo({ civilian, military, trackedId: 'military:ae01ce' }).layerId,
-    'military',
-  );
-  assert.equal(
-    resolveTrackedAircraftInfo({ civilian, military, trackedId: 'military:ae01ce' }).icao24,
-    'ae01ce',
-  );
-  assert.equal(
-    resolveTrackedAircraftInfo({ civilian, military, trackedId: 'flights:aaa077' }).layerId,
-    'flights',
-  );
-  // Case-insensitive: layers stamp lowercase hex, callers may not.
-  assert.equal(
-    resolveTrackedAircraftInfo({ civilian, military, trackedId: 'MILITARY:AE01CE' }).layerId,
-    'military',
-  );
-});
-
-test('tracked-identity resolution falls back to layer precedence', () => {
-  const civilian = { icao24: 'aaa077' };
-  const military = { icao24: 'ae01ce' };
-  // No stamped identity (or one that matches neither layer) keeps the historic
-  // civilian-first order so tracking paths without an entity record trackedId still work.
-  assert.equal(resolveTrackedAircraftInfo({ civilian, military }).layerId, 'flights');
-  assert.equal(
-    resolveTrackedAircraftInfo({ civilian, military, trackedId: 'satellites:25544' }).layerId,
-    'flights',
-  );
-  assert.equal(resolveTrackedAircraftInfo({ military, trackedId: '' }).layerId, 'military');
-  assert.equal(resolveTrackedAircraftInfo({ trackedId: 'flights:aaa077' }), null);
+  assert.deepEqual(resolveTrackedAircraftInfo({ civilian }), {
+    ...civilian,
+    layerId: 'flights',
+  });
+  assert.equal(resolveTrackedAircraftInfo({ civilian: null }), null);
   assert.equal(resolveTrackedAircraftInfo(), null);
 });
 

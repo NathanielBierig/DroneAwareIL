@@ -866,61 +866,6 @@ test('the voice orbit switch lights and clears the ORBIT indicator', async () =>
   assert.deepEqual(nav.setOrbit(false), { ok: true, orbiting: false });
   assert.deepEqual(shown, [true, false]);
 });
-for (const owner of ['tracking', 'cockpit', 'close-up'])
-  test(`actual voice runner refuses ${owner} without releasing or repositioning`, async (t) => {
-    const { createGevActionRunner } = await import('./voice/gevActions.js');
-    const { runExplicitNavigation } = await import('./navigationPolicy.js');
-    const { viewer, camera } = harness(t, {
-      height: owner === 'close-up' ? 5000 : GLOBE_VIEW.heightM,
-    });
-    const before = pose(camera);
-    if (owner === 'tracking') followEntity(viewer, { id: 'tracked-aircraft' });
-    const tracked = followedEntity(viewer);
-    let releases = 0,
-      stamps = 0;
-    const styleManager = {
-      getCockpitState: () => ({ active: owner === 'cockpit' }),
-      runImmediateNavigation(noun, navigate) {
-        return runExplicitNavigation({
-          cockpitActive: owner === 'cockpit',
-          noun,
-          stamp() {
-            stamps++;
-          },
-          release() {
-            releases++;
-            followEntity(viewer, null);
-          },
-          navigate,
-        });
-      },
-    };
-    const runner = createGevActionRunner({
-      viewer,
-      styleManager,
-      dataManager: {
-        layers: new Map(),
-        isEnabled: () => false,
-        getAll: () => [],
-      },
-    });
-    const result = await runner('move_camera', {
-      motion: 'rotate_globe',
-      direction: 'left',
-    });
-    assert.equal(result.ok, false);
-    assert.equal(releases, 0);
-    assert.equal(stamps, 0);
-    assert.equal(followedEntity(viewer), tracked);
-    samePose(camera, before);
-    if (owner === 'close-up') {
-      assert.equal(result.reason, 'globe-view-required');
-      assert.equal(
-        result.error,
-        'Globe rotation isn’t available from this view. You can say ‘Reset to Globe View and rotate the globe.’',
-      );
-    }
-  });
 
 test('an external radius change retires globe rotation without another write', (t) => {
   const { camera, tick } = harness(t);

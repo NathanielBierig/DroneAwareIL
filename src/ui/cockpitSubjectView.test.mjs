@@ -17,7 +17,6 @@ import { cockpitSubjectProviders } from '../cockpitSubjectProviders.js';
 import { getLocale, setLocale } from '../i18n/index.js';
 import { COCKPIT_GROUND_WAIT_TIMEOUT_MS } from './cockpitPresentation.js';
 import { COCKPIT_SUBJECT_LIFT_MPS } from '../cockpitMath.js';
-import { vesselCockpitInfo } from '../layers/vessels/cockpitSubject.js';
 import {
   bindFakeCesiumCamera,
   followEntity,
@@ -129,7 +128,7 @@ function subjectProvider(overrides = {}) {
 
 function fixture(
   t,
-  { providers = [], vessel = null, layerOn = true, realSignals = false } = {},
+  { providers = [], layerOn = true, realSignals = false } = {},
 ) {
   document.body.replaceChildren();
   const host = document.body.appendChild(document.createElement('div'));
@@ -173,7 +172,6 @@ function fixture(
   // the Cesium camera port over the fake camera, the scene's fake frame and
   // query ports.
   bindFakeCesiumCamera(viewer, fakeScenePorts(viewer));
-  let vesselSelected = vessel;
   let trackedAircraftInfo = null;
   let floorM = FLOOR_M;
   const warned = [];
@@ -186,15 +184,6 @@ function fixture(
   const cockpit = new CockpitViewController(viewer, {
     services: {
       flightsLayer: { getTrackedInfo: () => trackedAircraftInfo },
-      militaryFlightsLayer: { getTrackedInfo: () => null },
-      aisLiveVesselsLayer: {
-        getCockpitSubject: () =>
-          vesselSelected
-            ? { ...vesselCockpitInfo(vesselSelected), seaSurfaceHeightM: 0 }
-            : null,
-        setCockpitSubject: () => true,
-      },
-      militaryAwarenessLayer: {},
       isTr3b: () => false,
       holdContinuousRender() {},
       releaseContinuousRender() {},
@@ -253,9 +242,6 @@ function fixture(
     warned,
     signals,
     dropped,
-    selectVessel(record) {
-      vesselSelected = record;
-    },
     /** Track the fixture's aircraft as Live Flights does, or untrack it. */
     trackAircraft(info) {
       trackedAircraftInfo = info;
@@ -314,19 +300,6 @@ function movingEast(ride, startMs, speedMps, extra = {}) {
 /** The camera's height above the ellipsoid in its last shot (m). */
 const shotHeight = (shots) =>
   Cesium.Cartographic.fromCartesian(shots.at(-1).destination).height;
-
-const VESSEL = Object.freeze({
-  id: '211000000',
-  mmsi: '211000000',
-  name: 'NORDIC STAR',
-  type: '70',
-  lat: 54.5,
-  lon: 10.2,
-  speed: 12,
-  course: 95,
-  heading: 90,
-  missedRefreshes: 0,
-});
 
 /** The fixture's aircraft as Live Flights reports it once tracked. */
 const TRACKED_AIRCRAFT = Object.freeze({
@@ -1160,42 +1133,42 @@ test('an aircraft tracked during the view ends it, never adopted', async (t) => 
   cockpit.update();
   assert.equal(cockpit.active, false);
   assert.deepEqual(lastRelease(ride.calls), ['release', 'a1', false]);
-  assert.equal(cockpit.navigateContext(1), false);
 });
 
 test('the most recently selected subject wins entry', async (t) => {
   const clock = manualClock(t, 10_000);
   const ride = subjectProvider();
   ride.subject.candidate = null;
-  const { cockpit, store, selectVessel } = fixture(t, {
-    providers: [ride],
-    vessel: VESSEL,
-  });
-  cockpit.syncEntry();
-  assert.equal(store.presence.entryKind, 'vessel');
-  // A subject selected after the vessel takes the entry.
+  const { cockpit, store, trackAircraft } = fixture(t, { providers: [ride] });
+  const trackAnew = () => {
+    trackAircraft(null);
+    cockpit.syncEntry();
+    trackAircraft(TRACKED_AIRCRAFT);
+    cockpit.syncEntry();
+  };
+  trackAnew();
+  assert.equal(store.presence.entryKind, 'aircraft');
+  // A subject selected after the aircraft takes the entry.
   clock.advance(500);
   ride.subject.candidate = { id: 'a1', name: 'Example 12' };
   cockpit.syncEntry();
   assert.equal(store.presence.entryKind, 'example-kind');
   assert.equal(cockpit.resolveEntryKind(), 'example-kind');
-  // Another vessel selected later takes it back.
+  // An aircraft tracked anew takes it back.
   clock.advance(500);
-  selectVessel({ ...VESSEL, id: '211000099', mmsi: '211000099' });
-  cockpit.syncEntry();
-  assert.equal(store.presence.entryKind, 'vessel');
+  trackAnew();
+  assert.equal(store.presence.entryKind, 'aircraft');
   // The same subject selected again comes back to the front.
   clock.advance(500);
   ride.subject.candidate = { id: 'a1', name: 'Example 12', selectedAt: 2 };
   cockpit.syncEntry();
   assert.equal(store.presence.entryKind, 'example-kind', 're-selected');
   clock.advance(500);
-  selectVessel({ ...VESSEL, id: '211000098', mmsi: '211000098' });
-  cockpit.syncEntry();
-  assert.equal(store.presence.entryKind, 'vessel');
+  trackAnew();
+  assert.equal(store.presence.entryKind, 'aircraft');
   clock.advance(500);
   cockpit.syncEntry();
-  assert.equal(store.presence.entryKind, 'vessel', 'an unchanged token');
+  assert.equal(store.presence.entryKind, 'aircraft', 'an unchanged token');
   ride.subject.candidate = { id: 'a1', name: 'Example 12', selectedAt: 3 };
   cockpit.syncEntry();
   assert.equal(store.presence.entryKind, 'example-kind');
@@ -1208,11 +1181,11 @@ test('the most recently selected subject wins entry', async (t) => {
   assert.equal(cockpit.enter(), false);
 });
 
-test('the built-in kinds keep their order; a subject takes entry only when selected after all of them', async (t) => {
+test('a tracked aircraft holds entry; a subject takes it only when selected after', async (t) => {
   const clock = manualClock(t, 10_000);
   const ride = subjectProvider();
   ride.subject.candidate = null;
-  const { cockpit, selectVessel, trackAircraft } = fixture(t, {
+  const { cockpit, trackAircraft } = fixture(t, {
     providers: [ride],
   });
   trackAircraft(TRACKED_AIRCRAFT);
@@ -1223,19 +1196,7 @@ test('the built-in kinds keep their order; a subject takes entry only when selec
   ride.subject.candidate = { id: 'a1', name: 'Example 12' };
   cockpit.syncEntry();
   assert.equal(cockpit.resolveEntryKind(), 'example-kind');
-  // A vessel selected after it: a built-in kind is newer, so the built-in
-  // order decides, as without providers, and the aircraft comes first.
-  clock.advance(500);
-  selectVessel(VESSEL);
-  cockpit.syncEntry();
-  assert.equal(cockpit.resolveEntryKind(), 'aircraft');
-  // The subject selected again is newer than every built-in one.
-  clock.advance(500);
-  ride.subject.candidate = { id: 'a1', name: 'Example 12', selectedAt: 2 };
-  cockpit.syncEntry();
-  assert.equal(cockpit.resolveEntryKind(), 'example-kind');
   // An aircraft tracked after it takes entry back.
-  selectVessel(null);
   trackAircraft(null);
   cockpit.syncEntry();
   clock.advance(500);
@@ -1279,87 +1240,14 @@ test('a new id under the same selectedAt is not a new selection', async (t) => {
   assert.equal(cockpit.resolveEntryKind(), 'example-kind');
 });
 
-test('a subject first seen together with a built-in one comes after it', async (t) => {
+test('a subject first seen together with an aircraft comes after it', async (t) => {
   manualClock(t, 10_000);
   const ride = subjectProvider();
-  const { cockpit, store } = fixture(t, { providers: [ride], vessel: VESSEL });
+  const { cockpit, store, trackAircraft } = fixture(t, { providers: [ride] });
+  trackAircraft(TRACKED_AIRCRAFT);
   cockpit.syncEntry();
-  assert.equal(cockpit.resolveEntryKind(), 'vessel');
-  assert.equal(store.presence.entryKind, 'vessel');
-});
-
-/**
- * Every world position projects to (x, y): the scene query port projects
- * through Cesium.SceneTransforms.
- */
-function everythingAt(t, x, y) {
-  t.mock.method(
-    Cesium.SceneTransforms,
-    'worldToWindowCoordinates',
-    (_scene, _position, result = new Cesium.Cartesian2()) =>
-      Object.assign(result, { x, y }),
-  );
-}
-
-test("a double-click on the selected vessel does not enter an application's subject", async (t) => {
-  const clock = manualClock(t, 10_000);
-  const ride = subjectProvider();
-  ride.subject.candidate = null;
-  const { cockpit, store } = fixture(t, {
-    providers: [ride],
-    vessel: VESSEL,
-  });
-  everythingAt(t, 100, 100);
-  cockpit.syncEntry();
-  assert.equal(store.presence.entryKind, 'vessel');
-  // The first press of the double-click notes where the vessel is drawn.
-  cockpit.onScenePointerDown();
-  // The application's subject is selected after the vessel: it takes entry.
-  clock.advance(500);
-  ride.subject.candidate = { id: 'a1', name: 'Example 12', selectedAt: 1 };
-  cockpit.syncEntry();
-  assert.equal(store.presence.entryKind, 'example-kind');
-  // The user double-clicks the vessel, still selected.
-  assert.equal(cockpit.onSceneDoubleClick({ x: 100, y: 100 }), false);
-  await settle();
-  assert.equal(
-    cockpit.subjectProvider ?? null,
-    null,
-    'no provider view entered from a double-click on the vessel',
-  );
-  assert.equal(
-    ride.calls.some(([name]) => name === 'hold'),
-    false,
-    'the provider subject was not held',
-  );
-});
-
-test('the same double-click on the vessel alone enters its bridge', async (t) => {
-  manualClock(t, 10_000);
-  const { cockpit, store } = fixture(t, { vessel: VESSEL });
-  everythingAt(t, 100, 100);
-  cockpit.syncEntry();
-  assert.equal(store.presence.entryKind, 'vessel');
-  assert.equal(cockpit.onSceneDoubleClick({ x: 100, y: 100 }), true);
-  await settle();
-  assert.equal(store.presence.active, true, 'the bridge is entered');
-  assert.equal(cockpit.subjectKind, 'vessel');
-});
-
-test("a moving vessel's first bridge update after entry stands the anchor on its fix", async (t) => {
-  const clock = manualClock(t, 10_000);
-  const { cockpit } = fixture(t, { vessel: VESSEL });
-  cockpit.syncEntry();
-  assert.equal(cockpit.enter(), true);
-  clock.advance(1000);
-  cockpit.update();
-  const anchor = Cesium.Cartographic.fromCartesian(cockpit.cockpitAnchor);
-  const fix = cockpit.vesselFix;
-  const gapM = Cesium.Cartesian3.distance(
-    Cesium.Cartesian3.fromRadians(anchor.longitude, anchor.latitude, 0),
-    Cesium.Cartesian3.fromDegrees(fix.longitude, fix.latitude, 0),
-  );
-  assert.ok(gapM < 0.01, `the anchor is ${gapM.toFixed(2)} m from the fix`);
+  assert.equal(cockpit.resolveEntryKind(), 'aircraft');
+  assert.equal(store.presence.entryKind, 'aircraft');
 });
 
 test('a provider view with look turns with the arrow keys and words its readout', async (t) => {

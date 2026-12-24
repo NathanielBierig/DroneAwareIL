@@ -1,11 +1,11 @@
 // The small surfaces' buttons and Material glyphs are the kit's: the locale
-// picker, the phone tab bar, the globe actions and compass, the imagery
-// divider, the scene sharing dialog, the layer group index, the celestial
+// picker, the phone tab bar, the globe actions and compass,
+// the scene sharing dialog, the layer group index, the celestial
 // ring, the title logo, Exit clean view, the HUD's cockpit entry, the News
-// cards, the rail cards, the layer rows' toggles, the credits line and the
-// camera calibration chips hand-write no <button> and no Material Symbols
-// span. The Omnibar guide's extra rings are its template's, not built in
-// script. The locale picker's globe, caret and check and a News card's
+// cards, the rail cards, the layer rows' toggles, and the credits line
+// hand-write no <button> and no Material Symbols
+// span.
+// The locale picker's globe, caret and check and a News card's
 // category icon stay inline SVG: none is a Material symbol the page loads.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,13 +30,11 @@ const SURFACES = {
   'views/panels/GlobeCompass.vue': [1, 0, 1],
   // Clear, share, tilt and reset; the clear, tilt and reset glyphs.
   'views/panels/GlobeActions.vue': [4, 0, 3],
-  'views/panels/ImagerySplitView.vue': [1, 0, 0],
   // The body's buttons and the footer's.
   'views/panels/SceneDialog.vue': [2, 0, 0],
   'views/panels/LayerSectionIndex.vue': [1, 0, 0],
   // The sun and moon markers.
   'views/panels/CelestialRing.vue': [0, 0, 2],
-  'views/panels/OmnibarGuide.vue': [3, 1, 0],
   // The overlay targets' buttons and the title logo.
   'views/SceneChromeView.vue': [2, 0, 0],
   'views/DisplayControlsView.vue': [1, 0, 0],
@@ -44,7 +42,6 @@ const SURFACES = {
   'rail/RailCard.vue': [1, 0, 0],
   'layerPanel/LayerRows.vue': [1, 0, 0],
   'credits/CreditsView.vue': [1, 1, 0],
-  'cctv/CctvCalValue.vue': [1, 0, 0],
 };
 
 test('the small surfaces hand-write no button; each is a kit button', () => {
@@ -86,7 +83,6 @@ test('buttons whose owner patches synchronously redraw their contents with it', 
   for (const [file, count] of [
     ['rail/RailCard.vue', 1],
     ['credits/CreditsView.vue', 1],
-    ['views/panels/OmnibarGuide.vue', 3],
   ]) {
     const markup = template(file);
     const buttons = tags(markup, 'UiButton').slice(0, count);
@@ -102,18 +98,6 @@ test('buttons whose owner patches synchronously redraw their contents with it', 
     }
     assert.match(read(file), /const redrawWithView = true;/, file);
   }
-});
-
-test('the Omnibar guide draws its extra rings in its template', () => {
-  const guide = template('views/panels/OmnibarGuide.vue');
-  assert.match(
-    guide,
-    /<div\s+v-for="i in view\.subRings"\s+:key="i"\s+class="gev-guide-ring gev-guide-ring--sub"\s*><\/div\s*>\s*<\/div\s*>\s*<\/Teleport/,
-  );
-  const owner = read('omnibarGuide.js');
-  assert.deepEqual(owner.match(/createElement\(/g), ['createElement(']);
-  assert.doesNotMatch(owner, /\.className\s*=|\.append\(/);
-  assert.match(owner, /view\.subRings = rest\.length;\s*paint\(\);/);
 });
 
 test('the layer disclosure builds no control', () => {

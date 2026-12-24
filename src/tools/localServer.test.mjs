@@ -6,28 +6,17 @@ import { createApiFetch } from '../../server/mcp/services.js';
 import { parseArgs, serveStdio } from '../../server/mcp/stdio.js';
 import { coreTools, toolsForSurface } from './index.js';
 
-const usgs = {
-  type: 'FeatureCollection',
-  features: [
-    {
-      id: 'us1',
-      geometry: { type: 'Point', coordinates: [121.5, 24, 10] },
-      properties: { mag: 5.1, place: 'near Hualien', time: 1767229200000 },
-    },
-  ],
-};
-
 test('relative API requests resolve against the configured base', async () => {
   const seen = [];
   const apiFetch = createApiFetch({
     apiBase: 'http://127.0.0.1:5000',
     fetchImpl: async (url) => seen.push(String(url)),
   });
-  await apiFetch('/api/launches');
-  await apiFetch('https://earthquake.usgs.gov/feed.geojson');
+  await apiFetch('/api/flights');
+  await apiFetch('https://example.org/feed.geojson');
   assert.deepEqual(seen, [
-    'http://127.0.0.1:5000/api/launches',
-    'https://earthquake.usgs.gov/feed.geojson',
+    'http://127.0.0.1:5000/api/flights',
+    'https://example.org/feed.geojson',
   ]);
   assert.throws(
     () => createApiFetch({ apiBase: 'file:///etc' }),
@@ -41,7 +30,9 @@ test('the stdio server answers newline-delimited requests using only its data so
     apiBase: 'http://127.0.0.1:5000',
     fetchImpl: async (url) => {
       contacted.push(new URL(url).origin);
-      return Response.json(usgs);
+      return Response.json({
+        results: [{ elevation: 12, geoid: 18, ellipsoid: 30 }],
+      });
     },
   });
   const input = new PassThrough();
@@ -56,7 +47,7 @@ test('the stdio server answers newline-delimited requests using only its data so
   input.write('not json\n');
   input.write('{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n');
   input.end(
-    '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_earthquakes","arguments":{}}}\n',
+    '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_terrain_height","arguments":{"points":[{"lat":32,"lon":34.8}]}}}\n',
   );
   await served;
   const responses = written
@@ -74,10 +65,10 @@ test('the stdio server answers newline-delimited requests using only its data so
   );
   assert.equal(
     byId.get(3).result.content[0].text,
-    '1 earthquake of M2.5+ in the last 24 hours worldwide; strongest M5.1 near Hualien.',
+    'Ground elevation is 12 m at 32, 34.8.',
   );
-  // The earthquake feed is fetched directly; nothing else was contacted.
-  assert.deepEqual(contacted, ['https://earthquake.usgs.gov']);
+  // Heights come from the local server; nothing else was contacted.
+  assert.deepEqual(contacted, ['http://127.0.0.1:5000']);
 });
 
 test('command-line arguments are strict', () => {

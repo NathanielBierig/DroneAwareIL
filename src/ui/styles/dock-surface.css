@@ -1,0 +1,51 @@
+/* The raised look of the bottom dock's two wings, Location and Visual Presets. */
+#command-dock > :is(#location-bar, #control-panel):not(.collapsed) {
+  z-index: 103;
+}
+#command-dock > :is(#location-bar, #control-panel) {
+  transition:
+    width 240ms ease,
+    flex-basis 240ms ease,
+    transform 240ms ease;
+  background: linear-gradient(
+    160deg,
+    rgba(26, 30, 34, 0.96),
+    rgba(16, 21, 26, 0.97)
+  );
+  border-color: rgba(125, 158, 169, 0.25);
+  box-shadow:
+    inset 0 1px 0 #b3f1ff0d,
+    inset 0 -1px 0 #74d2e50a,
+    0 6px 18px #0005;
+}
+/* Below this width command-dock-trays.css shows the wings' icons only; centre
+   them. */
+@media (max-width: 900px) {
+  :root #command-dock > :is(#location-bar, #control-panel) .dock-tray-toggle {
+    justify-content: center;
+  }
+  :root
+    #command-dock
+    :is(#location-bar, #control-panel)
+    :is(.location-toolbar-label, .panel-title) {
+    width: auto;
+    min-width: 0;
+    justify-content: center;
+  }
+  :root #command-dock .dock-label-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-basis: 1.25rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #command-dock > :is(#location-bar, #control-panel) {
+    transition: none;
+  }
+}
+#command-dock .dock-label-icon {
+  color: #91aab2;
+}
+#command-dock :is(.location-toolbar-label, .panel-header .panel-title) {
+  color: #b8c9cf;
+}

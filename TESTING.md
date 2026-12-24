@@ -1,4 +1,4 @@
-# God's Eye View — Testing Guide (voice map-annotation whiteboard + live tracking)
+# God's Eye View — Testing Guide (map annotations + live tracking)
 
 > [!NOTE]
 > This is a **manual field-test scenario script** for the June-2026 whiteboard +
@@ -7,7 +7,7 @@
 > `scripts/qa-*.mjs` — together these are the full automated test surface.
 
 This guide covers the work hardened over **4 adversarial-review batches** on
-`feat/annotate-hybrid`. Record a voice note + screenshots as you go; each scenario
+`feat/annotate-hybrid`. Record screenshots as you go; each scenario
 lists what **✅ pass** looks like and (where it applies) the **❌ old bug** it replaces.
 
 ## Focus/horizon moving evidence
@@ -63,9 +63,6 @@ settled and not applicable because no Google 3D tileset is active.
 ## Setup
 
 - **URL:** http://localhost:4173 — auto-flies to Austin on load. Give photoreal tiles ~10s.
-- **Voice (the real feature):** click **GEV MIC** (bottom of screen) → wait for **LISTENING** →
-  just talk. It marks the map *as it talks*, without announcing that it's drawing. Click
-  **STOP** when done. (Needs `OPENAI_API_KEY`; `dev-fresh.sh` injects it from Keychain.)
 - **Console (deterministic, no mic/live-data needed):** open DevTools (**Cmd-Opt-J**) and use:
   - `window.__gevAnnotations.tour()` — self-running narrated SF tour (camera + marks in sequence)
   - `window.__gevAnnotations.demo()` — lays the SF set down at once
@@ -83,15 +80,6 @@ settled and not applicable because no Google 3D tileset is active.
 - **R16** trail: head stays glued to the moving icon per-frame; never trails ~1s behind or
   pokes out in front of the nose.
 - **R13** z-order: screen annotations fade where they'd cover the **tracked** plane + its label.
-
-**Voice annotation — scoping & honesty (Batch B):**
-- **R1** resolver scope: a place name resolves to the *right* thing (building vs neighborhood
-  vs natural feature vs city) instead of an oversized admin blob.
-- **R2** boundary stitching: complex outlines no longer close with bay-spanning chords.
-- **R6** route honesty: a routing outage draws a *labeled* straight "direct line", never a
-  silently faked road.
-- **R12** partial honesty: if some targets fail, it says so — no masking partial as success.
-- **R10** cache: transient failures aren't negative-cached for the whole session.
 
 **Annotation rendering & motion (Batch C):**
 - **R8** route flow: route dashes **animate** (flow along the path).
@@ -130,39 +118,6 @@ cancellation, hardened Overpass + route proxies. Not much to see by hand (see §
 2. Orbit/zoom so the plane crosses the annotation's outline or label. 📸 Snap the overlap.
 - ✅ The annotation **dims** where it covers the plane/label — plane stays visible on top.
   ❌ *Was:* the annotation drew over and hid the plane.
-
----
-
-## 2. Voice annotation — scoping & honesty (Batch B)
-
-> All from the Austin default view (no camera move needed). Click GEV MIC, then speak.
-
-**2a · Scope: building vs region (→ R1)** — say each, watch what gets outlined:
-- *"annotate the Texas State Capitol"* → ✅ the **Capitol building**, not the whole state.
-- *"annotate Barton Creek"* → ✅ the **creek / greenbelt**, not Barton Creek *Mall* or the city.
-- *"annotate downtown Austin"* → ✅ the **downtown district**, a sensible neighborhood-size area.
-- *"annotate the University of Texas at Austin"* → ✅ the **campus**, not the city.
-- 📸 Snap each outline. ❌ *Was:* incidental names ballooned into giant county/state blobs.
-
-**2b · Classic SF set (optional)** — first say *"take me to San Francisco,"* then:
-- *"annotate the Mission District"* → neighborhood. *"...the Presidio"* → the full former-base
-  outline (not a single point, not a bay-spanning blob → R2). *"...Chinatown"* → the district.
-
-**2c · Route honesty (→ R6)**
-1. *"draw a route from Austin-Bergstrom airport to the Texas Capitol."*
-- ✅ A real **road** route with a flowing dashed line + a labeled callout.
-- If a route ever comes back as a **straight** line, it should be **labeled** as a direct/approx
-  line (not pretending to be a road). ❌ *Was:* silent fake straight-line "routes."
-
-**2d · Partial-failure honesty (→ R12)**
-1. *"annotate the Texas Capitol and the Flibbergibbet Building."*
-- ✅ It annotates the Capitol **and tells you** it couldn't find the other one.
-  ❌ *Was:* reported success and silently dropped the missing one.
-
-**2e · Clear / new-topic race (→ R4)**
-1. *"annotate downtown Austin"* and, right as it starts, *"actually, clear everything."*
-- ✅ Marks clear and **stay** cleared (the in-flight one doesn't pop back a second later).
-- Sanity in console: `window.__gevAnnotations.count()` → `0` after a clear.
 
 ---
 
@@ -206,31 +161,14 @@ While recording, call out anything in these areas — this is the feedback I mos
 - **Framing:** is the initial tracked view a good "hero" shot, or too close/far?
 - **Annotations:** do outlines land on the *right* thing? Are labels readable / well-placed /
   not overlapping? Does the hand-drawn style read well over photoreal tiles?
-- **Voice:** does it mark things *as it talks* (not after), and confirm only what actually
-  happened? Any command it misunderstood?
 - **Anything that looks wrong, janky, or surprising** — screenshot it; that's the gold.
 
 ---
 
-## 6. Live video CCTV (HTTPS HLS) — soak, no mic
-
-> Requires the DelDOT pack (loads by default; `CCTV_DELDOT_ENABLED=0` disables it).
-
-1. Turn on **CCTV**, fly to Dover, DE, and activate **DE 1 @ Main Toll Plaza**. ✅ Within ~30 s the monitor plane and the panel preview both show moving video,.
-2. Leave it for **five minutes**. ✅ Continuous playback; at most a short hitch about once a minute (the agency restarts its stream on a timer). ❌ A freeze that does not recover, or the panel picture stopping while the plane keeps moving.
-3. Toggle **PROJECTION** off. ✅ The panel keeps playing; the plane and the active camera's cone hide.
-4. Switch to **DE 8 @ Saulsbury Rd**, then back. ✅ Each switch resumes within ~10 s with no stale frame from the previous camera.
-5. Optional: DevTools → Network, filter `media/`. ✅ Playlist responses carry `X-CCTV-Source: hls-pull`; segments return `video/mp2t`.
-
 ## If something looks off
 
 - **Grey globe / slow tiles:** wait a few seconds after a camera flight; photoreal streams in.
-- **A voice mark didn't land:** the place may not geocode — try a more specific name
-  (e.g. "Palace of Fine Arts, San Francisco").
 - **No planes:** OpenSky data may be momentarily sparse; scroll out or wait a poll cycle.
-- **No GEV MIC button / voice errors:** `OPENAI_API_KEY` didn't load — use the console API for
-  the annotation tests and skip the voice-only ones (§2).
-
 
 ## Browser harness renderers
 
@@ -243,12 +181,6 @@ Software runs validate their assertions but do not establish real-GPU visual
 correctness. Floor-hold retains both mesh and DEM checks: an unavailable mesh
 oracle fails the run even when the DEM check passes. Record the backend with
 any screenshots and run GPU visual checks separately when needed.
-
-FIRMS refactoring can be checked without a configured server key using
-`node scripts/qa-firms.mjs --url http://localhost:4173 --fixtures`. This explicit
-fixture mode exercises populated display, aggregation, cards, keyless and stale
-responses, and selection/camera handoff. It does not establish live-source
-acceptance; omit `--fixtures` with a configured FIRMS key for that check.
 
 Director authoring and sharing acceptance: `node scripts/qa-director-sharing.mjs`
 checks installed import previews, draft validation, file-bundle round trips,

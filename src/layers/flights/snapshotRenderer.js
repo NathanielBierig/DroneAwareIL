@@ -55,7 +55,7 @@ export function createFlightSnapshotRenderer({
   enrichment,
   queries,
 }) {
-  const { refreshMilitaryRegistryIfStale, isMilitaryIcao } = militaryRegistry;
+  const { refreshMilitaryRegistryIfStale } = militaryRegistry;
   const { warmGroundFloor, cachedGroundFloor } = groundFloor;
   /**
    * `replace`: the snapshot is the world at another time (the world clock
@@ -93,17 +93,6 @@ export function createFlightSnapshotRenderer({
     for (const observation of snapshot.records) {
       const icao24 = observation.id;
       acceptedSnapshotIcaos.add(icao24);
-
-      // Known-military aircraft: the dedicated military layer wins
-      // (icon + track + click) while it is enabled — suppress the
-      // OpenSky duplicate entirely (except a currently tracked one,
-      // which hands off on untrack).
-      const isMil = isMilitaryIcao(icao24);
-      if (isMil && tracking._militaryLayerSuppresses(icao24)) {
-        // Military-suppression: drop the duplicate with any 3D model too.
-        if (flightState._icons.has(icao24)) icons._forgetContact(icao24);
-        continue;
-      }
 
       if (acceptObservation && !acceptObservation(observation)) {
         if (flightState._icons.has(icao24)) icons._forgetContact(icao24);

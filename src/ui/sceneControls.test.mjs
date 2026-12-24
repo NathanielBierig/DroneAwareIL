@@ -812,13 +812,17 @@ test('Authoring refreshes idle buttons from published changes', async () => {
   }
 });
 
-test('Authoring PLAY uses the scene context, not the radio PLAY', async (context) => {
+test('Authoring PLAY is translated with the scene context', async (context) => {
   context.after(() => setLocale('en'));
   setLocale('he');
   const f = fixture();
   try {
     await nextTick();
-    assert.equal(f.elements.start.textContent, translate('PLAY'));
+    assert.equal(
+      f.elements.start.textContent,
+      translate('PLAY', { context: 'scene' }),
+    );
+    assert.notEqual(f.elements.start.textContent, 'PLAY');
   } finally {
     f.restore();
   }

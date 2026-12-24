@@ -1,25 +1,19 @@
 // src/ui/cockpitEntryGate.test.mjs — first person needs only the layer of
-// the vehicle it rides: Contacts and the other feeds may be off before or
-// during a session, turning the ridden layer off ends it, Contacts ending
-// keeps the ridden layer it had turned on, and the voice gate and state say
-// so without claiming Contacts is required. Over happy-dom.
+// the aircraft it rides: other feeds may be off before or during a session,
+// turning the ridden layer off ends it, and the entry gate and state say so.
+// Over happy-dom.
 import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPinia } from 'pinia';
 import { createApp, defineComponent, h, nextTick } from 'vue';
-import { DataLayerManager } from '../data/manager.js';
 import { withEntityRecord } from '../data/entityRecords.js';
 import {
   bindFakeCesiumCamera,
   followEntity,
 } from '../testSupport/fakeCameraPort.mjs';
-import { followedOf } from '../data/followed.js';
 import { fakeScenePorts } from '../testSupport/fakeCesiumScene.mjs';
-import { createDependencies } from '../layers/awareness/dependencies.js';
 import { CockpitCoordinator } from './cockpitCoordinator.js';
-import { ContextControls } from './contextControls.js';
-import { _handleContextLayerChange } from './contextLayerChanges.js';
 import { useCockpitStore } from './stores/cockpit.js';
 import { useHudStore } from './stores/hud.js';
 import ContextView from './views/ContextView.vue';
@@ -32,41 +26,14 @@ const CIVIL = Object.freeze({
   latitude: 30,
   longitude: -97,
 });
-/** A tracked satellite, as the Satellites layer reports it. */
-const SATELLITE = Object.freeze({
-  kind: 'satellite',
-  layerId: 'satellites',
-  id: '25544',
-  noradId: 25544,
-  name: 'ISS (ZARYA)',
-  classLabel: 'STATION · ISS',
-  latitude: 30,
-  longitude: -97,
-  altitudeM: 420_000,
-  velocityMps: 7_660,
-  stale: false,
-});
-const MILITARY = Object.freeze({
-  ...CIVIL,
-  icao24: 'ae0001',
-  callsign: 'RCH1',
-});
-
 function fixture(
   t,
   {
     enabled = [],
     tracked = null,
-    satellite = null,
-    contextMode = null,
-    changing = false,
-    dataManager: suppliedManager = null,
-    readContext = null,
     subjects = [],
-    vessel = null,
   } = {},
 ) {
-  let selectedVessel = vessel;
   document.body.replaceChildren();
   const host = document.body.appendChild(document.createElement('div'));
   const pinia = createPinia();
@@ -76,7 +43,7 @@ function fixture(
   app.mount(host);
   const store = useCockpitStore(pinia);
   const layers = new Set(enabled);
-  const dataManager = suppliedManager || {
+  const dataManager = {
     isEnabled: (layerId) => layers.has(layerId),
   };
   // A layer that is off has no tracked aircraft, as the flight layers clear
@@ -109,27 +76,10 @@ function fixture(
   // The Cockpit reads frames, the camera and what it follows through ports.
   bindFakeCesiumCamera(viewer, fakeScenePorts(viewer));
   if (tracked) followEntity(viewer, entity);
-  const context = { mode: contextMode, changing };
   const coordinator = new CockpitCoordinator({
     viewer,
     services: {
       flightsLayer: { getTrackedInfo: trackedFrom('flights') },
-      militaryFlightsLayer: { getTrackedInfo: trackedFrom('military') },
-      // Like the layer, no subject while Live AIS Vessels is off.
-      aisLiveVesselsLayer: {
-        getCockpitSubject: () =>
-          selectedVessel && layers.has('ais-live-vessels')
-            ? { ...selectedVessel }
-            : null,
-      },
-      // Like the layer, no subject while Satellites is off.
-      satellitesLayer: {
-        getCockpitSubject: () =>
-          satellite && layers.has('satellites') ? { ...satellite } : null,
-        getCockpitPosition: () => null,
-        setCockpitSubject: () => true,
-      },
-      militaryAwarenessLayer: { getContextSnapshot: () => null },
       isTr3b: () => false,
       holdContinuousRender() {},
       releaseContinuousRender() {},
@@ -143,7 +93,6 @@ function fixture(
         tracked ? { layerId: tracked.layerId, id: tracked.info.icao24 } : null,
     },
     readDataManager: () => dataManager,
-    readContext: readContext || (() => context),
     readActiveStyle: () => 'normal',
     readUtilityDisclosureOpen: () => false,
     enterPanels() {},
@@ -166,37 +115,13 @@ function fixture(
     app.unmount();
     document.body.classList.remove(
       'cockpit-mode',
-      'cockpit-bridge',
-      'cockpit-orbit',
       'cockpit-subject',
     );
   });
-  /** Turn a layer off and tell the Context owner, as the data manager does. */
+  /** Turn a layer off, as the data manager reports it to the shell. */
   const disable = (layerId) => {
     layers.delete(layerId);
-    _handleContextLayerChange.call(
-      {
-        cockpitView: cockpit,
-        _dataManager: dataManager,
-        _contextMode: null,
-        _contextModeChanging: false,
-        _contextSessionSnapshot: null,
-        _contextRestoreState: null,
-        _syncContextModeButtons() {},
-      },
-      { type: 'visibility', layerId, enabled: false, origin: 'user' },
-    );
-  };
-  /** Track another aircraft, as Contacts navigation does mid-session. */
-  const retrack = (subject) => {
-    tracked = subject;
-    const next = entityFor(subject);
-    entities.add(next);
-    followEntity(viewer, next);
-  };
-  /** Select a vessel on the map, or none. */
-  const selectVessel = (info) => {
-    selectedVessel = info;
+    coordinator.endWithoutLayer();
   };
   const $ = (selector) => document.querySelector(selector);
   return {
@@ -206,24 +131,11 @@ function fixture(
     store,
     layers,
     disable,
-    retrack,
-    selectVessel,
     pinia,
   };
 }
 
-/** A selected vessel as the AIS layer gives it to the bridge view. */
-const VESSEL = Object.freeze({
-  id: '211000001',
-  name: 'EXAMPLE',
-  latitude: 54,
-  longitude: 10,
-  headingDeg: 90,
-  courseDeg: 90,
-  speedMps: 5,
-});
-
-test('a civilian aircraft enters with Live Flights alone: no Contacts, no Military', (t) => {
+test('an aircraft enters with Live Flights alone', (t) => {
   const { coordinator, cockpit } = fixture(t, {
     enabled: ['flights'],
     tracked: { layerId: 'flights', info: CIVIL },
@@ -235,94 +147,26 @@ test('a civilian aircraft enters with Live Flights alone: no Contacts, no Milita
   assert.equal(cockpit.subjectKind, 'aircraft');
 });
 
-test('a military aircraft enters with Military Flights alone', (t) => {
-  const { coordinator, cockpit } = fixture(t, {
-    enabled: ['military'],
-    tracked: { layerId: 'military', info: MILITARY },
-  });
-  assert.equal(coordinator.getCockpitState().entryAllowed, true);
-  assert.equal(cockpit.enter(), true);
-});
-
-test('a Context change in flight still blocks entry, and says so', (t) => {
-  const { coordinator, cockpit } = fixture(t, {
-    enabled: ['flights', 'military'],
-    tracked: { layerId: 'flights', info: CIVIL },
-    contextMode: 'flights',
-    changing: true,
-  });
-  const state = coordinator.getCockpitState();
-  assert.equal(state.entryAllowed, false);
-  assert.equal(state.entryBlockedReason, 'contacts-starting');
-  assert.equal(cockpit.enter(), false);
-  const voice = coordinator.controlCockpit('enter');
-  assert.equal(voice.ok, false);
-  assert.match(voice.error, /Context is still changing/);
-  assert.equal(cockpit.active, false);
-});
-
-test('with no aircraft layer on, entry is refused for that reason, never for Contacts', (t) => {
+test('with no aircraft layer on, entry is refused for that reason', (t) => {
   const { coordinator, cockpit } = fixture(t);
   const state = coordinator.getCockpitState();
   assert.equal(state.entryBlockedReason, 'subject-layer-off');
   const voice = coordinator.controlCockpit('enter');
   assert.equal(voice.ok, false);
   assert.match(voice.error, /No aircraft layer is on/);
-  assert.doesNotMatch(voice.error, /contacts/i);
   assert.equal(voice.state.entryBlockedReason, 'subject-layer-off');
   assert.equal(cockpit.active, false);
 });
 
-test('voice entry on a vessel bridge refuses before it touches tracking', (t) => {
-  const { coordinator, cockpit } = fixture(t, { enabled: ['flights'] });
-  let navigated = false;
-  coordinator.services.militaryAwarenessLayer.navigateNext = () => {
-    navigated = true;
-    return true;
-  };
-  // Stand in for a bridge ride: the refusal reads only these two.
-  cockpit.active = true;
-  cockpit.subjectKind = 'vessel';
-  t.after(() => {
-    cockpit.active = false;
-    cockpit.subjectKind = null;
-  });
-  const voice = coordinator.controlCockpit('enter', { targetLayer: 'flights' });
-  assert.equal(voice.ok, false);
-  assert.match(voice.error, /vessel bridge/);
-  assert.equal(navigated, false, 'no aircraft was tracked');
-  assert.equal(cockpit.subjectKind, 'vessel');
-});
-
-test('voice entry in an orbital view refuses before it touches tracking', (t) => {
-  const { coordinator, cockpit } = fixture(t, { enabled: ['flights'] });
-  let navigated = false;
-  coordinator.services.militaryAwarenessLayer.navigateNext = () => {
-    navigated = true;
-    return true;
-  };
-  cockpit.active = true;
-  cockpit.subjectKind = 'satellite';
-  t.after(() => {
-    cockpit.active = false;
-    cockpit.subjectKind = null;
-  });
-  const voice = coordinator.controlCockpit('enter', { targetLayer: 'flights' });
-  assert.equal(voice.ok, false);
-  assert.match(voice.error, /orbital view/);
-  assert.equal(navigated, false, 'no aircraft was tracked');
-  assert.equal(cockpit.subjectKind, 'satellite');
-});
-
 test('with an aircraft layer on but nothing tracked, the reason is the missing aircraft', (t) => {
-  const { coordinator } = fixture(t, { enabled: ['military'] });
+  const { coordinator } = fixture(t, { enabled: ['flights'] });
   assert.equal(
     coordinator.getCockpitState().entryBlockedReason,
     'no-tracked-aircraft',
   );
 });
 
-test('voice enters without Contacts when the ridden layer is on', (t) => {
+test('control enters when the ridden layer is on', (t) => {
   const { coordinator, cockpit } = fixture(t, {
     enabled: ['flights'],
     tracked: { layerId: 'flights', info: CIVIL },
@@ -334,12 +178,12 @@ test('voice enters without Contacts when the ridden layer is on', (t) => {
 
 test('other layers may be turned off during a session; the ridden layer ends it', (t) => {
   const { cockpit, disable } = fixture(t, {
-    enabled: ['flights', 'military', 'ais-live-vessels'],
+    enabled: ['flights', 'wind', 'gnss-integrity'],
     tracked: { layerId: 'flights', info: CIVIL },
   });
   assert.equal(cockpit.enter(), true);
-  disable('military');
-  disable('ais-live-vessels');
+  disable('wind');
+  disable('gnss-integrity');
   assert.equal(cockpit.active, true, 'other feeds are free to go off');
   disable('flights');
   assert.equal(cockpit.active, false, 'the ridden layer going off ends it');
@@ -361,363 +205,12 @@ test('the readout offers the same entry, labelled by kind, and enters on click',
   assert.equal(
     $('#cockpit-entry').hidden,
     false,
-    'the Contacts entry follows the same presence',
+    'the map entry follows the same presence',
   );
   readoutEntry.click();
   await nextTick();
   assert.equal(cockpit.active, true);
   assert.equal(readoutEntry.hidden, true, 'inside, there is nothing to enter');
-});
-
-const AIR_AND_SEA = ['flights', 'military', 'ais-live-vessels'];
-
-/** A source layer that settles at once, as the data manager drives it. */
-function sourceLayer(id) {
-  return {
-    id,
-    name: id,
-    icon: '',
-    source: 'test',
-    updateInterval: -1,
-    init() {},
-    enable() {},
-    disable() {},
-    update() {},
-    getStats: () => ({ count: 0, lastUpdate: null }),
-  };
-}
-
-/**
- * Contacts as the manager sees it: a coordinator whose real dependency
- * ownership (src/layers/awareness/dependencies.js) turns on the air and sea
- * layers it finds off and releases them when it goes off.
- */
-function contactsCoordinator() {
-  const state = {
-    dataManager: null,
-    enabled: false,
-    passive: true,
-    activationId: 0,
-    ownedDependencies: new Set(),
-    subject: null,
-    autoFocusRetryPending: false,
-  };
-  const dependencies = createDependencies({
-    state,
-    services: {},
-    parts: { subject: {}, focus: {} },
-    source: null,
-  });
-  return {
-    id: 'military-awareness',
-    name: 'Contacts',
-    icon: '',
-    source: 'test',
-    showInTogglePanel: false,
-    updateInterval: -1,
-    attachDataManager(dataManager) {
-      state.dataManager = dataManager;
-      dependencies.watchAdoptions(dataManager);
-    },
-    setParams(params = {}) {
-      if (typeof params.passive === 'boolean') state.passive = params.passive;
-    },
-    getParams: () => ({ passive: state.passive }),
-    init() {},
-    enable() {
-      state.enabled = true;
-      if (!state.passive) return dependencies.enableDependencies();
-      return true;
-    },
-    disable() {
-      state.enabled = false;
-      state.passive = true;
-      return dependencies.releaseOwnedDependencies(++state.activationId);
-    },
-    update() {},
-    getStats: () => ({ count: 0, lastUpdate: null }),
-  };
-}
-
-/**
- * The Cockpit beside the real Context owner and data manager, so a Contacts
- * exit runs its whole restore: the coordinator's releases, then the snapshot.
- */
-async function liveFixture(t, { enabled = [], tracked = null } = {}) {
-  const manager = new DataLayerManager({});
-  for (const layerId of AIR_AND_SEA) manager.register(sourceLayer(layerId));
-  const coordinatorModule = contactsCoordinator();
-  manager.register(coordinatorModule);
-  coordinatorModule.attachDataManager(manager);
-  for (const layerId of enabled) await manager.setEnabled(layerId, true);
-  let cockpit = null;
-  const controls = new ContextControls({
-    elements: {},
-    installations: {},
-    actions: {
-      getCockpit: () => cockpit,
-      claimVisualAuthority() {},
-      showToast() {},
-      setClearBusy() {},
-      syncDetection() {},
-      scheduleLayout() {},
-      refreshRadio() {},
-      setPanelCollapsed() {},
-    },
-  });
-  controls.connect(manager);
-  t.after(() => {
-    controls.stop();
-    controls.disconnect();
-  });
-  const base = fixture(t, {
-    tracked,
-    dataManager: manager,
-    readContext: () => controls.getContextModeState(),
-  });
-  cockpit = base.cockpit;
-  /** Let every Context reaction the last change started settle. */
-  const settle = async () => {
-    for (let turn = 0; turn < 5; turn += 1) {
-      await controls._waitForContextLayerSettlement();
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-  };
-  return { ...base, manager, controls, settle };
-}
-
-const on = (manager) =>
-  [...AIR_AND_SEA, 'military-awareness'].filter((layerId) =>
-    manager.isEnabled(layerId),
-  );
-
-test('Contacts ending in a Cockpit session keeps the ridden layer it had turned on', async (t) => {
-  for (const [label, endContacts] of [
-    [
-      'Military Flights off',
-      ({ manager }) =>
-        manager.setEnabled('military', false, { origin: 'user' }),
-    ],
-    [
-      'Contacts off by its own layer',
-      ({ manager }) =>
-        manager.setEnabled('military-awareness', false, { origin: 'user' }),
-    ],
-    [
-      'Contacts off from its chooser',
-      ({ controls }) => controls._selectContextMode(null),
-    ],
-  ]) {
-    await t.test(label, async (t) => {
-      // Live Flights is off on the map; Contacts turns it on as its own.
-      const live = await liveFixture(t, {
-        tracked: { layerId: 'flights', info: CIVIL },
-      });
-      const { manager, controls, cockpit, settle } = live;
-      assert.equal(await controls._selectContextMode('flights'), true);
-      await settle();
-      assert.deepEqual(on(manager), [...AIR_AND_SEA, 'military-awareness']);
-      assert.equal(cockpit.enter(), true);
-      await endContacts(live);
-      await settle();
-      assert.equal(controls.getContextModeState().mode, null, 'Contacts ended');
-      assert.equal(cockpit.active, true, 'the Cockpit rides on');
-      assert.deepEqual(
-        on(manager),
-        ['flights'],
-        'only the ridden layer outlives the pre-Contacts restore',
-      );
-    });
-  }
-});
-
-test('a ride handed to an aircraft on a layer Contacts turned on keeps that layer', async (t) => {
-  const live = await liveFixture(t, {
-    enabled: ['flights'],
-    tracked: { layerId: 'flights', info: CIVIL },
-  });
-  const { manager, controls, cockpit, retrack, settle } = live;
-  assert.equal(await controls._selectContextMode('flights'), true);
-  await settle();
-  assert.equal(cockpit.enter(), true);
-  // NEXT hands the view to a military aircraft; Contacts turned its layer on.
-  // The follow's change adopts it as the ridden aircraft: the Cockpit
-  // takes the camera from the follow.
-  retrack({ layerId: 'military', info: MILITARY });
-  assert.equal(followedOf(cockpit.viewer), null, 'adopted');
-  assert.equal(cockpit.readSubjectLayerId(), 'military');
-  await manager.setEnabled('ais-live-vessels', false, { origin: 'user' });
-  await settle();
-  assert.equal(controls.getContextModeState().mode, null);
-  assert.equal(cockpit.active, true);
-  assert.deepEqual(on(manager), ['flights', 'military']);
-});
-
-test('Live AIS Vessels, once adopted as the ridden layer, outlives Contacts', async (t) => {
-  const live = await liveFixture(t, {
-    tracked: { layerId: 'flights', info: CIVIL },
-  });
-  const { manager, controls, coordinator, settle } = live;
-  assert.equal(await controls._selectContextMode('flights'), true);
-  await settle();
-  assert.equal(manager.isEnabled('ais-live-vessels'), true);
-  // The bridge reports its layer on entry (cockpitBridge.test.mjs).
-  coordinator._adoptRiddenLayer('ais-live-vessels');
-  await controls._selectContextMode(null);
-  await settle();
-  assert.equal(controls.getContextModeState().mode, null);
-  assert.deepEqual(on(manager), ['ais-live-vessels']);
-});
-
-test('the ridden layer still ends the Cockpit while Contacts is on', async (t) => {
-  const live = await liveFixture(t, {
-    tracked: { layerId: 'flights', info: CIVIL },
-  });
-  const { manager, controls, cockpit, settle } = live;
-  assert.equal(await controls._selectContextMode('flights'), true);
-  await settle();
-  assert.equal(cockpit.enter(), true);
-  await manager.setEnabled('flights', false, { origin: 'user' });
-  await settle();
-  assert.equal(cockpit.active, false);
-  assert.equal(manager.isEnabled('flights'), false);
-});
-
-test('without a Cockpit, ending Contacts restores the layers it found', async (t) => {
-  const live = await liveFixture(t, {
-    tracked: { layerId: 'flights', info: CIVIL },
-  });
-  const { manager, controls, settle } = live;
-  assert.equal(await controls._selectContextMode('flights'), true);
-  await settle();
-  await manager.setEnabled('military', false, { origin: 'user' });
-  await settle();
-  assert.equal(controls.getContextModeState().mode, null);
-  assert.deepEqual(on(manager), [], 'Live Flights goes back off');
-});
-
-test('the readout entry reads BRIDGE for a selected vessel', async (t) => {
-  const { $, store } = fixture(t);
-  store.publishPresence({
-    active: false,
-    entryAvailable: true,
-    entryKind: 'vessel',
-    subjectKind: null,
-    tr3b: null,
-  });
-  await nextTick();
-  const readoutEntry = $('#cockpit-entry-readout');
-  assert.equal(readoutEntry.hidden, false);
-  assert.match(readoutEntry.textContent, /directions_boat/);
-  assert.match(readoutEntry.textContent, /BRIDGE/);
-});
-
-test('without providers the built-in order decides: a vessel selected after an aircraft still reads COCKPIT', async (t) => {
-  const { $, cockpit, store, selectVessel } = fixture(t, {
-    enabled: ['flights', 'ais-live-vessels'],
-    tracked: { layerId: 'flights', info: CIVIL },
-  });
-  cockpit.syncEntry();
-  assert.equal(store.presence.entryKind, 'aircraft');
-  await new Promise((resolve) => setTimeout(resolve, 2));
-  selectVessel(VESSEL);
-  cockpit.syncEntry();
-  await nextTick();
-  assert.equal(store.presence.entryKind, 'aircraft');
-  assert.match($('#cockpit-entry-readout').textContent, /COCKPIT/);
-  // And the other way round: an aircraft tracked after the vessel.
-  const later = fixture(t, {
-    enabled: ['flights', 'ais-live-vessels'],
-    vessel: VESSEL,
-  });
-  later.cockpit.syncEntry();
-  assert.equal(later.store.presence.entryKind, 'vessel');
-  await new Promise((resolve) => setTimeout(resolve, 2));
-  later.retrack({ layerId: 'flights', info: CIVIL });
-  later.cockpit.syncEntry();
-  assert.equal(later.store.presence.entryKind, 'aircraft');
-});
-
-test('a tracked satellite needs Satellites on for the ORBIT entry', async (t) => {
-  const { $, cockpit } = fixture(t, { satellite: SATELLITE });
-  cockpit.syncEntry();
-  await nextTick();
-  assert.equal($('#cockpit-entry').hidden, true, 'Satellites off: no entry');
-  assert.equal(cockpit.enter(), false);
-});
-
-test('with Satellites on, the tracked satellite offers ORBIT and reports itself', async (t) => {
-  const { $, cockpit, coordinator, pinia } = fixture(t, {
-    enabled: ['satellites'],
-    satellite: SATELLITE,
-  });
-  useHudStore(pinia);
-  cockpit.syncEntry();
-  await nextTick();
-  for (const selector of ['#cockpit-entry', '#cockpit-entry-readout']) {
-    assert.equal($(selector).hidden, false, selector);
-    assert.match($(selector).textContent, /satellite_alt/);
-    assert.match($(selector).textContent, /ORBIT/);
-  }
-  // Voice stays aircraft-only: it neither offers nor takes the satellite.
-  assert.equal(coordinator.getCockpitState().entryAllowed, false);
-  assert.equal(coordinator.controlCockpit('enter').ok, false);
-  assert.equal(cockpit.active, false);
-  $('#cockpit-entry-readout').click();
-  await nextTick();
-  assert.equal(cockpit.active, true);
-  assert.equal(cockpit.subjectKind, 'satellite');
-  const state = coordinator.getCockpitState();
-  assert.equal(state.active, true);
-  assert.deepEqual(state.subject, {
-    kind: 'satellite',
-    id: '25544',
-    layerId: 'satellites',
-    callsign: null,
-    name: 'ISS (ZARYA)',
-  });
-});
-
-test('tracked debris offers no ORBIT entry and refuses to be entered', async (t) => {
-  const { $, cockpit } = fixture(t, {
-    enabled: ['satellites'],
-    satellite: {
-      ...SATELLITE,
-      id: '27386',
-      noradId: 27386,
-      name: 'SL-16 R/B',
-      satelliteClass: 'debris',
-      enterable: false,
-    },
-  });
-  cockpit.syncEntry();
-  await nextTick();
-  for (const selector of ['#cockpit-entry', '#cockpit-entry-readout'])
-    assert.equal($(selector).hidden, true, selector);
-  assert.equal(cockpit.enter(), false);
-  assert.equal(cockpit.enter({ kind: 'satellite' }), false);
-  assert.equal(cockpit.active, false);
-});
-
-test('a Context change in flight blocks the orbital view too', (t) => {
-  const { cockpit } = fixture(t, {
-    enabled: ['satellites'],
-    satellite: SATELLITE,
-    changing: true,
-  });
-  assert.equal(cockpit.enter(), false);
-});
-
-test('turning Satellites off ends the orbital view', (t) => {
-  const { cockpit, disable } = fixture(t, {
-    enabled: ['satellites', 'flights'],
-    satellite: SATELLITE,
-  });
-  assert.equal(cockpit.enter(), true);
-  disable('flights');
-  assert.equal(cockpit.active, true, 'other feeds are free to go off');
-  disable('satellites');
-  assert.equal(cockpit.active, false);
 });
 
 /** An application provider whose subject sits on `example-layer`. */
@@ -747,9 +240,8 @@ function exampleSubject() {
   };
 }
 
-test("a provider's subject needs only its own layer, and never a Context change in flight", async (t) => {
+test("a provider's subject needs only its own layer", async (t) => {
   const { provider } = exampleSubject();
-  let changing = false;
   const off = fixture(t, { subjects: [provider] });
   off.cockpit.syncEntry();
   await nextTick();
@@ -758,13 +250,7 @@ test("a provider's subject needs only its own layer, and never a Context change 
   const on = fixture(t, {
     enabled: ['example-layer'],
     subjects: [provider],
-    readContext: () => ({ mode: null, changing }),
   });
-  changing = true;
-  on.cockpit.syncEntry();
-  await nextTick();
-  assert.equal(on.$('#cockpit-entry').hidden, true, 'Context is changing');
-  changing = false;
   on.cockpit.syncEntry();
   await nextTick();
   assert.equal(on.$('#cockpit-entry').hidden, false);
@@ -863,80 +349,4 @@ test('a malformed provider is left out and the built-in kinds are unchanged', as
   cockpit.syncEntry();
   assert.equal(cockpit.enter(), true);
   assert.equal(cockpit.subjectKind, 'aircraft');
-});
-
-// A requested-layer entry finds its aircraft in that layer, from the
-// aircraft the camera follows; it never asks Contacts.
-function retargetFixture(t, nearby) {
-  const { coordinator } = fixture(t, {
-    enabled: ['flights', 'military'],
-    tracked: { layerId: 'flights', info: CIVIL },
-  });
-  const tracked = [];
-  const searches = [];
-  coordinator.services.militaryAwarenessLayer.navigateNext = () =>
-    assert.fail('entry must not navigate through Contacts');
-  coordinator.services.flightsLayer.getTrackedSubject = () => ({
-    layerId: 'flights',
-    id: CIVIL.icao24,
-    position: { x: 1, y: 2, z: 3 },
-  });
-  coordinator.services.militaryFlightsLayer.getNearby = (...args) => {
-    searches.push(args);
-    return nearby;
-  };
-  coordinator.services.militaryFlightsLayer.trackById = (id, options) => {
-    tracked.push([id, options.origin]);
-    return true;
-  };
-  return { coordinator, tracked, searches };
-}
-
-test('a voice entry asking for a military class follows the nearest match without Contacts', (t) => {
-  const { coordinator, tracked, searches } = retargetFixture(t, [
-    { icao24: 'jet1', aircraftClass: 'fighter', distance: 10 },
-    { icao24: 'helo1', aircraftClass: 'helicopter', distance: 20 },
-    { icao24: 'helo2', aircraftClass: 'helicopter', distance: 30 },
-  ]);
-  const result = coordinator._retargetCockpitEntryLayer({
-    targetLayer: 'military',
-    aircraftClass: 'helicopter',
-    currentTarget: { layerId: 'flights', id: CIVIL.icao24 },
-    selectedTarget: null,
-  });
-  assert.deepEqual(result, { ok: true, retargeted: true });
-  assert.deepEqual(tracked, [['helo1', 'voice']]);
-  // Searched from the followed aircraft, among the aircraft the person's
-  // filters show: never the hidden ones.
-  assert.deepEqual(searches[0][0], { x: 1, y: 2, z: 3 });
-  assert.equal(searches[0][3], undefined);
-});
-
-test('a voice entry whose followed aircraft already matches stays on it', (t) => {
-  const { coordinator, tracked } = retargetFixture(t, [
-    { icao24: 'helo1', aircraftClass: 'helicopter', distance: 0 },
-  ]);
-  const result = coordinator._retargetCockpitEntryLayer({
-    targetLayer: 'military',
-    aircraftClass: 'helicopter',
-    currentTarget: { layerId: 'military', id: 'helo1' },
-    selectedTarget: null,
-  });
-  assert.deepEqual(result, { ok: true, retargeted: false });
-  assert.deepEqual(tracked, []);
-});
-
-test('a voice entry with no matching aircraft says so and follows nothing', (t) => {
-  const { coordinator, tracked } = retargetFixture(t, [
-    { icao24: 'jet1', aircraftClass: 'fighter', distance: 10 },
-  ]);
-  const result = coordinator._retargetCockpitEntryLayer({
-    targetLayer: 'military',
-    aircraftClass: 'helicopter',
-    currentTarget: { layerId: 'flights', id: CIVIL.icao24 },
-    selectedTarget: null,
-  });
-  assert.equal(result.ok, false);
-  assert.match(result.error, /No helicopter military contact is available/);
-  assert.deepEqual(tracked, []);
 });

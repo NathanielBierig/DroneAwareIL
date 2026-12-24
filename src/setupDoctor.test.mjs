@@ -109,10 +109,10 @@ test('doctor recognizes every OpenSky OAuth keychain alias used by dev-fresh', (
   ]);
 });
 
-test('Pinokio-scoped diagnosis ignores Keychain items its start path does not import', () => {
-  const root = mkdtempSync(path.join(tmpdir(), 'gev-pinokio-doctor-'));
+test('A diagnosis without Keychain ignores Keychain items', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'gev-doctor-'));
   try {
-    const spec = credential('OPENAI_API_KEY');
+    const spec = credential('CESIUM_ION_TOKEN');
     const keychainLookup = () => true;
     assert.deepEqual(
       resolveCredential(spec, {
@@ -136,8 +136,8 @@ test('Pinokio-scoped diagnosis ignores Keychain items its start path does not im
   }
 });
 
-test('Pinokio-scoped diagnosis does not count dotenv values shadowed by blank app fields', () => {
-  const root = mkdtempSync(path.join(tmpdir(), 'gev-pinokio-doctor-env-'));
+test('An authoritative environment does not count dotenv values shadowed by blank app fields', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'gev-doctor-env-'));
   try {
     const spec = credential('GOOGLE_MAPS_API_KEY');
     writeFileSync(
@@ -269,7 +269,6 @@ test('doctor describes the credential ladder without exposing values', () => {
     GOOGLE_MAPS_API_KEY: { configured: false },
     GOOGLE_MAPS_SERVER_API_KEY: { configured: false },
     CESIUM_ION_TOKEN: { configured: true, source: 'environment' },
-    OPENAI_API_KEY: { configured: true, source: 'dotenv files' },
     AISSTREAM_API_KEY: { configured: false },
     FIRMS_MAP_KEY: { configured: false },
     TOMTOM_API_KEY: { configured: false },
@@ -284,15 +283,6 @@ test('doctor describes the credential ladder without exposing values', () => {
     /Google Photorealistic 3D Tiles through Cesium ion/,
   );
   assert.match(capabilities.map, /Bing and world-terrain stacks/);
-  assert.equal(capabilities.voice, 'available');
-  assert.equal(
-    buildCapabilitySummary({
-      ...credentials,
-      OPENAI_API_KEY: { configured: false },
-    }).voice,
-    'off until an OpenAI key is added, or a Codex ChatGPT sign-in is selected in Provider Settings (experimental)',
-  );
-  assert.match(capabilities.missions, /token allowance/);
   assert.equal(
     capabilities.flights,
     'OpenSky keyless anonymous access (rate-limited)',
@@ -308,9 +298,8 @@ test('doctor describes the credential ladder without exposing values', () => {
   });
   assert.doesNotMatch(report, /configured-value/);
   assert.match(report, /Cesium ion \(environment\)/);
-  assert.match(report, /Launch Library 2 \(environment\)/);
 
-  const pinokioReport = formatSetupReport(
+  const customReport = formatSetupReport(
     {
       ready: true,
       node: { version: '24.14.0', level: 'ok', summary: 'supported' },
@@ -319,10 +308,10 @@ test('doctor describes the credential ladder without exposing values', () => {
       credentials,
       capabilities,
     },
-    { readyMessage: 'Ready. Return to Pinokio and choose Start.' },
+    { readyMessage: 'Ready. Press Start.' },
   );
-  assert.match(pinokioReport, /Return to Pinokio and choose Start/);
-  assert.doesNotMatch(pinokioReport, /npm run dev/);
+  assert.match(customReport, /Press Start/);
+  assert.doesNotMatch(customReport, /npm run dev/);
 });
 
 test('doctor sends Keychain-backed reports to dev-fresh and describes OpenSky as presence only', () => {
@@ -331,7 +320,6 @@ test('doctor sends Keychain-backed reports to dev-fresh and describes OpenSky as
       'GOOGLE_MAPS_API_KEY',
       'GOOGLE_MAPS_SERVER_API_KEY',
       'CESIUM_ION_TOKEN',
-      'OPENAI_API_KEY',
       'AISSTREAM_API_KEY',
       'FIRMS_MAP_KEY',
       'TOMTOM_API_KEY',
@@ -372,7 +360,6 @@ test('doctor never calls a dependency-missing setup ready', () => {
       'GOOGLE_MAPS_API_KEY',
       'GOOGLE_MAPS_SERVER_API_KEY',
       'CESIUM_ION_TOKEN',
-      'OPENAI_API_KEY',
       'AISSTREAM_API_KEY',
       'FIRMS_MAP_KEY',
       'TOMTOM_API_KEY',

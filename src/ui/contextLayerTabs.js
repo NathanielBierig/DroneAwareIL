@@ -6,31 +6,11 @@ import { msg } from '../i18n/index.js';
 // in the Context panel, so they sit beside what they affect.
 // Each tab's content is teleported into `#context-tab-<id>`; when the layer
 // goes off the content returns to its usual panel.
-const AIRCRAFT = ['flights', 'military', 'local-adsb'];
+const AIRCRAFT = ['flights'];
 
 // Layers that draw labels and cards through the world overlay, which the
 // Dense settings (density, allocation, fade, outside) govern.
-export const LABEL_LAYERS = new Set([
-  'satellites',
-  'ais-live-vessels',
-  'rocket-launches',
-  'cctv',
-  'transit',
-  'bikeshare',
-  'radio',
-  'local-adsb',
-  'earthquakes',
-  'local-firms',
-  'fire-perimeters',
-  'weather-cyclones',
-  'air-quality',
-  'alpr-cameras',
-  'drone-airspace',
-  'telegeography-submarine-cables',
-  'osm-places',
-  's2-ghostmaps',
-  'directions',
-]);
+export const LABEL_LAYERS = new Set(['drone-airspace']);
 
 // Which of the layers that are on each tab acts on.
 export const TAB_AFFECTS = {

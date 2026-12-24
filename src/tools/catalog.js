@@ -2,7 +2,7 @@
  * Tool definitions and their composition into a callable catalog.
  *
  * A tool declares what it does, its arguments, and which services it reads.
- * It knows nothing about the surface that exposes it (MCP, voice) or the
+ * It knows nothing about the surface that exposes it (such as MCP) or the
  * transport its services use. Applications compose the tools they want with
  * the services they supply, plus optional interceptors that wrap every call.
  */

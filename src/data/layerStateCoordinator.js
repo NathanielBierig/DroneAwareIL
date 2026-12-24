@@ -24,8 +24,6 @@ const PENDING_TRACKING_POLL_MS = 1_000;
 
 const TRACKING_OPTION_KEY_BY_LAYER = Object.freeze({
   flights: 'selectedFlightsTrackingId',
-  military: 'selectedMilitaryTrackingId',
-  satellites: 'selectedSatTrackingId',
 });
 
 function safeStorage() {
@@ -331,22 +329,8 @@ export class LayerStateCoordinator {
       const explicitlyRequested = Object.hasOwn(requestedParams, spec.key);
       const implicitTrackingSync =
         !explicitlyRequested && spec.key === trackingOptionKey;
-      // Packed options can persist only the subkeys owned by this request.
-      const requestedValue =
-        explicitlyRequested || implicitTrackingSync
-          ? change.params[spec.key]
-          : spec.patchRequested?.(
-              nextOwnerOptions[spec.key],
-              change.params[spec.key],
-              requestedParams,
-            );
-      if (
-        !explicitlyRequested &&
-        !implicitTrackingSync &&
-        requestedValue === undefined
-      )
-        continue;
-      const value = spec.normalize(requestedValue);
+      if (!explicitlyRequested && !implicitTrackingSync) continue;
+      const value = spec.normalize(change.params[spec.key]);
       if (value === null) {
         if (implicitTrackingSync) {
           nextOwnerOptions[spec.key] = null;

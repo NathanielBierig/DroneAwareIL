@@ -10,7 +10,6 @@ import assert from 'node:assert/strict';
 import { createApp, nextTick } from 'vue';
 import { createPinia } from 'pinia';
 import { registerHooks } from 'node:module';
-import { presentSelectedVessel } from '../../hudReadouts.js';
 import { useHudStore } from '../stores/hud.js';
 import IntelHudView from './IntelHudView.vue';
 import { fakeCameraPort } from '../../testSupport/fakeCameraPort.mjs';
@@ -49,14 +48,11 @@ function mount(t) {
       camera: fakeCameraPort({
         pose: { lat: deg(0.7), lon: deg(-1.2), height: 500 },
       }).port,
-      // No AI summary: the readouts are what this test renders.
-      summaryService: { configured: async () => false },
       publish: (view) => store.publish(view),
     },
   );
   t.after(() => {
     hud.destroy();
-    presentSelectedVessel(null);
     app.unmount();
   });
   return { hud, root: document.getElementById('intel-hud') };
@@ -101,7 +97,6 @@ test('the first view renders the corners, edges and bottom bar', async (t) => {
   assert.equal(text('hud-mode'), 'NORMAL');
   assert.equal(text('hud-summary'), 'Awaiting telemetry...');
   assert.equal(text('hud-mgrs'), 'MGRS: ---');
-  assert.equal(text('hud-ais-vessel'), 'AIS: --');
   assert.equal(
     root.querySelector('.hud-rec').textContent,
     '● REC  2026-01-01 00:00:00Z',
@@ -142,17 +137,4 @@ test('visibility, variant, style colors and readouts follow IntelHUD', async (t)
   hud.setMode('off');
   await nextTick();
   assert.equal(root.classList.contains('active'), false);
-});
-
-test('the selected vessel readout shows while a vessel is selected', async (t) => {
-  mount(t);
-  presentSelectedVessel({ text: 'AIS: TEST\nCARGO' });
-  await nextTick();
-  const vessel = document.getElementById('hud-ais-vessel');
-  assert.equal(vessel.className, 'hud-ais-vessel active');
-  assert.equal(vessel.textContent, 'AIS: TEST\nCARGO');
-  presentSelectedVessel(null);
-  await nextTick();
-  assert.equal(vessel.className, 'hud-ais-vessel');
-  assert.equal(vessel.textContent, 'AIS: --');
 });

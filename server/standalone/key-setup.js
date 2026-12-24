@@ -8,7 +8,6 @@ import {
 } from '../../src/keySetupCore.mjs';
 import { defaultSourceRoot } from '../providers/common/source-root.js';
 import path from 'node:path';
-import { readEnvironmentSource as readPinokioEnvironmentSource } from '../../scripts/pinokio-environment.mjs';
 import fs from 'node:fs';
 import { parseEnv as parseDotenvText } from 'node:util';
 import { randomUUID } from 'node:crypto';
@@ -18,8 +17,7 @@ import { hardenCredentialFile } from './key-setup-hardening.mjs';
  * Which launcher started this process, captured at MODULE LOAD — before the
  * config factory's loadEnv() copies dotenv files into process.env. Provider
  * Settings uses this to decide which credential store it owns, so it must
- * reflect the real launcher (scripts/pinokio-start.mjs sets it) and never a
- * value a project `.env` could inject.
+ * reflect the real launcher and never a value a project `.env` could inject.
  */
 const LAUNCHER_AT_BOOT = process.env.GEV_LAUNCHER;
 
@@ -43,8 +41,7 @@ const PROVIDER_ENV_AT_BOOT = (globalThis.__GEV_PROVIDER_ENV_AT_BOOT ??=
 /**
  * `dev-fresh.sh` resolves dotenv and Keychain values before it starts Vite, so
  * it supplies an explicit names-only provenance marker for values inherited
- * from its parent shell. Plain Vite launches use the raw boot snapshot above;
- * Pinokio deliberately treats its app-scoped ENVIRONMENT as authoritative.
+ * from its parent shell. Plain Vite launches use the raw boot snapshot above.
  */
 const DEV_FRESH_EXTERNAL_KEYS_AT_BOOT = new Set(
   String(process.env.GEV_KEY_SETUP_EXTERNAL_KEYS ?? '')
@@ -82,23 +79,9 @@ function keySetupEndpoint({ sourceRoot = defaultSourceRoot } = {}) {
     res.setHeader('Content-Security-Policy', "frame-ancestors 'none'");
     res.end(JSON.stringify(payload));
   };
-  // Which store this launch owns. A Pinokio-managed launch (marker set by
-  // scripts/pinokio-start.mjs) writes the app-scoped pinokio/ENVIRONMENT that
-  // applyPinokioEnvironment() treats as authoritative; every other launch
-  // writes the repo-root .env that Vite's loadEnv reads. The panel never
-  // touches a store some other workflow owns.
-  // The launcher marker is read from the BOOT environment captured before
-  // Vite's loadEnv merges dotenv files into process.env — otherwise a stray
-  // `GEV_LAUNCHER=pinokio` line in someone's .env would silently redirect a
-  // plain `npm run dev` to write the Pinokio store it never loaded.
-  const pinokioManaged = () => LAUNCHER_AT_BOOT === 'pinokio';
-  const storeName = () =>
-    pinokioManaged() ? 'pinokio-environment' : 'env-file';
-  const storePath = () =>
-    path.join(
-      sourceRoot,
-      ...(pinokioManaged() ? ['pinokio', 'ENVIRONMENT'] : ['.env']),
-    );
+  // The store the panel writes: the repo-root .env that Vite's loadEnv reads.
+  const storeName = () => 'env-file';
+  const storePath = () => path.join(sourceRoot, '.env');
   // Read the store, distinguishing "no store yet" from "cannot read this
   // store". Only ENOENT means empty. Every other failure — a permission error,
   // an I/O fault, an undecodable file — must ABORT the save: upserting into a
@@ -106,12 +89,6 @@ function keySetupEndpoint({ sourceRoot = defaultSourceRoot } = {}) {
   // other provider key the user had configured.
   const readStore = () => {
     try {
-      // The Pinokio launcher deliberately supports a UTF-16 ENVIRONMENT (a
-      // Windows editor or the native Configure panel can write one). Reuse its
-      // own encoding-aware decoder so a panel write can never mistake UTF-16
-      // bytes for UTF-8, corrupt the file, and wedge the next launch. We always
-      // write back UTF-8, which is exactly what the launcher normalizes to.
-      if (pinokioManaged()) return readPinokioEnvironmentSource(storePath());
       return fs.readFileSync(storePath(), 'utf8');
     } catch (error) {
       if (error?.code === 'ENOENT') return ''; // The first saved key births the file.
@@ -151,9 +128,8 @@ function keySetupEndpoint({ sourceRoot = defaultSourceRoot } = {}) {
   // provenance closes the equal-value ambiguity: an exported X remains
   // external even when the editable store independently contains X.
   const isExternallyManaged = (name, inStore) => {
-    const wasExternalAtBoot = pinokioManaged()
-      ? false
-      : LAUNCHER_AT_BOOT === 'dev-fresh'
+    const wasExternalAtBoot =
+      LAUNCHER_AT_BOOT === 'dev-fresh'
         ? DEV_FRESH_EXTERNAL_KEYS_AT_BOOT.has(name)
         : PROVIDER_ENV_AT_BOOT[name] !== '';
     return isKeySetupExternallyManaged({
@@ -204,7 +180,7 @@ function keySetupEndpoint({ sourceRoot = defaultSourceRoot } = {}) {
     try {
       // Restrict the EMPTY temp file BEFORE the secret touches it. On Windows
       // a fresh file inherits the directory's ACL (world-readable under a
-      // C:-rooted Pinokio home) and the 0600 open mode is a no-op — and NTFS
+      // C:-rooted checkout) and the 0600 open mode is a no-op — and NTFS
       // renames carry the file object's ACL with it, so hardening the temp IS
       // hardening the final file. Ordering this before the write means a
       // hardening failure aborts with the previous store fully intact and the
@@ -336,8 +312,7 @@ function keySetupEndpoint({ sourceRoot = defaultSourceRoot } = {}) {
           // Live for the server-side proxies immediately; the restart below is
           // what re-injects the client-exposed defines (Google, Cesium ion).
           // Removal sets '' rather than deleting: an empty value stays falsy
-          // through loadEnv after restart, matching the Pinokio launcher's own
-          // blank-field semantics.
+          // through loadEnv after restart.
           for (const [name, value] of Object.entries(verdict.updates)) {
             process.env[name] = value === null ? '' : value;
           }

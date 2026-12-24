@@ -1,16 +1,13 @@
-/** Own loading notices, traffic status, toast timing and visibility cleanup. */
+/** Own loading notices, toast timing and visibility cleanup. */
 import {
   aggregateLayerLoading,
   createGlobalStatusNotice,
   createLoadingFeedbackState,
-  createTrafficSyncFeedbackState,
   presentGlobalLoadingStatus,
   reduceLoadingFeedback,
-  reduceTrafficSyncFeedback,
 } from '../loadingFeedback.js';
-import { getLocale, msg, onLocaleChange, t } from '../i18n/index.js';
+import { msg, onLocaleChange, t } from '../i18n/index.js';
 import { localizeLayerName } from './layerPanel.js';
-import { translateFeedError } from './statusText.js';
 import { useStatusStore } from './stores/status.js';
 import { createToast } from './toast.js';
 import { applicationPinia } from './vueRuntime.js';
@@ -25,80 +22,23 @@ const STATUS_LABEL_KEYS = Object.freeze({
   'LOAD FAILED': msg('LOAD FAILED'),
   'KEY REQUIRED': msg('KEY REQUIRED'),
   'LIVE DATA OFF': msg('LIVE DATA OFF'),
-  'MAPPED SITES LOADED': msg('MAPPED SITES LOADED'),
-  'RETRYING MAPPED SITES': msg('RETRYING MAPPED SITES'),
-  'FETCHING MAPPED SITES': msg('FETCHING MAPPED SITES'),
-  'RETRYING ALPR CAMERAS': msg('RETRYING ALPR CAMERAS'),
-  'FETCHING ALPR CAMERAS': msg('FETCHING ALPR CAMERAS'),
-  'OVERPASS TEMPORARILY UNAVAILABLE': msg('OVERPASS TEMPORARILY UNAVAILABLE'),
-  // Former mapped-site failure reasons (the installations layer is gone),
-  // upper-cased by presentGlobalLoadingStatus.
-  'OVERPASS RATE-LIMITED': msg('OVERPASS RATE-LIMITED'),
-  'OVERPASS TIMED OUT': msg('OVERPASS TIMED OUT'),
-  'OVERPASS COULD NOT COMPLETE THE QUERY': msg(
-    'OVERPASS COULD NOT COMPLETE THE QUERY',
-  ),
-  'MAP TILES TEMPORARILY UNAVAILABLE': msg('MAP TILES TEMPORARILY UNAVAILABLE'),
-  'MAPPED NAMES TEMPORARILY UNAVAILABLE': msg(
-    'MAPPED NAMES TEMPORARILY UNAVAILABLE',
-  ),
   'TURNING OFF LIVE DATA': msg('TURNING OFF LIVE DATA'),
   'REFRESHING LIVE DATA': msg('REFRESHING LIVE DATA'),
-  'syncing road network': msg('syncing road network'),
 });
-
-// The ALPR retry chip shows the layer's English error upper-cased
-// (loadingFeedback.js). These are the camera and vector tile failures it can
-// carry, by their upper-cased text; each is translated through its own
-// sentence-case key, the one the layer row shows, and upper-cased again.
-const CHIP_ERROR_KEYS = new Map(
-  [
-    msg('Vector tile metadata unavailable'),
-    msg('Vector tiles unavailable'),
-    msg('Vector tile request timed out'),
-    msg('Camera coverage unavailable'),
-    msg('Camera source temporarily unavailable'),
-    msg('Overpass returned an incomplete camera response'),
-  ].map((key) => [key.toUpperCase(), key]),
-);
-const CHIP_TILE_HTTP_RE = /^VECTOR TILES UNAVAILABLE \(HTTP (\d+)\)$/;
 
 function localizeStatusLabel(label) {
   if (typeof label !== 'string' || !label) return label;
   const text = label.trim();
   const key = STATUS_LABEL_KEYS[text];
   if (key) return t(key);
-  const errorKey = CHIP_ERROR_KEYS.get(text);
-  const http = errorKey ? null : CHIP_TILE_HTTP_RE.exec(text);
-  if (!errorKey && !http) return label;
-  return translateFeedError(
-    errorKey || `Vector tiles unavailable (HTTP ${http[1]})`,
-  ).toLocaleUpperCase(getLocale());
-}
-
-// A retry detail is "retrying in Ns" or "retry pending", optionally prefixed
-// by the ALPR layer name (loadingFeedback.js). The prefix is kept in every
-// language: it is what tells the chip apart from a mapped-sites retry.
-const RETRY_DETAIL_RE =
-  /^(?:(ALPR cameras) · )?(?:retrying in (\d+)s|(retry pending))$/;
-
-function localizeStatusDetail(detail) {
-  if (typeof detail !== 'string' || !detail) return detail;
-  const match = detail.trim().match(RETRY_DETAIL_RE);
-  if (match) {
-    const [, prefix, seconds, pending] = match;
-    const retry = pending
-      ? t('retry pending')
-      : t('retrying in {seconds}s', { seconds });
-    return prefix ? `${t('ALPR cameras')} · ${retry}` : retry;
-  }
-  return localizeLayerRoster(detail);
+  return label;
 }
 
 // The loading detail is the active layers' English names joined by " · ",
 // with " +N" when more are loading. Translate each known layer name; anything
 // else (a provider such as "OpenStreetMap · Overpass") passes through.
 function localizeLayerRoster(detail) {
+  if (typeof detail !== 'string' || !detail) return detail;
   const [, names, suffix = ''] = detail.match(/^(.*?)( \+\d+)?$/s) || [];
   if (!names) return detail;
   return (
@@ -115,7 +55,7 @@ export function localizeLoadingPresentation(presentation) {
   return {
     ...presentation,
     label: localizeStatusLabel(presentation.label),
-    detail: localizeStatusDetail(presentation.detail),
+    detail: localizeLayerRoster(presentation.detail),
   };
 }
 export class ShellFeedback {
@@ -131,30 +71,19 @@ export class ShellFeedback {
     // The chips keep the English they were given, to show it again in a new
     // locale.
     this._loadingSource = { label: msg('LOADING LIVE DATA'), detail: '' };
-    this._trafficLabel = msg('syncing road network');
     this._offLocale = onLocaleChange(() => this._relocalize());
     this._loadingFeedbackState = createLoadingFeedbackState();
-    this._trafficSyncFeedbackState = createTrafficSyncFeedbackState();
     this._loadingFeedbackEvent = null;
     this._globalStatusNotice = null;
-    this._loadingFeedbackTicker = this._trafficChipTicker = null;
+    this._loadingFeedbackTicker = this._loadingStatusTicker = null;
     this._loadingVisibilityHandler = null;
     this._lastLoadingFeedbackUpdateAt = 0;
-    this._lastTrafficChipUpdateAt = 0;
-    this._lastTrafficGlobalUpdateAt = 0;
     // What the chips last showed; a label stays while its chip is hidden.
     this._loadingView = {
       hidden: true,
       state: null,
       label: t('LOADING LIVE DATA'),
       detail: '',
-      stopped: false,
-    };
-    this._trafficView = {
-      visible: false,
-      label: t('syncing road network'),
-      immediate: false,
-      progress: '0%',
       stopped: false,
     };
     this._toast = createToast({ durationMs: 2000, store });
@@ -170,37 +99,6 @@ export class ShellFeedback {
       this._loadingVisibilityHandler,
     );
   }
-  _updateTrafficSyncChip(forceShow = false, now = performance.now()) {
-    if (this.destroyed) return;
-    const layers = this.readLayers();
-    const traffic = Array.isArray(layers)
-      ? layers.find((layer) => layer.id === 'traffic')
-      : null;
-    this._trafficSyncFeedbackState = reduceTrafficSyncFeedback(
-      this._trafficSyncFeedbackState,
-      {
-        enabled: traffic?.enabled === true,
-        stats: traffic?.stats || {},
-        forceShow,
-      },
-      now,
-    );
-    const presentation = this._trafficSyncFeedbackState;
-    // The label flaps only when it changes; completion swaps it in, a timing
-    // signal rather than another animated loading stage. The progress is
-    // written on every change INCLUDING the empty settled value: the reducer
-    // clears it once the sync lands.
-    if (presentation.label) this._trafficLabel = presentation.label;
-    this._publishTraffic({
-      visible: presentation.visible,
-      ...(presentation.label && {
-        label: localizeStatusLabel(presentation.label),
-        immediate: !presentation.busy,
-      }),
-      progress: presentation.progressText,
-    });
-  }
-
   _updateGlobalLoadingFeedback(now = performance.now()) {
     if (this.destroyed) return;
     const summary = aggregateLayerLoading(this.readLayers() || []);
@@ -258,8 +156,6 @@ export class ShellFeedback {
       );
       this._publishLoading({ label, detail });
     }
-    if (this._trafficLabel)
-      this._publishTraffic({ label: localizeStatusLabel(this._trafficLabel) });
   }
 
   _publishLoading(patch) {
@@ -268,14 +164,6 @@ export class ShellFeedback {
       return;
     this._loadingView = next;
     this.store.publishLoading(next);
-  }
-
-  _publishTraffic(patch) {
-    const next = { ...this._trafficView, ...patch };
-    if (Object.keys(next).every((key) => next[key] === this._trafficView[key]))
-      return;
-    this._trafficView = next;
-    this.store.publishTraffic(next);
   }
 
   /** Drop any retained notice and hide the loading status. */
@@ -291,25 +179,11 @@ export class ShellFeedback {
     this._updateGlobalLoadingFeedback(now);
   }
 
-  _startTrafficChipTicker() {
-    if (this.destroyed) return;
-    if (this._trafficChipTicker) return;
-    this._trafficChipTicker = setInterval(() => {
-      if (document.hidden) return;
-      const now = performance.now();
-      // Poll busy traffic promptly; retain the idle/global 500 ms read budget.
-      if (
-        this._trafficSyncFeedbackState.busy ||
-        now - this._lastTrafficChipUpdateAt >= 500
-      ) {
-        this._lastTrafficChipUpdateAt = now;
-        this._updateTrafficSyncChip(false, now);
-      }
-      if (now - this._lastTrafficGlobalUpdateAt >= 500) {
-        this._lastTrafficGlobalUpdateAt = now;
-        this._updateGlobalLoadingFeedback(now);
-      }
-    }, 100);
+  _startLoadingStatusTicker() {
+    if (this.destroyed || this._loadingStatusTicker) return;
+    this._loadingStatusTicker = setInterval(() => {
+      if (!document.hidden) this._updateGlobalLoadingFeedback();
+    }, 500);
   }
 
   _armLoadingFeedbackTicker() {
@@ -352,8 +226,8 @@ export class ShellFeedback {
     this.destroyed = true;
     this._offLocale();
     this._stopLoadingFeedbackTicker();
-    clearInterval(this._trafficChipTicker);
-    this._trafficChipTicker = null;
+    clearInterval(this._loadingStatusTicker);
+    this._loadingStatusTicker = null;
     if (this._loadingVisibilityHandler)
       document.removeEventListener(
         'visibilitychange',
@@ -363,6 +237,5 @@ export class ShellFeedback {
     this._toast.hide();
     // The labels rest at once; a cascade does not outlive its owner.
     this._publishLoading({ hidden: true, state: null, stopped: true });
-    this._publishTraffic({ stopped: true });
   }
 }

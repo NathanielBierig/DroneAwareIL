@@ -20,7 +20,6 @@ const DRAW_MODELS_SOURCE = readFileSync(
 
 const LAYERS = [
   { name: 'flights', path: new URL('./flights.js', import.meta.url) },
-  { name: 'militaryFlights', path: new URL('./militaryFlights.js', import.meta.url) },
 ];
 
 /** Read a `const NAME = <number>;` declaration out of a module's source. */
@@ -124,7 +123,6 @@ for (const layer of LAYERS) {
 // flights keeps its own hooks.
 const RENDERING = {
   flights: new URL('../layers/flights/rendering.js', import.meta.url),
-  militaryFlights: new URL('../layers/military/rendering.js', import.meta.url),
 };
 
 for (const [name, url] of Object.entries(RENDERING)) {

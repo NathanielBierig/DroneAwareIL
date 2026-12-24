@@ -10,13 +10,7 @@ import {
   readsbSnapshot,
   readsbIdentities,
 } from './aircraft.js';
-import { normalizeVesselTrack, vesselSnapshot } from './vessels.js';
 import { parsePlanespottersPhoto } from '../../data/planespottersPhoto.js';
-import {
-  MMSI,
-  openVesselPhotosUrl,
-  parseOpenVesselPhoto,
-} from '../../data/openVesselPhoto.js';
 
 const defaultFetch = (...args) => globalThis.fetch(...args);
 const header = (response, name) => response.headers?.get?.(name);
@@ -45,34 +39,6 @@ async function planespottersPhoto(fetchImpl, hex, signal) {
   );
   if (!response.ok) throw httpError(response, 'Planespotters');
   return parsePlanespottersPhoto(payload);
-}
-
-/**
- * A vessel's Open Vessel Photos photo, read and host-checked. The API is
- * keyless and answers with `access-control-allow-origin: *`, so the browser
- * asks it straight. An MMSI it does not know answers 404: no photo.
- * @param {Function} fetchImpl fetch.
- * @param {string} mmsi The vessel's nine-digit MMSI.
- * @param {AbortSignal} [signal] Abort signal.
- * @returns {Promise<object>} A `parseOpenVesselPhoto` result.
- */
-export async function fetchOpenVesselPhoto(fetchImpl, mmsi, signal) {
-  const id = String(mmsi || '');
-  if (!MMSI.test(id))
-    throw new LiveSourceError('unsupported', 'Enrichment unavailable');
-  const timeout = AbortSignal.timeout(PHOTO_TIMEOUT_MS);
-  const { response, payload } = await readResponse(
-    fetchImpl,
-    openVesselPhotosUrl(id),
-    {
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-      credentials: 'omit',
-    },
-    'Open Vessel Photos',
-  );
-  if (response.status === 404) return parseOpenVesselPhoto(null);
-  if (!response.ok) throw httpError(response, 'Open Vessel Photos');
-  return parseOpenVesselPhoto(payload, id);
 }
 
 function openSkyError(response) {
@@ -220,73 +186,5 @@ export function createMilitarySource({
     },
     // ADSB.lol does not expose a supported live-history endpoint. Omitting
     // optional getTrack keeps the tracking layer on its accumulated trail.
-  };
-}
-
-export function createVesselSource({
-  fetchImpl = defaultFetch,
-  apiUrl = '/api/vessels',
-  origin = () => globalThis.location?.origin || 'http://localhost',
-} = {}) {
-  return {
-    // i18n-ignore: feed source name, replaced by the provider from each snapshot and reported to AI tools
-    label: 'Vessels',
-    async getSnapshot({ maxRows = 12000, area } = {}, { signal } = {}) {
-      const url = new URL(apiUrl, origin());
-      url.searchParams.set('maxRows', String(maxRows));
-      // An area asks for the vessels around a point; servers that hold every
-      // vessel may ignore it, since callers still keep only what they need.
-      if (
-        Number.isFinite(area?.lat) &&
-        Number.isFinite(area?.lon) &&
-        Number.isFinite(area?.radiusKm)
-      ) {
-        url.searchParams.set('lat', area.lat.toFixed(5));
-        url.searchParams.set('lon', area.lon.toFixed(5));
-        url.searchParams.set('radius_km', area.radiusKm.toFixed(1));
-      }
-      const { response, payload } = await readResponse(
-        fetchImpl,
-        url.toString(),
-        { signal, cache: 'no-store' },
-        'Vessels',
-      );
-      if (!response.ok) {
-        const error = httpError(response, 'Vessels');
-        const reasons = {
-          'missing-key': 'AISSTREAM_API_KEY not set',
-          'auth-failed': 'API key rejected — check AISSTREAM_API_KEY',
-          unsupported: 'live feed unsupported',
-          error: 'feed down',
-          closed: 'feed disconnected',
-        };
-        error.message = reasons[payload?.status] || error.message;
-        // No key is not an outage: the feed waits for one.
-        if (payload?.status === 'missing-key') error.code = 'key-required';
-        throw error;
-      }
-      return {
-        ...vesselSnapshot(payload, { source: feedSource(response, 'Vessels') }),
-        status: response.status,
-      };
-    },
-    async getEnrichment(query, { signal } = {}) {
-      if (query.kind !== 'photo')
-        throw new LiveSourceError('unsupported', 'Enrichment unavailable');
-      return fetchOpenVesselPhoto(fetchImpl, query.id, signal);
-    },
-    async getTrack(reference, { signal } = {}) {
-      const { response, payload } = await readResponse(
-        fetchImpl,
-        '/api/vessels/track?mmsi=' + encodeURIComponent(reference),
-        { signal },
-        'Vessels',
-      );
-      if (!response.ok) throw httpError(response, 'Vessels');
-      return {
-        records: normalizeVesselTrack(payload?.samples),
-        complete: false,
-      };
-    },
   };
 }

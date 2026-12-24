@@ -6,11 +6,11 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// The Omnibar's desktop footer (src/ui/styles/omnibar-dock.css) is part of
+// The desktop footer (src/ui/styles/desktop-dock.css) is part of
 // the cascade below like every other stylesheet; its rules carry the
-// Omnibar scope, so they are modelled as a layout of their own.
-const omnibarCss = readStylesheet(
-  path.join(ROOT, 'src/ui/styles/omnibar-dock.css'),
+// desktop layout scope, so they are modelled as a layout of their own.
+const desktopCss = readStylesheet(
+  path.join(ROOT, 'src/ui/styles/desktop-dock.css'),
 );
 const css = readStylesheet(path.join(ROOT, 'style.css'));
 
@@ -269,28 +269,27 @@ const RECOGNIZED = new Set([
 
 const DOCKED_RAIL = 'body.context-docked #right-context-rail';
 
-// The desktop Omnibar layout: the scope its stylesheet nests every rule in.
-// It applies on the desktop shell (above the 720px phone breakpoint) while
-// the Omnibar and the voice control share the dock; outside it the legacy
-// layout below governs.
-const OMNIBAR_SCOPE =
-  'body:not(.mobile-shell):not(.cockpit-mode):not(.scene-playback-mode):not(.ui-clean-view):not(.recording-mode):where(:has(#gev-omnibar):has(#command-dock > #gev-voice-control))';
-const OMNIBAR = Object.freeze({
-  dock: `${OMNIBAR_SCOPE} #command-dock`,
-  credit: `${OMNIBAR_SCOPE} :is(#cesium-credits, #gev-credits)`,
-  minimalCredit: `${OMNIBAR_SCOPE}:has(#intel-hud[data-variant='minimal'].active) :is(#cesium-credits, #gev-credits)`,
-  minimalRail: `${OMNIBAR_SCOPE}:not(.context-docked):has(#intel-hud[data-variant='minimal'].active) #right-context-rail`,
-  trays: `${OMNIBAR_SCOPE} #command-dock > :is(#location-bar, #control-panel)`,
+// The desktop layout: the scope its stylesheet nests every rule in.
+// It applies on the desktop shell (above the 720px phone breakpoint); outside
+// it the legacy layout below governs.
+const DESKTOP_SCOPE =
+  'body:not(.mobile-shell):not(.cockpit-mode):not(.scene-playback-mode):not(.ui-clean-view):not(.recording-mode)';
+const DESKTOP = Object.freeze({
+  dock: `${DESKTOP_SCOPE} #command-dock`,
+  credit: `${DESKTOP_SCOPE} :is(#cesium-credits, #gev-credits)`,
+  minimalCredit: `${DESKTOP_SCOPE}:has(#intel-hud[data-variant='minimal'].active) :is(#cesium-credits, #gev-credits)`,
+  minimalRail: `${DESKTOP_SCOPE}:not(.context-docked):has(#intel-hud[data-variant='minimal'].active) #right-context-rail`,
+  trays: `${DESKTOP_SCOPE} #command-dock > :is(#location-bar, #control-panel)`,
 });
-// What each Omnibar-scope rule may set on a modelled box; the Omnibar
+// What each desktop layout-scope rule may set on a modelled box; the desktop layout
 // clearance test resolves every one of them through the full cascade.
-const OMNIBAR_RECOGNIZED = new Map([
-  [OMNIBAR.dock, new Set(['top', 'bottom', 'height', 'min-height'])],
-  [OMNIBAR.credit, new Set(['bottom'])],
-  [OMNIBAR.minimalCredit, new Set(['bottom'])],
-  [OMNIBAR.minimalRail, new Set(['max-height'])],
+const DESKTOP_RECOGNIZED = new Map([
+  [DESKTOP.dock, new Set(['top', 'bottom', 'height', 'min-height'])],
+  [DESKTOP.credit, new Set(['bottom'])],
+  [DESKTOP.minimalCredit, new Set(['bottom'])],
+  [DESKTOP.minimalRail, new Set(['max-height'])],
 ]);
-const OMNIBAR_MIN_WIDTH = 721;
+const DESKTOP_MIN_WIDTH = 721;
 const ELEMENT_KEYS = [
   '#cesium-credits',
   '#command-dock',
@@ -474,7 +473,7 @@ function toPx(value, viewportHeight, where) {
     const term = raw.trim();
     if (!term) continue;
     if (term === '100%') continue; // the tray's own panel height, added separately
-    // A calc() of its own, as a term ("calc(var(--omnibar-credits-clear) +
+    // A calc() of its own, as a term ("calc(var(--desktop-credits-clear) +
     // 2px)" once substituted).
     if (/^calc\(.*\)$/.test(term)) {
       total += toPx(term, viewportHeight, where);
@@ -609,19 +608,19 @@ test('the model refuses every cascade construct it cannot resolve', () => {
     // Expanded Context covers the right edge top to bottom; the credit row
     // stops short of it instead (the docked-Context test below).
     if (part === DOCKED_RAIL) continue;
-    if (part.startsWith(OMNIBAR_SCOPE)) {
-      const allowed = OMNIBAR_RECOGNIZED.get(part);
+    if (part.startsWith(DESKTOP_SCOPE)) {
+      const allowed = DESKTOP_RECOGNIZED.get(part);
       for (const decl of guarded) {
         if (!allowed?.has(decl.prop))
           complaints.push(
-            `unrecognized Omnibar rule positions a modelled element: "${part}" (${decl.prop})`,
+            `unrecognized desktop layout rule positions a modelled element: "${part}" (${decl.prop})`,
           );
         if (decl.important)
           complaints.push(`!important on ${decl.prop} of "${part}"`);
       }
       if (rule.media.length)
         complaints.push(
-          `media query on Omnibar rule "${part}": ${rule.media.join(' && ')}`,
+          `media query on desktop layout rule "${part}": ${rule.media.join(' && ')}`,
         );
       continue;
     }
@@ -875,63 +874,63 @@ test('right rail measurement cannot persist into a painted attribution layout', 
 
 // ── Clearance ───────────────────────────────────────────────────────────────
 
-/** A custom property's value as the Omnibar scope declares it. */
-function omnibarVar(name) {
-  const decls = RULES.filter((rule) => rule.parts.includes(OMNIBAR_SCOPE))
+/** A custom property's value as the desktop layout scope declares it. */
+function desktopVar(name) {
+  const decls = RULES.filter((rule) => rule.parts.includes(DESKTOP_SCOPE))
     .flatMap((rule) => rule.decls)
     .filter((decl) => decl.prop === name);
   assert.equal(
     decls.length,
     1,
-    `${name} is declared once in the Omnibar scope`,
+    `${name} is declared once in the desktop layout scope`,
   );
   return decls[0].value;
 }
 
-/** A length in the Omnibar layout, with its scope's own custom properties. */
-function omnibarPx(value, viewportHeight, where) {
-  // The scope's properties may name each other ("--omnibar-dock-bottom"
-  // clears "--omnibar-credits-clear"): substitute until none is left.
+/** A length in the desktop layout, with its scope's own custom properties. */
+function desktopPx(value, viewportHeight, where) {
+  // The scope's properties may name each other ("--desktop-dock-bottom"
+  // clears "--desktop-credits-clear"): substitute until none is left.
   let substituted = value;
-  for (let pass = 0; /var\(--omnibar-/.test(substituted); pass += 1) {
+  for (let pass = 0; /var\(--desktop-/.test(substituted); pass += 1) {
     assert.ok(
       pass < 8,
-      `Omnibar properties name each other in a loop: ${value}`,
+      `desktop layout properties name each other in a loop: ${value}`,
     );
-    substituted = substituted.replace(/var\((--omnibar-[\w-]+)\)/g, (_, name) =>
-      omnibarVar(name),
+    substituted = substituted.replace(/var\((--desktop-[\w-]+)\)/g, (_, name) =>
+      desktopVar(name),
     );
   }
   return toPx(substituted, viewportHeight, where);
 }
 
-test('Omnibar reserves a non-overlapping desktop footer at native credit sizing', () => {
-  // The Omnibar layout resolves through the same cascade as the legacy one:
+test('desktop layout reserves a non-overlapping desktop footer at native credit sizing', () => {
+  // The desktop layout resolves through the same cascade as the legacy one:
   // every legacy rule that could still match competes with the scope's.
   const trayOpen = [
     '#command-dock:has(#location-bar:not(.collapsed))',
     '#command-dock:has(#control-panel:not(.collapsed))',
   ];
   // The dock rises over the World Timeline by world-timeline.css's lift, as
-  // the plain dock does; the Omnibar scope leaves the lift alone.
+  // the plain dock does; the desktop layout scope leaves the lift alone.
   assert.doesNotMatch(
-    fs.readFileSync(path.join(ROOT, 'src/ui/styles/omnibar-dock.css'), 'utf8'),
+    fs.readFileSync(path.join(ROOT, 'src/ui/styles/desktop-dock.css'), 'utf8'),
     /--world-timeline-lift\s*:/,
-    'the Omnibar layout leaves the timeline lift to world-timeline.css',
+    'the desktop layout leaves the timeline lift to world-timeline.css',
   );
-  for (const width of WIDTHS.filter((w) => w >= OMNIBAR_MIN_WIDTH)) {
+  for (const width of WIDTHS.filter((w) => w >= DESKTOP_MIN_WIDTH)) {
     for (const height of HEIGHTS) {
       for (const minimal of [false, true]) {
         const dock = resolve(
-          ['#command-dock', ...trayOpen, OMNIBAR.dock],
+          ['#command-dock', ...trayOpen, DESKTOP.dock],
           'bottom',
           width,
-          'Omnibar dock',
+          'desktop layout dock',
         );
         assert.equal(
           dock.part,
-          OMNIBAR.dock,
-          `the Omnibar owns the dock at ${width}px`,
+          DESKTOP.dock,
+          `the desktop layout owns the dock at ${width}px`,
         );
         // Its top and height too: a legacy top or height winning here would
         // move or stretch the dock the clearance below is measured from.
@@ -940,66 +939,66 @@ test('Omnibar reserves a non-overlapping desktop footer at native credit sizing'
           ['height', '56px'],
         ]) {
           const own = resolve(
-            ['#command-dock', ...trayOpen, OMNIBAR.dock],
+            ['#command-dock', ...trayOpen, DESKTOP.dock],
             prop,
             width,
-            `Omnibar dock ${prop}`,
+            `desktop layout dock ${prop}`,
           );
           assert.equal(
             own.part,
-            OMNIBAR.dock,
-            `the Omnibar owns the dock ${prop} at ${width}px`,
+            DESKTOP.dock,
+            `the desktop layout owns the dock ${prop} at ${width}px`,
           );
           assert.equal(
             own.decl.value,
             value,
-            `Omnibar dock ${prop} at ${width}px`,
+            `desktop layout dock ${prop} at ${width}px`,
           );
         }
         const credit = resolve(
           [
             ...CREDIT_SELECTORS,
-            OMNIBAR.credit,
-            ...(minimal ? [MINIMAL_HUD_CREDIT, OMNIBAR.minimalCredit] : []),
+            DESKTOP.credit,
+            ...(minimal ? [MINIMAL_HUD_CREDIT, DESKTOP.minimalCredit] : []),
           ],
           'bottom',
           width,
-          'Omnibar credit',
+          'desktop layout credit',
         );
         assert.ok(
-          credit.part.startsWith(OMNIBAR_SCOPE),
-          `the Omnibar owns the credit row at ${width}px`,
+          credit.part.startsWith(DESKTOP_SCOPE),
+          `the desktop layout owns the credit row at ${width}px`,
         );
         // The dock rises over the World Timeline from the dock's floor, and
         // the bar takes that floor: the floor is what clears the credit.
         assert.equal(
           dock.decl.value,
-          'var(--omnibar-dock-raised)',
-          `Omnibar dock bottom at ${width}px`,
+          'var(--desktop-dock-raised)',
+          `desktop layout dock bottom at ${width}px`,
         );
         assert.equal(
-          omnibarVar('--omnibar-dock-raised').replace(/\s+/g, ' '),
-          'calc( var(--omnibar-dock-bottom) + var(--world-timeline-lift, 0px) )',
+          desktopVar('--desktop-dock-raised').replace(/\s+/g, ' '),
+          'calc( var(--desktop-dock-bottom) + var(--world-timeline-lift, 0px) )',
         );
-        const dockBottom = omnibarPx(
-          'var(--omnibar-dock-bottom)',
+        const dockBottom = desktopPx(
+          'var(--desktop-dock-bottom)',
           height,
-          'Omnibar dock floor',
+          'desktop layout dock floor',
         );
         const creditTop =
-          omnibarPx(credit.decl.value, height, 'Omnibar credit bottom') +
+          desktopPx(credit.decl.value, height, 'desktop layout credit bottom') +
           CREDIT_HEIGHT_PX;
         assert.ok(
           dockBottom - creditTop >= MIN_CLEARANCE_PX,
-          `at ${width}x${height}${minimal ? ' (minimal HUD)' : ''} the Omnibar dock (${dockBottom}px) must clear the credit line (${creditTop}px)`,
+          `at ${width}x${height}${minimal ? ' (minimal HUD)' : ''} the desktop layout dock (${dockBottom}px) must clear the credit line (${creditTop}px)`,
         );
       }
     }
   }
   // No legacy tray opens over the credit: both are hidden in this layout,
   // and no rule elsewhere forces them back.
-  const trays = RULES.find((rule) => rule.parts.includes(OMNIBAR.trays));
-  assert.ok(trays, 'the Omnibar layout hides the legacy trays');
+  const trays = RULES.find((rule) => rule.parts.includes(DESKTOP.trays));
+  assert.ok(trays, 'the desktop layout hides the legacy trays');
   assert.equal(
     trays.decls.find((decl) => decl.prop === 'display')?.value,
     'none',
@@ -1015,9 +1014,9 @@ test('Omnibar reserves a non-overlapping desktop footer at native credit sizing'
   }
   // The minimal-HUD rail cap only shortens the rail, which is anchored at
   // its top, so it can only add room above the credit.
-  const rail = RULES.find((rule) => rule.parts.includes(OMNIBAR.minimalRail));
+  const rail = RULES.find((rule) => rule.parts.includes(DESKTOP.minimalRail));
   const cap = rail.decls.find(
-    (decl) => decl.prop === '--omnibar-minimal-rail-height',
+    (decl) => decl.prop === '--desktop-minimal-rail-height',
   );
   assert.match(
     cap?.value || '',
@@ -1025,10 +1024,10 @@ test('Omnibar reserves a non-overlapping desktop footer at native credit sizing'
   );
   assert.equal(
     rail.decls.find((decl) => decl.prop === 'max-height')?.value,
-    'var(--omnibar-minimal-rail-height)',
+    'var(--desktop-minimal-rail-height)',
   );
   assert.doesNotMatch(
-    omnibarCss,
+    desktopCss,
     /\.cesium-widget-credits|\.cesium-credit-logoContainer|\.cesium-credit-textContainer/,
     'the footer uses the original credit text and logo sizing',
   );

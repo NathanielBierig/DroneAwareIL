@@ -151,11 +151,6 @@
   color: var(--hazard-tone, #36dcff);
   font-size: 1.05rem;
 }
-
-.spot-conditions__hazard--quake { --hazard-tone: #ffd166; }
-.spot-conditions__hazard--storm { --hazard-tone: #c792ff; }
-.spot-conditions__hazard--wildfire,
-.spot-conditions__hazard--hotspots { --hazard-tone: #ff7a45; }
 .spot-conditions__hazard--alert { --hazard-tone: #ff5c6c; }
 
 .spot-conditions__row-main {
@@ -186,35 +181,6 @@
   font-size: 0.6rem;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.spot-conditions__row-layer {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 2px;
-  color: rgba(199, 214, 222, 0.5);
-  font-family: var(--font-mono);
-  font-size: 0.55rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.spot-conditions__row-dot {
-  width: 6px;
-  height: 6px;
-  border: 1px solid rgba(199, 214, 222, 0.55);
-  border-radius: 50%;
-}
-
-.spot-conditions__row-layer.is-on {
-  color: rgba(79, 140, 255, 0.85);
-}
-
-.spot-conditions__row-layer.is-on .spot-conditions__row-dot {
-  background: #4f8cff;
-  border-color: #4f8cff;
-  box-shadow: 0 0 5px rgba(79, 140, 255, 0.7);
 }
 
 .spot-conditions__row-meta {

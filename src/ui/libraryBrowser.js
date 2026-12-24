@@ -36,7 +36,6 @@ const FAMILY_LABELS = Object.freeze({
 const KIND_LABELS = Object.freeze({
   dataset: msg('DATASET'),
   tiles: msg('TILES'),
-  pack: msg('PACK'),
 });
 
 const STATUS_LABELS = Object.freeze({
@@ -79,10 +78,8 @@ export function libraryBadges(entry) {
   ];
   if (entry.licence.operatorOptIn)
     badges.push({ label: t('OPT-IN'), tone: 'warn' });
-  else if (entry.kind !== 'pack' && entry.source.key)
-    badges.push({ label: t('KEY'), tone: 'warn' });
-  else if (entry.kind !== 'pack')
-    badges.push({ label: t('KEYLESS'), tone: '' });
+  else if (entry.source.key) badges.push({ label: t('KEY'), tone: 'warn' });
+  else badges.push({ label: t('KEYLESS'), tone: '' });
   return badges;
 }
 
@@ -102,10 +99,9 @@ export function libraryStatTiles(summary) {
       id: 'entries',
       label: t('Datasets'),
       value: compact(summary.entries),
-      detail: t('{datasets} · {tiles} · {packs}', {
+      detail: t('{datasets} · {tiles}', {
         datasets: tn(kinds.dataset, '{count} dataset', '{count} datasets'),
         tiles: tn(kinds.tiles, '{count} tile layer', '{count} tile layers'),
-        packs: tn(kinds.pack, '{count} pack', '{count} packs'),
       }),
     },
     {
@@ -140,12 +136,6 @@ export function libraryStatTiles(summary) {
 
 /** The sentence explaining what this instance needs to serve an entry. */
 export function libraryReasonText({ entry, available, reason }) {
-  if (entry.kind === 'pack')
-    return available
-      ? t('Switched on by this instance · part of the CCTV layer')
-      : t('Operator opt-in: set {env}=1 on the server', {
-          env: entry.pack.env,
-        });
   if (available) return '';
   if (reason === 'operator-opt-in')
     return t('Operator opt-in: add {id} to GEV_LIBRARY_ENABLE on the server', {
@@ -228,12 +218,11 @@ export function libraryRowMatches(row, { query, family, availableOnly }) {
 
 /**
  * Browse order: what a viewer can add first, then what this instance would
- * need to switch on, then packs (which a host layer owns), each by title.
+ * need to switch on, each by title.
  * @param {Array<{ entry: object, available: boolean }>} rows
  */
 export function sortLibraryRows(rows) {
-  const rank = ({ entry, available }) =>
-    entry.kind === 'pack' ? 2 : available ? 0 : 1;
+  const rank = ({ available }) => (available ? 0 : 1);
   return [...rows].sort(
     (a, b) =>
       rank(a) - rank(b) || a.entry.title.localeCompare(b.entry.title, 'en'),

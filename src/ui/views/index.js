@@ -1,7 +1,6 @@
 import { createApp } from 'vue';
 import { applicationPinia } from '../vueRuntime.js';
 import { applicationI18n } from '../i18n.js';
-import WelcomeView from './WelcomeView.vue';
 import ContextView from './ContextView.vue';
 import LayerPanelsView from './LayerPanelsView.vue';
 import CommandDockView from './CommandDockView.vue';
@@ -25,7 +24,6 @@ export const APPLICATION_VIEWS = Object.freeze({
   'command-dock': CommandDockView,
   'layer-panels': LayerPanelsView,
   context: ContextView,
-  welcome: WelcomeView,
   'intel-hud': IntelHudView,
   stories: StoriesView,
 });

@@ -24,8 +24,6 @@ Google Maps provides direct photorealistic 3D and place search; Cesium ion
 provides ion-hosted Google 3D plus optional Bing/world-terrain stacks.
 On macOS the launcher pulls optional keys from
 the Keychain; on any platform you can pass them as env vars or use a `.env`.
-People who only want to run the app can instead install the repository directly
-through Pinokio; the terminal path above remains the contributor path.
 
 Open `http://localhost:4173`. Before sending a PR run `npm run build`, `npm test`, and `npm run test:track` (dev server must be up) — **all three must stay green.**
 
@@ -38,7 +36,7 @@ Open `http://localhost:4173`. Before sending a PR run `npm run build`, `npm test
   dev server** (default `http://localhost:4173`). To target another instance,
   run `npm run test:track -- --url <app-url>` (or
   `node scripts/track-regression.mjs --url <app-url>`). It does not depend on
-  live OpenSky / adsb.lol / AISStream (those are optional or rate-limited
+  live OpenSky / adsb.lol (those are optional or rate-limited
   locally); it installs a persistent `fetch` shim that returns synthetic
   aircraft in the exact upstream payload shapes the layers parse.
 - **`npm run build`** — production Vite build. No server or credentials
@@ -69,14 +67,15 @@ Feature gates and a few supporting modules live under the same filename pattern:
 
 ```bash
 ls scripts/qa-*.mjs            # gates and their supporting modules
-head -40 scripts/qa-radio.mjs  # what this runnable gate proves and how to run it
+head -40 scripts/qa-stories.mjs  # what this runnable gate proves and how to run it
 ```
 
 Runnable gate entrypoints document what they assert and how to invoke them.
 Most need a dev server; some also need a specific provider key or port. Follow
 the entrypoint's header rather than assuming every matching file accepts the
-same arguments. Four have an `npm run` alias: `qa:map-source-tray`,
-`qa:street-level`, `qa:street-level:fixtures` and `qa:transit`.
+same arguments. Some have an `npm run` alias, such as `qa:map-source-tray`.
+Some still name upstream layers this map removed (issue 68) and need updating
+before use.
 
 If you aren't sure which gate covers your change, search `docs/CURRENT-STATE.md`
 for the feature: it names the gate for many of them, and it's the authoritative
@@ -84,11 +83,10 @@ runtime reference either way. `scripts/qa-l9-matrix.mjs` aggregates the broader
 release-candidate checks and selected harnesses; it does not replace the focused
 gate for the feature you changed.
 
-> **CI covers only two of these for you.** The workflow runs the setup policy
+> **CI covers only some of these for you.** The workflow runs the setup policy
 > checks, the formatting and package-boundary checks, the unit suite and the
 > production build, plus a Windows onboarding job. It runs neither
-> `npm run test:track` nor any `qa-*.mjs` gate except the Street Level fixture
-> gate (`street-level-browser` job) — they need a live dev server and a
+> `npm run test:track` nor any `qa-*.mjs` gate: they need a live dev server and a
 > browser. Include the applicable local run in your PR's validation evidence.
 
 ## Share-link layer tokens
@@ -128,10 +126,8 @@ prints anything; never fix that by renaming or deleting PR A's published token.
 
 The highest-leverage places to jump in:
 
-- **🌆 Add a CCTV source pack.** Austin is the reference camera source. Follow the [CCTV integration workflow](docs/CCTV_INTEGRATION.md) for source review, provider registration, proxy security, tests, and attribution. The proxy only fetches server-registered URLs — never client-supplied ones; see [SECURITY.md](SECURITY.md).
 - **📚 Add a Data Library entry.** A regional or niche source that is not a core layer belongs in the Data Library: one JSON manifest pointing at a live API, provider-hosted file or tile endpoint, with its licence and attribution, and no JavaScript. See [docs/DATA-LIBRARY.md](docs/DATA-LIBRARY.md). Library entries use their own share-token ledger, not the layer tokens below.
 - **🛰️ Add or improve a data layer.** Layer factories live in `src/layers/<family>/`, with source, record, controller and renderer owners implementing the layer interface (`init/enable/disable/update/destroy/getStats`, optional `getDetectableObjects`/`getStats`). Use an existing layer as a template, and see [Adding a new layer](#adding-a-new-layer) for what the PR needs.
-- **🎙️ Extend voice control.** Voice arguments are defined in `src/voice/actionSchemas.js`, with server-side descriptions in `server/providers/openai/tools.js` and client-side execution in `src/voice/gevActions.js`. Keep the tool surface tight and the responses honest (confirm only what actually happened).
 - **🎨 Add a visual style.** Styles are GLSL post-process shaders in `src/styles/`.
 - **🐛 Fix bugs / improve the first-run experience.** See [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
 

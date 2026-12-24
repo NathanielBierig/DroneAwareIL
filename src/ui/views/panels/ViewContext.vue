@@ -5,7 +5,7 @@ import { contextNeedle, contextSearchText, matchesContextSearch } from '../../co
 import { formatNumber, t, tn } from '../../../i18n/index.js';
 import { citiesAround, countryName, nearestCity } from '../../../data/wikidataCities.js';
 import { useEntityCardStore } from '../../stores/entityCard.js';
-import { useOmnibarStore } from '../../stores/omnibar.js';
+import { useShellActionsStore } from '../../stores/shellActions.js';
 import { shownLayerName } from '../../layerNames.js';
 import { entityKind } from '../../../data/entityContext.js';
 import SpotConditions from './SpotConditions.vue';
@@ -172,12 +172,10 @@ watch(
   { immediate: true },
 );
 const goToTown = (town) =>
-  omnibar.runner
-    ? omnibar.runner('fly_to_location', { latitude: town.latitude, longitude: town.longitude, query: town.name })
-    : null;
+  store.goTo({ lat: town.latitude, lon: town.longitude, kind: 'town' });
 
-// What each layer that is on is made of (aircraft: civilian, military and on
-// the ground, then by type; vessels by type; and so on): of everything it has
+// What each layer that is on is made of (aircraft: in the air and on the
+// ground, then by type): of everything it has
 // at globe view, of what is in view once zoomed in. Each split is a bar whose
 // segments are its parts.
 const SPLIT_COLORS = ['#36dcff', '#ffb547', '#8f9aa3', '#c792ff', '#4be3a0'];
@@ -239,8 +237,7 @@ const liveLayers = computed(() => {
 // tiles that turn them on. A count is kept while its layer reloads, so the
 // tiles hold steady, and it does not change as the camera moves.
 const lastCounts = new Map();
-const TILE_ICONS = { cctv: 'videocam', traffic: 'traffic', fires: 'local_fire_department' };
-const tileIcon = (id) => TILE_ICONS[id] || entityKind(id).icon;
+const tileIcon = (id) => entityKind(id).icon;
 const worldTiles = computed(() => {
   void tick.value;
   const on = liveLayers.value
@@ -254,23 +251,23 @@ const worldTiles = computed(() => {
 });
 
 function turnOff(layer) {
-  void omnibar.controls?.setLayer(layer.id, false);
+  void shellActions.controls?.setLayer(layer.id, false);
   setTimeout(() => tick.value++, 800);
 }
 
 // The most used layers that are off, as switches.
-const omnibar = useOmnibarStore();
-const POPULAR = ['flights', 'ais-live-vessels', 'satellites', 'earthquakes', 'cctv', 'fires', 'traffic', 'weather-cyclones'];
+const shellActions = useShellActionsStore();
+const POPULAR = ['flights'];
 const offLayers = computed(() => {
   void tick.value;
-  return (omnibar.controls?.layers() || [])
+  return (shellActions.controls?.layers() || [])
     .filter((layer) => POPULAR.includes(layer.id) && !layer.enabled)
     .sort((a, b) => POPULAR.indexOf(a.id) - POPULAR.indexOf(b.id))
     .slice(0, 4)
     .map((layer) => ({ id: layer.id, name: shownLayerName(layer.name, layer.id) }));
 });
 function turnOn(layer) {
-  void omnibar.controls?.setLayer(layer.id, true);
+  void shellActions.controls?.setLayer(layer.id, true);
   setTimeout(() => tick.value++, 1500);
 }
 
@@ -415,10 +412,5 @@ const distance = (km) =>
       </div>
     </div>
 
-    <div class="view-context__actions">
-      <UiButton class="entity-card__action entity-card__action--ask" @click="store.askAboutView(groups)">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>{{ t("Ask GEV what's here") }}
-      </UiButton>
-    </div>
   </section>
 </template>

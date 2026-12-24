@@ -200,6 +200,9 @@ function setupForm() {
   // fetches through the server's cache, like any other.
   onLocaleChange(() => {
     fillPlaces();
+    const altitude = $('altitude').value;
+    syncAltitudes();
+    $('altitude').value = altitude;
     $('controls').requestSubmit();
   });
 }

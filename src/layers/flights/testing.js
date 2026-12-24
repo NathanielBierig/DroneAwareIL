@@ -167,12 +167,6 @@ export function createTesting({
     flightState._positionHistory.set(icao24, history);
   }
 
-  /** Expose the military-suppression decision for the civil duplicate. */
-
-  function _militaryLayerSuppressesForTest(icao24) {
-    return parts.tracking._militaryLayerSuppresses(icao24);
-  }
-
   /** Arm the deferred restore latch directly, without a full setParams turn. */
 
   function _armFlightTrackingRestoreForTest(id, origin = 'share-restore') {
@@ -303,7 +297,6 @@ export function createTesting({
     _setTrackedFlightRefreshStateForTest,
     _setFlightTrackingRefreshOutcomeForTest,
     _addFlightTrackingCandidateForTest,
-    _militaryLayerSuppressesForTest,
     _armFlightTrackingRestoreForTest,
     _pendingFlightTrackingRestoreForTest,
     _applyPendingFlightTrackingRestoreForTest,

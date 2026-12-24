@@ -70,9 +70,8 @@ test('dev-fresh passes names-only boot provenance before resolving file fallback
   const dotenvResolution = source.indexOf('GOOGLE_MAPS_API_KEY_ENV="${GOOGLE_MAPS_API_KEY:-}"');
   assert.ok(capture >= 0 && capture < dotenvResolution, 'parent-shell provenance must be captured first');
   for (const name of [
-    'GOOGLE_MAPS_API_KEY', 'CESIUM_ION_TOKEN', 'OPENAI_API_KEY', 'AISSTREAM_API_KEY',
-    'FIRMS_MAP_KEY', 'TOMTOM_API_KEY', 'OPENSKY_CLIENT_ID',
-    'OPENSKY_CLIENT_SECRET', 'LL2_API_TOKEN',
+    'GOOGLE_MAPS_API_KEY', 'CESIUM_ION_TOKEN',
+    'OPENSKY_CLIENT_ID', 'OPENSKY_CLIENT_SECRET',
   ]) {
     assert.match(source, new RegExp(`KEY_SETUP_EXTERNAL_KEYS\\+=\\(${name}\\)`));
   }
@@ -106,7 +105,6 @@ bashTest('dev-fresh reports the real keyless startup map and fallback', async ()
   );
 });
 
-
 // Stock macOS ships bash 3.2, where expanding an EMPTY array under `set -u`
 // is a fatal "unbound variable" — the `:-` guard on the provenance CSV is what
 // keeps the keyless `dev-fresh.sh` launch alive there. Newer bash never fails
@@ -128,7 +126,7 @@ bashTest('the external-keys provenance block survives set -u keyless and joins n
   const keyless = await run('bash', ['-c', probe], { env: { PATH: process.env.PATH } });
   assert.equal(keyless.stdout, '');
   const keyed = await run('bash', ['-c', probe], {
-    env: { PATH: process.env.PATH, FIRMS_MAP_KEY: 'x', TOMTOM_API_KEY: 'y' },
+    env: { PATH: process.env.PATH, CESIUM_ION_TOKEN: 'x', OPENSKY_CLIENT_ID: 'y' },
   });
-  assert.equal(keyed.stdout, 'FIRMS_MAP_KEY,TOMTOM_API_KEY');
+  assert.equal(keyed.stdout, 'CESIUM_ION_TOKEN,OPENSKY_CLIENT_ID');
 });

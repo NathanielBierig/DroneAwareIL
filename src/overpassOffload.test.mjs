@@ -15,7 +15,6 @@ import {
   resolveOutlineWithRetry,
   createAnnotationEngine,
 } from './annotations/annotationEngine.js';
-import { buildOverpassQuery } from './layers/alpr/records.js';
 
 function env(t, value) {
   const prior = process.env.OVERPASS_UPSTREAMS;
@@ -111,7 +110,6 @@ test('zero egress: every Overpass consumer reaches real default handlers, and re
   const handlers = routes(overpassProxy(), regionalBriefProxy());
   const queries = [
     '[out:json];way["highway"="primary"](30.2,-97.8,30.3,-97.7);out geom;',
-    buildOverpassQuery(30.2, -97.8, 30.3, -97.7),
   ];
   for (const q of queries) {
     const response = await call(handlers, '/api/overpass', {

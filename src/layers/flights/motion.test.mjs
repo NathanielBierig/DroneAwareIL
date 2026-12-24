@@ -3,9 +3,7 @@ import assert from 'node:assert/strict';
 import * as Cesium from 'cesium';
 import { createMotion } from './motion.js';
 import { arcOffsetEnu } from '../../data/motionModel.js';
-import { createMotion as createMilitaryMotion } from '../military/motion.js';
 import { createQueries } from './queries.js';
-import { createQueries as createMilitaryQueries } from '../military/queries.js';
 import { layerPlacement } from '../../data/placementProvider.js';
 import { observeLiveAircraft } from './placed.js';
 
@@ -256,12 +254,6 @@ for (const [name, create, record, queriesOf] of [
     createMotion,
     { velocity: 100, true_track: 90, renderAltitudeM: 1234 },
     createQueries,
-  ],
-  [
-    'military',
-    createMilitaryMotion,
-    { speedMps: 100, track: 90, renderAltitudeM: 1234 },
-    createMilitaryQueries,
   ],
 ]) {
   test(`${name} aircraft waiting where a placement holds them still show their reported speed`, () => {

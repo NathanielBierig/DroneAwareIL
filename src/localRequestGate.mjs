@@ -1,13 +1,11 @@
 /**
- * Same-site request gate for the cost-bearing and log endpoints.
+ * Same-site request gate for the cost-bearing endpoints.
  *
  * The credential panel has its own stricter gate (`admitKeySetupRequest` in
  * keySetupCore.mjs): loopback socket + local Host + exact Origin + JSON
- * Content-Type. The endpoints behind this gate — `/api/realtime/token` (mints
- * an OpenAI Realtime token = spends money), `/api/openai/hud-summary` (OpenAI
- * spend), `/api/google/nearby-places` (Google spend),
- * `/api/realtime/debug-log` (appends to a local JSONL) and the quota-bearing
- * routes SECURITY.md lists with them — were previously ungated, so a hostile
+ * Content-Type. The endpoints behind this gate — `/api/google/nearby-places`
+ * (Google spend) and the quota-bearing routes SECURITY.md lists with it — were
+ * previously ungated, so a hostile
  * web page open in the same browser could reach them cross-site: a `fetch`
  * carries a foreign `Origin`, and an `<img>`/navigation carries NO `Origin`
  * at all but does carry `Sec-Fetch-Site: cross-site`. The keyless map routes
@@ -15,8 +13,7 @@
  * `admitSameSiteKeyless` with the forwarding-header refusal switched off.
  *
  * This module is the pure core that refuses those shapes while keeping the
- * documented `HOST=0.0.0.0` LAN opt-in and non-browser loopback tools (the two
- * repo QA harnesses POST the token endpoint from Node with no Origin) working.
+ * documented `HOST=0.0.0.0` LAN opt-in and non-browser loopback tools working.
  * It deliberately does NOT require a loopback remote address (that belongs only
  * to the credential panel), the presence of an `Origin`, or a JSON
  * Content-Type. It touches nothing but its arguments, so every refusal below is

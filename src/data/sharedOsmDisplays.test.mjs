@@ -8,11 +8,6 @@ import { bindFakeGroundRenderer } from '../testSupport/fakeGroundRenderer.mjs';
 import { bindRenderer } from '../render/rendererOf.js';
 import { createInfrastructureLayers } from './infrastructure.js';
 import { createWorldAnnotationRenderer } from '../annotations/worldAnnotationRenderer.js';
-import { createDirectionsLayer } from '../layers/directions/index.js';
-import { createDirectionsSource } from '../layers/directions/source.js';
-import { createLifecycle as createCctvLifecycle } from '../layers/cctv/lifecycle.js';
-import * as input from './inputOwnership.js';
-import { createOverpassAlprSource } from '../layers/alpr/source.js';
 // The infrastructure layers take clicks through the input port, which their
 // fake renderer leaves to the Cesium adapter's factories.
 import '../render/cesium/camera.js';
@@ -62,36 +57,4 @@ test('voice route geometry introduces the shared OSM credit', (t) => {
   renderer.add({ id: 'route', type: 'route', color: 'primary', anchor: { lat: 0, lon: 0 }, path: [{ lat: 0, lon: 0 }, { lat: 0.01, lon: 0.01 }] });
   assertCredit(v); renderer.destroy();
   assert.equal(v.credits.filter(c => c.showOnScreen).length, 0);
-});
-
-test('Directions introduces the shared OSM credit when the requested route draws', async (t) => {
-  const v = viewer(t, { draw: fakeDrawPort() });
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ ok: true, geometry: [[0, 0], [0.01, 0.01]], steps: [] }));
-  const layer = createDirectionsLayer({ source: createDirectionsSource(), services: {
-    credits: { showOsmCredit, hideOsmCredit }, input, camera: {},
-    overlays: { setOverlayEntries: noop, setOverlaySourceVisible: noop, clearOverlaySource: noop },
-    render: { governorRequestRender: noop, holdContinuousRender: noop, releaseContinuousRender: noop },
-    sprites: {},
-    picking: { registerPickOwner: noop, unregisterPickOwner: noop },
-    ground: { warmGroundFloor: noop, resolveGroundFloorCells: async () => {} },
-  } });
-  layer.init(v); layer.enable(v);
-  layer.placeEndpoint('a', { lat: 0, lon: 0 }); layer.placeEndpoint('b', { lat: 0.01, lon: 0.01 });
-  for (let i = 0; i < 30; i++) await Promise.resolve();
-  assert.equal(layer.getStats().error, null);
-  assertCredit(v); await layer.destroy(v);
-  assert.equal(v.credits.filter(c => c.showOnScreen).length, 0);
-});
-
-test('Warendorf webcam display introduces the shared OSM credit', (t) => {
-  const v = viewer(t), empty = new Proxy({}, { get: () => noop });
-  const lifecycle = createCctvLifecycle({ state: { _viewer: v, _records: [{ camera: { id: 'warendorf-marktplatz-rathaus', cityId: 'warendorf' } }], _recordById: new Map(), _cctvOverlayHost: overlayHost },
-    services: { credits: { showOsmCredit, hideOsmCredit }, sprites: empty, activation: empty, picking: empty, focus: empty, render: empty },
-    parts: { selection: empty, geometryQueue: empty, rendering: empty, projection: empty, cards: empty, presentation: empty, navigation: empty }, source: {} });
-  lifecycle.methods.enable(); assertCredit(v); lifecycle.methods.disable();
-  assert.equal(v.credits.filter(c => c.showOnScreen).length, 0);
-});
-
-test('optional Overpass ALPR adapter uses the shared contributor wording', () => {
-  assert.equal(createOverpassAlprSource().attribution.text, '© OpenStreetMap contributors');
 });

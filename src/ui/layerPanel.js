@@ -3,7 +3,7 @@ import LayerRows from './layerPanel/LayerRows.vue';
 import { layerFeedState } from '../data/feedState.js';
 export { layerFeedState } from '../data/feedState.js';
 import { GUIDANCE_STATUSES } from '../loadingFeedback.js';
-import { keyGuidanceText, keyRequirementText } from './keyGuidance.js';
+import { keyRequirementText } from './keyGuidance.js';
 import {
   LAYER_NAME_KEYS,
   PANEL_LABEL_KEYS as PANEL_LABELS,
@@ -47,10 +47,8 @@ const PANEL_GROUPS = [
   {
     label: msg('Airspace'),
     ids: [
-      'alpr-cameras',
       'drone-airspace',
       'local-datacenters',
-      'telegeography-submarine-cables',
       'local-dams',
       'sea-marks',
       'ski-pistes',
@@ -58,62 +56,19 @@ const PANEL_GROUPS = [
   },
   {
     label: msg('Navigation signals'),
-    ids: [
-      'rocket-launches',
-      'earthquakes',
-      'local-firms',
-      'fire-perimeters',
-      'gnss-integrity',
-      's2-ghostmaps',
-    ],
-  },
-  {
-    label: msg('Wildlife'),
-    ids: ['wildlife-sightings'],
+    ids: ['gnss-integrity'],
   },
   {
     label: msg('Weather'),
-    ids: [
-      'air-quality',
-      'wind',
-      'weather-radar',
-      'weather-satellite',
-      'weather-lightning',
-      'weather-cyclones',
-    ],
+    ids: ['wind', 'weather-radar', 'weather-satellite', 'weather-lightning'],
   },
   {
     label: msg('Movement'),
-    ids: [
-      'satellites',
-      'flights',
-      'military',
-      'local-adsb',
-      'ais-live-vessels',
-      'traffic',
-      'transit',
-      'rail',
-      'bikeshare',
-    ],
-  },
-  {
-    label: msg('Cameras'),
-    ids: ['cctv', 'recent-imagery', 'street-level'],
-  },
-  // Directions renders in the Utilities panel, beside Draw and Import, and
-  // needs no heading there.
-  {
-    label: msg('Utilities'),
-    ids: ['directions', 'osm-places'],
-    containerId: 'utilities-toggles',
-  },
-  {
-    label: msg('Audio'),
-    ids: ['radio'],
+    ids: ['flights'],
   },
 ];
-const PANEL_ORDER = PANEL_GROUPS.flatMap(({ label, ids, containerId }) =>
-  ids.map((id) => ({ id, label, containerId })),
+const PANEL_ORDER = PANEL_GROUPS.flatMap(({ label, ids }) =>
+  ids.map((id) => ({ id, label })),
 );
 const PANEL_POSITIONS = new Map(
   PANEL_ORDER.map(({ id }, index) => [id, index]),
@@ -158,11 +113,7 @@ function panelLabel(layer) {
 export function layerKeyRequirementTooltip(layer = {}) {
   if (layer?.stats?.keyRequired !== true) return '';
   const requiresKeyId = String(layer.requiresKeyId || '').trim();
-  // A layer with several sources also names the ones it could use instead.
-  return keyGuidanceText(
-    requiresKeyId ? keyRequirementText(requiresKeyId) : '',
-    layer.stats.keyAlternatives || [],
-  );
+  return requiresKeyId ? keyRequirementText(requiresKeyId) : '';
 }
 
 function legendCountText(count, unit) {
@@ -304,11 +255,7 @@ export class LayerPanel {
     this._generation = 0;
     this._removers = [];
     this._destroyed = false;
-    /** @type {Map<string, HTMLElement>} lists of their own, by element id */
-    this._groupContainers = new Map();
     this._cancelRowControlsRefresh = null;
-    this._recentImageryFactory = null;
-    this._recentImageryPanel = null;
     this._rows = [];
     this._rowViews = new Map();
     this._pending = new Set();
@@ -318,21 +265,9 @@ export class LayerPanel {
     this._releaseBindings();
     if (this._toggleContainer && this._toggleContainer !== container)
       renderVue(null, this._toggleContainer);
-    for (const element of this._groupContainers.values())
-      renderVue(null, element);
     // The rows replace whatever the container held before.
     if (container && !container._vnode) container.replaceChildren();
     this._toggleContainer = container;
-    // A group with a list of its own (Directions in Utilities) renders there;
-    // without that list it stays in Data Layers under its heading.
-    this._groupContainers = new Map();
-    for (const { containerId } of PANEL_GROUPS) {
-      const element =
-        containerId && container?.ownerDocument?.getElementById?.(containerId);
-      if (!element) continue;
-      if (!element._vnode) element.replaceChildren();
-      this._groupContainers.set(containerId, element);
-    }
     this._weatherPanel?.destroy();
     this._weatherPanel = createWeatherPanel({
       clock: this.weatherClock,
@@ -340,28 +275,7 @@ export class LayerPanel {
         container?.ownerDocument?.getElementById?.('weather-panel-body'),
       setLayerParams: this.setLayerParams,
     });
-    this._mountRecentImagery();
     this._renderToggles();
-  }
-  /**
-   * Host the Recent Imagery readout in its rail body, like the weather
-   * readout. The application supplies the factory once the layer, viewer and
-   * box tool exist; a remount rebuilds the readout in place.
-   * @param {((container: HTMLElement) => { destroy: () => void } | null) | null} factory
-   */
-  attachRecentImagery(factory) {
-    if (this._destroyed) return;
-    this._recentImageryFactory = typeof factory === 'function' ? factory : null;
-    this._mountRecentImagery();
-  }
-  _mountRecentImagery() {
-    this._recentImageryPanel?.destroy();
-    this._recentImageryPanel = null;
-    const container = this._toggleContainer?.ownerDocument?.getElementById?.(
-      'recent-imagery-panel-body',
-    );
-    if (container && this._recentImageryFactory)
-      this._recentImageryPanel = this._recentImageryFactory(container) || null;
   }
   _releaseBindings() {
     this._generation++;
@@ -375,12 +289,7 @@ export class LayerPanel {
     this._releaseBindings();
     this._weatherPanel?.destroy();
     this._weatherPanel = null;
-    this._recentImageryPanel?.destroy();
-    this._recentImageryPanel = null;
-    this._recentImageryFactory = null;
     if (this._toggleContainer) renderVue(null, this._toggleContainer);
-    for (const element of this._groupContainers.values())
-      renderVue(null, element);
     this._groupContainers = new Map();
     this._toggleContainer = null;
   }
@@ -403,15 +312,9 @@ export class LayerPanel {
     for (const layer of layers) {
       if (!layer.showInTogglePanel) continue;
       const group = panelGroup(layer);
-      const containerId =
-        PANEL_ORDER[PANEL_POSITIONS.get(layer.id)]?.containerId;
-      const container = this._groupContainers.has(containerId)
-        ? containerId
-        : null;
-      // A group in a list of its own needs no heading there.
-      if (!container && group && group !== previousGroup)
+      if (group && group !== previousGroup)
         this._rows.push({ key: `group:${group}`, heading: group });
-      previousGroup = container ? '' : group;
+      previousGroup = group;
       const readout = Boolean(this._rowControlsFor(layer.id)?.readout);
       const controls = this.hasRowControls(layer.id);
       if (controls) {
@@ -426,7 +329,6 @@ export class LayerPanel {
       this._rows.push({
         key: layer.id,
         id: layer.id,
-        container,
         count: !readout,
         controls: controls && !readout,
         info: false,
@@ -447,9 +349,7 @@ export class LayerPanel {
   _paint() {
     if (this._destroyed || !this._toggleContainer) return;
     const layers = new Map(this.getAll().map((layer) => [layer.id, layer]));
-    // Each list renders its own rows: Data Layers, and any group's own list.
-    const lists = new Map([[null, []]]);
-    for (const id of this._groupContainers.keys()) lists.set(id, []);
+    const items = [];
     for (const row of this._rows) {
       let item;
       if (row.heading) item = { key: row.key, heading: t(row.heading) };
@@ -458,25 +358,24 @@ export class LayerPanel {
         if (layer) this._rowViews.set(row.id, this._presentRow(row, layer));
         item = this._rowViews.get(row.id);
       }
-      if (item) lists.get(row.container ?? null).push(item);
+      if (item) items.push(item);
     }
     const generation = this._generation;
-    for (const [id, items] of lists)
-      renderVue(
-        h(LayerRows, {
-          items,
-          onToggle: (layerId) => this._toggle(layerId, generation),
-          onChip: (layerId, chipId) =>
-            this._selectChip(layerId, chipId, generation),
-          onListItem: (layerId, itemId) =>
-            this._selectListItem(layerId, itemId, generation),
-          onSlider: (layerId, sliderId, value) =>
-            this._moveSlider(layerId, sliderId, value, generation),
-          onRange: (layerId, rangeId, end, value) =>
-            this._pickRangeEnd(layerId, rangeId, end, value, generation),
-        }),
-        id === null ? this._toggleContainer : this._groupContainers.get(id),
-      );
+    renderVue(
+      h(LayerRows, {
+        items,
+        onToggle: (layerId) => this._toggle(layerId, generation),
+        onChip: (layerId, chipId) =>
+          this._selectChip(layerId, chipId, generation),
+        onListItem: (layerId, itemId) =>
+          this._selectListItem(layerId, itemId, generation),
+        onSlider: (layerId, sliderId, value) =>
+          this._moveSlider(layerId, sliderId, value, generation),
+        onRange: (layerId, rangeId, end, value) =>
+          this._pickRangeEnd(layerId, rangeId, end, value, generation),
+      }),
+      this._toggleContainer,
+    );
   }
 
   _presentRow(row, layer) {
@@ -686,8 +585,6 @@ export class LayerPanel {
               'weather-radar',
               'weather-satellite',
               'weather-lightning',
-              'weather-cyclones',
-              'air-quality',
             ].includes(layer.id),
         )
         .map((layer) => ({

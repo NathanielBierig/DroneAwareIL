@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDroneAirspaceLayer } from './index.js';
-import { cssColor } from '../../render/color.js';
-import { droneAirspaceAccent } from './cards.js';
 import { layerFeedState } from '../../data/feedState.js';
 import { clickCard } from '../../data/pickRegistry.js';
 import { fakeInputUnderLabel } from '../../input/testDoubles.mjs';
@@ -56,7 +54,7 @@ function harness(
       registerPickOwner: (layerId, predicate) => owners.set(layerId, predicate),
       unregisterPickOwner: (layerId) => owners.delete(layerId),
       // The card on top at a click, as the registry answers from the host.
-      // A mission label painted over everything comes first.
+      // Another label painted over everything comes first.
       clickCard: (click) =>
         clickCard(click) ??
         cardHit(click.screenPosition?.x, click.screenPosition?.y, {}),
@@ -180,7 +178,7 @@ test('clicking a zone publishes its card; empty space clears it', async () => {
   assert.equal(h.overlay.entries.get('drone-airspace')?.length ?? 0, 0);
 });
 
-test('a click on a mission label over the open zone card keeps it open and takes no zone beneath', async () => {
+test('a click on another label over the open zone card keeps it open and takes no zone beneath', async () => {
   let pickResult = null;
   let cardHitResult = null;
   const h = harness(
@@ -214,8 +212,7 @@ test('a click on a mission label over the open zone card keeps it open and takes
   h.layer.destroy();
 });
 
-// Another layer's card or label painted over the area (a quake's card or
-// magnitude label) is that layer's click: the area under it stands aside.
+// Another layer's card or label painted over the area  is that layer's click: the area under it stands aside.
 test("another layer's overlay on top keeps a click off the area", async () => {
   let pickResult = null;
   let foreignOnTop = false;

@@ -26,9 +26,9 @@ import {
   roundedRectPath,
 } from './worldOverlayDraw.js';
 import {
-  createCctvThumbnailOverlayEntry,
+  createThumbnailOverlayEntry,
   createFrameSlot,
-} from '../data/cctvCards.js';
+} from '../testSupport/thumbnailOverlayEntry.mjs';
 import { normalizeOverlayEntry } from './worldOverlay.js';
 import {
   CARD_PLATE_ALPHA,
@@ -243,7 +243,7 @@ test('distance scale matches the legacy infrastructure NearFarScalar curve', () 
   assert.equal(distanceScale(1_000_000, null), 1);
 });
 
-test("altitude scale preserves CCTV's exact smoothstep and linear waypoints", () => {
+test('altitude scale preserves the exact smoothstep and linear waypoints', () => {
   const curve = {
     fullEnd: 1800,
     midEnd: 6000,
@@ -336,7 +336,7 @@ test('tactical cards retain vertical-only placement and sprite-edge leaders', ()
   );
 });
 
-test('edge-clamped CCTV placements keep leaders vertical unless the anchor is outside the card', () => {
+test('edge-clamped thumbnail placements keep leaders vertical unless the anchor is outside the card', () => {
   const edgeClamped = placementVariants({
     anchorX: 20,
     anchorY: 160,
@@ -506,12 +506,12 @@ test('variant measurement and all six painters remain renderer-local', () => {
   assert.ok(trackLayout.w >= 'CAMERA 12 · LIVE'.length * 6);
 });
 
-test('thumbnail painter preserves the shipped CCTV 104x77 geometry and drawing coordinates', () => {
+test('thumbnail painter preserves the 104x77 geometry and drawing coordinates', () => {
   const ctx = mockContext();
   const frameSlot = createFrameSlot();
   frameSlot.frame = { width: 192, height: 144 };
   frameSlot.stamp = 123;
-  const entry = createCctvThumbnailOverlayEntry({
+  const entry = createThumbnailOverlayEntry({
     id: 'cam-a',
     position: { x: 1, y: 2, z: 3 },
     title: 'Main & Fifth Avenue',
@@ -538,7 +538,7 @@ test('thumbnail painter preserves the shipped CCTV 104x77 geometry and drawing c
   assert.deepEqual(
     ctx.calls.find(([name]) => name === 'strokeStyle'),
     ['strokeStyle', 'rgba(107, 232, 255, 0.6)'],
-    'CCTV leader uses the source cyan token rather than the generic leader fallback',
+    'the leader uses the source cyan token rather than the generic leader fallback',
   );
   assert.deepEqual(
     ctx.calls.find(([name]) => name === 'moveTo'),
@@ -557,7 +557,7 @@ test('thumbnail painter preserves the shipped CCTV 104x77 geometry and drawing c
 test('photo thumbnails letterbox square images and visibly paint attribution and disclaimers', () => {
   const ctx = mockContext();
   const entry = {
-    ...createCctvThumbnailOverlayEntry({
+    ...createThumbnailOverlayEntry({
       id: 'photo',
       position: { x: 1, y: 2, z: 3 },
       title: 'Synthetic bird',
@@ -587,7 +587,7 @@ test('photo thumbnails letterbox square images and visibly paint attribution and
 test('fixed-width photo thumbnails truncate the title and creator inside the 96px image width', () => {
   const ctx = mockContext();
   const entry = normalizeOverlayEntry('compact-photos', {
-    ...createCctvThumbnailOverlayEntry({
+    ...createThumbnailOverlayEntry({
       id: 'compact-photo',
       position: { x: 1, y: 2, z: 3 },
       title: 'A long synthetic organism name',

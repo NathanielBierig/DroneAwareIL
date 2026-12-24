@@ -37,7 +37,7 @@ for (const side of ['left', 'right']) {
   });
 
   test(`${side} rail keeps no accordion on phones, where it is presented as tab sheets`, () => {
-    // A sheet (for example Cameras: CCTV with Street Level) shows several of the
+    // A sheet (for example More: Presets with Display) shows several of the
     // rail's panels at once; the accordion would collapse all but one.
     const f = fixture(side, { mobile: true });
     f.expand(f.first, 250);
@@ -549,29 +549,32 @@ test('natural height includes visible content, margins and wrapper chrome, exclu
 });
 
 // Reproduce the allocation-dependent readings seen beside the weather card.
-// Outside measurement, CCTV is 391 px in focus and 629 px in normal mode;
+// Outside measurement, the tall panel is 391 px in focus and 629 px in normal mode;
 // Removing only the allocation leaves focus CSS active: its next reading is
 // 422 px, so the old decision exits focus and then re-enters on the 629 px read.
 function thrashingRightRail({
   focused = false,
   weatherOpen = false,
-  tallId = 'cctv-panel',
+  tallId = 'global-context-panel',
 } = {}) {
   const f = fixture('right');
   f.options.windowRef.innerHeight = 920;
   f.options.leftStack.rect.top = 439.6;
   f.stack.computed.rowGap = '8px';
   const display = element('pp-toggles', { collapsed: true });
-  const cctv = element(tallId, { height: 629 });
+  const tall = element(tallId, { height: 629 });
   const weather = element('weather-panel', {
     height: 444,
     collapsed: !weatherOpen,
   });
-  const context = element('global-context-panel', { collapsed: true });
+  const context = element(
+    tallId === 'global-context-panel' ? 'news-panel' : 'global-context-panel',
+    { collapsed: true },
+  );
   if (!weatherOpen) weather.classList.add('layout-auto-collapsed');
-  f.stack.children = [display, cctv, weather, context];
+  f.stack.children = [display, tall, weather, context];
   f.stack.classList.toggle('layout-focus', focused);
-  f.options.preferredPanelId = cctv.id;
+  f.options.preferredPanelId = tall.id;
   f.options.displayPanel = display;
   const allocation = '--right-panel-allocated-height';
   const measuring = () =>
@@ -609,13 +612,13 @@ function thrashingRightRail({
       },
     });
   }
-  return { ...f, cctv, weather };
+  return { ...f, tall, weather };
 }
 
 for (const focused of [false, true]) {
-  test(`right rail settles mode-dependent CCTV and weather heights within two passes from ${focused ? 'focus' : 'normal'}`, () => {
+  test(`right rail settles mode-dependent tall-panel and weather heights within two passes from ${focused ? 'focus' : 'normal'}`, () => {
     const f = thrashingRightRail({ focused });
-    assert.equal(f.cctv.getBoundingClientRect().height, focused ? 391 : 629);
+    assert.equal(f.tall.getBoundingClientRect().height, focused ? 391 : 629);
     assert.equal(f.weather.getBoundingClientRect().height, focused ? 44 : 0);
     const modes = [];
     const needs = [];
@@ -629,25 +632,25 @@ for (const focused of [false, true]) {
     assert.deepEqual(modes.slice(1), Array(9).fill(true));
     assert.deepEqual(needs, Array(10).fill('681.0'));
     assert.equal(f.retries(), 0);
-    assert.equal(f.cctv.writes.filter(([op]) => op === 'remove').length, 0);
+    assert.equal(f.tall.writes.filter(([op]) => op === 'remove').length, 0);
   });
 }
 
-// The hysteresis applies to panels that size to their content; CCTV and
-// Context take the column's full height whenever they are open.
+// The hysteresis applies to panels that size to their content;
+// Context takes the column's full height whenever it is open.
 test('right rail keeps focus through 30 px content growth inside the hysteresis band', () => {
   const f = thrashingRightRail({ tallId: 'news-panel' });
   f.run();
   // Header + gap contribute 52 px: need moves 420 -> 450 -> 420.
   for (const height of [368, 398, 368, 398, 368]) {
-    f.cctv.intrinsicHeight = height;
+    f.tall.intrinsicHeight = height;
     f.run();
     assert.equal(f.stack.classList.contains('layout-focus'), true);
   }
-  f.cctv.intrinsicHeight = 335; // Need 387 < 443.6 - 55.2.
+  f.tall.intrinsicHeight = 335; // Need 387 < 443.6 - 55.2.
   f.run();
   assert.equal(f.stack.classList.contains('layout-focus'), false);
-  f.cctv.intrinsicHeight = 365;
+  f.tall.intrinsicHeight = 365;
   f.run();
   assert.equal(f.stack.classList.contains('layout-focus'), false);
 });
@@ -656,26 +659,26 @@ test('right rail enters focus only above available height and leaves below the f
   const f = thrashingRightRail({ tallId: 'news-panel' });
   f.options.windowRef.innerHeight = 1000;
   f.options.leftStack.rect.top = 500;
-  f.cctv.intrinsicHeight = 408; // Need equals available (460 px).
+  f.tall.intrinsicHeight = 408; // Need equals available (460 px).
   f.run();
   assert.equal(f.stack.classList.contains('layout-focus'), false);
-  f.cctv.intrinsicHeight = 409;
+  f.tall.intrinsicHeight = 409;
   f.run();
   assert.equal(f.stack.classList.contains('layout-focus'), true);
-  f.cctv.intrinsicHeight = 348; // Need equals the 400 px exit boundary.
+  f.tall.intrinsicHeight = 348; // Need equals the 400 px exit boundary.
   f.run();
   assert.equal(f.stack.classList.contains('layout-focus'), true);
-  f.cctv.intrinsicHeight = 347;
+  f.tall.intrinsicHeight = 347;
   f.run();
   assert.equal(f.stack.classList.contains('layout-focus'), false);
 });
 
-test('an open CCTV panel takes the full column however short its content', () => {
-  const f = thrashingRightRail();
-  f.cctv.intrinsicHeight = 200;
+test('an open Context panel takes the full column however short its content', () => {
+  const f = thrashingRightRail({ tallId: 'global-context-panel' });
+  f.tall.intrinsicHeight = 200;
   f.run();
   assert.equal(f.stack.classList.contains('layout-focus'), true);
-  f.cctv.classList.add('collapsed');
+  f.tall.classList.add('collapsed');
   f.run();
   assert.equal(f.stack.classList.contains('layout-focus'), false);
 });
@@ -700,12 +703,12 @@ test('right rail reopening a peer outside the rail keeps one owner without retry
   f.run();
   assert.equal(f.retries(), 0);
   assert.equal(f.weather.classList.contains('collapsed'), true);
-  assert.equal(f.cctv.classList.contains('collapsed'), false);
+  assert.equal(f.tall.classList.contains('collapsed'), false);
 });
 
 test('right rail restores presentation even when intrinsic measurement throws', () => {
   const f = thrashingRightRail();
-  f.cctv.getBoundingClientRect = () => {
+  f.tall.getBoundingClientRect = () => {
     throw new Error('measurement failed');
   };
   assert.throws(() => f.run(), /measurement failed/);
@@ -760,7 +763,7 @@ for (const variant of ['minimal', 'full']) {
 // .panel-glow is absolutely positioned with a negative inset, so inside a
 // scroll container that overhang is no longer harmless paint: it becomes
 // 18–20px of scrollable overflow on both axes, drawing a horizontal scrollbar
-// band under the expanded CCTV/Context/Data panel plus a vertical scrollbar
+// band under the expanded Context/Data panel plus a vertical scrollbar
 // that scrolls nothing but glow. The narrow block therefore pins every hosted
 // glow to its panel box.
 
@@ -803,12 +806,7 @@ function flatRules(block) {
 
 test('narrow-screen rails pin every hosted panel glow inside its panel box', () => {
   const css = readStylesheet(new URL('../../style.css', import.meta.url));
-  for (const panel of [
-    'data-panel',
-    'utilities-panel',
-    'scene-panel',
-    'cctv-panel',
-  ]) {
+  for (const panel of ['data-panel', 'utilities-panel', 'scene-panel']) {
     // The glow rule may be shared: `#data-panel .panel-glow, #utilities-panel .panel-glow {`.
     assert.match(
       css,
@@ -964,29 +962,9 @@ test('the right rail is laid out again when the Stories card can appear or go', 
     addedNodes: added,
     removedNodes: removed,
   });
-  const bodyClass = (oldValue, now) => ({
-    type: 'attributes',
-    oldValue,
-    target: { classList: { contains: (name) => now.includes(name) } },
-  });
   // The card itself, or a wrapper holding it, comes or goes.
   assert.equal(movesStoriesCard(childList([node('hPop')])), true);
   assert.equal(movesStoriesCard(childList([], [node('', 'hPop')])), true);
-  // The welcome, which hides the card, is removed.
-  assert.equal(
-    movesStoriesCard(childList([], [node('first-run-launcher')])),
-    true,
-  );
   // Story playback's own changes do not lay the rail out.
   assert.equal(movesStoriesCard(childList([node('story-frame')])), false);
-  // Only the welcome's loading class coming or going counts.
-  assert.equal(
-    movesStoriesCard(bodyClass('first-run-opening-stories', ['stories-mode'])),
-    true,
-  );
-  assert.equal(
-    movesStoriesCard(bodyClass('', ['first-run-opening-stories'])),
-    true,
-  );
-  assert.equal(movesStoriesCard(bodyClass('a', ['b'])), false);
 });

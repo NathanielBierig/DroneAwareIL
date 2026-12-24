@@ -43,7 +43,6 @@ import {
   BY_STYLE,
   SHARE_VIEW_FLAGS,
   SHARE_VIEW_FOLLOW_OFFSET_DEFAULT,
-  SHARE_VIEW_FOLLOW_RANGE_MAX_M,
   SHARE_VIEW_STYLE_DEFAULTS,
   SHARE_VIEW_LAYER_OPTION_ABSENT,
   SHARE_VIEW_PANELS,
@@ -53,7 +52,6 @@ import {
   decodeShareView,
   encodeShareView,
   followCameraFor,
-  followOffsetFor,
   followOffsetFromEnu,
   followOffsetToEnu,
   layerTokenFromNumber,
@@ -288,34 +286,18 @@ test('every registered field round-trips at once', () => {
   layerState.enabledLayerIds = [
     'flights',
     'satellites',
-    'radio',
-    'recent-imagery',
-    'street-level',
+    'weather-satellite',
+    'wind',
   ];
   Object.assign(layerState.options.flights, {
     models3d: true,
     models3dMode: 'all',
   });
-  Object.assign(layerState.options.radio, {
-    filter: 'genre:jazz & blues',
-    volume: 0.35,
+  Object.assign(layerState.options['weather-satellite'], {
+    infrared: 35,
+    product: 'clouds',
   });
-  Object.assign(layerState.options['recent-imagery'], {
-    west: -12345678,
-    east: 12345678,
-    south: -8505110,
-    north: 8505110,
-    a: 'S30:2026-09-18',
-    b: 'VIIRS:2025-01-02',
-    mode: 2,
-    split: 37,
-    viirs: true,
-  });
-  Object.assign(layerState.options['street-level'], {
-    mapillary: false,
-    providerSwitches: 'abc-1*def-0',
-    sinceDays: 365,
-  });
+  Object.assign(layerState.options.wind, { model: 'ifs', overlay: 'speed' });
   const state = {
     view: {
       kind: 'thing',
@@ -772,8 +754,8 @@ test('panels: the Space Missions panel round-trips, and older links keep its def
 test('a place view opens at its camera; a thing view also names what to follow', () => {
   const place = decodeOk(encodeShareView({ lat: 1, lon: 2 })).state;
   assert.deepEqual(place.view, { kind: 'place' });
-  for (const entry of SHARE_VIEW_ENTITY_KINDS) {
-    const id = entry.idForm === 'hex24' ? '3c6444' : '25544';
+  for (const entry of SHARE_VIEW_ENTITY_KINDS.filter((e) => !e.retired)) {
+    const id = '3c6444';
     const { state } = decodeOk(
       encodeShareView({
         lat: 1,
@@ -800,15 +782,9 @@ test('thing ids use the compact numeric form when they can, text otherwise', () 
     ).length;
   assert.equal(size('aircraft', 'ffffff'), size('aircraft', '000001') + 3);
   assert.ok(size('aircraft', '~abc123') > size('aircraft', 'abc123'));
-  assert.ok(
-    size('vessel', '366999712') < size('vessel', '002442000'),
-    'leading zeros keep the text form',
-  );
   for (const [kind, id] of [
     ['aircraft', '000000'],
-    ['vessel', '002442000'],
-    ['military_aircraft', 'adsb_x-1'],
-    ['satellite', '1'],
+    ['aircraft', 'adsb_x-1'],
   ])
     assert.equal(
       decodeOk(
@@ -819,7 +795,7 @@ test('thing ids use the compact numeric form when they can, text otherwise', () 
   // Invalid ids and kinds normalize to a place view.
   for (const entity of [
     { kind: 'aircraft', id: 'NOT VALID' },
-    { kind: 'satellite', id: 'abc' },
+    { kind: 'satellite', id: '25544' },
     { kind: 'ufo', id: '1' },
   ])
     assert.deepEqual(
@@ -862,17 +838,17 @@ test('last-known time is stored relative to the created-at time when there is on
 
 test('tracking selections in layer options become a thing view', () => {
   const layerState = createDefaultLayerState();
-  layerState.enabledLayerIds = ['military'];
-  layerState.options.flights.selectedMilitaryTrackingId = 'AE1234';
+  layerState.enabledLayerIds = ['flights'];
+  layerState.options.flights.selectedFlightsTrackingId = 'A1B2C3';
   const state = normalizeShareViewState({ layerState });
   assert.deepEqual(state.view, {
     kind: 'thing',
-    entity: { kind: 'military_aircraft', id: 'ae1234' },
+    entity: { kind: 'aircraft', id: 'a1b2c3' },
     offset: { ...SHARE_VIEW_FOLLOW_OFFSET_DEFAULT },
     lastKnown: null,
   });
   assert.equal(
-    state.layerState.options.flights.selectedMilitaryTrackingId,
+    state.layerState.options.flights.selectedFlightsTrackingId,
     null,
   );
   assertRoundTrip({ layerState });
@@ -1309,7 +1285,7 @@ test('the derived camera looks at the fix from the offset, even from orbit', () 
 test('a fix without its own time is as of the link', () => {
   const view = {
     kind: 'thing',
-    entity: { kind: 'satellite', id: '25544' },
+    entity: { kind: 'aircraft', id: 'a1b2c3' },
     lastKnown: { lat: 1, lon: 2, alt: 420000 },
   };
   const state = normalizeShareViewState({ view, sharedAtMs: NOW_MS });
@@ -1404,7 +1380,7 @@ test('future panel values and style tokens are skipped, not applied', () => {
   assert.equal(styleResult.unknownFields.length, 2);
 });
 
-test('a layer option filed under a mirror layer is ignored', () => {
+test('a layer option filed under a removed layer is ignored', () => {
   const writer = new WireWriter();
   writer.bytes.push(1);
   const military = layerTokenNumber('m');
@@ -1418,10 +1394,8 @@ test('a layer option filed under a mirror layer is ignored', () => {
       .finish(),
   );
   const result = decodeOk(hashOf(writer.finish()));
-  assert.deepEqual(result.state.layerState.enabledLayerIds, ['military']);
-  assert.deepEqual(result.unknownFields, [
-    { scope: 'layer-option', code: `${military}.${layerTokenNumber('m')}` },
-  ]);
+  assert.deepEqual(result.state.layerState.enabledLayerIds, []);
+  assert.equal(result.unknownFields, undefined);
 });
 
 test('the world time is written only away from live, and may lie ahead', () => {
@@ -1445,210 +1419,70 @@ test('the world time is written only away from live, and may lie ahead', () => {
 
 /* ---------------- vessel ids that are UUIDs ---------------- */
 
-const VESSEL_UUID = '0770e3ca-b896-c307-f499-4f9df2b8f86b';
-const VESSEL_FIX = {
-  lat: 51.9301,
-  lon: 4.0512,
-  alt: 47,
-  observedAtMs: NOW_MS - 30_000,
-};
-const VESSEL_OFFSET = { range: 3200, heading: 20, pitch: -30 };
-const vesselView = (id, extra = {}) => ({
-  view: {
-    kind: 'thing',
-    entity: { kind: 'vessel', id },
-    offset: VESSEL_OFFSET,
-    lastKnown: VESSEL_FIX,
+// Written by the app before those layers were removed, as people have them.
+const RETIRED_THING_LINKS = {
+  // Following something at sea off Rotterdam, with its last-known position.
+  withFix: {
+    'military aircraft': 'AUAAUgIAgGoYELSkuAUogBkwKDg7QIqyP0iA-QRQXlg86g',
+    'military aircraft, text id':
+      'AUAAUgIAgGocEgd-YWUxMjM0KIAZMCg4O0CKsj9IgPkEUF5YPFI',
+    vessel: 'AUAAUgIAgGoZGKDx_64BKIAZMCg4O0CKsj9IgPkEUF5YPJE',
+    'vessel, UUID':
+      'AUAAUgIAgGolKIAZMCg4O0CKsj9IgPkEUF5YPGoQB3DjyriWwwf0mU-d8rj4a8E',
+    satellite: 'AUAAUgIAgGoXIMjHASiAGTAoODtAirI_SID5BFBeWDxP',
   },
-  sharedAtMs: NOW_MS,
-  ...extra,
+  // The same, with only the camera stored: 32.1, 34.8 at 50 km.
+  cameraOnly: {
+    'military aircraft': 'ARDQlycYwL0qIKCNBlICAIBqBRC0pLgF1g',
+    'military aircraft, text id': 'ARDQlycYwL0qIKCNBlICAIBqCRIHfmFlMTIzNDU',
+    vessel: 'ARDQlycYwL0qIKCNBlICAIBqBhig8f-uARI',
+    'vessel, UUID': 'ARDQlycYwL0qIKCNBlICAIBqEmoQB3DjyriWwwf0mU-d8rj4a90',
+    satellite: 'ARDQlycYwL0qIKCNBlICAIBqBCDIxwGV',
+  },
+};
+
+test('an old link that follows a removed kind opens as a place at its camera', () => {
+  for (const [form, links] of Object.entries(RETIRED_THING_LINKS))
+    for (const [name, code] of Object.entries(links)) {
+      const { state, fallback } = decodeOk(code);
+      assert.equal(fallback, 'retired-entity-kind', name);
+      assert.deepEqual(state.view, { kind: 'place' }, name);
+      assert.deepEqual(state.layerState.enabledLayerIds, ['flights'], name);
+      const camera =
+        form === 'cameraOnly'
+          ? { lat: 32.1, lon: 34.8 }
+          : followCameraFor(
+              { lat: 51.9301, lon: 4.0512, alt: 47 },
+              { range: 3200, heading: 20, pitch: -30 },
+            );
+      assert.equal(state.lat, Math.round(camera.lat * 1e4) / 1e4, name);
+      assert.equal(state.lon, Math.round(camera.lon * 1e4) / 1e4, name);
+    }
 });
 
-/** A thing message's bytes, wrapped as a whole payload's code. */
-function thingCode(write) {
-  const thing = new WireWriter();
-  write(thing);
-  const writer = new WireWriter();
-  writer.bytes.push(1);
-  writer.bytesField(13, thing.finish());
-  return hashOf(writer.finish());
-}
-
-test('a vessel id that is a UUID travels as its 16 bytes and round-trips', () => {
-  assert.equal(SHARE_VIEW_THING_FIELDS.vesselUuid, 13);
-  const code = assertRoundTrip(vesselView(VESSEL_UUID));
-  const { state } = decodeOk(code);
-  assert.deepEqual(state.view.entity, { kind: 'vessel', id: VESSEL_UUID });
-  // Upper case is the same id: the decoder gives it back lowercase.
-  assert.equal(
-    decodeOk(encodeShareView(vesselView(VESSEL_UUID.toUpperCase()))).state.view
-      .entity.id,
-    VESSEL_UUID,
-  );
-  // 16 bytes and a two-byte tag and length, not 36 characters of text.
-  const aircraft = encodeShareView({
-    ...vesselView('a1b2c3'),
-    view: {
-      ...vesselView('a1b2c3').view,
-      entity: { kind: 'aircraft', id: 'a1b2c3' },
-    },
-  });
-  assert.equal(aircraft.length, 44);
-  assert.equal(code.length, 62);
-  assert.equal(
-    payloadBytes(code).length - payloadBytes(aircraft).length,
-    18 - 5,
-    'the id costs 18 bytes where an ICAO address costs 5',
-  );
-  // The id field comes last, after the fix, in ascending order.
-  const bytes = payloadBytes(code);
+test('an old link with every layer the upstream app had opens with those that remain', () => {
+  const { state } = decodeOk('ARDQlycYwL0qIKCNBlIF___5_0f4');
   assert.deepEqual(
-    [...bytes.slice(-18)],
+    [...state.layerState.enabledLayerIds].sort(),
+    LAYER_STATE_REGISTRY.map(({ id }) => id).sort(),
+  );
+});
+
+test('the retired kinds keep their codes', () => {
+  assert.deepEqual(
+    SHARE_VIEW_ENTITY_KINDS.map(({ code, kind, retired = false }) => [
+      code,
+      kind,
+      retired,
+    ]),
     [
-      0x6a,
-      16,
-      ...VESSEL_UUID.replaceAll('-', '')
-        .match(/../g)
-        .map((h) => parseInt(h, 16)),
+      [1, 'aircraft', false],
+      [2, 'military_aircraft', true],
+      [3, 'vessel', true],
+      [4, 'satellite', true],
     ],
   );
-  // A UUID form is only a vessel's: other kinds keep the id grammar.
-  for (const kind of ['aircraft', 'military_aircraft', 'satellite'])
-    assert.deepEqual(
-      normalizeShareViewState({
-        view: { kind: 'thing', entity: { kind, id: VESSEL_UUID } },
-      }).view,
-      { kind: 'place' },
-    );
-  // Near-UUIDs are not UUIDs, and are longer than the id grammar allows.
-  for (const id of [VESSEL_UUID.replaceAll('-', '') + '0', `${VESSEL_UUID}0`])
-    assert.deepEqual(
-      normalizeShareViewState({
-        view: { kind: 'thing', entity: { kind: 'vessel', id } },
-      }).view,
-      { kind: 'place' },
-    );
-});
-
-test('MMSI and short text vessel ids, and links made before UUIDs, are unchanged', () => {
-  // Codes written before vessel ids could be UUIDs.
-  const before = {
-    'AUCAn8wYahkYoPH_rgEogBkwKDg7QIqyP0iA-QRQXlg8Ag': '366999712',
-    AUCAn8wYah4aCTAwMjQ0MjAwMCiAGTAoODtAirI_SID5BFBeWDyl: '002442000',
-  };
-  for (const [code, id] of Object.entries(before)) {
-    assert.equal(encodeShareView(vesselView(id)), code);
-    const { state } = decodeOk(code);
-    assert.deepEqual(state.view, {
-      kind: 'thing',
-      entity: { kind: 'vessel', id },
-      offset: VESSEL_OFFSET,
-      lastKnown: VESSEL_FIX,
-    });
-  }
-  // A camera-only vessel view with a short text id, as before.
-  const tmp = 'ARCgnAEYwLgCagcaBXRtcC03GQ';
-  assert.equal(
-    encodeShareView({
-      lat: 1,
-      lon: 2,
-      view: { kind: 'thing', entity: { kind: 'vessel', id: 'tmp-7' } },
-    }),
-    tmp,
-  );
-  assert.equal(decodeOk(tmp).state.view.entity.id, 'tmp-7');
-});
-
-test('a UUID vessel id with another id, or of the wrong length, is malformed', () => {
-  const uuid = VESSEL_UUID.replaceAll('-', '')
-    .match(/../g)
-    .map((h) => parseInt(h, 16));
-  const reason = (code) => decodeShareView(code, { nowMs: NOW_MS }).reason;
-  // Two entity ids: the UUID and an MMSI, or an aircraft's address.
-  assert.equal(
-    reason(thingCode((t) => t.uintField(3, 366999712).bytesField(13, uuid))),
-    'duplicate-field',
-  );
-  assert.equal(
-    reason(thingCode((t) => t.uintField(1, 0xa1b2c3).bytesField(13, uuid))),
-    'duplicate-field',
-  );
-  assert.equal(
-    reason(thingCode((t) => t.bytesField(13, uuid).bytesField(13, uuid))),
-    'duplicate-field',
-  );
-  for (const bytes of [uuid.slice(0, 15), [...uuid, 0], []])
-    assert.equal(
-      reason(thingCode((t) => t.bytesField(13, bytes))),
-      'bad-length',
-    );
-  // The field is LEN only.
-  assert.equal(
-    reason(thingCode((t) => t.uintField(13, 5))),
-    'wire-type-mismatch',
-  );
-  // The 16 bytes alone are a vessel; any bytes spell a UUID.
-  assert.deepEqual(
-    decodeOk(thingCode((t) => t.bytesField(13, new Array(16).fill(0xff)))).state
-      .view.entity,
-    { kind: 'vessel', id: 'ffffffff-ffff-ffff-ffff-ffffffffffff' },
-  );
-});
-
-test('a decoder that predates UUID vessel ids opens the view at its derived camera', () => {
-  // Such a decoder skips thing field 13 as it skips any unknown field: the
-  // same payload with the id under a field this decoder does not know.
-  const bytes = [...payloadBytes(encodeShareView(vesselView(VESSEL_UUID)))];
-  const at = bytes.length - 18;
-  assert.equal(bytes[at], 0x6a);
-  bytes[at] = 0xf2; // field 30, LEN
-  bytes.splice(at + 1, 0, 0x01);
-  // The thing message grew by a byte: its own length too.
-  const thingLength = bytes.indexOf(0x6a) + 1;
-  bytes[thingLength] += 1;
-  const result = decodeOk(hashOf(bytes));
-  assert.equal(result.fallback, 'unknown-entity-kind');
-  assert.deepEqual(result.state.view, { kind: 'place' });
-  const camera = followCameraFor(VESSEL_FIX, VESSEL_OFFSET);
-  assert.equal(result.state.lat, Math.round(camera.lat * 1e4) / 1e4);
-  assert.equal(result.state.lon, Math.round(camera.lon * 1e4) / 1e4);
-});
-
-test('the follow offset for a camera is the inverse of followCameraFor', () => {
-  const fix = { lat: 51.9301, lon: 4.0512, alt: 47 };
-  for (const offset of [
-    { range: 3200, heading: 20, pitch: -30 },
-    { range: 250, heading: 300, pitch: -5 },
-    { range: 80_000, heading: 135, pitch: -70 },
-    { range: 2_000_000, heading: 0, pitch: -89 },
-  ])
-    assert.deepEqual(
-      followOffsetFor(fix, followCameraFor(fix, offset)),
-      offset,
-    );
-  // The codec carries ranges up to the bound a subject is checked against.
-  const far = {
-    range: SHARE_VIEW_FOLLOW_RANGE_MAX_M + 5,
-    heading: 0,
-    pitch: -35,
-  };
-  assert.equal(
-    normalizeShareViewState({
-      view: { kind: 'thing', entity: { kind: 'vessel', id: '1' }, offset: far },
-    }).view.offset.range,
-    SHARE_VIEW_FOLLOW_RANGE_MAX_M,
-  );
-  // A camera below the entity's horizontal, or at it, has no offset.
-  assert.equal(
-    followOffsetFor(fix, { lat: 51.95, lon: 4.0512, alt: 40 }),
-    null,
-  );
-  assert.equal(followOffsetFor(fix, fix), null);
-  // Far round the curve of the earth at low height: below its horizon.
-  assert.equal(
-    followOffsetFor(fix, { lat: 53.9, lon: 4.0512, alt: 1000 }),
-    null,
-  );
+  assert.equal(SHARE_VIEW_THING_FIELDS.vesselUuid, 13);
 });
 
 test('Data Library tokens round-trip and malformed ones are skipped', () => {

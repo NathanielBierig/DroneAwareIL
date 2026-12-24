@@ -156,9 +156,7 @@ body.mobile-shell #right-context-rail {
 body.mobile-shell[data-mobile-sheet='layers'] #left-panel-stack,
 body.mobile-shell[data-mobile-sheet='cameras'] #right-context-rail,
 body.mobile-shell[data-mobile-sheet='context'] #right-context-rail,
-body.mobile-shell[data-mobile-sheet='missions'] #right-context-rail,
-/* Visual opens from the left rail on wider screens, so it lives in the left
-   stack and the More sheet is that stack showing Visual alone. */
+
 body.mobile-shell[data-mobile-sheet='more'] #left-panel-stack {
   position: fixed;
   top: auto;
@@ -186,34 +184,20 @@ body.mobile-shell[data-mobile-sheet='more'] #left-panel-stack {
 
 body.mobile-shell #left-panel-stack > *,
 body.mobile-shell #right-context-rail > *,
-/* Rail rules show expanded Weather and Recent Imagery by id; on phones
-   they belong to the Context sheet only. */
-body.mobile-shell #right-context-rail > #weather-panel,
-body.mobile-shell #right-context-rail > #recent-imagery-panel {
+
+body.mobile-shell #right-context-rail > #weather-panel {
   display: none;
 }
 
 /* Rail-scoped ids so a rail's own hiding rules (for example the Tactical HUD
    hiding collapsed siblings) never take a panel out of an open sheet. */
 body.mobile-shell[data-mobile-sheet='layers'] #left-panel-stack > #data-panel,
-body.mobile-shell[data-mobile-sheet='cameras']
-  #right-context-rail
-  > #cctv-panel,
-body.mobile-shell[data-mobile-sheet='cameras']
-  #right-context-rail
-  > #street-level-panel,
 body.mobile-shell[data-mobile-sheet='context']
   #right-context-rail
   > #global-context-panel,
 body.mobile-shell[data-mobile-sheet='context']
   #right-context-rail
   > #weather-panel:not([hidden]),
-body.mobile-shell[data-mobile-sheet='context']
-  #right-context-rail
-  > #recent-imagery-panel:not([hidden]),
-body.mobile-shell[data-mobile-sheet='missions']
-  #right-context-rail
-  > #space-missions-panel:not([hidden]),
 body.mobile-shell[data-mobile-sheet='more'] #left-panel-stack > #pp-toggles {
   position: relative;
   inset: auto;
@@ -224,10 +208,10 @@ body.mobile-shell[data-mobile-sheet='more'] #left-panel-stack > #pp-toggles {
   transform: none;
 }
 
-/* ── Dock: voice floats above the tab bar; search and presets are sheets ─ */
+/* ── Dock: search and presets are sheets ─ */
 body.mobile-shell #command-dock {
-  /* The dock's tray rules size voice by this basis; a column makes it a height. */
-  --dock-voice-width: auto;
+  /* The dock's tray rules size its middle by this basis; a column makes it a height. */
+  --dock-middle-width: auto;
   top: auto;
   bottom: calc(var(--mobile-tab-space) + 10px + var(--world-timeline-lift, 0px));
   display: flex;
@@ -386,22 +370,6 @@ body.mobile-shell[data-mobile-sheet='search'] #location-bar .location-pills {
   overflow-x: auto;
 }
 
-/* With a sheet open, voice steps aside; Search and More own the dock. */
-body.mobile-shell[data-mobile-sheet] #command-dock > #gev-voice-control {
-  display: none;
-}
-
-body.mobile-shell #command-dock #gev-voice-control {
-  position: relative;
-  inset: auto;
-  flex: none;
-  align-self: center;
-  width: min(280px, 80vw);
-  height: 5.35rem;
-  margin: 0;
-  transform: none;
-}
-
 /* ── Top strip: credit line and language toggle (issue 64) ─────────────── */
 /* The required map attribution (OpenStreetMap tile policy: never behind a
    toggle) sits small and still at the very top, above every sheet, so it
@@ -483,7 +451,7 @@ body.mobile-shell #gev-credits button {
   pointer-events: auto;
 }
 
-/* The view switcher clears the tab bar and the voice bar. */
+/* The view switcher clears the tab bar. */
 body.mobile-shell:not(.cockpit-mode) #view-switcher {
   right: 12px;
   bottom: calc(var(--mobile-tab-space) + 106px + var(--world-timeline-lift, 0px));

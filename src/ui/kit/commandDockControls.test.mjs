@@ -37,14 +37,14 @@ const views = {
   // source chips, Location's collapse, its landmark and city pills and the
   // search toggle.
   'CommandDockView.vue': { markup: dock, buttons: 15, icons: 0, closes: 0 },
-  // Search and Expand in the header, the two tabs, Contacts, the cockpit
+  // Search and Expand in the header, the two tabs, the cockpit
   // entry and the TR-3B chip.
-  'ContextView.vue': { markup: context, buttons: 7, icons: 7, closes: 0 },
-  // An off layer's worldwide tile, an item's row, the place and layer chips
-  // and Ask GEV; a layer's Turn off is a UiCloseButton. The glyphs: the
+  'ContextView.vue': { markup: context, buttons: 6, icons: 6, closes: 0 },
+  // An off layer's worldwide tile, an item's row, the place and layer
+  // chips; a layer's Turn off is a UiCloseButton. The glyphs: the
   // header's eye, a worldwide tile's (on and off), a layer group's, an
   // item's motion and the layer chips' add.
-  'panels/ViewContext.vue': { markup: inView, buttons: 5, icons: 6, closes: 1 },
+  'panels/ViewContext.vue': { markup: inView, buttons: 4, icons: 6, closes: 1 },
 };
 
 test('the dock and Context hand-write no button; each is a UiButton', () => {
@@ -97,7 +97,7 @@ test('no tag hand-writes aria-pressed; the pressed toggles take :pressed', () =>
 
 test("Context's tabs say they are chosen, not pressed", () => {
   const tabs = tags(context, 'UiButton').filter((b) => /\srole="tab"/.test(b));
-  assert.equal(tabs.length, 3);
+  assert.equal(tabs.length, 2);
   for (const button of tabs) {
     assert.match(button, /\s:aria-selected=/);
     assert.doesNotMatch(button, /\s:pressed=/);

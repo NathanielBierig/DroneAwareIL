@@ -39,7 +39,7 @@ export const KEY_SETUP_KEYS = Object.freeze([
   Object.freeze({
     id: 'google-maps',
     title: 'GOOGLE MAPS', // i18n-ignore: provider product name
-    unlocks: msg('The photorealistic 3D planet, place search + Street View'),
+    unlocks: msg('The photorealistic 3D planet + place search'),
     getUrl: 'https://developers.google.com/maps/documentation/tile/get-api-key',
     envVars: Object.freeze(['GOOGLE_MAPS_API_KEY']),
     tier: 'metered',
@@ -48,54 +48,12 @@ export const KEY_SETUP_KEYS = Object.freeze([
   Object.freeze({
     id: 'google-maps-server',
     title: 'GOOGLE MAPS — SERVER', // i18n-ignore: provider product name; row is hidden
-    unlocks: msg(
-      'Places context + Street View fallback; optional separate key',
-    ),
+    unlocks: msg('Places context; optional separate key'),
     getUrl:
       'https://developers.google.com/maps/documentation/places/web-service/get-api-key',
     envVars: Object.freeze(['GOOGLE_MAPS_SERVER_API_KEY']),
     tier: 'metered',
     hidden: true,
-  }),
-  Object.freeze({
-    id: 'openai',
-    title: 'OPENAI', // i18n-ignore: provider product name
-    unlocks: msg('Voice control — API key or ChatGPT OAuth'),
-    getUrl: 'https://platform.openai.com/api-keys',
-    envVars: Object.freeze(['OPENAI_API_KEY']),
-    tier: 'metered',
-  }),
-  Object.freeze({
-    id: 'gemini',
-    title: 'GEMINI', // i18n-ignore: provider product name
-    unlocks: msg('Gemini Live voice control'),
-    getUrl: 'https://aistudio.google.com/apikey',
-    envVars: Object.freeze(['GEMINI_API_KEY']),
-    tier: 'metered',
-  }),
-  Object.freeze({
-    id: 'aisstream',
-    title: 'AISSTREAM', // i18n-ignore: provider product name
-    unlocks: msg('Live ships, worldwide'),
-    getUrl: 'https://aisstream.io',
-    envVars: Object.freeze(['AISSTREAM_API_KEY']),
-    tier: 'free',
-  }),
-  Object.freeze({
-    id: 'firms',
-    title: 'NASA FIRMS', // i18n-ignore: provider product name
-    unlocks: msg('Live active-fire detections'),
-    getUrl: 'https://firms.modaps.eosdis.nasa.gov/api/map_key/',
-    envVars: Object.freeze(['FIRMS_MAP_KEY']),
-    tier: 'free',
-  }),
-  Object.freeze({
-    id: 'tomtom',
-    title: 'TOMTOM', // i18n-ignore: provider product name
-    unlocks: msg('Real live traffic (keyless runs a simulation)'),
-    getUrl: 'https://my.tomtom.com/keys',
-    envVars: Object.freeze(['TOMTOM_API_KEY']),
-    tier: 'free',
   }),
   Object.freeze({
     id: 'cesium-ion',
@@ -113,27 +71,6 @@ export const KEY_SETUP_KEYS = Object.freeze([
     getUrl: 'https://opensky-network.org',
     envVars: Object.freeze(['OPENSKY_CLIENT_ID', 'OPENSKY_CLIENT_SECRET']),
     tier: 'free',
-  }),
-  Object.freeze({
-    id: 'mapillary',
-    title: 'MAPILLARY', // i18n-ignore: provider product name
-    unlocks: msg(
-      'Street-level imagery and coverage in the Street Level layer. Free: register an app in the Mapillary developer dashboard and paste its Client Token',
-    ),
-    getUrl: 'https://www.mapillary.com/dashboard/developers',
-    envVars: Object.freeze(['MAPILLARY_CLIENT_TOKEN']),
-    tier: 'free',
-    clientExposed: true,
-  }),
-  Object.freeze({
-    id: 'launch-library',
-    title: 'LAUNCH LIBRARY', // i18n-ignore: provider product name
-    unlocks: msg(
-      'Public space-missions access needs no key. Leave blank for standard use; paid tokens only raise request limits.',
-    ),
-    getUrl: 'https://thespacedevs.com/supportus',
-    envVars: Object.freeze(['LL2_API_TOKEN']),
-    tier: 'paid',
   }),
 ]);
 
@@ -241,11 +178,9 @@ export function parseWindowsUserSid(stdout) {
 
 /**
  * Whether the launcher has sharing on. Every sharing signal the launcher
- * recognizes (scripts/pinokio-preflight.mjs) counts, so the two sets cannot
- * drift apart. One DELIBERATE divergence: preflight is a boot check that
- * treats an empty PINOKIO_SHARE_VAR as sharing-on (fail closed before Start),
- * but here an empty/unset value is the NORMAL git-clone and Pinokio state, so
- * a bare/sentinel value is not sharing; only a real tunnel var is.
+ * sets counts (the PINOKIO_* names come from the Pinokio app launcher). An empty
+ * or sentinel PINOKIO_SHARE_VAR is the normal state; only a real tunnel
+ * variable is sharing.
  */
 export function isSharingEnabled(env = {}) {
   const shareVar = String(env.PINOKIO_SHARE_VAR ?? '').trim();
@@ -294,8 +229,7 @@ export function admitKeySetupRequest({
 } = {}) {
   // A request carrying reverse-proxy / CDN forwarding headers did not originate
   // on this machine, whatever its socket says. Refuse them outright as defense
-  // in depth — the shipped tunnel (Pinokio) is force-closed at boot, so these
-  // only appear when someone has deliberately fronted the dev server.
+  // in depth — these only appear when someone has deliberately fronted the dev server.
   if (hasProxySignals(proxyHeaders)) {
     return {
       ok: false,
@@ -304,16 +238,9 @@ export function admitKeySetupRequest({
       code: 'proxied',
     };
   }
-  // Every sharing signal the launcher recognizes (scripts/pinokio-preflight.mjs)
-  // also disables this surface — so the gate's set is complete, not a subset the
-  // two files could drift apart on. One DELIBERATE divergence: preflight is a
-  // boot check that treats an empty PINOKIO_SHARE_VAR as sharing-on (fail closed
-  // before Start), but here an empty/unset value is the NORMAL git-clone and
-  // Pinokio state — treating it as sharing would disable Provider Settings for
-  // every ordinary launch. So a bare/sentinel value is not sharing; only a real
-  // tunnel var is. This is defense in depth regardless: the loopback+Host checks
-  // below independently refuse LAN/tunnel traffic, and under Pinokio the launcher
-  // refuses to boot at all when sharing is genuinely on.
+  // Every sharing signal a launcher can set also disables this surface. This is
+  // defense in depth: the loopback and Host checks below independently refuse
+  // LAN and tunnel traffic.
   if (isSharingEnabled(env)) {
     return {
       ok: false,
@@ -423,28 +350,6 @@ export function keySetupRequirement(id) {
   const entry = KEY_SETUP_KEYS.find((candidate) => candidate.id === id);
   if (!entry || entry.hidden) return '';
   return `Needs ${entry.envVars.join(' + ')} — add it in Provider Settings`;
-}
-
-/**
- * Key guidance that also names switched-off sources whose key is already set.
- * @param {string} requirement What `keySetupRequirement` said ('' allowed).
- * @param {Array<{label: string, requiresKeyId?: string|null}>} [alternatives]
- */
-export function keySetupWithAlternatives(requirement, alternatives = []) {
-  const options = alternatives.map(({ label, requiresKeyId }) => {
-    const entry = KEY_SETUP_KEYS.find(
-      (candidate) => candidate.id === requiresKeyId,
-    );
-    const name = entry
-      ? entry.title
-          .toLowerCase()
-          .replace(/\b\w/g, (letter) => letter.toUpperCase())
-      : null;
-    return name ? `light ${label} to use your ${name} key` : `light ${label}`;
-  });
-  if (!options.length) return requirement;
-  const offer = `or ${options.join(', or ')}`;
-  return requirement ? `${requirement}, ${offer}` : offer.replace(/^or l/, 'L');
 }
 
 /**

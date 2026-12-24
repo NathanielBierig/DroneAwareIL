@@ -1,14 +1,12 @@
-/** Instance-owned military identity and active-layer classification.
- * Both aircraft layers share the same application-supplied registry. */
+/**
+ * Instance-owned military identities, from the application's own source. The
+ * flights layer reads it to leave military aircraft off the map.
+ */
 export function createMilitaryRegistry({ source, now = Date.now } = {}) {
   const MIL_POLL_INTERVAL_MS = 60000;
 
   /** @type {Set<string>} Lowercase ICAO24 hexes known to be military. */
   const _milIcaos = new Set();
-  /** @type {boolean} True while the dedicated military layer is enabled. */
-  let _militaryLayerActive = false;
-  /** @type {Set<(active: boolean) => void>} Fired on active-state TRANSITIONS. */
-  const _activeChangeListeners = new Set();
   /** @type {number} Epoch ms of the last registry refresh (any source). */
   let _lastRefreshMs = 0;
   /** @type {boolean} A self-poll fetch is in flight. */
@@ -43,48 +41,6 @@ export function createMilitaryRegistry({ source, now = Date.now } = {}) {
     if (signal?.aborted) release();
     else signal?.addEventListener('abort', release, { once: true });
     return release;
-  }
-
-  /**
-   * True when the dedicated military layer currently renders these aircraft
-   * (the flights layer should suppress duplicates rather than restyle them).
-   * @returns {boolean}
-   */
-  function isMilitaryLayerActive() {
-    return _militaryLayerActive;
-  }
-
-  /**
-   * Marks the dedicated military layer enabled/disabled. On a TRANSITION
-   * (value actually changed) the registered change listeners fire so the
-   * flights layer can reconcile its duplicates immediately instead of waiting
-   * out its 30 s poll (pre-ship audit M2).
-   * @param {boolean} active - Whether the military layer renders.
-   * @returns {void}
-   */
-  function setMilitaryLayerActive(active) {
-    const next = !!active;
-    if (next === _militaryLayerActive) return;
-    _militaryLayerActive = next;
-    for (const listener of _activeChangeListeners) {
-      try {
-        listener(next);
-      } catch {
-        // a broken listener must never break the layer toggle
-      }
-    }
-  }
-
-  /**
-   * Subscribes to military-layer active-state transitions (fired only when the
-   * value changes, AFTER the new state is committed).
-   * @param {(active: boolean) => void} listener - Change callback.
-   * @returns {() => void} Unsubscribe function.
-   */
-  function onMilitaryLayerActiveChange(listener) {
-    if (typeof listener !== 'function') return () => {};
-    _activeChangeListeners.add(listener);
-    return () => _activeChangeListeners.delete(listener);
   }
 
   /**
@@ -127,16 +83,10 @@ export function createMilitaryRegistry({ source, now = Date.now } = {}) {
     return _lastRefreshMs > 0 ? Math.max(0, now() - _lastRefreshMs) : Infinity;
   }
 
-  /** Refresh known identities while the dedicated layer is disabled.
+  /** Refresh known identities when they are due.
    * A failed or cancelled request retains the current set and never swaps sources. */
   async function refreshMilitaryRegistryIfStale() {
-    if (
-      !currentSource ||
-      !lifetime ||
-      lifetime.signal.aborted ||
-      _militaryLayerActive
-    )
-      return;
+    if (!currentSource || !lifetime || lifetime.signal.aborted) return;
     if (_polling || now() - _lastRefreshMs < MIL_POLL_INTERVAL_MS) return;
     const owner = lifetime;
     const requestSource = currentSource;
@@ -164,16 +114,11 @@ export function createMilitaryRegistry({ source, now = Date.now } = {}) {
     releaseSource?.();
     _milIcaos.clear();
     _lastRefreshMs = 0;
-    _activeChangeListeners.clear();
-    _militaryLayerActive = false;
   }
   if (source) configureSource(source);
   return {
     configureSource,
     dispose,
-    isMilitaryLayerActive,
-    setMilitaryLayerActive,
-    onMilitaryLayerActiveChange,
     registerMilitaryIcaos,
     isMilitaryIcao,
     isLoaded,

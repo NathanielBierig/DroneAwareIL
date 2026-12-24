@@ -12,7 +12,7 @@ import { useDataLibraryStore } from '../../stores/dataLibrary.js';
 import { applicationI18n } from '../../i18n.js';
 import DataLibraryDialog from './DataLibraryDialog.vue';
 
-const IDS = ['nasa-eonet-events', 'eia-power-plants', 'cctv-nyc-dot'];
+const IDS = ['nasa-eonet-events', 'eia-power-plants', 'gvp-holocene-volcanoes'];
 
 /** A library with three entries; Add and Remove change what it lists. */
 function fakeLibrary() {
@@ -30,8 +30,8 @@ function fakeLibrary() {
     list: () =>
       IDS.map((id) => ({
         entry: libraryEntry(id),
-        available: id !== 'cctv-nyc-dot',
-        reason: id === 'cctv-nyc-dot' ? 'operator-opt-in' : null,
+        available: id !== 'gvp-holocene-volcanoes',
+        reason: id === 'gvp-holocene-volcanoes' ? 'operator-opt-in' : null,
         added: added.has(id),
         on: added.has(id),
         busy: false,
@@ -39,8 +39,8 @@ function fakeLibrary() {
       })),
     summary: () => ({
       entries: IDS.length,
-      kinds: { dataset: 2, tiles: 0, pack: 1 },
-      themes: ['cameras', 'events', 'infrastructure'],
+      kinds: { dataset: 3, tiles: 0 },
+      themes: ['events', 'infrastructure'],
       available: 2,
       unavailable: 1,
       added: added.size,
@@ -115,7 +115,7 @@ const shownIds = () =>
     (item) => item.dataset.libraryId,
   );
 
-test('Browse opens a modal on the search field, packs last; Escape returns to Browse', async (t_) => {
+test('Browse opens a modal on the search field, Escape returns to Browse', async (t_) => {
   const { owner } = mount(t_);
   assert.equal($('#data-library').open, false);
   owner.open();
@@ -123,16 +123,6 @@ test('Browse opens a modal on the search field, packs last; Escape returns to Br
   assert.equal($('#data-library').open, true);
   assert.equal(document.activeElement, $('#data-library input[type="search"]'));
   assert.equal($('#data-library-title').textContent.trim(), 'DATA LIBRARY');
-  assert.equal(shownIds().at(-1), 'cctv-nyc-dot');
-  assert.match(
-    $('[data-library-id="cctv-nyc-dot"] .data-library-reason').textContent,
-    /CCTV_NYC_ENABLED=1/,
-  );
-  assert.equal(
-    $('[data-library-id="cctv-nyc-dot"] .data-library-action'),
-    null,
-    'a pack offers no Add',
-  );
   $('#data-library').dispatchEvent(new Event('cancel', { cancelable: true }));
   await settle();
   assert.equal($('#data-library').open, false);
@@ -179,7 +169,7 @@ test('filters narrow the list as the viewer types and picks', async (t_) => {
   only.checked = true;
   only.dispatchEvent(new Event('change'));
   await settle();
-  assert.equal(shownIds().includes('cctv-nyc-dot'), false);
+  assert.equal(shownIds().includes('gvp-holocene-volcanoes'), false);
   const theme = $('#data-library select');
   theme.value = 'events';
   theme.dispatchEvent(new Event('change'));

@@ -130,7 +130,7 @@ test('restore puts a refused change back and keeps an accepted one', async () =>
 
 test('without a modelValue the box is the browser’s own', async () => {
   const wrapper = mount(UiCheckbox, {
-    props: { inputAttrs: { 'data-first-run-suppress': '' } },
+    props: { inputAttrs: { 'data-example-box': '' } },
   });
   const input = wrapper.get('input');
   assert.equal(input.element.checked, false);

@@ -8,7 +8,7 @@
  * loopback only, so without this the POWER UP panel refuses the very machine
  * running the container. This launcher reads the gateway out of the kernel
  * routing table and declares exactly that one address trusted, then starts
- * Vite the way scripts/pinokio-start.mjs does.
+ * Vite from the resolved checkout.
  */
 import {
   accessSync,
@@ -21,8 +21,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isDirectInvocation } from './pinokio-install.mjs';
-import { loadViteFromCanonicalRoot } from './pinokio-start.mjs';
+import { isDirectInvocation, loadViteFromCanonicalRoot } from './launcher.mjs';
 import {
   isHostedMode,
   isPublicMode,

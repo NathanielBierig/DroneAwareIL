@@ -14,10 +14,6 @@ import flightsLayer, {
   _iconForTest,
   _setTrackedFlightRefreshStateForTest,
 } from './flights.js';
-import militaryFlightsLayer, {
-  _iconForTest as _militaryIconForTest,
-  _setTrackedMilitaryRefreshStateForTest,
-} from './militaryFlights.js';
 
 const ICAO = 'abc123';
 const OTHER = 'def456';
@@ -60,29 +56,6 @@ const LAYERS = [
           callsign: `${ICAO.toUpperCase()} `,
           altitude: 10_668,
           klass: 'airliner',
-          onGround: false,
-        },
-      });
-    },
-  },
-  {
-    name: 'military',
-    layer: militaryFlightsLayer,
-    visualCenterM: Cesium.Cartesian3.ZERO,
-    spritePosition: () => _militaryIconForTest(ICAO).position,
-    seed({ billboardShow, models = [] }) {
-      _setTrackedMilitaryRefreshStateForTest({
-        icao24: ICAO,
-        entity: null,
-        icon: contactBillboard(billboardShow),
-        iconLayer: { show: true, remove() {} },
-        viewer: contactViewer(),
-        tracked: false,
-        models,
-        meta: {
-          callsign: `${ICAO.toUpperCase()} `,
-          altitudeFt: 35_000,
-          klass: 'fighter',
           onGround: false,
         },
       });

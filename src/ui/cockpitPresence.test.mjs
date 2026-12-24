@@ -60,7 +60,6 @@ function fixture(t) {
   const cockpit = new CockpitViewController(viewer, {
     services: {
       flightsLayer: { getTrackedInfo: () => INFO, refreshTr3b() {} },
-      militaryFlightsLayer: { getTrackedInfo: () => null },
       isTr3b: (icao24) => converted.has(icao24),
       toggleTr3b: (icao24) => converted.delete(icao24) || converted.add(icao24),
       holdContinuousRender() {},
@@ -111,7 +110,6 @@ test('before anything is tracked, every Cockpit surface is hidden', (t) => {
     reset: false,
     briefing: false,
   });
-  assert.equal($('#cockpit-context').hidden, true);
 });
 
 test('a tracked aircraft shows the entry and a TR-3B chip that names its action', async (t) => {
@@ -232,26 +230,10 @@ test('disposing an active Cockpit hides the HUD and leaves the entry hidden', as
   assert.notEqual(document.activeElement?.id, 'cockpit-entry');
 });
 
-test('the Contact card and the HUD mark show and hide together', async (t) => {
-  const { $, cockpit } = fixture(t);
-  const hud = $('#cockpit-hud');
-  hud.classList.add('voice-highlight');
-  cockpit.showContextCard(true);
-  await nextTick();
-  assert.equal($('#cockpit-context').hidden, false);
-  assert.equal(hud.classList.contains('context-active'), true);
-  cockpit.showContextCard(false);
-  await nextTick();
-  assert.equal($('#cockpit-context').hidden, true);
-  assert.equal(hud.classList.contains('context-active'), false);
-  assert.equal(hud.classList.contains('voice-highlight'), true);
-});
-
-test('entering asks for a panel layout before Vue shows the cards', async (t) => {
+test('entering asks for a panel layout before Vue shows the card', async (t) => {
   const { cockpit } = fixture(t);
   delete cockpit.scheduleContextLayout;
   const laid = [];
-  cockpit.syncContextLayout = () => laid.push('context');
   cockpit.syncSignalLayout = () => laid.push('signals');
   cockpit.syncEntry();
   await nextTick();
@@ -259,7 +241,7 @@ test('entering asks for a panel layout before Vue shows the cards', async (t) =>
   assert.notEqual(cockpit.contextLayoutFrame, null);
   await new Promise((resolve) => requestAnimationFrame(resolve));
   await new Promise((resolve) => setTimeout(resolve, 50));
-  assert.deepEqual(laid, ['context', 'signals']);
+  assert.deepEqual(laid, ['signals']);
 });
 
 test('an aircraft is acquired on its course in the page language', async (t) => {

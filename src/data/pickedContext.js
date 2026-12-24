@@ -9,10 +9,10 @@ import { findPickOwner, resolvePickId } from './pickRegistry.js';
  *
  * Two lanes, in order:
  *  1. Context-store carriers. Layers drawing through the draw port
- *     (infrastructure GeoJSON, ALPR) write a `contextId` into a draw item's
+ *     (infrastructure GeoJSON) write a `contextId` into a draw item's
  *     `meta`; the store record already carries the label and position voice
  *     uses everywhere else.
- *  2. Pick owners. Layers (aircraft, satellites, vessels) register an
+ *  2. Pick owners. Layers (aircraft) register an
  *     ownership predicate in `pickRegistry`; the owning layer's
  *     `findByQuery` turns the pick id into a live descriptor.
  *
@@ -23,11 +23,6 @@ import { findPickOwner, resolvePickId } from './pickRegistry.js';
 
 const KIND_BY_LAYER = Object.freeze({
   flights: 'aircraft',
-  military: 'aircraft',
-  'local-adsb': 'aircraft',
-  'ais-live-vessels': 'vessel',
-  satellites: 'satellite',
-  'local-firms': 'fire',
 });
 
 const IGNORED_OWNERS = new Set(['trails']);
@@ -56,10 +51,7 @@ function contextCarrierRecord(hit, dataManager) {
 
 function fromRecord(record) {
   const layerId = record.layerId || null;
-  const id =
-    layerId === 'ais-live-vessels' && record.properties?.vesselId
-      ? String(record.properties.vesselId)
-      : String(record.id);
+  const id = String(record.id);
   return {
     layerId,
     id,
@@ -80,8 +72,6 @@ function descriptorLabel(found, fallback) {
     text(found?.registration) ||
     text(found?.name) ||
     text(found?.icao24) ||
-    text(found?.mmsi) ||
-    text(found?.noradId) ||
     fallback
   );
 }
@@ -97,8 +87,8 @@ export function resolvePickedContext(picked, { dataManager = null } = {}) {
   const record = contextCarrierRecord(picked, dataManager);
   if (record) return fromRecord(record);
 
-  // An item drawn in parts names the id its parts pick as (`meta.pick`:
-  // a Street Level sequence), as the one primitive they were picked as.
+  // An item drawn in parts names the id its parts pick as (`meta.pick`),
+  // as the one primitive they were picked as.
   const pickId =
     (typeof picked.meta?.pick === 'string' && picked.meta.pick) ||
     resolvePickId(picked);

@@ -1,6 +1,5 @@
 /** Own rail measurement, layout scheduling and dock tray observation. */
 import { layoutLeftPanelRail, layoutRightPanelRail } from './panelRails.js';
-import { syncRadioPanelPlacement } from './radioPanelPlacement.js';
 import { isPanelRailMutation } from './panelRailCatalog.js';
 const COCKPIT_LAYOUT_SETTLE_MS = 240;
 /**
@@ -15,8 +14,6 @@ const LEFT_STACK_OBSTACLE_SELECTOR = [
   '#title-bar',
   '#style-indicator',
   '#top-center-actions',
-  '#traffic-sync-chip',
-  '#cctv-sync-chip',
   '#intel-hud .hud-top-left',
   '#intel-hud .hud-top-right',
   '#intel-hud .hud-bottom-left',
@@ -24,13 +21,11 @@ const LEFT_STACK_OBSTACLE_SELECTOR = [
   '#intel-hud .hud-bottom-bar',
   '#intel-hud .hud-left-edge',
   '#intel-hud .hud-right-edge',
-  '#cockpit-context',
   '#cesium-credits .cesium-credit-logoContainer',
   '#cesium-credits .cesium-credit-textContainer',
   '#gev-credits',
   '#location-bar',
   '#control-panel',
-  '#gev-voice-control',
   '#pp-toggles',
   '#param-slider-panel',
   '#world-timeline',
@@ -46,8 +41,6 @@ const RIGHT_STACK_OBSTACLE_SELECTOR = [
   '#title-bar',
   '#style-indicator',
   '#top-center-actions',
-  '#traffic-sync-chip',
-  '#cctv-sync-chip',
   '#intel-hud .hud-top-left',
   '#intel-hud .hud-top-right',
   '#intel-hud .hud-bottom-left',
@@ -55,7 +48,6 @@ const RIGHT_STACK_OBSTACLE_SELECTOR = [
   '#intel-hud .hud-bottom-bar',
   '#intel-hud .hud-left-edge',
   '#intel-hud .hud-right-edge',
-  '#cockpit-context',
   '#cockpit-signal-stream',
   // The "NEW: GEV Stories" card under the Stories button: panels start below
   // it while it is up, so its buttons never sit over a panel's controls.
@@ -64,29 +56,15 @@ const RIGHT_STACK_OBSTACLE_SELECTOR = [
   '#cesium-credits .cesium-credit-textContainer',
   '#gev-credits',
   '#command-dock',
-  '#gev-voice-control',
   '#world-timeline',
 ].join(', ');
-/** The body class the welcome sets while BROWSE STORIES loads. */
-const OPENING_STORIES = 'first-run-opening-stories';
 /**
- * True when a mutation can show or hide the Stories card (`#hPop`): the card
- * itself coming or going, or the welcome that hides it (`#first-run-launcher`,
- * and the body class it sets while BROWSE STORIES loads) ending.
+ * True when a mutation brings in or takes out the Stories card (`#hPop`).
  */
 export function movesStoriesCard(record) {
-  if (record.type === 'attributes')
-    return (
-      (record.oldValue || '').split(/\s+/).includes(OPENING_STORIES) !==
-      record.target.classList.contains(OPENING_STORIES)
-    );
   for (const list of [record.addedNodes, record.removedNodes])
     for (const node of list)
-      if (
-        ['hPop', 'first-run-launcher'].includes(node.id) ||
-        node.querySelector?.('#hPop, #first-run-launcher')
-      )
-        return true;
+      if (node.id === 'hPop' || node.querySelector?.('#hPop')) return true;
   return false;
 }
 
@@ -126,10 +104,7 @@ export class PanelLayoutController {
     this._leftPanelStack = document.getElementById('left-panel-stack');
     this._rightPanelStack = document.getElementById('right-context-rail');
     this._ppToggles = document.getElementById('pp-toggles');
-    this._cctvPanel = document.getElementById('cctv-panel');
     this._weatherPanel = document.getElementById('weather-panel');
-    this._recentImageryPanel = document.getElementById('recent-imagery-panel');
-    this._streetLevelPanel = document.getElementById('street-level-panel');
   }
   _scheduleAdaptivePanelLayout({ settle = false } = {}) {
     if (this.destroyed) return;
@@ -225,15 +200,8 @@ export class PanelLayoutController {
       this._leftPanelStack.append(this._ppToggles);
     else stack.prepend(this._ppToggles);
     const globalContextPanel = document.getElementById('global-context-panel');
-    for (const panel of [
-      this._cctvPanel,
-      this._weatherPanel,
-      this._recentImageryPanel,
-      this._streetLevelPanel,
-    ]) {
-      if (!panel) continue;
-      stack.insertBefore(panel, globalContextPanel);
-    }
+    if (this._weatherPanel)
+      stack.insertBefore(this._weatherPanel, globalContextPanel);
     // Context leads the right column: it is the panel for whatever is picked,
     // and the camera panels follow it.
     if (globalContextPanel) stack.prepend(globalContextPanel);
@@ -244,13 +212,8 @@ export class PanelLayoutController {
       this._rightStackResizeObserver.observe(stack);
       for (const panel of [
         this._ppToggles,
-        this._cctvPanel,
         this._weatherPanel,
-        this._recentImageryPanel,
-        this._streetLevelPanel,
         globalContextPanel,
-        document.getElementById('space-missions-panel'),
-        document.getElementById('radio-panel'),
       ]) {
         if (panel) this._rightStackResizeObserver.observe(panel);
       }
@@ -288,18 +251,6 @@ export class PanelLayoutController {
           subtree: true,
           childList: true,
         });
-        const welcomeHost = document.querySelector('[data-gev-view="welcome"]');
-        if (welcomeHost)
-          this._storiesCardObserver.observe(welcomeHost, {
-            subtree: true,
-            childList: true,
-          });
-        if (document.body)
-          this._storiesCardObserver.observe(document.body, {
-            attributes: true,
-            attributeFilter: ['class'],
-            attributeOldValue: true,
-          });
         this._storiesCardShownHandler = (event) => {
           if (event.target?.id === 'hPop') this._scheduleRightPanelLayout();
         };
@@ -358,7 +309,6 @@ export class PanelLayoutController {
 
   _syncRightPanelAdaptiveLayout() {
     if (this.destroyed) return;
-    syncRadioPanelPlacement(document);
     layoutRightPanelRail({
       stack: this._rightPanelStack,
       obstacles: document.querySelectorAll(RIGHT_STACK_OBSTACLE_SELECTOR),

@@ -4,42 +4,26 @@ import { storeToRefs } from 'pinia';
 import { formatNumber, t } from '../../../i18n/index.js';
 import { factFigure, factLabel, factValue, sayWords, useEntityCardStore } from '../../stores/entityCard.js';
 import AircraftModelHero from './AircraftModelHero.vue';
-import SatelliteGroundView from './SatelliteGroundView.vue';
 import FlightCockpitView from './FlightCockpitView.vue';
 import AltitudeGraph from './AltitudeGraph.vue';
 import { contextNeedle, contextSearchText, matchesContextSearch } from '../../contextSearch.js';
 import RouteGlobe from './RouteGlobe.vue';
-import CctvPreview from './CctvPreview.vue';
 import UiButton from '../../kit/UiButton.vue';
 import UiCloseButton from '../../kit/UiCloseButton.vue';
 import UiIcon from '../../kit/UiIcon.vue';
-import { useCctvStore } from '../../stores/cctv.js';
 import SpotConditions from './SpotConditions.vue';
 import { shownLayerName } from '../../layerNames.js';
 import { countryName, nearestCity } from '../../../data/wikidataCities.js';
 
 // The Context panel's card for one thing on the map: what it is, its facts,
 // links, actions, and what else is near it. It reads from the entity card
-// store, which the globe click, the omnibar and the nearby list all fill.
-const props = defineProps({
-  /** Contacts follows this same aircraft, and its list sits inside the card. */
-  withContacts: Boolean,
-});
+// store, which the globe click and the nearby list fill.
 const store = useEntityCardStore();
 const { card, lost, tick, away, finding, located } = storeToRefs(store);
-// Cameras carry only an id; the CCTV panel's store knows the picked one's name.
-const { frame: cctvFrame } = storeToRefs(useCctvStore());
 const shownTitle = computed(() => {
   const current = card.value;
   if (current?.titleWords) return sayWords(current.titleWords, current.title);
-  if (current?.layerId !== 'cctv') return current?.title;
-  const f = cctvFrame.value;
-  if (!f || f.cameraId !== current.identity?.id) return current.title;
-  try {
-    return new URL(f.src || f.currentSrc, location.origin).searchParams.get('label') || current.title;
-  } catch {
-    return current.title;
-  }
+  return current?.title;
 });
 
 function ago(ms) {
@@ -105,10 +89,7 @@ const ageText = computed(() => {
 // depth; a fire's power), in that order. The rest stay in the grid. An
 // aircraft's altitude is left out: its graph already leads with the figure.
 const altitudeGraphed = computed(() => card.value?.kind === 'aircraft' && Number.isFinite(card.value?.altitudeM));
-// A satellite graphs its altitude and its speed, and leaves both out of the
-// tiles and the grid.
-const orbitGraphed = computed(() => card.value?.kind === 'satellite' && Number.isFinite(card.value?.altitudeM));
-const graphedFields = computed(() => (orbitGraphed.value ? ['altitudeM', 'speedMps'] : altitudeGraphed.value ? ['altitudeM'] : []));
+const graphedFields = computed(() => (altitudeGraphed.value ? ['altitudeM'] : []));
 const tiles = computed(() => {
   const facts = card.value?.facts || [];
   return (card.value?.headline || [])
@@ -214,8 +195,7 @@ watch(
 );
 
 // The hero tile at the top of every card. A flight shows its photo, its route
-// on a small globe, its 3D model and the view from its cockpit; a vessel, its
-// photo; a satellite, the ground beneath it; a camera, its latest frame.
+// on a small globe, its 3D model and the view from its cockpit.
 // The globe, model and cockpit view are the renderer's (`store.previews()`).
 // Anything else gets a quiet placeholder with its icon and its headline
 // figures until it has imagery of its own. Previews stay mounted so switching
@@ -229,7 +209,7 @@ const cockpitKnown = computed(() => card.value?.kind === 'aircraft' && hasPositi
 const modelKnown = computed(() => Boolean(card.value?.aircraftModel) && !modelFailed.value);
 const preview = ref(null);
 // The photo the item's layer looked up (Planespotters for a tracked
-// airliner, Open Vessel Photos for a selected vessel), with its credit.
+// airliner), with its credit.
 const failedPhoto = ref('');
 const photo = computed(() => {
   const found = card.value?.photo;
@@ -246,7 +226,6 @@ const photo = computed(() => {
 });
 const photoAvailable = computed(() => Boolean(photo.value));
 const onPhotoError = (event) => (failedPhoto.value = event.currentTarget.getAttribute('src'));
-watch(() => props.withContacts, () => (preview.value = null));
 // The model and the cockpit view take turns: after each of the model's
 // cycles, the view ahead from the cockpit shows for as long as that cycle
 // took. It is made only once it is first needed. A manual selection holds the
@@ -279,9 +258,6 @@ function showOtherView(ms) {
 
 const heroKind = computed(() => {
   if (card.value?.kind === 'aircraft' && (photoAvailable.value || routeKnown.value || modelKnown.value)) return 'flight';
-  if (card.value?.kind === 'vessel' && photoAvailable.value) return 'photo';
-  if (card.value?.layerId === 'satellites' && hasPosition.value) return 'satellite';
-  if (card.value?.layerId === 'cctv') return 'camera';
   return 'none';
 });
 // The route globe has no cycle of its own: it shows for ROUTE_TURN_MS,
@@ -382,16 +358,10 @@ watch(
             <UiButton v-if="cockpitKnown" :pressed="activeFlightPreview === 'cockpit'" pressed-class="active" :label="t('Cockpit view')" @click="choosePreview('cockpit')"><UiIcon name="visibility" :size="null" /></UiButton>
           </div>
         </template>
-        <a v-else-if="heroKind === 'photo'" :key="photo.src" class="entity-hero__layer entity-hero__photo is-shown" :href="photo.link || undefined" target="_blank" rel="noopener">
-          <img :src="photo.src" :alt="t('Photo of {name}', { name: shownTitle })" v-on="{ error: onPhotoError }" />
-          <small v-if="photo.credit">{{ photo.credit }}</small>
-        </a>
-        <SatelliteGroundView v-else-if="heroKind === 'satellite'" :key="`ground-${card.key}`" class="entity-hero__layer is-shown" active :lat="card.lat" :lon="card.lon" />
-        <CctvPreview v-else-if="heroKind === 'camera'" :camera-id="card.identity?.id || ''" />
         <!-- No imagery for it yet: its icon, with its headline figures beside it. -->
-        <div v-else class="entity-hero__placeholder" :class="{ 'entity-hero__placeholder--bare': props.withContacts || !tiles.length }">
+        <div v-else class="entity-hero__placeholder" :class="{ 'entity-hero__placeholder--bare': !tiles.length }">
           <UiIcon class="entity-hero__glyph" :name="card.icon" :size="null" />
-          <div v-if="!props.withContacts && tiles.length" class="entity-hero__figures">
+          <div v-if="tiles.length" class="entity-hero__figures">
             <div v-for="fact in tiles" :key="fact.field" class="entity-hero__figure">
               <strong>{{ factFigure(fact).number }}<small v-if="factFigure(fact).unit">{{ factFigure(fact).unit }}</small></strong>
               <span>{{ factLabel(fact) }}</span>
@@ -437,11 +407,7 @@ watch(
         <span>{{ routePlaces.from }}</span>
         <span>{{ routePlaces.to }}</span>
       </p>
-      <AltitudeGraph v-if="altitudeGraphed" v-show="!props.withContacts" :key="`altitude:${card.key}`" :altitude-m="lost ? null : card.altitudeM" :tick="tick" />
-      <template v-if="orbitGraphed">
-        <AltitudeGraph :key="`orbit-altitude:${card.key}`" :altitude-m="lost ? null : card.altitudeM" :tick="tick" unit="km" />
-        <AltitudeGraph v-if="Number.isFinite(card.speedMps)" :key="`orbit-speed:${card.key}`" :altitude-m="lost ? null : card.speedMps" :tick="tick" unit="km/s" :label="t('Speed')" />
-      </template>
+      <AltitudeGraph v-if="altitudeGraphed" :key="`altitude:${card.key}`" :altitude-m="lost ? null : card.altitudeM" :tick="tick" />
       <p
         v-if="card.route && !card.route.verified"
         class="entity-card__route-note"
@@ -450,7 +416,7 @@ watch(
         <UiIcon name="warning" :size="null" />{{ t('Scheduled · unverified: does not match where the plane is') }}
       </p>
 
-      <div v-if="!props.withContacts && tiles.length && heroKind !== 'none' && !contextNeedle" class="entity-card__tiles" :style="{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }">
+      <div v-if="tiles.length && heroKind !== 'none' && !contextNeedle" class="entity-card__tiles" :style="{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }">
         <div v-for="fact in tiles" :key="fact.field" class="entity-card__tile">
           <span>{{ factLabel(fact) }}</span>
           <strong>{{ factFigure(fact).number }}<small v-if="factFigure(fact).unit">{{ factFigure(fact).unit }}</small></strong>
@@ -473,9 +439,9 @@ watch(
       </div>
 
       <div class="entity-card__actions">
-        <!-- On an aircraft or a satellite, Cockpit leads: it is the action people come for. -->
+        <!-- On an aircraft, Cockpit leads: it is the action people come for. -->
         <UiButton v-if="store.canCockpit()" class="entity-card__action entity-card__action--primary" data-entity-cockpit-entry @click="store.cockpit()">
-          <UiIcon :name="card.layerId === 'satellites' ? 'satellite_alt' : 'flight'" :size="null" />{{ card.layerId === 'satellites' ? t('Enter orbital view') : t('Enter Cockpit') }}
+          <UiIcon name="flight" :size="null" />{{ t('Enter Cockpit') }}
         </UiButton>
         <div class="entity-card__action-row">
           <UiButton class="entity-card__action" @click="store.flyTo()">
@@ -485,14 +451,9 @@ watch(
             <UiIcon name="navigation" :size="null" />{{ store.isFollowing() ? t('Following') : t('Follow') }}
           </UiButton>
         </div>
-        <!-- The chat bubble is no Material symbol the page loads, so it stays drawn. -->
-        <UiButton class="entity-card__action entity-card__action--ask" @click="store.ask()">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>{{ t('Ask GEV about {name}', { name: shownTitle }) }}
-        </UiButton>
       </div>
 
-      <slot />
-      <SpotConditions v-if="Number.isFinite(card.lat) && Number.isFinite(card.lon)" :key="card.key" entity :lat="card.lat" :lon="card.lon" :exclude-key="card.key" :settle-km="settleKm" :with-contacts="props.withContacts" />
+      <SpotConditions v-if="Number.isFinite(card.lat) && Number.isFinite(card.lon)" :key="card.key" entity :lat="card.lat" :lon="card.lon" :exclude-key="card.key" :settle-km="settleKm" />
 
       <p v-if="source" class="entity-card__source">
         <span>{{ t('Source') }}</span> {{ source }}<template v-if="ageText"> · {{ ageText }}</template>

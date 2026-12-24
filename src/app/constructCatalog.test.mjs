@@ -5,7 +5,6 @@ import { createApplicationCatalog } from './constructCatalog.js';
 import { createStandaloneLayerSources } from '../standalone/layerSources.js';
 import { catalogControlServices } from './catalog.js';
 import { LayerLifecycle } from '../data/lifecycle.js';
-import { fakeStreetLevelProvider } from '../testSupport/streetLevelFakes.mjs';
 import { worldClock } from '../time/worldClock.js';
 
 const flush = async () => {
@@ -46,18 +45,7 @@ test('catalogs construct distinct layers and classification from their supplied 
     signal: b.signal,
     surface: fixtureSurface(b.signal),
   });
-  assert.equal(first.layers.length, 36);
-  assert.ok(first.get('local-adsb'), 'Local ADS-B is registered');
-  assert.deepEqual(
-    first.metadata.find(({ id }) => id === 'osm-places'),
-    { id: 'osm-places', disposition: 'local-only' },
-    'voice search results never enter share links or stored state',
-  );
-  assert.deepEqual(
-    first.metadata.find(({ id }) => id === 'local-adsb'),
-    { id: 'local-adsb', disposition: 'local-only' },
-    'the hardware-local layer is never serialized into links',
-  );
+  assert.equal(first.layers.length, 11);
   assert.notEqual(first.weatherClock, second.weatherClock);
   // Time moves on the world clock, which the catalog's weather clock follows.
   assert.equal(first.weatherClock.world, worldClock);
@@ -73,16 +61,8 @@ test('catalogs construct distinct layers and classification from their supplied 
       first.get(id).getDiagnostics().clock.target,
       '2026-09-21T12:00:00.000Z',
     );
-  assert.ok(first.get('fire-perimeters'));
   assert.ok(first.get('gnss-integrity'));
-  assert.ok(first.get('s2-ghostmaps'));
   assert.ok(first.get('drone-airspace'));
-  assert.ok(first.get('transit'));
-  const order = first.layers.map(({ id }) => id);
-  assert.deepEqual(
-    order.slice(order.indexOf('traffic'), order.indexOf('directions') + 1),
-    ['traffic', 'cctv', 'radio', 'transit', 'bikeshare', 'directions'],
-  );
   assert.ok(!first.layers.some(({ id }) => id.startsWith('bhote-koshi')));
   const lifecycle = new LayerLifecycle({});
   for (const layer of first.layers) lifecycle.register(layer);
@@ -99,8 +79,8 @@ test('catalogs construct distinct layers and classification from their supplied 
   for (const layer of first.layers)
     assert.notEqual(layer, second.get(layer.id));
   assert.equal(
-    catalogControlServices(first).satellitesLayer,
-    first.get('satellites'),
+    catalogControlServices(first).flightsLayer,
+    first.get('flights'),
   );
   assert.equal(callsA.length, 0, 'construction must not acquire');
   await first.militaryRegistry.refreshMilitaryRegistryIfStale();
@@ -155,56 +135,6 @@ function fixtureSurface(signal) {
     eventTarget: null,
   });
 }
-
-test('Mapillary can be omitted or replaced without changing catalog membership', (t) => {
-  const lifetime = new AbortController();
-  t.after(() => lifetime.abort());
-  const sources = fixtureSources([], []);
-  delete sources.mapillary;
-  const options = {
-    sources,
-    signal: lifetime.signal,
-    surface: fixtureSurface(lifetime.signal),
-  };
-  const catalog = createApplicationCatalog(options);
-  assert.equal(catalog.layers.length, 36);
-  assert.deepEqual(catalog.get('street-level').providerIds, []);
-  assert.equal(
-    catalogControlServices(catalog).streetLevelLayer,
-    catalog.get('street-level'),
-  );
-  assert.match(
-    catalog.get('street-level').getUIState().coverage.hint,
-    /No street-level imagery providers/,
-  );
-  const provider = fakeStreetLevelProvider({
-    id: 'example',
-    pickPrefix: 'example:',
-  });
-  const replacement = createApplicationCatalog({
-    ...options,
-    streetLevelProviders: [provider],
-  });
-  assert.deepEqual(replacement.get('street-level').providerIds, ['example']);
-  assert.deepEqual(replacement.metadata, catalog.metadata);
-  assert.equal(provider.calls.activate, 0, 'construction must not acquire');
-  assert.deepEqual(
-    createApplicationCatalog({
-      ...options,
-      sources: fixtureSources([], []),
-      streetLevelProviders: [],
-    }).get('street-level').providerIds,
-    [],
-  );
-  assert.throws(
-    () =>
-      createApplicationCatalog({
-        ...options,
-        sources: { ...sources, mapillary: {} },
-      }),
-    /Mapillary source/,
-  );
-});
 
 test('a GNSS integrity source can set the layer evidence window', (t) => {
   const lifetime = new AbortController();

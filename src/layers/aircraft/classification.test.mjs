@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMilitaryRegistry } from './classification.js';
 
-test('classification instances have independent identities, listeners and active states', () => {
+test('classification instances have independent identities', () => {
   let requests = 0;
   const source = {
     getSnapshot() {
@@ -11,23 +11,15 @@ test('classification instances have independent identities, listeners and active
   };
   const first = createMilitaryRegistry({ source });
   const second = createMilitaryRegistry({ source });
-  let firstEvents = 0;
-  let secondEvents = 0;
-  first.onMilitaryLayerActiveChange(() => firstEvents++);
-  second.onMilitaryLayerActiveChange(() => secondEvents++);
   first.registerMilitaryIcaos([' ABC123 ']);
-  first.setMilitaryLayerActive(true);
   assert.equal(first.isMilitaryIcao('abc123'), true);
   assert.equal(second.isMilitaryIcao('abc123'), false);
-  assert.equal(firstEvents, 1);
-  assert.equal(secondEvents, 0);
-  assert.equal(second.isMilitaryLayerActive(), false);
   assert.equal(requests, 0);
   first.dispose();
   second.dispose();
 });
 
-test('classification uses normalized identities and respects its polling interval and active layer', async () => {
+test('classification uses normalized identities and respects its polling interval', async () => {
   let time = 120000;
   let calls = 0;
   const registry = createMilitaryRegistry({
@@ -44,10 +36,6 @@ test('classification uses normalized identities and respects its polling interva
   assert.equal(calls, 1);
   assert.equal(registry.isMilitaryIcao('abc123'), true);
   time += 60000;
-  registry.setMilitaryLayerActive(true);
-  await registry.refreshMilitaryRegistryIfStale();
-  assert.equal(calls, 1);
-  registry.setMilitaryLayerActive(false);
   await registry.refreshMilitaryRegistryIfStale();
   assert.equal(calls, 2);
   registry.dispose();
@@ -140,15 +128,14 @@ test('classification prefers an explicit identity capability over positioned obs
   registry.dispose();
 });
 
-// Hard rule: no military aircraft on the map. The region fork blocks the
-// military layer, so the registry must classify aircraft without it.
-test('the registry loads by itself while the military layer is never enabled', async () => {
+// Hard rule: no military aircraft on the map. No layer draws
+// them, so the registry must classify aircraft by itself.
+test('the registry loads by itself, with no military layer', async () => {
   const source = {
     getSnapshot: async () => ({ records: [] }),
     getIdentities: async () => ['AE0001', 'ae0002'],
   };
   const registry = createMilitaryRegistry({ source });
-  assert.equal(registry.isMilitaryLayerActive(), false);
   assert.equal(
     registry.isMilitaryIcao('ae0001'),
     false,

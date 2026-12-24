@@ -9,7 +9,7 @@ import {
   nearbyEntities,
   recordTitle,
   recordWarnings,
-  searchEntities,
+  
   viewSummary,
 } from './entityContext.js';
 
@@ -67,79 +67,6 @@ test('a click identity finds its record by key, past the first 2000 records', ()
   assert.equal(record?.callsign, 'FLT2400');
 });
 
-test('a transit click finds its vehicle by the layer key and reads its state', () => {
-  const buses = manager({
-    transit: {
-      name: 'Transit',
-      records: [
-        {
-          id: 'M634',
-          key: 'capmetro-austin:M634',
-          route: '801',
-          operator: 'CapMetro',
-          status: 'IN_TRANSIT_TO',
-          lat: 30.2,
-          lon: -97.7,
-        },
-      ],
-    },
-  });
-  const card = describeEntity(buses, {
-    layerId: 'transit',
-    id: 'capmetro-austin:M634',
-    lat: 30.21,
-    lon: -97.71,
-  });
-  assert.equal(card?.title, 'M634');
-  const facts = Object.fromEntries(
-    card.facts.map((fact) => [fact.label, fact.value]),
-  );
-  assert.equal(facts.Operator, 'CapMetro');
-  assert.equal(facts.Status, 'Heading to next stop');
-  assert.equal(facts.Key, undefined, 'the layer key is not shown');
-});
-
-test('transit vehicles break down by motion, mode and reported state', () => {
-  const at = { lat: 30.2, lon: -97.7 };
-  const buses = manager({
-    transit: {
-      name: 'Transit',
-      records: [
-        {
-          id: '1',
-          mode: 'bus',
-          motion: 'moving',
-          status: 'IN_TRANSIT_TO',
-          ...at,
-        },
-        {
-          id: '2',
-          mode: 'bus',
-          motion: 'stopped',
-          status: 'STOPPED_AT',
-          ...at,
-        },
-        { id: '3', mode: 'rail', motion: 'moving', occupancy: 'FULL', ...at },
-      ],
-    },
-  });
-  const breakdown = layerBreakdown(buses, 'transit');
-  assert.equal(breakdown.total, 3);
-  const split = (title) =>
-    Object.fromEntries(
-      breakdown.splits
-        .find((item) => item.title === title)
-        .parts.map((part) => [part.label, part.count]),
-    );
-  assert.deepEqual(split('Motion'), { Moving: 2, Stopped: 1 });
-  assert.deepEqual(split('Mode'), { Bus: 2, Rail: 1 });
-  assert.deepEqual(split('Last reported'), {
-    'Heading to next stop': 1,
-    'Stopped at a stop': 1,
-  });
-  assert.deepEqual(split('Crowding'), { Full: 1 });
-});
-
 test('a moving item never borrows a nearby craft when its key is unknown', () => {
   const record = findRecord(dm, {
     layerId: 'flights',
@@ -178,41 +105,16 @@ test('nearby lists the closest of the same kind and one of each other layer', ()
   assert.equal(other[0].layerId, 'flights');
 });
 
-test('search ranks an exact name first and needs two characters', () => {
-  assert.deepEqual(searchEntities(dm, 'f'), []);
-  const [first] = searchEntities(dm, 'FLT12');
-  assert.equal(first.title, 'FLT12');
-  assert.equal(searchEntities(dm, 'coulee')[0]?.title, 'Grand Coulee Dam');
-});
-
 test('fact formatting follows the field suffix', () => {
   assert.equal(formatFact('speedMps', 100).value, '194 kt');
-  // Orbital speeds read in km/s, road and rail in km/h.
-  assert.equal(formatFact('speedMps', 7670).value, '7.67 km/s');
-  assert.equal(
-    formatFact('speedMps', 10, { kind: 'vehicle' }).value,
-    '36 km/h',
-  );
   // Units follow the field's suffix; feed codes and bare words read as words.
-  assert.equal(formatFact('containedPct', 96).value, '96%');
-  assert.equal(formatFact('windKt', 30).value, '30 kt');
-  assert.equal(formatFact('pressureHpa', 1009).value, '1,009 hPa');
-  assert.equal(formatFact('classification', 'TD').value, 'Tropical depression');
   assert.equal(formatFact('telecom', 'data_center').value, 'Data center');
   assert.equal(formatFact('icao24', 'abcdef').value, 'abcdef');
-  assert.equal(formatFact('shipType', 70).value, 'Cargo');
-  assert.equal(formatFact('shipType', 'Tanker').value, 'Tanker');
-  assert.equal(
-    formatFact('discoveredTime', Date.UTC(2026, 5, 29)).value,
-    '29 Jun 2026',
-  );
   assert.equal(
     formatFact('updatedTime', 1_700_000_000_000, { nowMs: 1_700_000_060_000 })
       .age,
     60_000,
   );
-  assert.equal(formatFact('altitudeM', 420000).value, '420 km');
-  assert.equal(formatFact('confidence', 0.82).value, '82%');
   assert.equal(formatFact('onGround', false), null);
   assert.equal(
     formatFact('lastContactAtMs', 1_700_000_000_000, {
@@ -234,7 +136,6 @@ test('warnings lead with an emergency, then the squawk code, and stay out of the
     recordWarnings({ squawk: '1200', emergencyKind: 'none' }),
     [],
   );
-  assert.deepEqual(recordWarnings({ tsunami: 1 }), ['Tsunami warning issued']);
   const urgent = manager({
     flights: {
       name: 'Live Flights',
@@ -339,8 +240,7 @@ test('a layer breakdown splits aircraft by status and type, inside a view when g
   const all = layerBreakdown(data, 'flights');
   assert.equal(all.total, 4);
   assert.deepEqual(all.splits[0].parts, [
-    { label: 'Civilian, in the air', count: 2 },
-    { label: 'Military, in the air', count: 1 },
+    { label: 'Civilian, in the air', count: 3 },
     { label: 'On the ground', count: 1 },
   ]);
   assert.deepEqual(all.splits[1].parts, [
@@ -417,27 +317,7 @@ test('a link is built only from a language code, and a level is not a warning', 
   assert.deepEqual(recordWarnings({ alert: 'green' }), []);
 });
 
-test('a breakdown names "Other" once', () => {
-  const ships = [30, 30, 70, 70, 70, 80, 80, 60, 37, 52, 52, 90, 90, 90].map(
-    (shipType, i) => ({
-      id: `S${i}`,
-      mmsi: String(i),
-      lat: 1,
-      lon: 1 + i * 0.01,
-      shipType,
-    }),
-  );
-  const data = manager({
-    'ais-live-vessels': { name: 'Vessels', records: ships },
-  });
-  const labels = layerBreakdown(data, 'ais-live-vessels').splits[0].parts.map(
-    (part) => part.label,
-  );
-  assert.equal(labels.filter((label) => label === 'Other').length <= 1, true);
-  assert.equal(new Set(labels).size, labels.length);
-});
-
-test('a card shows the photo its layer looked up: the tracked airliner, the selected vessel', () => {
+test('a card shows the photo its layer looked up: the tracked airliner', () => {
   const photo = {
     src: 'https://cdn.example/p.jpg',
     link: 'https://example/p',
@@ -460,25 +340,11 @@ test('a card shows the photo its layer looked up: the tracked airliner, the sele
         { id: 'DAL2', icao24: 'aa0002', callsign: 'DAL2', lat: 35, lon: -118 },
       ],
     },
-    'ais-live-vessels': {
-      name: 'Vessels',
-      records: [
-        {
-          id: 'EVER GIVEN',
-          vesselId: 'v1',
-          mmsi: '353136000',
-          lat: 30,
-          lon: 32,
-        },
-      ],
-    },
   });
   planes.layers.get('flights').module.getTrackedSubject = () => ({
     id: 'aa0001',
     photo,
   });
-  planes.layers.get('ais-live-vessels').module.getVesselPhoto = (id) =>
-    id === 'v1' ? { ...photo, licence: 'CC BY 4.0' } : null;
 
   const tracked = describeEntity(planes, { layerId: 'flights', id: 'aa0001' });
   assert.deepEqual(tracked.photo, {
@@ -497,10 +363,5 @@ test('a card shows the photo its layer looked up: the tracked airliner, the sele
   assert.equal(
     describeEntity(planes, { layerId: 'flights', id: 'aa0002' }).photo,
     null,
-  );
-  assert.equal(
-    describeEntity(planes, { layerId: 'ais-live-vessels', id: 'EVER GIVEN' })
-      .photo.licence,
-    'CC BY 4.0',
   );
 });

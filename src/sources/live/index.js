@@ -7,14 +7,4 @@ export {
   readsbSnapshot,
   readsbIdentities,
 } from './aircraft.js';
-export {
-  normalizeVesselObservation,
-  normalizeVesselTrack,
-  vesselSnapshot,
-} from './vessels.js';
-export {
-  createFlightSource,
-  createMilitarySource,
-  createVesselSource,
-  fetchOpenVesselPhoto,
-} from './standalone.js';
+export { createFlightSource, createMilitarySource } from './standalone.js';

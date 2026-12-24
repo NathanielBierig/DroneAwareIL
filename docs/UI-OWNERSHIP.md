@@ -2,7 +2,7 @@
 
 `src/ui/applicationShell.js` constructs controls, connects their explicit inputs
 and coordinates shutdown. `shellFacade.js` preserves the methods used by layers,
-scene playback and voice. It delegates; new behavior belongs with its owner.
+scene playback. It delegates; new behavior belongs with its owner.
 
 | Owner | Responsibility |
 | --- | --- |
@@ -38,4 +38,4 @@ module even if the replacement does not provide a Directions layer.
 Source-contract tests follow both sides of delegated wiring. Lifecycle tests
 exercise pending reset cancellation, stale camera callbacks, replacement and
 idempotent teardown. Browser acceptance covers the composed application, including
-share restoration, scene commands, navigation, Cockpit, display and voice.
+share restoration, scene commands, navigation, Cockpit and display.

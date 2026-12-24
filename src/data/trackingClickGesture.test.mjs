@@ -93,10 +93,9 @@ test('slow clean sprite clicks select, while long presses and orbit nudges canno
   input.destroy();
 });
 
-test('civilian and military click handlers apply duration only at the deselect branch', () => {
+test('the flights click handler applies duration only at the deselect branch', () => {
   const sources = [
     readLayerSource(new URL('./flights.js', import.meta.url)),
-    readLayerSource(new URL('./militaryFlights.js', import.meta.url)),
   ];
   for (const source of sources) {
     assert.match(source, /isTrackingSelectionGesture\(gesture\)[\s\S]+event\.hit/);
@@ -112,7 +111,6 @@ test('civilian and military click handlers apply duration only at the deselect b
 test('a click on an aircraft follows it keeping the camera’s view; other selections frame it', () => {
   const sources = [
     readLayerSource(new URL('./flights.js', import.meta.url)),
-    readLayerSource(new URL('./militaryFlights.js', import.meta.url)),
   ];
   for (const source of sources) {
     assert.match(

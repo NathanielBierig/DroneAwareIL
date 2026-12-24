@@ -451,7 +451,7 @@ test('the 3D aircraft group renders what AircraftDisplay shows', async (t) => {
     $('models3d-mode-proximity').classList.contains('active'),
     false,
   );
-  assert.deepEqual(params.at(-1), ['military', { models3dMode: 'all' }]);
+  assert.deepEqual(params.at(-1), ['flights', { models3dMode: 'all' }]);
 
   owner._syncModels3dFromLayerState({
     options: { flights: { models3d: true, models3dMode: 'proximity' } },

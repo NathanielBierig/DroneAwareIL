@@ -1,17 +1,16 @@
+import { REGISTERED_LAYER_IDS } from '../data/layerState.js';
 import { readLayerSource } from '../testSupport/readLayerSource.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 
 import {
-  SCENE_KEPT_SELECTION_PARAM_KEYS,
   SCENE_SELECTION_PARAM_PATTERN,
   SCENE_TRACKING_PARAM_KEYS,
   sceneLayerPlan,
   stripSceneTrackingParams,
 } from './scenePolicy.js';
 import { SCENE_RECIPES } from './recipes.js';
-import { LAYER_STATE_REGISTRY } from '../data/layerState.js';
 
 /**
  * Every key each layer publishes from getParams() — the exact surface
@@ -38,12 +37,7 @@ function sweepLayerParamKeys() {
 }
 
 /** The layer registry as main.js builds it (src/main.js dataManager.register calls). */
-const REGISTERED = new Set([
-  'flights', 'military', 'earthquakes', 'satellites', 'rocket-launches', 'traffic',
-  'cctv', 'radio', 'bikeshare', 'ais-live-vessels', 'military-installations',
-  'military-awareness', 'local-datacenters', 'local-dams',
-  'telegeography-submarine-cables', 'local-firms',
-]);
+const REGISTERED = new Set(REGISTERED_LAYER_IDS);
 
 test('a shot only reconciles the layers it declares', () => {
   const plan = sceneLayerPlan({ flights: { enabled: true } }, REGISTERED);
@@ -55,35 +49,35 @@ test('undeclared layers are never torn down by a four-layer recipe', () => {
   // absent layer off, so a recipe authored against four layers destroyed the
   // twelve added since — with no restore pass to put them back.
   const plan = sceneLayerPlan(
-    { flights: { enabled: true }, satellites: { enabled: false } },
+    { flights: { enabled: true }, wind: { enabled: false } },
     REGISTERED,
   );
   const touched = plan.map((entry) => entry.id);
-  assert.deepEqual(touched, ['flights', 'satellites']);
-  for (const untouched of ['cctv', 'radio', 'local-dams', 'local-datacenters', 'local-firms']) {
+  assert.deepEqual(touched, ['flights', 'wind']);
+  for (const untouched of ['gnss-integrity', 'drone-airspace', 'local-dams', 'local-datacenters']) {
     assert.ok(!touched.includes(untouched), `${untouched} must be left alone`);
   }
 });
 
 test('an explicit false in a recipe still disables that layer', () => {
   const plan = sceneLayerPlan(
-    { earthquakes: { enabled: true }, flights: { enabled: false }, traffic: { enabled: false } },
+    { 'weather-radar': { enabled: true }, flights: { enabled: false }, wind: { enabled: false } },
     REGISTERED,
   );
   assert.deepEqual(
     plan.filter((entry) => !entry.enabled).map((entry) => entry.id),
-    ['flights', 'traffic'],
+    ['flights', 'wind'],
   );
 });
 
 test('an operator-captured shot declaring every layer still reconciles in full', () => {
   // captureShot() snapshots the whole registry, so full reconcile is preserved.
   const captured = Object.fromEntries(
-    [...REGISTERED].map((id) => [id, { enabled: id === 'cctv' }]),
+    [...REGISTERED].map((id) => [id, { enabled: id === 'wind' }]),
   );
   const plan = sceneLayerPlan(captured, REGISTERED);
   assert.equal(plan.length, REGISTERED.size);
-  assert.deepEqual(plan.filter((entry) => entry.enabled).map((entry) => entry.id), ['cctv']);
+  assert.deepEqual(plan.filter((entry) => entry.enabled).map((entry) => entry.id), ['wind']);
 });
 
 test('layers no longer registered are skipped, not pushed at the data manager', () => {
@@ -96,10 +90,10 @@ test('layers no longer registered are skipped, not pushed at the data manager', 
 
 test('per-layer params ride along only when the shot carries them', () => {
   const plan = sceneLayerPlan(
-    { satellites: { enabled: true, params: { catalog: 'dense' } }, flights: { enabled: true } },
+    { wind: { enabled: true, params: { overlay: 'speed' } }, flights: { enabled: true } },
     REGISTERED,
   );
-  assert.deepEqual(plan[0], { id: 'satellites', enabled: true, params: { catalog: 'dense' } });
+  assert.deepEqual(plan[0], { id: 'wind', enabled: true, params: { overlay: 'speed' } });
   assert.equal(plan[1].params, undefined);
 });
 
@@ -122,7 +116,7 @@ test('every shipped recipe declares only registered layer ids', () => {
 test('camera-tracking params never survive into the plan', () => {
   const plan = sceneLayerPlan({
     flights: { enabled: true, params: { models3d: true, selectedFlightsTrackingId: 'a835af' } },
-    military: { enabled: true, params: { selectedMilitaryTrackingId: 'ae1460' } },
+    wind: { enabled: true, params: { selectedFlightsTrackingId: 'ae1460' } },
   }, REGISTERED);
   assert.deepEqual(plan[0].params, { models3d: true });
   // A params bag that was tracking and nothing else leaves nothing to push.
@@ -134,7 +128,7 @@ test('stripping leaves a tracking-free params object untouched', () => {
   assert.equal(stripSceneTrackingParams(params), params);
   assert.equal(stripSceneTrackingParams(undefined), undefined);
   assert.equal(stripSceneTrackingParams(null), undefined);
-  assert.ok(SCENE_TRACKING_PARAM_KEYS.length >= 3);
+  assert.ok(SCENE_TRACKING_PARAM_KEYS.length >= 1);
 });
 
 test('every selection-shaped layer param is classified, whatever its spelling', () => {
@@ -142,10 +136,10 @@ test('every selection-shaped layer param is classified, whatever its spelling', 
   // so a param named `trackedVesselMmsi` would have slipped past and a capture
   // taken while following that contact would recreate the two-camera-writer
   // bug. The family pattern is deliberately wider than today's three names:
-  // any match must be explicitly stripped or explicitly kept.
-  const classified = new Set([...SCENE_TRACKING_PARAM_KEYS, ...SCENE_KEPT_SELECTION_PARAM_KEYS]);
+  // any match must be explicitly stripped.
+  const classified = new Set([...SCENE_TRACKING_PARAM_KEYS]);
   const swept = sweepLayerParamKeys();
-  assert.ok(swept.size >= 6, `expected the known layer param surfaces, saw ${swept.size}`);
+  assert.ok(swept.size >= 1, `expected the known layer param surfaces, saw ${swept.size}`);
 
   const seen = new Set();
   for (const [file, keys] of swept) {
@@ -154,8 +148,7 @@ test('every selection-shaped layer param is classified, whatever its spelling', 
       seen.add(key);
       assert.ok(
         classified.has(key),
-        `${file} publishes selection param "${key}" — strip it (SCENE_TRACKING_PARAM_KEYS) `
-        + 'or record why it is safe (SCENE_KEPT_SELECTION_PARAM_KEYS)',
+        `${file} publishes selection param "${key}" — strip it (SCENE_TRACKING_PARAM_KEYS)`,
       );
     }
   }

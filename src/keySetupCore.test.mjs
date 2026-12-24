@@ -9,7 +9,6 @@ import {
   isKeySetupExternallyManaged,
   keySetupStatus,
   keySetupRequirement,
-  keySetupWithAlternatives,
   knownKeySetupEnvVars,
   parseWindowsUserSid,
   upsertDotenvValues,
@@ -79,8 +78,8 @@ test('the status payload reports presence without any credential material', () =
 });
 
 test('whitespace-only env values do not count as configured', () => {
-  const status = keySetupStatus({ OPENAI_API_KEY: '   ' });
-  assert.equal(status.keys.find((key) => key.id === 'openai').set, false);
+  const status = keySetupStatus({ CESIUM_ION_TOKEN: '   ' });
+  assert.equal(status.keys.find((key) => key.id === 'cesium-ion').set, false);
 });
 
 test('subprocess success requires a clean zero exit', () => {
@@ -118,38 +117,38 @@ test('validation accepts every registry env var and only those', () => {
 });
 
 test('validation trims, and refuses empties, newlines, spaces, and oversize values', () => {
-  const trimmed = validateKeySetupUpdates({ OPENAI_API_KEY: '  sk-abc123  ' });
+  const trimmed = validateKeySetupUpdates({ CESIUM_ION_TOKEN: '  sk-abc123  ' });
   assert.equal(trimmed.ok, true);
-  assert.equal(trimmed.updates.OPENAI_API_KEY, 'sk-abc123');
-  assert.equal(validateKeySetupUpdates({ OPENAI_API_KEY: '' }).ok, false);
-  assert.equal(validateKeySetupUpdates({ OPENAI_API_KEY: '   ' }).ok, false);
-  assert.equal(validateKeySetupUpdates({ OPENAI_API_KEY: 'a\nb' }).ok, false, 'newline injection');
-  assert.equal(validateKeySetupUpdates({ OPENAI_API_KEY: 'a b' }).ok, false, 'inner space');
-  assert.equal(validateKeySetupUpdates({ OPENAI_API_KEY: 'kéy' }).ok, false, 'non-ASCII');
+  assert.equal(trimmed.updates.CESIUM_ION_TOKEN, 'sk-abc123');
+  assert.equal(validateKeySetupUpdates({ CESIUM_ION_TOKEN: '' }).ok, false);
+  assert.equal(validateKeySetupUpdates({ CESIUM_ION_TOKEN: '   ' }).ok, false);
+  assert.equal(validateKeySetupUpdates({ CESIUM_ION_TOKEN: 'a\nb' }).ok, false, 'newline injection');
+  assert.equal(validateKeySetupUpdates({ CESIUM_ION_TOKEN: 'a b' }).ok, false, 'inner space');
+  assert.equal(validateKeySetupUpdates({ CESIUM_ION_TOKEN: 'kéy' }).ok, false, 'non-ASCII');
   assert.equal(
-    validateKeySetupUpdates({ OPENAI_API_KEY: 'x'.repeat(KEY_SETUP_VALUE_LIMIT + 1) }).ok,
+    validateKeySetupUpdates({ CESIUM_ION_TOKEN: 'x'.repeat(KEY_SETUP_VALUE_LIMIT + 1) }).ok,
     false,
   );
   assert.equal(validateKeySetupUpdates(null).ok, false);
   assert.equal(validateKeySetupUpdates([]).ok, false);
   assert.equal(validateKeySetupUpdates({}).ok, false);
-  assert.equal(validateKeySetupUpdates({ OPENAI_API_KEY: 42 }).ok, false);
+  assert.equal(validateKeySetupUpdates({ CESIUM_ION_TOKEN: 42 }).ok, false);
 });
 
 test('upsert replaces the last active assignment in place', () => {
   const text = [
     '# comment stays',
-    'OPENAI_API_KEY=old-one',
+    'CESIUM_ION_TOKEN=old-one',
     'PORT=4173',
-    'OPENAI_API_KEY=old-two',
+    'CESIUM_ION_TOKEN=old-two',
     '',
   ].join('\n');
-  const next = upsertDotenvValues(text, { OPENAI_API_KEY: 'new-key' });
+  const next = upsertDotenvValues(text, { CESIUM_ION_TOKEN: 'new-key' });
   assert.equal(next, [
     '# comment stays',
-    'OPENAI_API_KEY=old-one',
+    'CESIUM_ION_TOKEN=old-one',
     'PORT=4173',
-    'OPENAI_API_KEY=new-key',
+    'CESIUM_ION_TOKEN=new-key',
     '',
   ].join('\n'));
 });
@@ -171,19 +170,19 @@ test('upsert uncomments a commented assignment in place, keeping file shape', ()
 });
 
 test('upsert appends unknown keys under one shared header, once', () => {
-  const first = upsertDotenvValues('PORT=4173\n', { OPENAI_API_KEY: 'sk-1' });
+  const first = upsertDotenvValues('PORT=4173\n', { CESIUM_ION_TOKEN: 'sk-1' });
   assert.equal(first, [
     'PORT=4173',
     '',
     KEY_SETUP_APPEND_HEADER,
-    'OPENAI_API_KEY=sk-1',
+    'CESIUM_ION_TOKEN=sk-1',
   ].join('\n') + '\n');
   const second = upsertDotenvValues(first, { FIRMS_MAP_KEY: 'f-2' });
   assert.equal(second, [
     'PORT=4173',
     '',
     KEY_SETUP_APPEND_HEADER,
-    'OPENAI_API_KEY=sk-1',
+    'CESIUM_ION_TOKEN=sk-1',
     'FIRMS_MAP_KEY=f-2',
   ].join('\n') + '\n');
   assert.equal(second.split(KEY_SETUP_APPEND_HEADER).length, 2, 'header written once');
@@ -196,20 +195,20 @@ test('upsert births a well-formed file from nothing', () => {
 
 test('upsert handles export-prefixed lines and never touches lookalike keys', () => {
   const text = [
-    'export OPENAI_API_KEY=old',
-    'NOT_OPENAI_API_KEY=keep-me',
-    'OPENAI_API_KEY_MINI=keep-me-too',
+    'export CESIUM_ION_TOKEN=old',
+    'NOT_CESIUM_ION_TOKEN=keep-me',
+    'CESIUM_ION_TOKEN_MINI=keep-me-too',
   ].join('\n');
-  const next = upsertDotenvValues(text, { OPENAI_API_KEY: 'new' });
+  const next = upsertDotenvValues(text, { CESIUM_ION_TOKEN: 'new' });
   const lines = next.split('\n');
-  assert.equal(lines[0], 'OPENAI_API_KEY=new');
-  assert.equal(lines[1], 'NOT_OPENAI_API_KEY=keep-me');
-  assert.equal(lines[2], 'OPENAI_API_KEY_MINI=keep-me-too');
+  assert.equal(lines[0], 'CESIUM_ION_TOKEN=new');
+  assert.equal(lines[1], 'NOT_CESIUM_ION_TOKEN=keep-me');
+  assert.equal(lines[2], 'CESIUM_ION_TOKEN_MINI=keep-me-too');
 });
 
 test('upsert is idempotent for a repeated save', () => {
-  const once = upsertDotenvValues('', { OPENAI_API_KEY: 'sk-1', FIRMS_MAP_KEY: 'f-1' });
-  const twice = upsertDotenvValues(once, { OPENAI_API_KEY: 'sk-1', FIRMS_MAP_KEY: 'f-1' });
+  const once = upsertDotenvValues('', { CESIUM_ION_TOKEN: 'sk-1', FIRMS_MAP_KEY: 'f-1' });
+  const twice = upsertDotenvValues(once, { CESIUM_ION_TOKEN: 'sk-1', FIRMS_MAP_KEY: 'f-1' });
   assert.equal(once, twice);
 });
 
@@ -220,19 +219,19 @@ test('a real .env.example round-trip: the curated file keeps its shape', () => {
     'GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here',
     '',
     '# Optional: OpenAI Realtime voice control. Do not prefix with VITE_.',
-    'OPENAI_API_KEY=',
+    'CESIUM_ION_TOKEN=',
     'OPENAI_REALTIME_MODEL=gpt-realtime-2',
     '',
     '# TOMTOM_API_KEY=',
   ].join('\n');
   const next = upsertDotenvValues(example, {
     GOOGLE_MAPS_API_KEY: 'AIza-real',
-    OPENAI_API_KEY: 'sk-real',
+    CESIUM_ION_TOKEN: 'sk-real',
     TOMTOM_API_KEY: 'tt-real',
   });
   const lines = next.split('\n');
   assert.equal(lines[1], 'GOOGLE_MAPS_API_KEY=AIza-real');
-  assert.equal(lines[4], 'OPENAI_API_KEY=sk-real');
+  assert.equal(lines[4], 'CESIUM_ION_TOKEN=sk-real');
   assert.equal(lines[5], 'OPENAI_REALTIME_MODEL=gpt-realtime-2', 'sibling key untouched');
   assert.equal(lines[7], 'TOMTOM_API_KEY=tt-real', 'commented key uncommented in place');
 });
@@ -294,28 +293,28 @@ test('the admission gate refuses every non-local shape, one assertion per refusa
 });
 
 test('a null value validates as a removal; an empty string still does not', () => {
-  const removal = validateKeySetupUpdates({ OPENAI_API_KEY: null });
+  const removal = validateKeySetupUpdates({ CESIUM_ION_TOKEN: null });
   assert.equal(removal.ok, true);
-  assert.equal(removal.updates.OPENAI_API_KEY, null);
-  assert.equal(validateKeySetupUpdates({ OPENAI_API_KEY: '' }).ok, false, 'empty is a mistake, not a removal');
+  assert.equal(removal.updates.CESIUM_ION_TOKEN, null);
+  assert.equal(validateKeySetupUpdates({ CESIUM_ION_TOKEN: '' }).ok, false, 'empty is a mistake, not a removal');
   assert.equal(validateKeySetupUpdates({ PATH: null }).ok, false, 'removal is registry-bound too');
 });
 
 test('removal comments the assignment back out, returning the file to template shape', () => {
   const text = [
     '# Optional: OpenAI Realtime voice control.',
-    'OPENAI_API_KEY=sk-live',
+    'CESIUM_ION_TOKEN=sk-live',
     'PORT=4173',
   ].join('\n');
-  const next = upsertDotenvValues(text, { OPENAI_API_KEY: null });
+  const next = upsertDotenvValues(text, { CESIUM_ION_TOKEN: null });
   const lines = next.split('\n');
-  assert.equal(lines[1], '# OPENAI_API_KEY=', 'active line commented out, not deleted');
+  assert.equal(lines[1], '# CESIUM_ION_TOKEN=', 'active line commented out, not deleted');
   assert.equal(lines[2], 'PORT=4173', 'neighbors untouched');
   // Removing a key with no active assignment changes nothing.
   assert.equal(upsertDotenvValues(next, { FIRMS_MAP_KEY: null }), next);
   // The commented-out line is reusable: a later save uncomments it in place.
-  const again = upsertDotenvValues(next, { OPENAI_API_KEY: 'sk-new' });
-  assert.equal(again.split('\n')[1], 'OPENAI_API_KEY=sk-new');
+  const again = upsertDotenvValues(next, { CESIUM_ION_TOKEN: 'sk-new' });
+  assert.equal(again.split('\n')[1], 'CESIUM_ION_TOKEN=sk-new');
 });
 
 test('the sharing gate treats a real PINOKIO_SHARE_VAR as sharing, but not the empty/sentinel normal state', async () => {
@@ -352,11 +351,11 @@ test('the gate refuses proxied requests even from a loopback socket with local h
 
 test('validation rejects dotenv metacharacters that would round-trip wrong', () => {
   for (const bad of ['abc#def', 'ab"cd', "ab'cd", 'ab$cd', 'ab\\cd', 'ab`cd']) {
-    assert.equal(validateKeySetupUpdates({ OPENAI_API_KEY: bad }).ok, false, `${JSON.stringify(bad)} refused`);
+    assert.equal(validateKeySetupUpdates({ CESIUM_ION_TOKEN: bad }).ok, false, `${JSON.stringify(bad)} refused`);
   }
   // Real key alphabets still pass: base64url, JWT dots, hex, plus/slash.
   for (const good of ['sk-AbC0-9_x', 'eyJhbGc.eyJzdWI.QWxpY2U', 'a1b2c3d4e5f6', 'AB+cd/ef=']) {
-    assert.equal(validateKeySetupUpdates({ OPENAI_API_KEY: good }).ok, true, `${good} accepted`);
+    assert.equal(validateKeySetupUpdates({ CESIUM_ION_TOKEN: good }).ok, true, `${good} accepted`);
   }
 });
 
@@ -379,17 +378,4 @@ test('server Google key remains supported without appearing in setup or its miss
   assert.deepEqual(complete, keySetupStatus({ ...allVisibleConfigured, GOOGLE_MAPS_SERVER_API_KEY: secret }));
   assert.ok(!JSON.stringify(status).includes('GOOGLE_MAPS_SERVER_API_KEY'));
   assert.ok(!JSON.stringify(status).includes(secret));
-});
-
-test('key guidance can offer another source that works with a key already set', () => {
-  const streetView = { label: 'STREET VIEW', requiresKeyId: 'google-maps' };
-  assert.equal(
-    keySetupWithAlternatives(keySetupRequirement('mapillary'), [streetView]),
-    'Needs MAPILLARY_CLIENT_TOKEN — add it in Provider Settings, or light STREET VIEW to use your Google Maps key',
-  );
-  assert.equal(
-    keySetupWithAlternatives('', [streetView]),
-    'Light STREET VIEW to use your Google Maps key',
-  );
-  assert.equal(keySetupWithAlternatives('Needs X', []), 'Needs X');
 });

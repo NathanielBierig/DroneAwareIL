@@ -32,9 +32,7 @@ const NEUTRAL = [
   './render/modelParts',
   './render/windStreamlines',
   './render/weather',
-  './weather/effects',
   './geo/screenCluster',
-  './fleet',
 ];
 
 const fileOf = (key) => path.join(ROOT, PKG.exports[key]);

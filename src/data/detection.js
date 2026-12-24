@@ -1,4 +1,3 @@
-import { paintTransitBracket } from './detectionDraw.js';
 import { governorRequestRender } from '../renderGovernor.js';
 import {
   DETECTION_ENABLE_FADE_MS,
@@ -10,7 +9,6 @@ import {
 import {
   acquireAlpha,
   appendCornerBracket,
-  appendTransitBracket,
   resolveTier,
   measureTrackLabel,
   nearFarScale,
@@ -57,17 +55,11 @@ import {
   isCyberContactSonarActive as isCyberSonarActive,
   isCyberContactThemeActive as isCyberMapThemeActive,
 } from '../cyberSonar.js';
-import {
-  awarenessEchoActive,
-  awarenessEchoBracket,
-  awarenessEchoColor,
-  getAwarenessEchoField,
-} from '../awarenessEcho.js';
 
 /**
  * @module detection
  * @description Universal Detection Overlay — renders styled screen-space bounding boxes
- * over tracked objects (vehicles, flights, satellites) through the shared world-overlay
+ * over tracked objects (flights) through the shared world-overlay
  * host. Supports five-stop density-derived profiles:
  *
  *   - OFF      — overlay disabled, canvas hidden
@@ -115,18 +107,10 @@ const LABEL_SOLVE_INTERVAL_MS = 125;
 const CARD_ALPHA_HIDING_CALLOUT = 0.5;
 /** Alpha bands retain bracket batching while approximating a continuous radial fade. */
 const BRACKET_ALPHA_STEPS = 4;
-/** Finer bands for Global Context echo brackets, whose fade is animated. */
-const ECHO_ALPHA_STEPS = 8;
 /** Stable per-layer candidate safety cap; independent of density and camera bearing. */
 const LAYER_CANDIDATE_CAP = 2600;
 const LAYER_WEIGHTS = Object.freeze({
-  military: 1.4,
-  traffic: 1.15,
-  cctv: 1.1,
   flights: 1,
-  satellites: 1,
-  bikeshare: 0.9,
-  'ais-live-vessels': 1,
 });
 
 /** @constant {string} FONT - Monospace font used for callsign/overlay text. */
@@ -238,8 +222,6 @@ let _hostLane = null;
  * @type {{surface:HTMLCanvasElement|null,setActive:Function,requestPaint:Function,unregister:Function}|null}
  */
 let _calloutLane = null;
-let _transitBracketPaths = new Map();
-let _transitBracketAlpha = 1;
 /**
  * Callouts solved by the sensor lane this frame, replayed by the callout lane.
  * The array and its rows are POOLED — `_calloutCount` is the live length — so a
@@ -406,7 +388,6 @@ export function destroyDetection() {
   _hostLane = null;
   _calloutLane?.unregister?.();
   _calloutLane = null;
-  _transitBracketPaths.clear();
   _calloutCount = 0;
   _layers = [];
   _onModeChange = null;
@@ -885,9 +866,8 @@ function _collectDetectableObjects() {
     const layer = _layers[i];
     if (typeof layer.getDetectableObjects !== 'function') continue;
     try {
-      const maxCount = ['flights', 'military'].includes(layer.id)
-        ? Number.POSITIVE_INFINITY
-        : LAYER_CANDIDATE_CAP;
+      const maxCount =
+        layer.id === 'flights' ? Number.POSITIVE_INFINITY : LAYER_CANDIDATE_CAP;
       const items = layer.getDetectableObjects({
         mode: label,
         maxCount,
@@ -1181,17 +1161,6 @@ function _paintCalloutLane(frame) {
   if (_mode === MODE_OFF || _suspended) return;
   const ctx = frame.ctx;
   if (!ctx) return;
-  for (const bands of _transitBracketPaths.values()) {
-    for (const entry of bands) {
-      if (entry)
-        paintTransitBracket(
-          ctx,
-          entry.path,
-          entry.color,
-          entry.alpha * _transitBracketAlpha,
-        );
-    }
-  }
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   for (let i = 0; i < _calloutCount; i++) {
@@ -1301,7 +1270,6 @@ function _materializeCandidate(
  * for a bounded cohort on solve ticks.
  */
 function _drawOverlay(frame) {
-  _transitBracketPaths.clear();
   const { width, height } = frame;
   if (!_ctx || width <= 0 || height <= 0) {
     return {
@@ -1425,11 +1393,6 @@ function _drawOverlay(frame) {
   const tiers = _theme.tiers || null;
   const colorFor = (key) => (tiers && tiers[key]) || _theme.line;
   const bracketPaths = new Map();
-  // Global Context sonar echoes: a second bracket, banded by strength, around
-  // each flight or vessel a pulse front has just crossed.
-  // Resting pulses light nothing, so the per-contact echo work is skipped.
-  const echoField = awarenessEchoActive(now) ? getAwarenessEchoField() : null;
-  const echoPaths = echoField ? new Array(ECHO_ALPHA_STEPS + 1) : null;
   const pathFor = (map, color, alpha) => {
     const band = Math.max(
       1,
@@ -1496,9 +1459,6 @@ function _drawOverlay(frame) {
       );
       halfW = _clamp((isTracked ? 14 : 9) * bscale, 7, 48);
       halfH = _clamp((isTracked ? 11 : 7) * bscale, 5, 38);
-    } else if (obj.tier?.startsWith('transit_') && obj.bracketHalfWidth > 0) {
-      halfW = obj.bracketHalfWidth;
-      halfH = obj.bracketHalfHeight;
     } else {
       halfW = _mode === MODE_DENSE ? (isTracked ? 28 : 11) : 16;
       halfH = _mode === MODE_DENSE ? (isTracked ? 22 : 7) : 10;
@@ -1545,37 +1505,14 @@ function _drawOverlay(frame) {
     );
     const bracketAlpha = admissionAlpha * sonarFactor;
     if (bracketAlpha > 0) {
-      const transit = obj.tier?.startsWith('transit_');
-      (transit ? appendTransitBracket : appendCornerBracket)(
-        pathFor(
-          transit ? _transitBracketPaths : bracketPaths,
-          color,
-          bracketAlpha,
-        ),
+      appendCornerBracket(
+        pathFor(bracketPaths, color, bracketAlpha),
         sx,
         sy,
         halfW,
         halfH,
       );
       visibleCount++;
-      if (echoPaths) {
-        // Starts on the contact's bracket and spreads outward as it fades.
-        const echo = awarenessEchoBracket(
-          obj._layerId,
-          obj.position,
-          now,
-          bracketAlpha,
-          ECHO_ALPHA_STEPS,
-        );
-        if (echo)
-          appendCornerBracket(
-            (echoPaths[echo.band] ??= new Path2D()),
-            sx,
-            sy,
-            halfW + echo.spreadPx,
-            halfH + echo.spreadPx,
-          );
-      }
       if (obj.type === 'AIR')
         aircraftBracketSectors[detectionHorizontalSector(sx, width)]++;
       if (bracketAlpha >= 1) bracketOpacityCounts.full++;
@@ -1712,7 +1649,6 @@ function _drawOverlay(frame) {
 
   const fade = acquireAlpha(_enableTime, now, FADE_MS);
   const bracketWidth = _mode === MODE_DENSE ? 1 : 1.25;
-  _transitBracketAlpha = fade * bracketPresentationOpacity;
 
   // Brackets — batched by tier color and linear radial-opacity band.
   _ctx.lineWidth = bracketWidth;
@@ -1723,20 +1659,6 @@ function _drawOverlay(frame) {
       _ctx.strokeStyle = entry.color;
       _ctx.stroke(entry.path);
     }
-  }
-  if (echoPaths) {
-    _ctx.lineWidth = echoField.echo.lineWidth;
-    _ctx.strokeStyle = awarenessEchoColor(
-      _theme.line,
-      _theme === THEME_MAP._default,
-    );
-    for (let band = 1; band <= ECHO_ALPHA_STEPS; band++) {
-      if (!echoPaths[band]) continue;
-      _ctx.globalAlpha =
-        fade * (band / ECHO_ALPHA_STEPS) * bracketPresentationOpacity;
-      _ctx.stroke(echoPaths[band]);
-    }
-    _ctx.lineWidth = bracketWidth;
   }
 
   let renderEntries = _labelArbiter.renderEntries(candidateMap, now);

@@ -1,9 +1,5 @@
 import { onFollowChanged } from '../data/followed.js';
-import {
-  bootStories,
-  stopVoiceForStories,
-  storiesOpener,
-} from '../stories/boot.js';
+import { bootStories } from '../stories/boot.js';
 import { t } from '../i18n/index.js';
 import { useStoriesStore } from '../ui/stores/stories.js';
 import { SceneDirector } from '../scenes/director.js';
@@ -17,16 +13,13 @@ import {
 import { initGeoFileImport } from '../ui/geoFileImport.js';
 import { useDisplayStore } from '../ui/stores/display.js';
 import { applicationPinia } from '../ui/vueRuntime.js';
-import { createContextCardOpener } from '../ui/stores/entityCard.js';
-import { initImageryBoxTool } from '../ui/imageryBoxTool.js';
-import { createRecentImageryPanel } from '../ui/recentImagery.js';
+import { useShellActionsStore } from '../ui/stores/shellActions.js';
 import { createDataLibrary } from '../library/controller.js';
 import { flyToLibraryExtent } from '../library/camera.js';
 import { createLibraryBrowser } from '../ui/libraryBrowser.js';
 import { useDataLibraryStore } from '../ui/stores/dataLibrary.js';
 import { localGeoJsonServices } from './localGeojsonServices.js';
-import { initGevVoiceCommands } from '../voice/gevRealtime.js';
-import { isStoriesOpen } from '../voice/realtimeInputPolicy.js';
+import { createViewActions } from './viewActions.js';
 import { installViews, isEmbeddedInline } from './embed.js';
 import {
   installScopeMask,
@@ -63,7 +56,6 @@ export function createApplicationTools({
   data,
   loadingScreen,
   placeSearch,
-  voice = {},
   startChrome,
   onSceneDirector,
   sceneDataPacks,
@@ -73,7 +65,7 @@ export function createApplicationTools({
   defer,
 }) {
   const { viewer, renderer, tileset, mapStackController, operations } = scene;
-  const { styleManager, weatherEffects, cockpitCloudEffects } = controls;
+  const { styleManager } = controls;
   const { dataManager } = data;
   const sceneDirector = new SceneDirector(viewer, styleManager, dataManager, {
     dataPacks: { overlayHost, ...sceneDataPacks },
@@ -93,17 +85,12 @@ export function createApplicationTools({
   // Stories: GEV scenes on this globe, from a Stories button. Its screens,
   // styles, story data and controller load on first use.
   const storiesStore = useStoriesStore(applicationPinia());
-  let voiceCommands;
   const stories = bootStories({
     // Inline in a host page, the URL and history are the host's.
     available: !isEmbeddedInline(),
     viewer,
     director: sceneDirector,
     store: storiesStore,
-    onEnter: () => {
-      if (stopVoiceForStories(voiceCommands?.session))
-        storiesStore.flashToast(t('Voice is disabled in Stories.'), 4000);
-    },
     onLoadFailed: () =>
       styleManager._showToast?.(
         t('Stories could not load. Check the connection and try again.'),
@@ -208,45 +195,7 @@ export function createApplicationTools({
         delete window.__gevDataLibrary;
     });
   }
-  // DATA ▸ Recent Imagery: the box tool claims the pointer like Draw and the
-  // panel lives on the right rail, so both belong to the application
-  // lifetime. The tileset lets the layer drape while the globe is hidden.
-  const recentImagery = dataManager.layers.get('recent-imagery')?.module;
-  if (recentImagery) {
-    recentImagery.attachTileset(tileset);
-    const imageryBoxTool = initImageryBoxTool({
-      viewer,
-      onBox: (box) => recentImagery.setBox(box),
-      onCancel: (reason, message, box) => {
-        if (message) recentImagery.reportBoxRefusal(message, box);
-      },
-      onActive: (active) => recentImagery.setToolActive(active),
-      // The tool takes Escape in a capture listener, so the panel's order
-      // (clear a preview before cancelling the tool) is applied here.
-      onEscape: () => recentImagery.clearPreview(),
-    });
-    // The readout mounts in its rail body through the layer panel, like the
-    // weather readout.
-    data.presentation.attachRecentImagery((container) =>
-      createRecentImageryPanel({
-        container,
-        viewer,
-        layer: recentImagery,
-        tool: imageryBoxTool,
-      }),
-    );
-    // The live gate's handle (scripts/qa-recent-imagery.mjs).
-    const recentImageryHandle = { layer: recentImagery, tool: imageryBoxTool };
-    window.__gevRecentImagery = recentImageryHandle;
-    defer(() => {
-      if (window.__gevRecentImagery === recentImageryHandle)
-        delete window.__gevRecentImagery;
-      data.presentation.attachRecentImagery(null);
-      imageryBoxTool?.destroy();
-    });
-  }
-  if (startChrome)
-    defer(startChrome({ loadingScreen, styleManager, dataManager, signal }));
+  if (startChrome) defer(startChrome({ loadingScreen, styleManager, signal }));
   // Idle render governor: the loop draws on demand whenever nothing animates
   // per frame. It goes idle only now, after every module above has had its
   // chance to hold. (perf wave 2)
@@ -284,7 +233,6 @@ export function createApplicationTools({
     // keeps drawing itself (see keepPanelRendering in app/panelRendering.js).
     const hidden = document.hidden && !isEmbeddedInline();
     renderer.frame.suspend(hidden);
-    cockpitCloudEffects?.setSuspended?.(hidden);
     if (!hidden) {
       data.presentation.flushVisible();
       governorRequestRender('visibility-restore');
@@ -312,8 +260,6 @@ export function createApplicationTools({
       sceneDirector,
       mapStackController,
       annotations,
-      weatherEffects,
-      cockpitCloudEffects,
       getRenderGovernorDiagnostics,
       surfaceServices: operations.surface,
       requestRender: governorRequestRender,
@@ -328,44 +274,24 @@ export function createApplicationTools({
   defer(() => {
     if (window.__godsEyeView === debug) delete window.__godsEyeView;
   });
-  voiceCommands = initGevVoiceCommands({
-    ...voice,
-    canStartVoice: () => !isStoriesOpen(),
-    // An app may supply what open_stories does; the Stories page by default.
-    openStories: storiesOpener({
-      openStories: voice?.openStories,
-      store: storiesStore,
-      stories,
-    }),
-    floorServices: operations.surface.groundFloor,
-    annotationResolver: operations.annotationResolver,
-    searchNavigation: operations.searchAndFlyTo,
-    signal,
-    placeSearch,
+  const runViewAction = createViewActions({
     viewer,
     styleManager,
     dataManager,
-    sceneDirector,
     annotations,
-    // A voice or chat selection opens its card in Context, as a click does.
-    contextCard: createContextCardOpener(applicationPinia()),
   });
-  defer(() => {
-    voiceCommands.stop({ removeUi: true });
-    if (window.__gevVoiceCommands === voiceCommands)
-      delete window.__gevVoiceCommands;
-  });
-  debug.voiceCommands = voiceCommands;
+  const shellActions = useShellActionsStore(applicationPinia());
+  shellActions.connectRunner(runViewAction);
+  defer(() => shellActions.connectRunner(null));
   defer(
     installViews({
       shell: styleManager,
       viewer,
       dataManager,
       run: (name, args, options = {}) =>
-        voiceCommands.runner(name, args, { ...options, signal }),
+        runViewAction(name, args, { ...options, signal }),
       signal,
       keepRendering: scene.keepPanelRendering,
-      terrain: operations.requests.terrain,
     }),
   );
   // Any other tool takes the pointer as Draw does (the newest
@@ -375,7 +301,6 @@ export function createApplicationTools({
   return {
     sceneDirector,
     annotations,
-    voiceCommands,
     pointer: {
       claim: claimPointer,
       release: releasePointer,

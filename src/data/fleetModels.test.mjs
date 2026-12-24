@@ -4,28 +4,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DEFAULT_AID_MODEL,
   FLEET_MODEL_BASE,
-  aidToNavigationModel,
   aircraftModelSpec,
-  aisShipTypeCode,
   emitterCategory,
   fleetModelSet,
-  fleetModelSpec,
-  hullBeam,
-  hullLength,
   loadFleetModelSet,
   namedFleetModels,
   placeScale,
   resetFleetModelSet,
   resolveAircraft,
-  resolveTransit,
-  resolveVessel,
-  transitModelSpec,
-  vesselModelSpec,
 } from './fleetModels.js';
 import { FLEET_TRAIL_ANCHORS } from './fleetTrailAnchors.js';
-import { TRANSIT_MODES } from './transitFeeds.js';
 import {
   centrelineSegments,
   distanceToSurface,
@@ -66,27 +55,7 @@ const sliceTypes = {
     ],
   },
   categories: { A1: ['c172', 8.3] },
-  vessels: [
-    {
-      types: [70, 79],
-      typical_len: 300,
-      rules: [
-        { min_len: 70, max_len: 140, max_bl: 0.12, model: 'inland_cargo' },
-        {
-          name_re: '\\b(LEADER|HIGHWAY|ACE|GLOVIS|HOEGH|SPIRIT OF)\\b',
-          min_len: 150,
-          model: 'car_carrier',
-        },
-        { min_len: 250, model: 'container_ship' },
-        { model: 'general_cargo' },
-      ],
-    },
-    { types: [31, 32], rules: [{ model: 'tug' }] },
-    { types: [52, 52], rules: [{ model: 'tug' }] },
-    { types: [0, 99], rules: [{ model: 'generic_vessel' }] },
-  ],
   default_aircraft: ['generic_plane', 36],
-  default_vessel: 'generic_vessel',
 };
 const model = (category, file, length, beam, clearance) => ({
   category,
@@ -101,7 +70,6 @@ const model = (category, file, length, beam, clearance) => ({
 });
 const sliceCatalog = {
   a320: model('aircraft', 'aircraft/a320.glb', 37.57, 35.6, 3.063),
-  container_ship: model('ships', 'ships/container_ship.glb', 309.9, 48, 13.9),
 };
 
 test('aircraft resolve by type, then emitter category, then the generic plane', () => {
@@ -151,73 +119,13 @@ test('airport vehicles (ZVEH) by callsign, first rule wins, else the type: space
   });
 });
 
-test('vessels: the first matching rule of the first type range with one, else the generic vessel', () => {
-  assert.equal(resolveVessel(sliceTypes, 70, 366, 51).model, 'container_ship');
-  assert.equal(
-    resolveVessel(sliceTypes, 71, 199, 32, 'GLOVIS SPIRIT').model,
-    'car_carrier',
-  );
-  assert.equal(resolveVessel(sliceTypes, 79, 110, 11.4).model, 'inland_cargo');
-  assert.equal(resolveVessel(sliceTypes, 70, 90, 15).model, 'general_cargo');
-  assert.deepEqual(resolveVessel(sliceTypes, 52, 30, 10), {
-    model: 'tug',
-    length: 30,
-  });
-  assert.deepEqual(resolveVessel(sliceTypes, undefined, 50), {
-    model: 'generic_vessel',
-    length: 50,
-  });
-  assert.deepEqual(resolveVessel(sliceTypes, 0), {
-    model: 'generic_vessel',
-    length: null,
-  });
-});
-
-test("vessels of unknown length are chosen and drawn at their range's typical length", () => {
-  assert.deepEqual(resolveVessel(sliceTypes, 70), {
-    model: 'container_ship',
-    length: 300,
-  });
-  assert.deepEqual(resolveVessel(sliceTypes, 70, 511, 126), {
-    model: 'container_ship',
-    length: 300,
-  });
-  assert.deepEqual(resolveVessel(sliceTypes, 70, 90, 15), {
-    model: 'general_cargo',
-    length: 90,
-  });
-  assert.deepEqual(resolveVessel(sliceTypes, 31), {
-    model: 'tug',
-    length: null,
-  });
-  // Every passenger, cargo and tanker range of the set has one.
-  for (const code of [60, 70, 80]) {
-    assert.ok(resolveVessel(types, code).length > 100, String(code));
-  }
-});
-
-test("vessels: AIS's out-of-range sizes (511 m long, 126 m abeam) are unknown, drawn as built", () => {
-  assert.deepEqual(resolveVessel(sliceTypes, 52, 511), {
-    model: 'tug',
-    length: null,
-  });
-  assert.equal(hullLength(511), undefined);
-  assert.equal(hullLength(0), undefined);
-  assert.equal(hullBeam(126), undefined);
-  assert.equal(hullBeam(32), 32);
-  const ship = sliceCatalog.container_ship;
-  assert.deepEqual(placeScale(ship, ship.length, 126), [1, 1, 1]);
-});
-
-test('scale: aircraft by the type length, vessels by length and beam', () => {
+test('scale: aircraft by the type length', () => {
   const a320 = sliceCatalog.a320;
   const [sx, sy, sz] = placeScale(a320, 44.51);
   assert.ok(Math.abs(sx - 44.51 / 37.57) < 1e-12);
   assert.equal(sy, sx);
   assert.equal(sz, sx);
-  const ship = sliceCatalog.container_ship;
-  assert.deepEqual(placeScale(ship, ship.length / 2, 24), [0.5, 0.5, 0.5]);
-  assert.deepEqual(placeScale(ship, null), [1, 1, 1]);
+  assert.deepEqual(placeScale(a320, null), [1, 1, 1]);
 });
 
 test('every model the type map names is in the catalog, and its file is a GLB on disk', () => {
@@ -227,12 +135,6 @@ test('every model the type map names is in the catalog, and its file is a GLB on
       `${name}: named by types.json but not in the catalog`,
     );
   assert.equal(catalog.generic_plane?.category, 'aircraft');
-  assert.equal(catalog.generic_vessel?.category, 'ships');
-  assert.equal(catalog.city_bus?.category, 'transit');
-  for (const [name, metres] of Object.entries(types.transit.elevation)) {
-    assert.ok(catalog[name], name);
-    assert.ok(metres > 0, name);
-  }
   let total = 0;
   for (const [name, entry] of Object.entries(catalog)) {
     const file = path.join(DIR, entry.file);
@@ -247,20 +149,12 @@ test('every model the type map names is in the catalog, and its file is a GLB on
   assert.ok(total < 3 * 1024 * 1024, `fleet GLBs total ${total} bytes`);
 });
 
-test('transit bodies mark the share of the route colour they take; other models mark none', () => {
+test('no model marks a colour to take from a route', () => {
   for (const [name, entry] of Object.entries(catalog)) {
     const { json: gltf } = readGlb(path.join(DIR, entry.file));
     for (const mesh of gltf.meshes)
       for (const primitive of mesh.primitives)
-        assert.equal(
-          '_TINT' in primitive.attributes,
-          entry.category === 'transit',
-          name,
-        );
-    assert.equal(
-      fleetModelSpec(set, name, null).tinted,
-      entry.category === 'transit',
-    );
+        assert.equal('_TINT' in primitive.attributes, false, name);
   }
 });
 
@@ -342,8 +236,6 @@ test('aircraft specs are life size, standing on their scaled clearance', () => {
       1e-12,
   );
   assert.equal(spec.url, `${FLEET_MODEL_BASE}${catalog[spec.model].file}`);
-  assert.equal(spec.tinted, false);
-  assert.equal(spec.elevationM, 0);
   assert.ok(
     spec.nativeRadiusM * spec.scale > 25 &&
       spec.nativeRadiusM * spec.scale < 60,
@@ -355,163 +247,6 @@ test('aircraft specs are life size, standing on their scaled clearance', () => {
   assert.equal(tower.model, 'tower');
   assert.equal(tower.scale, 1);
   assert.equal(aircraftModelSpec(set, { category: 'C1' }).scale, 1);
-});
-
-test('vessel specs read AIS codes and text families, stretched to the reported beam', () => {
-  assert.equal(aisShipTypeCode('70'), 70);
-  assert.equal(aisShipTypeCode(' Cargo '), 70);
-  assert.equal(aisShipTypeCode('Tanker'), 80);
-  assert.equal(aisShipTypeCode('Tug'), 52);
-  assert.equal(aisShipTypeCode('0'), undefined);
-  assert.equal(aisShipTypeCode(''), undefined);
-  const box = vesselModelSpec(set, { type: '71', length: 366, beam: 51 });
-  assert.equal(box.model, 'container_ship');
-  assert.ok(Math.abs(box.length - 366) < 1e-9);
-  const [sx, sy, sz] = box.scaleXYZ;
-  assert.ok(Math.abs(sy - 51 / catalog.container_ship.beam) < 1e-12);
-  assert.ok(Math.abs(sz - (sx + sy) / 2) < 1e-12);
-  // A beam with no reported length: the type's typical length, in the model's
-  // own proportions, not a typical-length hull squeezed to that beam.
-  const unsized = vesselModelSpec(set, { type: '70', length: 0, beam: 14 });
-  assert.equal(unsized.model, 'container_ship');
-  const [ux, uy, uz] = unsized.scaleXYZ;
-  assert.ok(Math.abs(uy - ux) < 1e-12 && Math.abs(uz - ux) < 1e-12);
-  assert.equal(vesselModelSpec(set, { type: 'Tug', length: 30 }).model, 'tug');
-  assert.equal(vesselModelSpec(set, { type: '36' }).model, 'sailboat');
-  // No type, no size: the generic vessel as built.
-  const unknown = vesselModelSpec(set, {});
-  assert.equal(unknown.model, types.default_vessel);
-  assert.equal(unknown.scale, 1);
-});
-
-test('aids to navigation are the buoy of the mark their type names', () => {
-  const cases = [
-    ['Cardinal Mark N', 'buoy_cardinal_north'],
-    ['Beacon, Cardinal E', 'buoy_cardinal_east'],
-    ['Cardinal Mark S', 'buoy_cardinal_south'],
-    ['Beacon, Cardinal W', 'buoy_cardinal_west'],
-    ['Port Hand Mark', 'buoy_lateral_port'],
-    ['Beacon, Port hand', 'buoy_lateral_port'],
-    ['Starboard Hand Mark', 'buoy_lateral_starboard'],
-    ['Preferred Channel Starboard hand', 'buoy_lateral_starboard'],
-    ['Safe Water', 'buoy_safe_water'],
-    ['Isolated danger', 'buoy_isolated_danger'],
-    ['Beacon, Special Mark', 'buoy_special'],
-    ['Special Mark', 'buoy_special'],
-    ['Light Vessel / LANBY / Rigs', 'buoy_special'],
-    ['RACON', 'buoy_special'],
-    ['Light, with Sectors', 'buoy_special'],
-    ['Reference point', 'buoy_special'],
-    ['Navigation aid', 'buoy_special'],
-  ];
-  for (const [type, model] of cases) {
-    assert.equal(aidToNavigationModel(type), model, type);
-    assert.ok(catalog[model], model);
-    const spec = vesselModelSpec(set, { type, mmsi: '993672001' });
-    assert.equal(spec.model, model, type);
-    assert.equal(spec.category, 'buoys', type);
-    assert.equal(spec.fixed, true, type);
-    // A buoy is drawn as built, whatever length the report gives.
-    assert.equal(spec.scale, 1, type);
-  }
-  assert.equal(
-    vesselModelSpec(set, { type: 'Safe Water', length: 120, beam: 30 }).scale,
-    1,
-  );
-  // An aid of no stated kind, known only by its MMSI, is the default can.
-  assert.ok(catalog[DEFAULT_AID_MODEL]);
-  const unnamed = vesselModelSpec(set, { type: '', mmsi: '993660123' });
-  assert.equal(unnamed.model, DEFAULT_AID_MODEL);
-  assert.equal(unnamed.fixed, true);
-  assert.equal(aidToNavigationModel('Fixed structure off shore'), undefined);
-  // A virtual aid is broadcast where nothing stands: it keeps its disc.
-  assert.equal(
-    vesselModelSpec(set, {
-      type: 'Cardinal Mark N',
-      mmsi: '993672001',
-      virtual: true,
-    }),
-    null,
-  );
-  // Vessels, including those that work on buoys, keep their hulls.
-  for (const vessel of [
-    { type: 'Buoy Tender', mmsi: '366999001', length: 60 },
-    { type: '70', mmsi: '366999002' },
-    { type: 'Tug', mmsi: '' },
-  ]) {
-    const spec = vesselModelSpec(set, vessel);
-    assert.notEqual(spec.category, 'buoys', vessel.type);
-    assert.equal(spec.fixed, undefined, vessel.type);
-  }
-});
-
-test('every transit mode but unknown draws its own model, and a route type a finer one', () => {
-  for (const mode of TRANSIT_MODES.filter((m) => m !== 'unknown')) {
-    assert.ok(types.transit.modes[mode], `${mode} has a model`);
-    assert.equal(
-      resolveTransit(types, { mode }).model,
-      types.transit.modes[mode][0],
-    );
-  }
-  for (const [mode, model] of [
-    ['trolleybus', 'trolleybus'],
-    ['cable_tram', 'cable_tram'],
-    ['aerial_lift', 'gondola'],
-    ['funicular', 'funicular'],
-    ['monorail', 'monorail'],
-  ])
-    assert.equal(resolveTransit(types, { mode }).model, model, mode);
-  // A route type outranks the mode: a coach and a high-speed set are still
-  // the bus and rail modes.
-  for (const [routeType, mode, model] of [
-    [200, 'bus', 'coach'],
-    [101, 'rail', 'high_speed'],
-    [106, 'rail', 'regional_dmu'],
-    [710, 'bus', 'double_decker'],
-  ])
-    assert.equal(resolveTransit(types, { routeType, mode }).model, model);
-  // A type the table lacks falls back to the mode.
-  assert.equal(
-    resolveTransit(types, { routeType: 300, mode: 'rail' }).model,
-    'commuter_emu',
-  );
-});
-
-test('transit specs: rail category and mode, then route type, then mode, then the default', () => {
-  assert.deepEqual(resolveTransit(types, { railCategory: 'national' }), {
-    model: 'intercity',
-    length: types.transit.rail.national.rail[1],
-  });
-  assert.equal(
-    resolveTransit(types, { railCategory: 'transit', railMode: 'metro' }).model,
-    'metro',
-  );
-  assert.equal(
-    resolveTransit(types, { railCategory: 'regional', railMode: 'tram' }).model,
-    'light_rail',
-  );
-  assert.equal(resolveTransit(types, { routeType: 3 }).model, 'city_bus');
-  assert.equal(resolveTransit(types, { routeType: '0' }).model, 'tram');
-  assert.equal(resolveTransit(types, { routeType: 109 }).model, 'commuter_emu');
-  assert.equal(resolveTransit(types, { mode: 'subway' }).model, 'metro');
-  assert.equal(resolveTransit(types, { mode: 'ferry' }).model, 'fast_ferry');
-  assert.equal(
-    resolveTransit(types, { mode: 'unknown' }).model,
-    types.transit.default[0],
-  );
-  const tram = transitModelSpec(set, { mode: 'tram' });
-  assert.equal(tram.tinted, true);
-  assert.equal(tram.clearanceM, 0);
-  assert.ok(Math.abs(tram.length - types.transit.modes.tram[1]) < 1e-9);
-  assert.equal(
-    transitModelSpec(set, { routeType: 12 }).elevationM,
-    types.transit.elevation.monorail,
-  );
-  assert.equal(
-    transitModelSpec(set, { mode: 'gondola' }).elevationM,
-    types.transit.elevation.gondola,
-  );
-  assert.equal(transitModelSpec(set, { mode: 'ferry' }).tinted, false);
 });
 
 test('a model missing from the catalog falls back to the default of its kind', () => {

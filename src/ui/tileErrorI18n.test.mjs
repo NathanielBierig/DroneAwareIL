@@ -88,14 +88,6 @@ for (const [locale, expected] of Object.entries(EXPECTED)) {
         row('alpr-cameras', 'Vector tiles unavailable (HTTP 503)'),
       ).endsWith(plain(expected.http())),
     );
-    assert.equal(
-      plain(chipLabel('VECTOR TILE METADATA UNAVAILABLE')),
-      plain(expected.metadata()).toLocaleUpperCase(locale),
-    );
-    assert.equal(
-      plain(chipLabel('VECTOR TILES UNAVAILABLE (HTTP 503)')),
-      plain(expected.http()).toLocaleUpperCase(locale),
-    );
   });
 
   test(`${locale}: a weather image failure is not read as a source name`, () => {

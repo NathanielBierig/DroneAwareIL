@@ -3,8 +3,7 @@
 // range. Its buttons are ghost UiButtons that keep their ids, classes and
 // labels for the Cockpit controller's listeners and the cockpit stylesheets;
 // its glyphs are UiIcons with `:size="null"`, so those stylesheets still size
-// them. The utility strip's −, ◀ ▶ and transport glyphs and the orbital
-// zoom's − and + are text characters, not Material symbols, and stay text.
+// them. The utility strip's −, ◀ ▶ and transport glyphs are text characters, not Material symbols, and stay text.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -25,25 +24,12 @@ const views = {
   // the two vision chevrons, the reticle, the heading caret and the view
   // switcher's two glyphs.
   'CockpitView.vue': { buttons: 6, icons: 8 },
-  // Display's and Radio's collapse and launcher buttons, Radio's Enable,
-  // Previous, Play and Next, and the desktop rail's two items and glyphs.
-  'panels/CockpitUtilityControls.vue': { buttons: 10, icons: 2 },
-  // Previous, Next, Auto, the card's collapse and the four page tabs (LIVE
-  // shows only with a stream); the first, second and fourth draw a glyph.
-  'panels/CockpitBriefing.vue': { buttons: 8, icons: 3 },
-  // Previous, Next, the card's collapse and Weather; three of them draw a
-  // glyph, and the nearest contact's arrow is the fourth.
-  'panels/CockpitContext.vue': { buttons: 4, icons: 4 },
-  // A signal row's target and its chevron.
-  'panels/CockpitSignalList.vue': { buttons: 1, icons: 1 },
-  // TLE, Nadir, Zoom out, Zoom in and Sensor, and a station's Previous and
-  // Next view, which draw the two glyphs.
-  'panels/CockpitOrbital.vue': { buttons: 7, icons: 2 },
-  // The LIVE page's Previous, Next, Play and Try again; the first three draw
-  // a glyph.
-  'panels/CockpitLivePage.vue': { buttons: 4, icons: 3 },
-  // The range step.
-  'panels/CockpitRadar.vue': { buttons: 1, icons: 0 },
+  // Display's collapse and launcher buttons, and its desktop rail item.
+  'panels/CockpitUtilityControls.vue': { buttons: 3, icons: 1 },
+  // Previous, Next, Auto, the card's collapse and the three page tabs; the first, second and fourth draw a glyph.
+  'panels/CockpitBriefing.vue': { buttons: 7, icons: 3 },
+  // A signal row's text only.
+  'panels/CockpitSignalList.vue': { buttons: 0, icons: 0 },
   // The flight plan's arrow.
   'panels/CockpitRoute.vue': { buttons: 0, icons: 1 },
   // Readouts only.
@@ -85,11 +71,6 @@ test('the Cockpit views hand-write no select, checkbox or range', () => {
   for (const [file, view] of Object.entries(markup)) {
     assert.deepEqual(view.match(/<(select|input)\b/gi) ?? [], [], file);
   }
-  // The compact Radio volume.
-  assert.equal(
-    markup['panels/CockpitUtilityControls.vue'].match(/<UiSlider\b/g)?.length,
-    1,
-  );
 });
 
 test('the pressed toggles take the kit pressed state', () => {
@@ -99,25 +80,13 @@ test('the pressed toggles take the kit pressed state', () => {
     (view) =>
       view.match(tag(String.raw`<UiButton\bATTRS\s:pressed=ATTRS>`, 'g')) ?? [],
   );
-  // Radio's Enable, the briefing's Auto and the Contact card's Weather.
-  assert.equal(pressed.length, 3);
+  // The briefing's Auto.
+  assert.equal(pressed.length, 1);
   for (const button of pressed) assert.match(button, /:pressed="Boolean\(/);
-  assert.match(
-    markup['panels/CockpitUtilityControls.vue'],
-    tag(
-      String.raw`<UiButton\s+id="cockpit-radio-enable-btn"ATTRS\s:pressed="Boolean\(cockpit\?\.enable\.active\)" pressed-class="active"`,
-    ),
-  );
   assert.match(
     markup['panels/CockpitBriefing.vue'],
     tag(
       String.raw`<UiButton\s+id="cockpit-brief-auto"ATTRS\s:pressed="Boolean\(b\.autoRotate\)"`,
-    ),
-  );
-  assert.match(
-    markup['panels/CockpitContext.vue'],
-    tag(
-      String.raw`<UiButton\s+id="cockpit-weather-toggle"ATTRS\s:pressed="Boolean\(c\.weather\)"`,
     ),
   );
 });

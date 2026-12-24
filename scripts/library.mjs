@@ -51,9 +51,7 @@ export function libraryDocsSection(entries = LIBRARY_ENTRIES) {
         }
       })();
       const how =
-        entry.kind === 'pack'
-          ? `CCTV pack; operator sets \`${entry.pack.env}=1\``
-          : `${entry.kind}, ${entry.source.format}, ${entry.source.fetch}` +
+        `${entry.kind}, ${entry.source.format}, ${entry.source.fetch}` +
             (entry.licence.operatorOptIn
               ? `; operator adds \`${entry.id}\` to \`GEV_LIBRARY_ENABLE\``
               : '') +
@@ -94,14 +92,9 @@ function check(baseRef) {
   const ledger = readLibraryLedger(LIBRARY_LEDGER);
   errors.push(...ledger.errors.map((error) => `ledger ${error}`));
   for (const entry of LIBRARY_ENTRIES) {
-    const switchable = entry.kind !== 'pack';
-    if (switchable && !ledger.tokenById.has(entry.id))
+    if (!ledger.tokenById.has(entry.id))
       errors.push(
         `${entry.id}: no share token (npm run library:next -- ${entry.id})`,
-      );
-    if (!switchable && ledger.tokenById.has(entry.id))
-      errors.push(
-        `${entry.id}: packs are switched by their host and take no token`,
       );
   }
   if (baseRef) {
@@ -306,7 +299,7 @@ else if (command === 'next') {
   console.log('DATA_SOURCES.md Data Library section updated.');
 } else if (command === 'probe') {
   const results = [];
-  for (const entry of LIBRARY_ENTRIES.filter(({ kind }) => kind !== 'pack'))
+  for (const entry of LIBRARY_ENTRIES)
     results.push(await probeEntry(entry));
   if (flag('--json')) console.log(JSON.stringify(results, null, 2));
   else

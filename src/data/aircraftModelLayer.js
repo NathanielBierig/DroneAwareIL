@@ -133,7 +133,7 @@ export function createAircraftModels({
 
   /** The renderer canvas's CSS size, and drawing-buffer pixels per CSS
    *  pixel; zero sizes without a renderer. */
-  function _viewport() {
+  function _viewportSize() {
     const renderer = rendererOf(state._viewer);
     const canvas = renderer?.canvas;
     return {
@@ -570,7 +570,7 @@ export function createAircraftModels({
 
   /** One frame's camera and viewport for `_modelDrawnScale`. */
   function _drawnScaleView() {
-    return { pose: _pose(), ..._viewport() };
+    return { pose: _pose(), ..._viewportSize() };
   }
 
   /** Spec identity for an admitted model: the model and its scale together

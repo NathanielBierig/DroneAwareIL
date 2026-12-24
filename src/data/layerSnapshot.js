@@ -305,14 +305,13 @@ export function provenanceLine(
 }
 
 /**
- * Require a matching feedState for warning states: a view that is not
- * nominal falls back on a missing or different state.
- * @param {{ feedState?: string|null }|null} response The proxy's reply.
- * @param {{ overall?: string|null }|null} provenance The context's envelope.
- * @returns {boolean}
+ * The warning for the HUD telemetry line when an enabled feed is not
+ * nominal.
+ * @param {Array<object>} [layers] `DataLayerManager.getAll()` rows.
+ * @param {{ now?: number }} [options]
+ * @returns {{ state: string, names: string[] }|null}
  */
-export function hudSummaryMatchesProvenance(response, provenance) {
-  const state = provenance?.overall;
-  if (!state || state === 'nominal' || state === 'off') return true;
-  return response?.feedState === state;
+export function hudTelemetryProvenance(layers = [], options) {
+  const snapshots = layerSnapshots(layers, options).filter((s) => s.enabled);
+  return provenanceTag(feedProvenanceEnvelope(snapshots, options));
 }

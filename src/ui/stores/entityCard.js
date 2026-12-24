@@ -8,7 +8,6 @@ import {
   nearbyByKind,
   nearbyEntities,
   layerMatches,
-  searchEntities,
   viewSummary,
 } from '../../data/entityContext.js';
 import { formatDate, formatNumber, t } from '../../i18n/index.js';
@@ -80,9 +79,9 @@ const REFRESH_MS = 2000;
 
 /**
  * The thing the Context panel is about: whatever was last clicked on the
- * globe, chosen in the omnibar, or picked from the card's nearby list.
+ * globe or picked from the card's nearby list.
  *
- * The shell connects `{dataManager(), flyTo(card), follow(card), openPanel()}`;
+ * The shell connects `{dataManager(), flyTo(point), follow(card), openPanel()}`;
  * until then nothing can be selected.
  */
 export const useEntityCardStore = defineStore('gev-entity-card', () => {
@@ -184,18 +183,6 @@ export const useEntityCardStore = defineStore('gev-entity-card', () => {
     if (!dm || !view.value) return [];
     return viewSummary(dm, view.value.rect, view.value.center, options);
   }
-  /** Ask GEV about the view, with what is in it. */
-  function askAboutView(summary) {
-    const where = view.value;
-    if (!where) return;
-    const counts = summary
-      .map((group) => `${group.count} ${group.layerName}`)
-      .join(', ');
-    shell.value?.askText?.(
-      `What am I looking at? The view is centred on ${where.center.lat.toFixed(4)}, ${where.center.lon.toFixed(4)} from about ${Math.round(where.heightM)} m up${counts ? `, showing ${counts}` : ''}. What is here and what stands out?`,
-    );
-  }
-
   /** What is loaded around a ground point, as the card's nearby lists. */
   /** The layers that are on, as the data manager lists them. */
   function liveLayers() {
@@ -219,7 +206,7 @@ export const useEntityCardStore = defineStore('gev-entity-card', () => {
 
   /**
    * What the loaded layers have within a radius of a point, grouped the way
-   * every card lists it: `{flights, vessels, other}` (see nearbyByKind).
+   * every card lists it: `{flights, other}` (see nearbyByKind).
    */
   function nearbyGroups(lat, lon, options) {
     return nearbyByKind(shell.value?.dataManager?.(), { lat, lon }, options);
@@ -365,7 +352,7 @@ export const useEntityCardStore = defineStore('gev-entity-card', () => {
   const selectionGeneration = () => generation;
 
   /** Things that move are followed as soon as they are picked. */
-  const AUTO_FOLLOW = new Set(['flights', 'military', 'satellites']);
+  const AUTO_FOLLOW = new Set(['flights']);
   /**
    * The key of the item the camera follows, if any. The shell sets it from
    * the camera's own follow, so it is never claimed before the camera does.
@@ -425,6 +412,8 @@ export const useEntityCardStore = defineStore('gev-entity-card', () => {
   }
 
   const flyTo = () => card.value && shell.value?.flyTo?.(card.value);
+  /** Fly to `{lat, lon, kind}`, framed for its kind. */
+  const goTo = (point) => shell.value?.flyTo?.(point);
   const follow = () => {
     if (!card.value) return;
     asked = card.value.key;
@@ -432,7 +421,6 @@ export const useEntityCardStore = defineStore('gev-entity-card', () => {
   };
   const isFollowing = () =>
     Boolean(card.value && following.value === card.value.key);
-  const ask = () => card.value && shell.value?.ask?.(card.value);
   /** The regional brief (weather, local news) for a spot, from the shell. */
   const readBrief = (lat, lon) =>
     shell.value?.regionalBrief
@@ -441,15 +429,6 @@ export const useEntityCardStore = defineStore('gev-entity-card', () => {
   const canFollow = () => Boolean(shell.value?.canFollow?.(card.value));
   /** The renderer's card previews (`CardPreviews`), or null without them. */
   const previews = () => shell.value?.previews?.() ?? null;
-  /** Loaded items whose name or id matches typed text, for the omnibar. */
-  const search = (query, options) =>
-    shell.value
-      ? searchEntities(dataManager(), query, {
-          near: shell.value.here?.() || null,
-          ...options,
-        })
-      : [];
-
   return {
     card,
     lost,
@@ -464,14 +443,13 @@ export const useEntityCardStore = defineStore('gev-entity-card', () => {
     clear,
     refresh,
     flyTo,
+    goTo,
     follow,
-    ask,
     readBrief,
     previews,
     canFollow,
     isFollowing,
     following,
-    search,
     nearbyGroups,
     nearbySelected,
     alertsAt,
@@ -484,36 +462,5 @@ export const useEntityCardStore = defineStore('gev-entity-card', () => {
     canCockpit,
     cockpit,
     inView,
-    askAboutView,
   };
 });
-
-/**
- * Opens what a voice or chat action selected in the Context panel, as a click
- * on it does (`src/ui/entityContextBridge.js` selects the same way): its card
- * opens, and the panel with it. The app hands it to voice, which reads
- * `generation()` when a selection is asked and passes it back as `since`.
- * The action has already selected or followed the item in its own layer, so
- * the card does not follow it again (a click on a flight does not either). A
- * card picked or cleared since the action was asked stays, and nothing opens
- * in Cockpit, where Context is hidden.
- * @param {import('pinia').Pinia} pinia
- * @returns {{generation: () => number, show: (identity: {layerId: string, id: string|number, label?: string, lat?: number, lon?: number}, options?: {since?: number|null, cockpitActive?: boolean}) => boolean}}
- */
-export function createContextCardOpener(pinia) {
-  const store = () => useEntityCardStore(pinia);
-  return {
-    generation: () => store().selectionGeneration(),
-    show(identity, { since = null, cockpitActive = false } = {}) {
-      if (!identity?.layerId || identity.id == null || identity.id === '')
-        return false;
-      if (cockpitActive) return false;
-      if (since !== null && store().selectionGeneration() !== since)
-        return false;
-      return store().select(
-        { ...identity, id: String(identity.id) },
-        { follow: false },
-      );
-    },
-  };
-}

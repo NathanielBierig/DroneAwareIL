@@ -7,16 +7,11 @@ import flightsLayer, {
   _setCockpitDetectionSubjectForTest as setFlightsCockpitSubject,
   _setTrackedFlightRefreshStateForTest,
 } from './flights.js';
-import militaryFlightsLayer, {
-  _setCockpitDetectionSubjectForTest as setMilitaryCockpitSubject,
-  _setTrackedMilitaryRefreshStateForTest,
-} from './militaryFlights.js';
 
 const SUBJECT = 'abc123';
 const NEXT_SUBJECT = 'def456';
 
 const FLIGHTS_SOURCE = readLayerSource(new URL('./flights.js', import.meta.url));
-const MILITARY_SOURCE = readLayerSource(new URL('./militaryFlights.js', import.meta.url));
 
 const LAYERS = [
   {
@@ -35,27 +30,6 @@ const LAYERS = [
           callsign: `${icao24.toUpperCase()} `,
           altitude: 10_668,
           klass: 'airliner',
-          onGround: false,
-        },
-      });
-    },
-  },
-  {
-    name: 'military',
-    layer: militaryFlightsLayer,
-    setSubject: setMilitaryCockpitSubject,
-    seed(icao24) {
-      _setTrackedMilitaryRefreshStateForTest({
-        icao24,
-        entity: null,
-        icon: candidateBillboard(icao24),
-        iconLayer: { show: true, remove() {} },
-        viewer: candidateViewer(),
-        tracked: false,
-        meta: {
-          callsign: `${icao24.toUpperCase()} `,
-          altitudeFt: 35_000,
-          klass: 'fighter',
           onGround: false,
         },
       });
@@ -83,16 +57,16 @@ function candidateIds(layer) {
   return layer.getDetectableObjects({ maxCount: 10 }).map((candidate) => candidate.sourceId);
 }
 
-test('Cockpit lifecycle publishes one normalized aircraft identity to both detection owners', () => {
+test('Cockpit lifecycle publishes one normalized aircraft identity to its detection owner', () => {
   const previousWindow = globalThis.window;
   const details = [];
   globalThis.window = { dispatchEvent: event => details.push(event.detail) };
   try {
-    dispatchCockpitModeChanged(true, { icao24: ' ABC123 ', layerId: 'military' });
+    dispatchCockpitModeChanged(true, { icao24: ' ABC123 ', layerId: 'flights' });
     dispatchCockpitModeChanged(true, { icao24: ' DEF456 ', layerId: 'other' });
     dispatchCockpitModeChanged(false);
     assert.deepEqual(details, [
-      { active: true, subjectId: 'abc123', layerId: 'military' },
+      { active: true, subjectId: 'abc123', layerId: 'flights' },
       { active: true, subjectId: 'def456', layerId: null },
       { active: false, subjectId: null, layerId: null },
     ]);
@@ -106,7 +80,6 @@ test('Cockpit lifecycle publishes one normalized aircraft identity to both detec
 
   for (const [name, source] of [
     ['commercial', FLIGHTS_SOURCE],
-    ['military', MILITARY_SOURCE],
   ]) {
     const consumer = /function\s*(?:parts\.\w+\.)?_applyCockpitState\(\s*detail\s*=\s*\{\},?\s*\)\s*\{[\s\S]*?\n {0,2}\}/
       .exec(source)?.[0];
@@ -158,43 +131,3 @@ for (const fixture of LAYERS) {
     }
   });
 }
-
-test('a Cockpit subject duplicated across commercial and military feeds is suppressed in both', () => {
-  const realDocument = globalThis.document;
-  globalThis.document = {
-    createElement() {
-      return {
-        getContext() {
-          return {
-            clearRect() {},
-            save() {},
-            beginPath() {},
-            arc() {},
-            stroke() {},
-            fill() {},
-            restore() {},
-          };
-        },
-        toDataURL() { return 'data:image/png;base64,cockpit-contact-test'; },
-      };
-    },
-  };
-  try {
-    // Both layers consume the shared subject identity regardless of which
-    // aircraft layer originated the Cockpit event. This prevents one feed's
-    // duplicate from leaving a second bracket on the pilot's own aircraft.
-    setFlightsCockpitSubject(true, SUBJECT);
-    setMilitaryCockpitSubject(true, SUBJECT);
-    LAYERS[0].seed(SUBJECT);
-    LAYERS[1].seed(SUBJECT);
-
-    assert.deepEqual(candidateIds(flightsLayer), []);
-    assert.deepEqual(candidateIds(militaryFlightsLayer), []);
-  } finally {
-    setFlightsCockpitSubject(false, null);
-    setMilitaryCockpitSubject(false, null);
-    if (realDocument === undefined) delete globalThis.document;
-    else globalThis.document = realDocument;
-  }
-});
-

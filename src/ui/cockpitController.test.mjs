@@ -78,7 +78,6 @@ test('Cockpit subscriptions are released once and retained actions cannot restar
     owner.dispose();
     assert.equal(env.callbacks.size, 0);
     assert.equal(owner.enter(), false);
-    assert.equal(owner.navigateContext(1), false);
     assert.equal(owner.toggleTrackedTr3b(), false);
     assert.equal(owner.update(), false);
     assert.equal(owner.active, false);
@@ -116,7 +115,7 @@ test('disposing an active Cockpit releases the supplied render owner without ret
   }
 });
 
-test('aircraft identity is read from the supplied layer instances', () => {
+test('aircraft identity is read from the supplied layer instance', () => {
   const env = environment();
   try {
     const civilian = {
@@ -124,19 +123,11 @@ test('aircraft identity is read from the supplied layer instances', () => {
       layerId: 'flights',
       callsign: 'CIVIL',
     };
-    const military = {
-      icao24: 'def456',
-      layerId: 'military',
-      callsign: 'MILITARY',
-    };
     const owner = new CockpitViewController(env.viewer, {
       services: {
         flightsLayer: { getTrackedInfo: () => civilian },
-        militaryFlightsLayer: { getTrackedInfo: () => military },
       },
     });
-    env.follow(withEntityRecord({}, { trackedId: 'military:def456' }));
-    assert.deepEqual(owner.readAircraftInfo(), military);
     env.follow(withEntityRecord({}, { trackedId: 'flights:abc123' }));
     assert.deepEqual(owner.readAircraftInfo(), civilian);
     owner.dispose();
@@ -195,7 +186,6 @@ test('stopping Cockpit revokes camera actions before deferred disposal releases 
     owner.stop();
     assert.equal(env.callbacks.size, 0);
     assert.equal(owner.update(), false);
-    assert.equal(owner.navigateContext(1), false);
     assert.deepEqual(released, []);
     owner.dispose();
     assert.deepEqual(released, ['cockpit']);
@@ -244,41 +234,6 @@ test('stopped Cockpit cannot rearm briefing rotation or request a fresh region',
     assert.equal(frames.size, 0);
     assert.equal(paints, 0);
     assert.equal(fetches, 0);
-    owner.dispose();
-  } finally {
-    env.restore();
-  }
-});
-
-test('the weather toggle flips from its own state, however fast it is pressed', () => {
-  const env = environment();
-  try {
-    const toggle = new EventTarget();
-    document.getElementById = (id) =>
-      id === 'cockpit-weather-toggle' ? toggle : null;
-    const requested = [];
-    window.addEventListener('gev:cockpit-weather-toggle', (event) =>
-      requested.push(event.detail.enabled),
-    );
-    const published = [];
-    const owner = new CockpitViewController(env.viewer, {
-      services: {},
-      publish: { context: (view) => published.push(view.weather) },
-    });
-    // Two presses before any view renders still alternate.
-    toggle.dispatchEvent(new Event('click'));
-    toggle.dispatchEvent(new Event('click'));
-    assert.deepEqual(requested, [true, false]);
-    assert.deepEqual(published, [true, false]);
-    // The effects owner reports its state; the next press flips that.
-    window.dispatchEvent(
-      new CustomEvent('gev:cockpit-weather-state', {
-        detail: { enabled: true },
-      }),
-    );
-    toggle.dispatchEvent(new Event('click'));
-    assert.deepEqual(requested, [true, false, false]);
-    assert.deepEqual(published, [true, false, true, false]);
     owner.dispose();
   } finally {
     env.restore();

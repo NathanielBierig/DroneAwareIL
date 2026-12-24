@@ -204,12 +204,6 @@ test('before anything publishes, the chips hold their resting labels', (t) => {
   assert.equal($('#global-loading-status').hasAttribute('data-state'), false);
   assert.equal($('#global-loading-label').textContent, 'LOADING LIVE DATA');
   assert.equal($('#global-loading-detail').textContent, '');
-  assert.equal($('#traffic-sync-chip').classList.contains('visible'), false);
-  assert.equal($('#traffic-sync-label').textContent, 'syncing road network');
-  assert.equal($('#traffic-sync-progress').textContent, '0%');
-  assert.equal($('#cctv-sync-chip').classList.contains('visible'), false);
-  assert.equal($('#cctv-sync-label').textContent, 'loading frames');
-  assert.equal($('#cctv-sync-progress').textContent, '0/0');
 });
 
 test('the chips render what the status store publishes', async (t) => {
@@ -220,35 +214,12 @@ test('the chips render what the status store publishes', async (t) => {
     label: 'LOAD COMPLETE',
     detail: 'Flights · Ships',
   });
-  store.publishTraffic({
-    visible: true,
-    label: 'road network ready',
-    immediate: true,
-    progress: '',
-  });
-  store.publishCctv({
-    visible: true,
-    label: 'camera grid ready',
-    immediate: false,
-    progress: '12/12',
-  });
   await rendered();
   assert.equal($('#global-loading-status').hidden, false);
   assert.equal($('#global-loading-status').dataset.state, 'complete');
   assert.equal($('#global-loading-label').textContent, 'LOAD COMPLETE');
   assert.equal($('#global-loading-detail').textContent, 'Flights · Ships');
-  assert.equal($('#traffic-sync-chip').classList.contains('visible'), true);
-  assert.equal($('#traffic-sync-label').textContent, 'road network ready');
-  assert.equal($('#traffic-sync-progress').textContent, '');
-  assert.equal($('#cctv-sync-chip').classList.contains('visible'), true);
-  assert.equal($('#cctv-sync-progress').textContent, '12/12');
-  $('#traffic-sync-chip').classList.add('panel-avoid');
-  store.publishTraffic({
-    visible: false,
-    label: 'road network ready',
-    immediate: true,
-    progress: '',
-  });
+  $('#global-loading-status').classList.add('panel-avoid');
   store.publishLoading({
     hidden: true,
     state: null,
@@ -256,9 +227,8 @@ test('the chips render what the status store publishes', async (t) => {
     detail: 'Flights · Ships',
   });
   await rendered();
-  assert.equal($('#traffic-sync-chip').classList.contains('visible'), false);
   assert.equal(
-    $('#traffic-sync-chip').classList.contains('panel-avoid'),
+    $('#global-loading-status').classList.contains('panel-avoid'),
     true,
     'classes other code sets survive',
   );

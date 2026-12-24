@@ -104,8 +104,6 @@ function bindings(t) {
   const controls = {
     hud: { attachDataManager() {} },
     _contextControls: { connect() {} },
-    _cctvControls: { connect() {} }, _radioControls: { connect() {} },
-    _streetLevelControls: { connects: 0, connect() { this.connects += 1; } },
   };
   const owner = new LayerBindings({
     viewer: {}, services: {}, readControls: () => controls,
@@ -125,29 +123,6 @@ function bindings(t) {
   }
   return { owner, manager, events, controls };
 }
-
-test('manager replacement releases Directions even when the new manager has no route layer', (t) => {
-  const { owner, manager, events } = bindings(t);
-  owner.attachDataManager(manager('old'));
-  owner.attachDataManager(manager('new', false));
-  assert.deepEqual(events, [
-    ['old', 'subscribe'], ['old', 'attach'], ['old', 'unsubscribe'],
-    ['new', 'subscribe'], ['old', 'detach'],
-  ]);
-  owner.stop(); owner.disconnect();
-  assert.deepEqual(events.at(-1), ['new', 'unsubscribe']);
-  const count = events.length;
-  owner.attachDataManager(manager('late'));
-  owner.stop(); owner.disconnect();
-  assert.equal(events.length, count);
-});
-
-test('attaching the manager reconnects Street Level, so its switch-on requests reach the panel', (t) => {
-  const { owner, manager, controls } = bindings(t);
-  owner.attachDataManager(manager('first'));
-  assert.equal(controls._streetLevelControls.connects, 1);
-  owner.stop(); owner.disconnect();
-});
 
 test('camera-entry listeners are removed before any asynchronous layer cleanup', (t) => {
   const { owner } = bindings(t);
@@ -170,7 +145,6 @@ test('camera-entry listeners are removed before any asynchronous layer cleanup',
   owner.stop();
   assert.equal(changes, 1);
 });
-
 
 test('weather shell supplies live imagery hosts to wind and observations and releases them', (t) => {
   const { owner } = bindings(t);

@@ -170,40 +170,6 @@ export function createPlaceSearchService({
   };
 }
 
-/** Plan routes between `[{ lat, lon }]` points; resolves `{ ok, ... }`. */
-export function createRouteService({
-  fetchImpl = (...args) => globalThis.fetch(...args),
-} = {}) {
-  return {
-    async route(points, profile, { signal } = {}) {
-      const coords = points
-        .map((point) => `${point.lon.toFixed(6)},${point.lat.toFixed(6)}`)
-        .join(';');
-      const response = await fetchImpl(
-        `/api/route?${new URLSearchParams({ profile, coords })}`,
-        { signal },
-      );
-      let payload = null;
-      try {
-        payload = await response.json();
-      } catch {
-        /* the status below is authoritative */
-      }
-      // Handle 429 and 5xx before route refusals, regardless of the body.
-      if (response.status === 429) throw httpFailure(response, 'Routing');
-      if (response.status >= 500)
-        throw new ToolError(
-          'unavailable',
-          `Routing service unavailable (HTTP ${response.status})`,
-        );
-      if (payload?.ok === false || response.status === 400)
-        return { ok: false, error: payload?.error || 'no route found' };
-      if (!response.ok) throw httpFailure(response, 'Routing');
-      return payload;
-    },
-  };
-}
-
 function httpFailure(response, label) {
   if (response.status === 429) {
     const seconds = Number(response.headers.get('retry-after'));

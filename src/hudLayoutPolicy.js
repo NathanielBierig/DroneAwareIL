@@ -1,4 +1,4 @@
-/** Browser-free layout vocabulary shared by UI and server-side voice tools. */
+/** Browser-free layout vocabulary shared by the UI and server-side code. */
 export const HUD_LAYOUTS = Object.freeze(['tactical', 'minimal']);
 
 /**

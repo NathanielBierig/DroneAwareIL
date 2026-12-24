@@ -6,50 +6,17 @@ const contract = (layers, methods) =>
 
 /** Acquisition contracts and their consumers; records remain family-specific. */
 export const CATALOG_SOURCE_CONTRACTS = Object.freeze({
-  directions: contract(['directions'], ['getRoute']),
-  'recent-imagery': contract(
-    ['recent-imagery'],
-    ['searchHls', 'getThumbnail', 'getTileTemplate'],
-  ),
   flights: contract(['flights'], ['getSnapshot']),
-  military: contract(['military'], ['getSnapshot']),
-  vessels: contract(['ais-live-vessels'], ['getSnapshot']),
-  cctv: contract(
-    ['cctv'],
-    ['getCatalog', 'getHealth', 'getFrameUrl', 'getMediaUrl'],
-  ),
-  radio: contract(['radio'], ['getDirectory', 'recordClick']),
-  traffic: contract(
-    ['traffic'],
-    [
-      'requestRoads',
-      'getStatus',
-      'fetchFlowForBounds',
-      'getFlowSessionStats',
-      'resetFlowTileCache',
-    ],
-  ),
-  bikeshare: contract(['bikeshare'], ['getStations']),
-  satellites: contract(['satellites'], ['readGroup']),
-  launches: contract(['rocket-launches'], ['getLaunches', 'getActiveTle']),
-  alpr: contract(['alpr-cameras'], ['fetch']),
-  firms: contract(['local-firms'], ['getSnapshot']),
+  // Read only by the classification that hides military aircraft; no layer
+  // draws it.
+  military: contract([], ['getSnapshot']),
   wind: contract(['wind'], ['getSnapshot']),
   weather: contract(
     ['weather-radar', 'weather-satellite', 'weather-lightning'],
     ['getSnapshot'],
   ),
-  cyclones: contract(['weather-cyclones'], ['getSnapshot']),
-  earthquakes: contract(['earthquakes'], ['getSnapshot']),
-  'fire-perimeters': contract(['fire-perimeters'], ['getSnapshot']),
-  'air-quality': contract(['air-quality'], ['getSnapshot']),
   'gnss-integrity': contract(['gnss-integrity'], ['getSnapshot']),
-  's2-ghostmaps': contract(['s2-ghostmaps'], ['getCatalog', 'getFile']),
   'drone-airspace': contract(['drone-airspace'], ['getSnapshot']),
-  'wildlife-sightings': contract(['wildlife-sightings'], ['getSnapshot']),
-  cables: contract(['telegeography-submarine-cables'], ['fetch']),
-  transit: contract(['transit'], ['requestSnapshot', 'getHistory']),
-  rail: contract(['rail'], ['requestSnapshot', 'getFeeds']),
 });
 
 /** An omitted provider is unavailable, never an authoritative empty dataset. */

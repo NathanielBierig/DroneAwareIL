@@ -173,7 +173,7 @@
 
 /* Look-around: the readout and LOOK AHEAD centred under the style switcher,
    in the sky over the forward view; the bottom corners hold the position
-   readouts. Styled as on a bridge. */
+   readouts. */
 #cockpit-hud[data-generic] .cockpit-look {
   position: absolute;
   top: calc(clamp(22px, 4vh, 42px) + 70px);

@@ -139,6 +139,15 @@ function fakeClock(state = {}) {
   return clock;
 }
 
+/** Two scenes the person saved, beside the one GEV ships. */
+const SAVED_SCENES = [
+  ['orbital-watch', { lat: 20, lon: 0, alt: 1.6e7, heading: 0, pitch: -80 }],
+  [
+    'city-overload',
+    { lat: 32.1, lon: 34.8, alt: 9000, heading: 0, pitch: -40 },
+  ],
+].map(([id, camera]) => ({ id, title: id, camera, shotCount: 1 }));
+
 function fakeDirector({ refuse = false } = {}) {
   const claims = [];
   return {
@@ -155,6 +164,7 @@ function fakeDirector({ refuse = false } = {}) {
       });
     },
 
+    storyScenes: () => SAVED_SCENES,
     listShots: () => [],
     subscribeSceneClock: () => () => {},
     seekScene() {},
@@ -292,10 +302,10 @@ test('Share links to the selection and captures the playing story’s timeline',
   const { controller, store } = setup();
   controller.open();
   assert.equal(new URL(controller.shareLink()).search, '?stories=explore');
-  controller.pick('gev:orbital-watch');
+  controller.pick('gev:flights-radar');
   assert.equal(
     new URL(controller.shareLink()).search,
-    '?stories=explore&selectedStory=gev%3Aorbital-watch',
+    '?stories=explore&selectedStory=gev%3Aflights-radar',
   );
   controller.openStory('gev:flights-radar');
   store.playback = { ...store.playback, playing: true, wallMs: 1250.6 };
@@ -659,7 +669,7 @@ test('a reloaded Stories entry drops the share hash GEV wrote on boot', async ()
   history.replaceState(
     { gevStories: { stories: 'explore', depth: 1, explore: 1 } },
     '',
-    '/?stories=explore&selectedStory=gev%3Aorbital-watch#v=2&lat=7',
+    '/?stories=explore&selectedStory=gev%3Aflights-radar#v=2&lat=7',
   );
   const store = useStoriesStore();
   const controller = createStoriesController({
@@ -671,19 +681,19 @@ test('a reloaded Stories entry drops the share hash GEV wrote on boot', async ()
   await new Promise((resolve) => setTimeout(resolve, 400));
   assert.equal(store.mode, 'explore');
   assert.equal(location.hash, '');
-  assert.equal(store.picked, 'gev:orbital-watch');
+  assert.equal(store.picked, 'gev:flights-radar');
   assert.equal(
     location.search,
-    '?stories=explore&selectedStory=gev%3Aorbital-watch',
+    '?stories=explore&selectedStory=gev%3Aflights-radar',
   );
   const exploreState = history.state;
   const exploreUrl = location.href;
-  controller.openStory('gev:flights-radar');
-  assert.equal(location.search, '?story=gev%3Aflights-radar');
+  controller.openStory('gev:orbital-watch');
+  assert.equal(location.search, '?story=gev%3Aorbital-watch');
   history.replaceState(exploreState, '', exploreUrl);
   dispatchEvent(new PopStateEvent('popstate'));
   assert.equal(store.mode, 'explore');
-  assert.equal(store.picked, 'gev:orbital-watch');
+  assert.equal(store.picked, 'gev:flights-radar');
   controller.destroy();
 });
 
@@ -867,7 +877,7 @@ test('a new Explore link keeps the address free of the share hash GEV writes as 
   history.replaceState(
     null,
     '',
-    '/?stories=explore&selectedStory=gev%3Aorbital-watch',
+    '/?stories=explore&selectedStory=gev%3Aflights-radar',
   );
   const store = useStoriesStore();
   const director = fakeDirector();
@@ -889,9 +899,9 @@ test('a new Explore link keeps the address free of the share hash GEV writes as 
   assert.equal(location.hash, '');
   assert.equal(
     location.search,
-    '?stories=explore&selectedStory=gev%3Aorbital-watch',
+    '?stories=explore&selectedStory=gev%3Aflights-radar',
   );
-  assert.equal(store.picked, 'gev:orbital-watch');
+  assert.equal(store.picked, 'gev:flights-radar');
   assert.equal(store.storyId, null);
   assert.deepEqual(playbackCalls, []);
   controller.destroy();

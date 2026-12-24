@@ -1,0 +1,78 @@
+/** A frame slot no frame has been drawn into yet. */
+export const createFrameSlot = () => ({ frame: null, stamp: 0 });
+
+/**
+ * A thumbnail card as a layer would publish it to the world overlay host: a
+ * stable frame slot, altitude scaling, and a cyan rule and leader.
+ */
+export function createThumbnailOverlayEntry({
+  id,
+  position,
+  title,
+  frameSlot,
+  rank = 0,
+  pinned = false,
+  active = false,
+  gapPx = 16,
+}) {
+  const hostGap = Math.max(14, gapPx + 6);
+  return {
+    id,
+    position,
+    variant: 'thumbnail',
+    paintLane: 'thumbnail',
+    title,
+    details: [],
+    image: frameSlot,
+    requireImage: true,
+    accent: 'rgb(107, 232, 255)',
+    priority: active ? 1_000_000 : pinned ? 900_000 : 100_000 - rank,
+    selected: false,
+    pinned,
+    protected: active,
+    active,
+    collisionGroup: 'ambient-card',
+    zIndex: 50,
+    interactive: true,
+    minDistance: 0,
+    maxDistance: 150_000,
+    distanceFadeStartRatio: 0.7,
+    altitudeScale: {
+      fullEnd: 1_800,
+      midEnd: 6_000,
+      end: 9_500,
+      midValue: 0.45,
+      endValue: 0.35,
+      smoothToMid: true,
+    },
+    altitudeFadeStart: 7_500,
+    altitudeFadeEnd: 9_500,
+    edgeFade: 'keyhole',
+    horizonCull: true,
+    terrainOcclusion: false,
+    gapPx: hostGap,
+    leaderOffsetPx: Math.max(2, hostGap - 6),
+    verticalOnly: true,
+    stateless: true,
+    minAnchorSeparationPx: 112,
+    viewportMargin: 4,
+    viewportPadding: 60,
+    safeTopRatio: 0.18,
+    safeTopMaxPx: 150,
+    pinnedBypassesSafeTop: true,
+    thumbnailWidth: 96,
+    thumbnailHeight: 54,
+    thumbnailPadX: 4,
+    thumbnailPadTop: 4,
+    thumbnailPadBottom: 4,
+    thumbnailTitleGap: 2,
+    thumbnailTitleHeight: 13,
+    thumbnailTitleChars: 15,
+    thumbnailTitleColor: 'rgba(210, 236, 244, 0.95)',
+    thumbnailTitleFont: '600 10px "JetBrains Mono", monospace',
+    thumbnailLeaderColor: 'rgba(107, 232, 255, 0.6)',
+    thumbnailRuleColor: 'rgba(107, 232, 255, 0.95)',
+    thumbnailRuleHeight: 2,
+    thumbnailRadius: 4,
+  };
+}

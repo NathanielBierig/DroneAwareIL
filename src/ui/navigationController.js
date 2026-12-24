@@ -52,8 +52,7 @@ export class NavigationController {
     this.interruptGlobeRotation('navigation-intent');
     cancelCameraArrival(this.viewer);
     this.cancelOrientation();
-    const { flightsLayer, militaryFlightsLayer, satellitesLayer } =
-      this.tracking;
+    const { flightsLayer } = this.tracking;
     this._navigationGeneration += 1;
     this._cameraHandoffs?.publish();
     // A newer destination owns the camera, so the last free-text search is no
@@ -68,16 +67,6 @@ export class NavigationController {
       } catch {
         /* best effort */
       }
-      try {
-        militaryFlightsLayer.cancelPendingTrackingRestore?.();
-      } catch {
-        /* best effort */
-      }
-      try {
-        satellitesLayer.cancelPendingTrackingRestore?.();
-      } catch {
-        /* best effort */
-      }
       // A deliberate destination supersedes share-selected entities that have
       // not arrived yet. Active owners publish their clear when released.
       if (!passivelyClearedShareSelection && !flightsLayer.getTrackedInfo?.()) {
@@ -85,30 +74,6 @@ export class NavigationController {
           'flights',
           {
             selectedFlightsTrackingId: null,
-          },
-          { origin: 'tool' },
-        );
-      }
-      if (
-        !passivelyClearedShareSelection &&
-        !militaryFlightsLayer.getTrackedInfo?.()
-      ) {
-        this.getDataManager()?.setLayerParams(
-          'military',
-          {
-            selectedMilitaryTrackingId: null,
-          },
-          { origin: 'tool' },
-        );
-      }
-      if (
-        !passivelyClearedShareSelection &&
-        !satellitesLayer.getTrackedInfo?.()
-      ) {
-        this.getDataManager()?.setLayerParams(
-          'satellites',
-          {
-            selectedSatTrackingId: null,
           },
           { origin: 'tool' },
         );
@@ -128,52 +93,12 @@ export class NavigationController {
   }
 
   _releaseFollowCamera({
-    preserveVesselSelection = true,
     preserveCameraFlight = false,
     trackingOrigin = 'tool',
   } = {}) {
-    const {
-      flightsLayer,
-      militaryFlightsLayer,
-      satellitesLayer,
-      aisLiveVesselsLayer,
-      militaryAwarenessLayer,
-      rocketLaunchesLayer,
-    } = this.tracking;
-    let contactSelected = false;
+    const { flightsLayer } = this.tracking;
     try {
-      contactSelected = Boolean(
-        militaryAwarenessLayer.releaseCameraOwnership?.({
-          preserveVesselSelection,
-          origin: trackingOrigin,
-        }),
-      );
-    } catch {
-      try {
-        flightsLayer.stopTracking?.({ origin: trackingOrigin });
-      } catch {
-        /* best-effort release */
-      }
-      try {
-        militaryFlightsLayer.stopTracking?.({ origin: trackingOrigin });
-      } catch {
-        /* best-effort release */
-      }
-      if (!preserveVesselSelection) {
-        try {
-          aisLiveVesselsLayer.clearSelection?.();
-        } catch {
-          /* best-effort release */
-        }
-      }
-    }
-    try {
-      satellitesLayer.stopTracking?.({ origin: trackingOrigin });
-    } catch {
-      /* best-effort release */
-    }
-    try {
-      rocketLaunchesLayer.releaseCameraOwnership?.();
+      flightsLayer.stopTracking?.({ origin: trackingOrigin });
     } catch {
       /* best-effort release */
     }
@@ -187,7 +112,6 @@ export class NavigationController {
     } catch {
       /* teardown race */
     }
-    return contactSelected;
   }
 
   _runExplicitNavigation(noun, navigate, releaseOptions = undefined) {

@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import { createPinia } from 'pinia';
 import { createApp, defineComponent, h, nextTick } from 'vue';
 import { initKeySetup } from '../keySetup.js';
-import { CLOUD_VOICE_AUTH_STORAGE_KEY } from '../voice/cloudVoiceAuth.js';
 import { useProviderSettingsStore } from './stores/providerSettings.js';
 import ProviderSettingsView from './views/ProviderSettingsView.vue';
 
@@ -28,14 +27,14 @@ const STATUS = Object.freeze({
       envVars: ['GOOGLE_MAPS_API_KEY'],
     },
     {
-      id: 'openai',
-      title: 'OpenAI',
+      id: 'cesium-ion',
+      title: 'Cesium ion',
       tier: 'paid',
       set: true,
       managed: 'file',
-      getUrl: 'https://example.test/openai',
+      getUrl: 'https://example.test/cesium',
       unlocks: 'Cloud voice',
-      envVars: ['OPENAI_API_KEY'],
+      envVars: ['CESIUM_ION_TOKEN'],
     },
     {
       id: 'firms',
@@ -138,21 +137,17 @@ test('the chip counts what is missing and the rows render from the status', asyn
   assert.equal(google.querySelector('.key-setup-remove') === null, true);
   assert.equal(google.querySelector('.key-setup-cloud-auth') === null, true);
 
-  const openai = $('[data-key-id="openai"]');
-  assert.equal(openai.dataset.managed, 'file');
-  assert.equal(openai.querySelector('.key-setup-get').textContent, 'MANAGE ↗');
+  const ion = $('[data-key-id="cesium-ion"]');
+  assert.equal(ion.dataset.managed, 'file');
+  assert.equal(ion.querySelector('.key-setup-get').textContent, 'MANAGE ↗');
   assert.equal(
-    openai.querySelector('input').placeholder,
-    'OPENAI_API_KEY saved — paste to replace',
+    ion.querySelector('input').placeholder,
+    'CESIUM_ION_TOKEN saved — paste to replace',
   );
-  const remove = openai.querySelector('.key-setup-remove');
+  const remove = ion.querySelector('.key-setup-remove');
   assert.equal(remove.textContent, 'REMOVE');
-  assert.equal(remove.title, "Remove OpenAI from this app's saved keys");
-  assert.equal(remove.dataset.keySetupRemove, '["OPENAI_API_KEY"]');
-  assert.equal(
-    text('[data-key-id="openai"] .key-setup-cloud-auth-state'),
-    'VOICE AUTH · API KEY',
-  );
+  assert.equal(remove.title, "Remove Cesium ion from this app's saved keys");
+  assert.equal(remove.dataset.keySetupRemove, '["CESIUM_ION_TOKEN"]');
 
   const firms = $('[data-key-id="firms"]');
   assert.equal(
@@ -271,62 +266,8 @@ test('removing a saved key asks first and posts nulls', async (t) => {
   await wait();
   assert.deepEqual(requests.at(-1), {
     url: '/api/setup/keys',
-    body: { OPENAI_API_KEY: null },
+    body: { CESIUM_ION_TOKEN: null },
   });
-});
-
-test('the cloud voice toggle switches back to the API key and says so', async (t) => {
-  localStorage.setItem(CLOUD_VOICE_AUTH_STORAGE_KEY, 'oauth');
-  t.after(() => localStorage.removeItem(CLOUD_VOICE_AUTH_STORAGE_KEY));
-  const { $, text } = await fixture(t);
-  const toggle = $('[data-cloud-voice-auth-toggle]');
-  assert.equal(
-    text('.key-setup-cloud-auth-state'),
-    'VOICE AUTH · CHATGPT OAUTH',
-  );
-  assert.equal(toggle.textContent, 'USE API KEY');
-  toggle.click();
-  await nextTick();
-  assert.equal(localStorage.getItem(CLOUD_VOICE_AUTH_STORAGE_KEY), 'api-key');
-  assert.equal(text('.key-setup-cloud-auth-state'), 'VOICE AUTH · API KEY');
-  assert.equal(toggle.textContent, 'USE CHATGPT OAUTH');
-  assert.equal(toggle.getAttribute('aria-disabled'), 'false');
-  assert.equal(
-    text('[data-key-setup-status]'),
-    'Cloud voice will use OPENAI_API_KEY on the next session.',
-  );
-});
-
-test('while the OAuth check runs, the toggle is busy and repeat presses are ignored', async (t) => {
-  let finish;
-  const calls = [];
-  const { $, text } = await fixture(t, {
-    respond: (url) => {
-      calls.push(url);
-      return new Promise((resolve) => {
-        finish = resolve;
-      });
-    },
-  });
-  const toggle = $('[data-cloud-voice-auth-toggle]');
-  toggle.click();
-  await nextTick();
-  assert.equal(toggle.getAttribute('aria-disabled'), 'true');
-  assert.equal(
-    text('[data-key-setup-status]'),
-    'Checking local ChatGPT OAuth sign-in…',
-  );
-  toggle.click();
-  assert.deepEqual(calls, ['/api/realtime/oauth-status']);
-  finish({ ok: true, json: async () => ({ available: true }) });
-  await wait();
-  await nextTick();
-  assert.equal(toggle.getAttribute('aria-disabled'), 'false');
-  assert.equal(
-    text('.key-setup-cloud-auth-state'),
-    'VOICE AUTH · CHATGPT OAUTH',
-  );
-  localStorage.removeItem(CLOUD_VOICE_AUTH_STORAGE_KEY);
 });
 
 test('the chip stays first in the corner row whatever the HUD layout', async (t) => {

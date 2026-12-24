@@ -84,7 +84,6 @@ export function createTracking({
   const { resolveGroundFloorCellsBounded, floorAltitudeM, cachedGroundFloor } =
     services.groundFloor;
   const { clearFocusTarget } = services.focus;
-  const { isMilitaryLayerActive, isMilitaryIcao } = services.militaryRegistry;
   const { trackedLabelModelFromText, refreshTrackedReadout } = services.readout;
   const { FOLLOW_MIN_RANGE_M, SELECTION_FOLLOW_TRANSITION_S, followViewFrom } =
     services.camera;
@@ -586,7 +585,12 @@ export function createTracking({
     // the documented visual FALLBACK baroM + geoidHeight(waypointLat, waypointLon)
     // — geometrically approximate, not exact, same honesty caveat as the live
     // baro-fallback branch of pickRenderAltitudeM.
-    await ensureGeoidReady();
+    await ensureGeoidReady(
+      path.map(({ latitude, longitude }) => ({
+        lat: latitude,
+        lon: longitude,
+      })),
+    );
     const parsed = [];
     for (const waypoint of path) {
       const {
@@ -755,33 +759,6 @@ export function createTracking({
     // cannot read the previous aircraft's cached/smoothed position.
     parts.motion._resetTrackedDisplay();
     _clearTrail();
-  }
-
-  /**
-   * Whether the Military layer suppresses this civil duplicate right now.
-   *
-   * The dedicated Military layer owns icon/track/click for known-military
-   * contacts, so the OpenSky duplicate is dropped while that layer is on. Two
-   * contacts are exempt, both for the same reason — this layer still owns them:
-   *
-   *   - the CURRENTLY tracked one, which hands off on untrack; and
-   *   - a target this layer is holding on its deferred-restore latch.
-   *
-   * The second exemption is what makes a shared/local Follow of a mil-registry
-   * hex restorable at all. The accepted-snapshot id set is built BEFORE this
-   * suppression runs, so without it the target is provably present in a healthy
-   * feed yet has no billboard, `trackById` fails, and the restore reports
-   * "feed unavailable" about a feed that was perfectly fine.
-   *
-   * @param {string} icao24 - Normalized ICAO 24-bit address.
-   * @returns {boolean} True when the civil duplicate must be dropped.
-   */
-
-  function _militaryLayerSuppresses(icao24) {
-    if (!isMilitaryLayerActive()) return false;
-    if (icao24 === flightState._trackedIcao) return false;
-    if (icao24 === flightState._pendingTrackingRestore?.id) return false;
-    return true;
   }
 
   function _applyPendingTrackingRestore() {
@@ -1229,43 +1206,6 @@ export function createTracking({
   }
 
   /**
-   * Immediate military-suppression handoff sweep (pre-ship audit M2).
-   *
-   * The poll-time suppression branch in update() only reconciles every 30 s, so
-   * toggling the Military layer showed duplicate icons (military ON: both layers
-   * render the same aircraft ~3-4 km apart) or holes (military OFF: suppressed
-   * aircraft absent) for up to a full poll. Fired synchronously by the registry
-   * on the active-state TRANSITION:
-   *
-   *  - activated  → suppress known-military billboards NOW (mirror of the
-   *    poll-time branch, tracked aircraft excluded — it hands off on untrack);
-   *  - deactivated → the suppressed aircraft's state was deleted, so bring the
-   *    next OpenSky poll forward instead of waiting out the interval (update()
-   *    itself still honors _retryAt backoff).
-   *
-   * @param {boolean} active - New military-layer active state.
-   * @returns {void}
-   */
-
-  function _onMilitaryActiveChange(active) {
-    const icons = flightState._icons;
-    if (!flightState._viewer || !icons) return;
-    if (active) {
-      const suppressed = [];
-      for (const icao24 of icons.ids()) {
-        if (isMilitaryIcao(icao24) && icao24 !== flightState._trackedIcao)
-          suppressed.push(icao24);
-      }
-      // Military-suppression: drop each duplicate with any 3D model too.
-      for (const icao24 of suppressed) parts.icons._forgetContact(icao24);
-      flightState.feed._count = icons.count;
-    } else if (icons.show) {
-      // Fire-and-forget refresh; only while the layer is actually enabled.
-      void flightsLayer.update(flightState._viewer);
-    }
-  }
-
-  /**
    * Global keydown handler — Escape deselects the tracked flight.
    * @param {KeyboardEvent} e
    */
@@ -1392,7 +1332,6 @@ export function createTracking({
     _disposeTrackedIcon: () => trackedIcon.dispose(),
     /** The tracked billboard's set id, or null before one is made. */
     _clearTracking,
-    _militaryLayerSuppresses,
     _applyPendingTrackingRestore,
     _cancelPendingTrackingRestore,
     _trackedLabelText,
@@ -1405,7 +1344,6 @@ export function createTracking({
     _refreshTr3bForStyle,
     _routeIsPlausible,
     _trackFlight,
-    _onMilitaryActiveChange,
     _onKeyDown,
     _installClickHandler,
   };

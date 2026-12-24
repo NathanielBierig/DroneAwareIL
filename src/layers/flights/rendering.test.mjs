@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createRendering as createFlightsRendering } from './rendering.js';
-import { createRendering as createMilitaryRendering } from '../military/rendering.js';
 
 function rendering(create) {
   const data = new Map([
@@ -33,11 +32,3 @@ test('Flights draws every class at one size, smaller on the ground', () => {
   assert.equal(r._fleetBillboardScale('parked'), 0.8);
 });
 
-test('Military draws every class at its one size, smaller on the ground', () => {
-  const r = rendering(createMilitaryRendering);
-  const size = r._fleetBillboardScale('light');
-  for (const id of ['quadjet', 'vehicle']) {
-    assert.equal(r._fleetBillboardScale(id), size, id);
-  }
-  assert.ok(Math.abs(r._fleetBillboardScale('parked') - size * 0.8) < 1e-12);
-});

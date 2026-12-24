@@ -1,11 +1,9 @@
 <script setup>
 import { storeToRefs } from 'pinia';
-import { computed, useTemplateRef } from 'vue';
+import { computed } from 'vue';
 import { t } from '../../../i18n/index.js';
 import { createBriefState } from '../../cockpitBriefPages.js';
 import { useCockpitStore } from '../../stores/cockpit.js';
-import { useLiveStore } from '../../stores/live.js';
-import CockpitLivePage from './CockpitLivePage.vue';
 import CockpitRoute from './CockpitRoute.vue';
 import CockpitSignalList from './CockpitSignalList.vue';
 import UiButton from '../../kit/UiButton.vue';
@@ -14,11 +12,8 @@ import UiIcon from '../../kit/UiIcon.vue';
 // The Cockpit briefing card. The Cockpit controller presents its pages,
 // cycle toggle, regional news and local conditions; until it does, the card
 // shows the state it starts in. The controls keep the controller's
-// listeners. The route card, the signal rows and the LIVE page render
-// themselves; the LIVE page and its tab are there only while the subject has
-// a stream (the live store's view), which the controller is told of.
+// listeners. The route card and the signal rows render themselves.
 const { presence, brief } = storeToRefs(useCockpitStore());
-const { view: live } = storeToRefs(useLiveStore());
 const initial = createBriefState();
 const b = computed(() => brief.value ?? initial);
 // The card's collapse, which its toggle and data-collapsed show.
@@ -29,21 +24,10 @@ const streamState = computed(() => ({
   'data-regional-status': brief.value?.regionalStatus || undefined,
   'data-collapsed': presence.value ? String(collapsed.value) : undefined,
 }));
-// A departed contact cannot stay selectable. Its row hands focus to the
-// shown page's tab, which stays, so keyboard traversal carries on from the
-// card's footer instead of the top of the page.
-const stream = useTemplateRef('stream');
-function leaveSignals() {
-  const card = stream.value;
-  (
-    card?.querySelector(`[data-cockpit-brief-index="${b.value.pageIndex}"]`) ??
-    card?.querySelector('#cockpit-signal-toggle')
-  )?.focus({ preventScroll: true });
-}
 </script>
 
 <template>
-  <aside id="cockpit-signal-stream" class="cockpit-signal-window" :aria-label="t('Cockpit briefing carousel')" :hidden="!presence?.active" v-bind="streamState" ref="stream">
+  <aside id="cockpit-signal-stream" class="cockpit-signal-window" :aria-label="t('Cockpit briefing carousel')" :hidden="!presence?.active" v-bind="streamState">
     <CockpitRoute />
     <header class="cockpit-card-header cockpit-signal-header">
       <div class="cockpit-brief-heading">
@@ -66,7 +50,7 @@ function leaveSignals() {
     </header>
     <div class="cockpit-brief-stage">
       <section data-cockpit-brief-page="signals" :aria-label="t('Live signals')" :hidden="b.pageId !== 'signals'">
-        <CockpitSignalList :leave="leaveSignals" />
+        <CockpitSignalList />
       </section>
       <section data-cockpit-brief-page="news" :aria-label="t('Latest regional news')" :hidden="b.pageId !== 'news'">
         <div id="cockpit-news-status" class="cockpit-brief-status" :hidden="b.news.statusHidden" :data-state="b.news.state ?? undefined">{{ b.news.status }}</div>
@@ -85,9 +69,6 @@ function leaveSignals() {
         </div>
         <a class="cockpit-weather-credit" href="https://open-meteo.com/" target="_blank" rel="noopener">{{ t('Weather data by Open-Meteo.com') }}</a>
       </section>
-      <section data-cockpit-brief-page="live" :aria-label="t('Live video')" :hidden="b.pageId !== 'live'">
-        <CockpitLivePage v-if="live" :shown="b.pageId === 'live' && !collapsed" />
-      </section>
     </div>
     <footer class="cockpit-signal-footer">
       <span id="cockpit-brief-source">{{ b.source }}</span>
@@ -95,8 +76,6 @@ function leaveSignals() {
         <UiButton data-cockpit-brief-index="0" :aria-label="t('Show Live Signals')" :aria-current="String(b.pageIndex === 0)">{{ t('SIG') }}</UiButton>
         <UiButton data-cockpit-brief-index="1" :aria-label="t('Show Regional News')" :aria-current="brief ? String(b.pageIndex === 1) : undefined">{{ t('NEWS') }}</UiButton>
         <UiButton data-cockpit-brief-index="2" :aria-label="t('Show Local Info')" :aria-current="brief ? String(b.pageIndex === 2) : undefined">{{ t('LOCAL') }}</UiButton>
-        <!-- Always in the markup (the controller binds the tabs once); hidden without a stream. -->
-        <UiButton data-cockpit-brief-index="3" :hidden="!live" :aria-label="t('Show Live Video')" :aria-current="brief ? String(b.pageIndex === 3) : undefined">{{ t('LIVE') }}</UiButton>
       </nav>
     </footer>
   </aside>

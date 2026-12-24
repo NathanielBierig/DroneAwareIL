@@ -8,7 +8,6 @@ import {
   gearDown,
   groundVehiclePartState,
   SPIN_RATES_DPS,
-  vesselPartState,
 } from './modelPartDrivers.js';
 import { fleetPartTable } from './fleetModels.js';
 import { partTableOf } from '../render/modelParts.js';
@@ -42,14 +41,6 @@ const HELICOPTER = partTableOf({
     { name: 'rotor_main', kind: 'spin', axis: [0, 1, 0] },
     { name: 'rotor_tail', kind: 'spin', axis: [0, 0, -1] },
     { name: 'skids', kind: 'marker' },
-  ],
-});
-
-const TRAWLER = partTableOf({
-  parts: [
-    { name: 'body', kind: 'body' },
-    { name: 'radar', kind: 'spin', pivot: [-4, 10, 0], axis: [0, 1, 0] },
-    { name: 'bridge', kind: 'marker' },
   ],
 });
 
@@ -175,29 +166,13 @@ test('a helicopter’s rotors turn in the air and stop on the ground', () => {
   );
 });
 
-test('a vessel’s radar sweeps while it is under way', () => {
-  assert.deepEqual(vesselPartState(TRAWLER, { speedMps: 4 }), {
-    spin: { radar: SPIN_RATES_DPS.radar },
-  });
-  assert.equal(vesselPartState(TRAWLER, { speedMps: 0.2 }), undefined);
-  assert.equal(vesselPartState(TRAWLER, { speedMps: null }), undefined);
-  // A model without a radar, or without a table, gets nothing.
-  assert.equal(vesselPartState(HELICOPTER, { speedMps: 4 }), undefined);
-  assert.equal(vesselPartState(null, { speedMps: 4 }), undefined);
-});
-
-test('a bus’s wheels roll with its speed, top forward; its doors open at a stop', () => {
+test('a bus’s wheels roll with its speed, top forward, and stop with it', () => {
   const moving = groundVehiclePartState(BUS, { speedMps: 10 });
   // 10 m/s on 0.5 m wheels: 20 rad/s, about +Z (its left), the top rolling forward.
   const rate = -(10 / 0.5) * (180 / Math.PI);
   assert.ok(Math.abs(moving.spin.axle_1 - rate) < 1e-9);
   assert.equal(moving.deploy, undefined);
-  const stopped = groundVehiclePartState(BUS, { speedMps: 0, atStop: true });
-  assert.deepEqual(stopped, { deploy: { doors_right: 1 } });
-  assert.equal(
-    groundVehiclePartState(BUS, { speedMps: 0, atStop: false }),
-    undefined,
-  );
+  assert.equal(groundVehiclePartState(BUS, { speedMps: 0 }), undefined);
   // Speeds are rounded: 10.1 m/s turns the wheels as 10 does.
   assert.deepEqual(groundVehiclePartState(BUS, { speedMps: 10.1 }), moving);
 });

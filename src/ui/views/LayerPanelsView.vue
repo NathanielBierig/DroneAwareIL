@@ -10,9 +10,6 @@ import { vClassToggle } from '../rail/classToggle.js';
 import SceneDialog from './panels/SceneDialog.vue';
 import SceneOptions from './SceneOptions.vue';
 import SceneShotList from './SceneShotList.vue';
-import CctvPanel from './panels/CctvPanel.vue';
-import StreetLevelPanel from './panels/StreetLevelPanel.vue';
-import StreetLevelPhotoViewer from './panels/StreetLevelPhotoViewer.vue';
 import DrawControls from './panels/DrawControls.vue';
 import GeoImport from './panels/GeoImport.vue';
 import UiSelect from '../kit/UiSelect.js';
@@ -61,18 +58,10 @@ async function importChosen(event) {
     <DataLibraryBrowse />
   </RailPanel>
 
-  <!-- Utilities: Directions (LayerPanel renders its row here), Draw, Import -->
-  <RailPanel id="utilities-panel" start-collapsed :title="t('UTILITIES')" :hint="t('Directions, drawing and your own files')" scroll>
-    <div id="utilities-toggles" class="data-toggle-list utilities-list"></div>
+  <!-- Utilities: Draw, Import -->
+  <RailPanel id="utilities-panel" start-collapsed :title="t('UTILITIES')" :hint="t('Drawing and your own files')" scroll>
     <div class="utilities-tools"><DrawControls /><GeoImport /></div>
   </RailPanel>
-
-  <!-- CCTV Coverage Panel -->
-  <CctvPanel />
-
-  <!-- Street Level Panel (moved into #right-context-rail at runtime) -->
-  <StreetLevelPanel />
-  <StreetLevelPhotoViewer />
 
   <!-- Scene Director Panel -->
   <RailPanel id="scene-panel" start-collapsed v-class-toggle="{ running: scene?.running, 'has-shots': scene?.hasShots }" :title="t('AUTHORING')" :hint="t('Create and edit scenes')" scroll>

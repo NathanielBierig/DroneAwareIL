@@ -1,11 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  DATA_CREDITS,
-  NYC_DOT_DISCLAIMER,
-  transitFeedCredit,
-} from './dataCredits.js';
-import { getTransitFeed } from './transitFeeds.js';
+import { DATA_CREDITS } from './dataCredits.js';
 import { bindFakeCesiumCredits } from '../testSupport/fakeCreditsPort.mjs';
 
 test('every credit carries a unique key and some markup to render', () => {
@@ -49,36 +44,6 @@ test('Planespotters is credited with a plain followable link', () => {
   assert.ok(credit, 'the tracked aircraft photos come from Planespotters');
   assert.match(credit.html, /href="https:\/\/www\.planespotters\.net"/);
   assert.doesNotMatch(credit.html, /nofollow/);
-});
-
-test('Open Vessel Photos is credited with a plain followable link', () => {
-  const credit = DATA_CREDITS.find((entry) => entry.key === 'openvesselphotos');
-  assert.ok(credit, 'the selected vessel photos come from Open Vessel Photos');
-  assert.match(credit.html, /href="https:\/\/openvesselphotos\.org"/);
-  assert.doesNotMatch(credit.html, /nofollow/);
-});
-
-test('the UCS Satellite Database is acknowledged with its version and webpage', () => {
-  // UCS database manual, section 3: references name the version (the Excel
-  // file's name) and link www.ucsusa.org/satellite_database.
-  const credit = DATA_CREDITS.find(
-    (entry) => entry.key === 'ucs-satellite-database',
-  );
-  assert.ok(credit, 'the satellite classes and operators come from UCS');
-  assert.match(credit.html, /UCS-Satellite-Database 5-1-2023/);
-  assert.match(
-    credit.html,
-    /href="https:\/\/www\.ucsusa\.org\/satellite_database"/,
-  );
-});
-
-test('the imaging sensor swaths credit operator and agency specifications', () => {
-  // Each sensor-pack entry cites its operator's or agency's own pages;
-  // no aggregator database is credited.
-  const credit = DATA_CREDITS.find((entry) => entry.key === 'imaging-sensors');
-  assert.ok(credit, 'the orbital zoom caps come from the sensor pack');
-  assert.match(credit.html, /operator and agency specifications/);
-  assert.doesNotMatch(credit.html, /OSCAR|wmo\.int/);
 });
 
 test('OpenStreetMap has one generic data credit with separate tile and names distributors', () => {
@@ -165,51 +130,6 @@ test('tile attribution follows source changes and viewers have independent owner
   assert.equal(b.credits.size, 1);
 });
 
-test('the NYC camera credit carries NYC DOT’s requested disclaimer', () => {
-  const credit = DATA_CREDITS.find((entry) => entry.key === 'nyc-cctv');
-  assert.ok(credit, 'NYC DOT camera frames must be credited');
-  assert.ok(credit.html.includes(NYC_DOT_DISCLAIMER));
-  assert.match(credit.html, /make no representation as to the accuracy/);
-  assert.match(credit.html, /observe posted signage/);
-});
-
-test('the Ontario 511 camera credit carries the licence attribution statement', () => {
-  const credit = DATA_CREDITS.find((entry) => entry.key === 'ontario-511-cctv');
-  assert.ok(credit, 'Ontario 511 camera frames must be credited');
-  assert.ok(
-    credit.html.includes(
-      'Contains information licensed under the <a href="https://www.ontario.ca/page/open-government-licence-ontario"',
-    ),
-  );
-  assert.match(credit.html, />Open Government Licence – Ontario<\/a>/);
-  assert.match(credit.html, /Provided as is, without warranty/);
-});
-
-test("the Houston camera credit names TranStar's terms and the permission they require", () => {
-  const credit = DATA_CREDITS.find((entry) => entry.key === 'houston-cctv');
-  assert.ok(credit, 'Houston TranStar camera frames must be credited');
-  assert.match(credit.html, /\(Houston, when enabled\)/);
-  assert.ok(
-    credit.html.includes(
-      'href="https://traffic.houstontranstar.org/disclaimer.aspx"',
-    ),
-  );
-  assert.match(credit.html, /TxDOT's written permission/);
-});
-
-test('every Street Level imagery source is in the attribution lightbox', () => {
-  for (const key of [
-    'mapillary',
-    'google-street-view',
-    'kartaview',
-    'panoramax',
-  ])
-    assert.ok(
-      DATA_CREDITS.some((entry) => entry.key === key),
-      `${key} has no credit`,
-    );
-});
-
 test('a credit with several links becomes one credit per link, in order', async () => {
   const { creditsFromMarkup, OSM_CREDIT, OPENMAPTILES_CREDIT, WOF_CREDIT } =
     await import('./dataCredits.js');
@@ -227,27 +147,6 @@ test('a credit with several links becomes one credit per link, in order', async 
     ['Vector tiles: OpenFreeMap', 'https://openfreemap.org'],
     ['© OpenMapTiles', 'https://openmaptiles.org'],
   ]);
-  assert.deepEqual(read(html('nasa-gibs'))[1], [
-    'HLS product page',
-    'https://lpdaac.usgs.gov/products/hlss30v002/',
-  ]);
-  assert.deepEqual(read(html('wfigs')), [
-    [
-      'Wildfire perimeters: National Interagency Fire Center (WFIGS)',
-      'https://data-nifc.opendata.arcgis.com/',
-    ],
-    ['Incident information: InciWeb', 'https://inciweb.wildfire.gov/'],
-  ]);
-  assert.deepEqual(read(html('eccc-aqhi')), [
-    [
-      'Air quality (AQHI): Environment and Climate Change Canada — MSC GeoMet (eccc-msc.github.io/open-data)',
-      'https://eccc-msc.github.io/open-data/',
-    ],
-    [
-      'ECCC Data Servers End-use Licence',
-      'https://eccc-msc.github.io/open-data/licence/readme_en/',
-    ],
-  ]);
   assert.deepEqual(
     read(WOF_CREDIT.html).map(([text]) => text),
     [
@@ -263,9 +162,6 @@ test('a credit with several links becomes one credit per link, in order', async 
     ['A', 'by Hoffleit & Warren B'],
     'a character reference is not a separator',
   );
-  assert.deepEqual(read(html('usgs')), [
-    ['Earthquakes: Data courtesy of the U.S. Geological Survey', undefined],
-  ]);
   for (const entry of DATA_CREDITS) {
     const credits = creditsFromMarkup(entry.html);
     const links = entry.html.match(/<a\b/g)?.length ?? 0;
@@ -278,7 +174,7 @@ test('a credit with several links becomes one credit per link, in order', async 
 });
 
 test('data credits go through the renderer to the attribution list', async () => {
-  const { registerDataCredits, registerDynamicCredit, TOMTOM_CREDIT } =
+  const { registerDataCredits, registerDynamicCredit, WOF_CREDIT } =
     await import('./dataCredits.js');
   const shown = [];
   const viewer = bindFakeCesiumCredits({
@@ -288,7 +184,7 @@ test('data credits go through the renderer to the attribution list', async () =>
     },
   });
   const credits = DATA_CREDITS.filter((entry) =>
-    ['openstreetmap', 'usgs'].includes(entry.key),
+    ['openstreetmap', 'dams'].includes(entry.key),
   );
   registerDataCredits(viewer, credits);
   assert.equal(shown.length, 3);
@@ -297,53 +193,9 @@ test('data credits go through the renderer to the attribution list', async () =>
   assert.match(odbl.html, /href="https:\/\/opendatacommons.org/);
   // As the source wrote it: only the licence's name is the link.
   assert.match(odbl.html, /\(<a [^>]*>ODbL<\/a>\)/);
-  assert.equal(registerDynamicCredit(viewer, TOMTOM_CREDIT), true);
-  assert.equal(registerDynamicCredit(viewer, TOMTOM_CREDIT), true);
-  assert.equal(shown.length, 4, 'a dynamic credit is added once');
-  assert.match(shown[3].html, /Traffic flow data © <a [^>]*>TomTom<\/a>/);
+  assert.equal(registerDynamicCredit(viewer, WOF_CREDIT), true);
+  assert.equal(registerDynamicCredit(viewer, WOF_CREDIT), true);
+  assert.equal(shown.length, 5, 'a dynamic credit is added once');
+  assert.match(shown[3].html, /Neighborhood boundaries/);
   assert.equal(registerDynamicCredit({}, { key: 'none', html: 'x' }), false);
-});
-
-test('the PR #1506 camera packs are credited with their sources and terms', () => {
-  const html = (key) => DATA_CREDITS.find((entry) => entry.key === key)?.html;
-  assert.match(html('ottawa-cctv') || '', /traffic\.ottawa\.ca/);
-  assert.match(html('quebec-cctv') || '', /CC BY 4\.0/);
-  assert.match(html('quebec-cctv') || '', /OpenStreetMap contributors/);
-  assert.match(html('tripcheck-cctv') || '', /courtesy of ODOT/);
-  // MLIT's terms ask for the source in this form, with the page link.
-  assert.match(html('mlit-river-cctv') || '', /出典：国土交通省/);
-  assert.match(
-    html('mlit-river-cctv') || '',
-    /href="https:\/\/www\.river\.go\.jp\//,
-  );
-});
-
-test('Warsaw and Poznań credits carry the data date their licences ask for', () => {
-  const warsaw = getTransitFeed('ztm-warszawa');
-  // 2026-11-09T06:00:00Z as a GTFS-RT header timestamp (seconds).
-  const credit = transitFeedCredit(warsaw, { feedTimestamp: 1_794_204_000 });
-  assert.match(credit.html, /, data of 2026-11-09\)/);
-  assert.match(credit.html, /href="http:\/\/api\.um\.warszawa\.pl"/);
-  assert.equal(credit.key, 'transit-ztm-warszawa-2026-11-09');
-  // Without a feed timestamp the fetch time is the download date.
-  const poznan = transitFeedCredit(getTransitFeed('ztm-poznan'), {
-    feedTimestamp: null,
-    fetchedAt: Date.UTC(2026, 10, 10, 12),
-  });
-  assert.match(poznan.html, /data of 2026-11-10/);
-  // Undated feeds keep one credit line for the session.
-  const mbta = transitFeedCredit(getTransitFeed('mbta'), {
-    feedTimestamp: 1_794_204_000,
-  });
-  assert.equal(mbta.key, 'transit-mbta');
-  assert.doesNotMatch(mbta.html, /data of/);
-});
-
-test('the always-on rail credit names live feeds only, never timetables', () => {
-  // Every train shown is where its operator reported it; none is placed
-  // from a timetable.
-  const rail = DATA_CREDITS.find((entry) => entry.key === 'rail-gtfs-rt');
-  assert.ok(rail);
-  assert.match(rail.html, /realtime feeds/);
-  assert.doesNotMatch(rail.html, /timetable|placed from/i);
 });

@@ -1,4 +1,3 @@
-import { applicationServices } from './services/application.js';
 /**
  * @module hud
  * @description Intelligence HUD Overlay — NRO/NGA Satellite Aesthetic.
@@ -35,33 +34,16 @@ import {
   ellipsoidalToMslDisplayM,
   ensureGeoidReady,
   geoidHeight,
+  hasGeoidAt,
 } from './data/geoid.js';
-import { getBasemapLabelContext } from './voice/gevActions.js';
 import {
-  hasWord,
-  hudSummaryHasEnglish,
-  hudSummaryIsLatin,
-  hudSummaryLayerContext,
   hudTelemetryProvenance,
-  isHudSummaryUnconfigured,
-} from './hudSummaryResponse.js';
-import {
-  hudSummaryMatchesProvenance,
   provenanceLine,
-  provenanceTag,
 } from './data/layerSnapshot.js';
 import { DEFAULT_HUD_LAYOUT, normalizeHudLayout } from './hudLayouts.js';
-import {
-  formatNumber,
-  getLocale,
-  msg,
-  onLocaleChange,
-  t,
-} from './i18n/index.js';
-import { isRtlLocale } from './i18n/locale.js';
+import { formatNumber, msg, onLocaleChange, t } from './i18n/index.js';
 import { localizeLayerName } from './ui/layerPanel.js';
 import { isEmbeddedInline } from './app/embed.js';
-import { subscribeSelectedVessel } from './hudReadouts.js';
 
 /** Color palettes keyed by shader mode; applied as CSS custom properties. */
 const HUD_COLORS = {
@@ -137,47 +119,6 @@ function withProvenance(text, provenance) {
   );
 }
 
-/**
- * The AI line. In an RTL locale a leading right-to-left mark keeps a reply
- * that opens with a Latin name (Times Square …) reading right to left.
- */
-function aiSummaryLine(summary, warning) {
-  const line = withProvenance(summary, warning);
-  return isRtlLocale(getLocale()) ? `\u200f${line}` : line;
-}
-
-/**
- * What a summary outside English must not carry: feed-state ids, translated
- * layers' English names and ids, and with every feed healthy the
- * UNAVAILABLE word. A state word the locale keeps in English (de FALLBACK)
- * and words of a place label (Radio City, Loading Dock) are fine; so is a
- * one-word layer name in a Latin-script locale, where it may be a word of
- * the language (fr transit).
- */
-function summaryForbiddenWords(context) {
-  const places = [
-    ...(context.placeLabels || []),
-    ...(context.streetLabels || []),
-    ...(context.nearbyPlaceLabels || []),
-  ].join(' ');
-  const latin = hudSummaryIsLatin(context.locale);
-  const overall = context.feedProvenance?.overall;
-  return [
-    ...Object.keys(FEED_STATE_LABELS).filter(
-      (state) =>
-        t(FEED_STATE_LABELS[state]).toLowerCase() !== state &&
-        !hasWord(places, state),
-    ),
-    ...(context.englishLayerWords || []).filter(
-      (word) =>
-        !hasWord(places, word) && (!latin || /[^\p{L}\p{N}]/u.test(word)),
-    ),
-    ...(!overall || overall === 'nominal'
-      ? [t(FEED_STATE_LABELS.unavailable)]
-      : []),
-  ];
-}
-
 /** The name shown for a _viewBand() id. */
 function viewBandLabel(band) {
   switch (band) {
@@ -220,7 +161,7 @@ const NEARBY_POINTS = Object.values(CITY_POIS).flatMap((city) =>
  * Full-screen intelligence HUD overlay rendered on top of the map canvas.
  *
  * Displays MGRS/lat-lon, altitude and off-nadir readouts from the live
- * camera, UTC clocks, an approximate sun elevation, the selected vessel and a
+ * camera, UTC clocks, an approximate sun elevation and a
  * semantic summary line built from the view and its data feeds, alongside
  * styling that is not sensor metadata: the classification banner, generated
  * mission, sensor and orbit identifiers, the fixed sensor strip, the REC blink
@@ -236,22 +177,11 @@ export class IntelHUD {
    */
   constructor(
     viewer,
-    {
-      placeSearch,
-      summaryPolicy = {},
-      basemapContext = {},
-      summaryService = applicationServices.summary,
-      publish = () => {},
-      camera = findCamera(viewer),
-    } = {},
+    { publish = () => {}, camera = findCamera(viewer) } = {},
   ) {
     if (!camera) throw new Error('IntelHUD needs a camera port');
     this._camera = camera;
     this._publish = publish;
-    this.summaryService = summaryService;
-    this.summaryPolicy = summaryPolicy;
-    this.basemapContext = basemapContext;
-    this.placeSearch = placeSearch;
     this.viewer = viewer;
     this._visible = false;
     this._autoMode = true; // auto show/hide based on style
@@ -270,21 +200,9 @@ export class IntelHUD {
     this._dataManager = null;
     this._dataManagerUnsubscribe = null;
     this._summaryDirty = true;
-    this._summaryRequest = null;
-    this._summaryUnconfigured = false;
-    // The last place lookup and the view it answered for (see
-    // getBasemapLabelContext), reused until the view changes enough.
-    this._placeLabels = null;
-    this._lastSummarySignature = '';
-    /** The reply painted for `_lastSummarySignature`, when it was accepted. */
-    this._lastSummaryReply = null;
-    this._summaryRevision = 0;
-    // One-shot guards so the very first summary lands immediately instead of
-    // waiting for the 15s interval tick: B) swap the "Awaiting telemetry..."
-    // placeholder for the deterministic line as soon as metrics exist, then
-    // A) kick a real AI summary once the intro fly-to settles.
+    // One-shot guard: the first line replaces the "Awaiting telemetry..."
+    // placeholder as soon as metrics exist, not at the 15 s tick.
     this._firstMetricsShown = false;
-    this._firstSummaryKicked = false;
     // ALT readout datum: the camera height the renderer reports is ELLIPSOIDAL, the
     // number a viewer reads is MSL. N comes from the same lazy ~2.7 MB EGM96
     // chunk the flight layers use — requested on the first telemetry tick of a
@@ -299,40 +217,22 @@ export class IntelHUD {
     // session, so this flips once — and both altitude readouts have to move
     // together when it does (see the repaint in _updateCameraData).
     this._geoidCorrectionApplied = false;
-    // A summary built for one view must not land on the next: a request in
-    // flight when the camera starts moving is aborted and nothing it ends
-    // with paints (the revision moves), a reply still typing stops, and the
-    // summary is marked dirty so the next periodic tick asks about the view
-    // the camera has moved to.
     this._onCameraMoveStart = () => {
       this._markSummaryDirty();
       const typing = Boolean(this._summaryTypingInterval);
-      if (this._summaryRequest || typing) {
-        // Cancelled requests and partially typed replies are not reusable answers.
-        this._lastSummarySignature = null;
-      }
-      this._summaryRequest?.abort();
       this._stopSummaryTyping();
-      // A half-typed reply would stay until moveEnd, which a camera that
-      // keeps moving may not send for a long time: show the plain line.
+      // A half-typed line would stay until moveEnd, which a camera that
+      // keeps moving may not send for a long time: show it whole.
       if (typing && this._latestMetrics)
         this._setSummaryText(this._composeSummary(), false);
     };
     this._onCameraMoveEnd = () => {
       this._markSummaryDirty();
-      // The 250 ms telemetry timer and 15 s semantic-summary timer must not
-      // leave the prior city on-screen after a long CCTV focus flight.
-      // Refresh deterministic camera context synchronously on settle; the AI
-      // summary can still upgrade it on its normal cadence.
+      // The 250 ms telemetry timer and 15 s summary timer must not leave the
+      // prior place on-screen after a long flight: refresh on settle.
       if (this._visible) {
         this._updateCameraData();
         this._setSummaryText(this._composeSummary(), false);
-      }
-      // First settled view: request the AI summary now rather than waiting for
-      // the periodic tick (saves up to ~15s of "Awaiting telemetry...").
-      if (!this._firstSummaryKicked && this._visible && this._latestMetrics) {
-        this._firstSummaryKicked = true;
-        void this._updateSummary(true, true);
       }
     };
 
@@ -343,13 +243,6 @@ export class IntelHUD {
     this._passNum = 100 + Math.floor(Math.random() * 200);
 
     this._initView();
-    this._vesselUnsubscribe = subscribeSelectedVessel((readout) =>
-      this._present({
-        vessel: readout
-          ? { active: true, text: readout.text }
-          : { active: false, text: t('AIS: --') },
-      }),
-    );
     this._offCamera = [
       camera.on('moveStart', this._onCameraMoveStart),
       camera.on('moveEnd', this._onCameraMoveEnd),
@@ -358,21 +251,15 @@ export class IntelHUD {
     this._startTimers();
   }
 
-  /** Show the HUD's words in the new locale; drop AI text in the old one. */
+  /** Show the HUD's words in the new locale. */
   _relocalize() {
     this._markSummaryDirty();
-    this._lastSummarySignature = null;
-    this._lastSummaryReply = null;
-    this._summaryRequest?.abort();
     this._present({
       mode: MODE_LABELS[this._currentStyle]
         ? t(MODE_LABELS[this._currentStyle])
         : this._currentStyle.toUpperCase(),
       summaryLabel: t('SUMMARY'),
       rec: t('REC'),
-      ...(this._view.vessel.active
-        ? {}
-        : { vessel: { active: false, text: t('AIS: --') } }),
     });
     if (this._visible && this._latestMetrics) this._updateCameraData();
     this._setSummaryText(this._composeSummary(), false);
@@ -402,7 +289,6 @@ export class IntelHUD {
       latlon: `--°--'--"N ---°--'--"W`,
       gsd: 'GSD: --m  NIIRS: --',
       alt: 'ALT: --m   SUN: --° EL',
-      vessel: { active: false, text: t('AIS: --') },
       coll: 'COLL: --:--:--Z',
       ona: 'ONA: --°',
       sensor: ['BAND: PAN', 'BITS: 11', 'LVL: 1A'],
@@ -451,7 +337,7 @@ export class IntelHUD {
     // Semantic summary refresh cadence
     this._summaryInterval = setInterval(() => {
       if (!this._visible) return;
-      void this._updateSummary(true);
+      this._updateSummary(true);
     }, HUD_SUMMARY_INTERVAL_MS);
   }
 
@@ -477,7 +363,7 @@ export class IntelHUD {
    * @returns {number|null} N in metres, or null while the grid is unavailable.
    */
   _geoidUndulationM(latDeg, lonDeg) {
-    if (!this._geoidReady) {
+    if (!this._geoidReady && !hasGeoidAt(latDeg, lonDeg)) {
       if (!this._geoidRequested) {
         this._geoidRequested = true;
         ensureGeoidReady()
@@ -872,133 +758,10 @@ export class IntelHUD {
    * @param {boolean} [animate=false] - If true, types the summary character
    *   by character; otherwise sets it instantly.
    */
-  async _updateSummary(animate = false, force = false) {
-    const fallbackText = this._composeSummary();
-    if (!this._latestMetrics) {
-      this._setSummaryText(fallbackText, animate);
-      return;
-    }
-    if (!force && !this._summaryDirty) return;
-    if (this.summaryPolicy.canRequest?.() === false) return;
-
-    const revision = this._summaryRevision;
-    // The place lookups below are paid Google requests made only to feed the
-    // AI summary, so a server without one must not be asked to make them.
-    if (!(await this._summaryAvailable())) {
-      if (revision !== this._summaryRevision) return;
-      this._summaryDirty = false;
-      this._setSummaryText(fallbackText, animate);
-      return;
-    }
-    if (revision !== this._summaryRevision) return;
-    // Every caller invokes this as `void this._updateSummary(...)`, so nothing
-    // owns the returned promise — a rejection escaping from here lands as an
-    // unhandled rejection in the console. Building the context walks the live
-    // scene (the view-target pick, the layer roster), so it belongs INSIDE a
-    // guard rather than in front of one. A summary we cannot build is a
-    // fallback line, not a crash.
-    let context;
-    try {
-      context = await this._summaryContext();
-    } catch (error) {
-      console.warn('[HUD] summary context unavailable:', error);
-      // Left dirty on purpose: the next periodic tick retries instead of
-      // sticking on the fallback line for the rest of the session. The
-      // fallback was composed for this view; a moved camera keeps its own.
-      if (revision === this._summaryRevision)
-        this._setSummaryText(fallbackText, animate);
-      return;
-    }
-    if (revision !== this._summaryRevision) return;
-    // Without a place label the model invents a place: show the plain line.
-    const described = [
-      context.placeLabels,
-      context.streetLabels,
-      context.nearbyPlaceLabels,
-    ].some((list) => list?.length);
-    if (!described) {
-      this._summaryDirty = false;
-      this._setSummaryText(fallbackText, false);
-      return;
-    }
-    const signature = JSON.stringify(context);
-    if (!force && signature === this._lastSummarySignature) {
-      this._summaryDirty = false;
-      // A settle painted the fallback line over the reply this context
-      // already has; reused place labels make that common, so restore it.
-      // The warning is the current one: layer states are not in a
-      // non-English signature.
-      if (this._lastSummaryReply)
-        this._setSummaryText(
-          aiSummaryLine(this._lastSummaryReply, context.warning),
-        );
-      return;
-    }
-    if (this._summaryRequest) return;
-
-    if (force) this._setSummaryText(fallbackText, false);
-    this._summaryDirty = false;
-    this._lastSummarySignature = signature;
-    this._lastSummaryReply = null;
-    const controller = new AbortController();
-    let timedOut = false;
-    const timeout = window.setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, 5000);
-    this._summaryRequest = controller;
-    try {
-      this.summaryPolicy.onRequest?.();
-      const response = await this.summaryService.summarize(context, {
-        signal: controller.signal,
-      });
-      const data = response.data;
-      if (revision !== this._summaryRevision) return;
-      if (isHudSummaryUnconfigured(response.status, data)) {
-        this._summaryUnconfigured = true;
-        this._setSummaryText(fallbackText, animate);
-        return;
-      }
-      if (!response.ok || !data?.summary) {
-        throw new Error(data?.error || `HTTP ${response.status}`);
-      }
-      if (
-        hudSummaryMatchesProvenance(data, context.feedProvenance) &&
-        !hudSummaryHasEnglish(
-          data.summary,
-          context.locale,
-          summaryForbiddenWords(context),
-        )
-      ) {
-        this._lastSummaryReply = data.summary;
-      }
-      // The warning is the HUD's own translated state, not the model's words.
-      this._setSummaryText(
-        this._lastSummaryReply
-          ? aiSummaryLine(this._lastSummaryReply, context.warning)
-          : fallbackText,
-        animate,
-      );
-    } catch (error) {
-      // The 5 s timeout is a failure like any other; a move's abort (or
-      // destroy's) is not.
-      const moved = revision !== this._summaryRevision;
-      if (error?.name !== 'AbortError' || timedOut) {
-        console.warn('[HUD] AI summary unavailable:', error);
-        // Invalidate the committed signature so the next periodic tick
-        // retries instead of sticking on the fallback line forever.
-        this._lastSummarySignature = null;
-        this._summaryDirty = true;
-      }
-      if (!moved) this._setSummaryText(fallbackText, animate);
-    } finally {
-      window.clearTimeout(timeout);
-      if (this._summaryRequest === controller) this._summaryRequest = null;
-      // A request whose answer was dropped (aborted by a move, or a reply
-      // that came back after one) committed a signature it never painted;
-      // forget it, or the next tick over the same place would skip asking.
-      if (revision !== this._summaryRevision) this._lastSummarySignature = null;
-    }
+  _updateSummary(animate = false, force = false) {
+    if (this._latestMetrics && !force && !this._summaryDirty) return;
+    if (this._latestMetrics) this._summaryDirty = false;
+    this._setSummaryText(this._composeSummary(), animate);
   }
 
   _setSummaryText(text, animate) {
@@ -1006,82 +769,13 @@ export class IntelHUD {
       this._typeSummary(text);
       return;
     }
-    // A plain paint replaces any reply still typing.
+    // A plain paint replaces any line still typing.
     this._stopSummaryTyping();
     this._present({ summary: text });
   }
 
-  /**
-   * False once the summary service reports no AI summary: by its capability
-   * probe, when it has one, or by a deliberate unconfigured reply. Unknown
-   * stays available, as before.
-   */
-  async _summaryAvailable() {
-    if (this._summaryUnconfigured) return false;
-    try {
-      if ((await this.summaryService?.configured?.()) === false)
-        this._summaryUnconfigured = true;
-    } catch {
-      /* an unanswered probe leaves the summary as it was */
-    }
-    return !this._summaryUnconfigured;
-  }
-
-  async _summaryContext() {
-    const revision = this._summaryRevision;
-    const labels = await getBasemapLabelContext(this.viewer, this.placeSearch, {
-      ...this.basemapContext,
-      previous: this._placeLabels,
-      camera: this._camera,
-    });
-    // A slower build for a view the camera has left must not replace the
-    // newer view's lookup.
-    if (revision === this._summaryRevision) this._placeLabels = labels;
-    const locale = getLocale();
-    const layerContext = hudSummaryLayerContext(
-      this._dataManager?.getAll?.() || [],
-    );
-    // Outside English a layer's state id is left out: the model echoes it,
-    // and `overall` already carries the state.
-    const named = ({ feedState, ...layer }) => ({
-      ...layer,
-      name: localizeLayerName(layer.name),
-      ...(locale === 'en' && { feedState }),
-    });
-    const { feedProvenance } = layerContext;
-    const context = {
-      locale,
-      placeLabels: labels.placeLabels,
-      streetLabels: labels.streetLabels,
-      nearbyPlaceLabels: labels.nearbyPlaceLabels,
-      // The model sees only the layer names the user sees. The English note
-      // goes too: a small model copies its words. `overall` stays the id.
-      enabledLayerLabels:
-        layerContext.enabledLayerLabels.map(localizeLayerName),
-      enabledLayers: layerContext.enabledLayers.map(named),
-      feedProvenance: {
-        ...feedProvenance,
-        layers: feedProvenance.layers.map(named),
-        note: locale === 'en' ? feedProvenance.note : undefined,
-      },
-    };
-    // Not sent and not part of the signature: the line's own warning, taken
-    // before the layer states are left out, and the English names and ids of
-    // translated layers, which a reply in another language must not echo.
-    Object.defineProperties(context, {
-      warning: { value: provenanceTag(feedProvenance) },
-      englishLayerWords: {
-        value: layerContext.enabledLayers
-          .filter(({ name }) => localizeLayerName(name) !== name)
-          .flatMap(({ name, id }) => [name, id].filter(Boolean)),
-      },
-    });
-    return context;
-  }
-
   _markSummaryDirty() {
     this._summaryDirty = true;
-    this._summaryRevision++;
   }
 
   // ── Public API ──────────────────────────
@@ -1125,7 +819,7 @@ export class IntelHUD {
     this._present({ active: true });
     this._updateCameraData(); // immediate update
     this._markSummaryDirty();
-    void this._updateSummary(false, true);
+    this._updateSummary(false, true);
   }
 
   /** Hide the HUD overlay. */
@@ -1221,8 +915,6 @@ export class IntelHUD {
     clearInterval(this._summaryTypingInterval);
     for (const off of this._offCamera.splice(0)) off();
     this._dataManagerUnsubscribe?.();
-    this._vesselUnsubscribe?.();
-    this._summaryRequest?.abort();
     this._offLocale();
   }
 }

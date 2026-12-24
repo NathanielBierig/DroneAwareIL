@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { composeCatalog, coreTools, defineTool, ToolError } from '../index.js';
+import { composeCatalog, coreTools, defineTool } from '../index.js';
 
 const conditions = {
   observedAt: '2026-10-01T19:15:00.000Z',
@@ -93,223 +93,6 @@ test('the regional brief returns place, weather and at most ten headlines', asyn
     source: 'news.example',
     published_at: '2026-10-01T00:00:00Z',
   });
-});
-
-const storm = (id, name, latitude, longitude, windKt) => ({
-  id,
-  name,
-  classification: 'Hurricane',
-  basin: 'Atlantic',
-  position: { latitude, longitude },
-  positionAt: '2026-10-01T18:00:00.000Z',
-  advisoryNumber: '12',
-  issuedAt: '2026-10-01T15:00:00.000Z',
-  windKt,
-  pressureHpa: 980,
-  movement: { towardDeg: 300, speedKt: 10 },
-  advisoryUrl: 'https://www.nhc.noaa.gov/text/X.shtml',
-});
-
-test('cyclones are listed strongest first and can be limited to an area', async () => {
-  const cyclones = {
-    async getSnapshot() {
-      return {
-        source: 'NOAA NHC / CPHC',
-        coverage: 'Atlantic and eastern/central North Pacific',
-        stale: false,
-        unavailable: false,
-        storms: [
-          storm('a', 'Alpha', 25, -70, 65),
-          storm('b', 'Beta', 15, -110, 120),
-        ],
-      };
-    },
-  };
-  const all = await catalogWith({ cyclones }).call('get_cyclones', {});
-  assert.equal(
-    all.summary,
-    '2 active tropical cyclones; strongest Beta at 120 kt.',
-  );
-  assert.deepEqual(
-    all.data.storms.map((row) => row.id),
-    ['b', 'a'],
-  );
-  const atlantic = await catalogWith({ cyclones }).call('get_cyclones', {
-    area: { bbox: [-100, 0, -10, 50] },
-  });
-  assert.equal(
-    atlantic.summary,
-    '1 active tropical cyclone in the requested box; strongest Alpha at 65 kt.',
-  );
-  const down = { getSnapshot: async () => ({ unavailable: true, storms: [] }) };
-  await assert.rejects(
-    catalogWith({ cyclones: down }).call('get_cyclones', {}),
-    (error) => error.code === 'unavailable',
-  );
-});
-
-test('fire perimeters are placed by their outline and sorted by size', async () => {
-  const ring = (lon, lat) => [
-    [
-      [lon, lat],
-      [lon + 0.1, lat],
-      [lon + 0.1, lat + 0.1],
-      [lon, lat + 0.1],
-    ],
-  ];
-  const perimeters = {
-    async getSnapshot() {
-      return [
-        {
-          stableId: 'small',
-          name: 'Small Fire',
-          acres: 120.4,
-          containedPct: 80,
-          state: 'US-CA',
-          county: 'Kern',
-          category: 'WF',
-          cause: 'Human',
-          behavior: null,
-          personnel: 20,
-          discoveredTime: Date.UTC(2026, 8, 1),
-          updatedTime: null,
-          polygons: [ring(-118.5, 35.2)],
-        },
-        {
-          stableId: 'big',
-          name: 'Big Fire',
-          acres: 5000,
-          containedPct: 10,
-          polygons: [ring(-118.8, 35.4)],
-        },
-        {
-          stableId: 'far',
-          name: 'Far Fire',
-          acres: 9000,
-          polygons: [ring(-80, 30)],
-        },
-        { stableId: 'empty', name: 'No Outline', acres: 1, polygons: [] },
-      ];
-    },
-  };
-  const result = await catalogWith({ perimeters }).call('get_fire_perimeters', {
-    area: { bbox: [-120, 34, -117, 36] },
-  });
-  assert.equal(
-    result.summary,
-    '2 mapped wildfire perimeters in the requested box.',
-  );
-  assert.deepEqual(
-    result.data.rows.map((row) => row.id),
-    ['big', 'small'],
-  );
-  assert.deepEqual(result.data.rows[1], {
-    id: 'small',
-    name: 'Small Fire',
-    acres: 120,
-    contained_pct: 80,
-    state: 'US-CA',
-    county: 'Kern',
-    category: 'WF',
-    cause: 'Human',
-    behavior: null,
-    personnel: 20,
-    discovered: '2026-09-01T00:00:00.000Z',
-    updated: null,
-    lat: 35.25,
-    lon: -118.45,
-  });
-});
-
-test('fire perimeter queries include dateline interiors and exclude the opposite meridian', async () => {
-  const perimeters = {
-    getSnapshot: async () => [
-      {
-        stableId: 'dateline',
-        name: 'Dateline Fire',
-        acres: 100,
-        polygons: [
-          [
-            [
-              [179, -2],
-              [-179, -2],
-              [-179, 2],
-              [179, 2],
-              [179, -2],
-            ],
-          ],
-        ],
-      },
-    ],
-  };
-  const catalog = catalogWith({ perimeters });
-  for (const area of [
-    { bbox: [179.4, -0.1, 179.6, 0.1] },
-    { bbox: [-179.6, -0.1, -179.4, 0.1] },
-    { lat: 0, lon: 180, radius_km: 10 },
-  ]) {
-    const result = await catalog.call('get_fire_perimeters', { area });
-    assert.deepEqual(
-      result.data.rows.map((row) => row.id),
-      ['dateline'],
-    );
-  }
-  const elsewhere = await catalog.call('get_fire_perimeters', {
-    area: { bbox: [-0.1, -0.1, 0.1, 0.1] },
-  });
-  assert.equal(elsewhere.data.total, 0);
-});
-
-test('fire perimeter coordinates stay at the dateline for closed and multipart outlines', async () => {
-  const perimeters = {
-    getSnapshot: async () => [
-      {
-        stableId: 'closed',
-        acres: 100,
-        polygons: [
-          [
-            [
-              [179, -2],
-              [-179, -2],
-              [-179, 2],
-              [179, 2],
-              [179, -2],
-            ],
-          ],
-        ],
-      },
-      {
-        stableId: 'multipart',
-        acres: 50,
-        polygons: [
-          [
-            [
-              [179, -1],
-              [179.5, -1],
-              [179.5, 1],
-              [179, 1],
-            ],
-          ],
-          [
-            [
-              [-179.5, -1],
-              [-179, -1],
-              [-179, 1],
-              [-179.5, 1],
-            ],
-          ],
-        ],
-      },
-    ],
-  };
-  const result = await catalogWith({ perimeters }).call('get_fire_perimeters', {
-    area: { bbox: [178, -3, -178, 3] },
-  });
-  assert.equal(result.data.total, 2);
-  for (const row of result.data.rows) {
-    assert.ok(Math.abs(row.lon) > 179, `${row.id}: ${row.lon}`);
-    assert.ok(Math.abs(row.lon) <= 180);
-  }
 });
 
 test('terrain heights are returned in request order', async () => {
@@ -414,22 +197,7 @@ test('map features name what is at a location and report an unconfigured server'
 test('the situation brief combines available sections and marks failures', async () => {
   const services = {
     weather,
-    earthquakes: {
-      getSnapshot: async () => [
-        {
-          stableId: 'q',
-          usgsId: 'us1',
-          lat: 30.3,
-          lon: -97.7,
-          mag: 3.1,
-          place: 'near Austin',
-          time: 0,
-          depthKm: 5,
-        },
-      ],
-    },
-    fires: { getSnapshot: async () => ({ keyRequired: true }) },
-    cyclones: {
+    aircraft: {
       getSnapshot: async () => {
         throw new Error('upstream down');
       },
@@ -441,61 +209,13 @@ test('the situation brief combines available sections and marks failures', async
   });
   assert.equal(
     result.summary,
-    'Situation in Austin, Texas: Weather at Austin, Texas: overcast, 26°C, wind 5 km/h. ' +
-      '1 earthquake of M2.5+ in the last 24 hours in Austin, Texas; strongest M3.1 near Austin.',
+    'Situation in Austin, Texas: Weather at Austin, Texas: overcast, 26°C, wind 5 km/h.',
   );
-  assert.deepEqual(Object.keys(result.data.sections), [
-    'weather',
-    'earthquakes',
-    'fires',
-    'cyclones',
-  ]);
-  assert.deepEqual(result.data.sections.fires, {
-    unavailable: true,
-    reason: 'Fire detections need a NASA FIRMS key configured for this server',
-  });
-  assert.deepEqual(result.data.sections.cyclones, {
+  assert.deepEqual(Object.keys(result.data.sections), ['weather', 'aircraft']);
+  assert.deepEqual(result.data.sections.aircraft, {
     unavailable: true,
     reason: 'unavailable right now',
   });
-  assert.equal(result.data.sections.aircraft, undefined);
-});
-
-test('the HUD caption summarizes the brief through the summary service', async () => {
-  const sent = [];
-  const summary = {
-    async summarize(context) {
-      sent.push(context);
-      return {
-        ok: true,
-        status: 200,
-        data: { summary: 'Overcast skies over Austin', error: null },
-      };
-    },
-  };
-  const result = await catalogWith({ weather, summary, places }).call(
-    'get_hud_caption',
-    { area: { place: 'Austin' } },
-  );
-  assert.equal(result.summary, 'Overcast skies over Austin');
-  assert.equal(sent[0].location, 'Austin, Texas');
-  assert.deepEqual(sent[0].placeLabels, ['Austin, Texas']);
-  assert.deepEqual(sent[0].enabledLayerLabels, ['Weather']);
-  assert.equal(sent[0].feedProvenance.overall, 'nominal');
-  assert.match(sent[0].observations[0], /^Weather at /);
-  const failing = {
-    summarize: async () => ({
-      ok: false,
-      status: 502,
-      data: { summary: null },
-    }),
-  };
-  await assert.rejects(
-    catalogWith({ weather, summary: failing, places }).call('get_hud_caption', {
-      area: { place: 'Austin' },
-    }),
-    (error) => error instanceof ToolError && error.code === 'unavailable',
-  );
 });
 
 test('composites reach their sections through the catalog', async () => {
@@ -531,47 +251,6 @@ test('composites reach their sections through the catalog', async () => {
   ]);
 });
 
-test('the HUD caption context carries each section feed state', async () => {
-  const sent = [];
-  const summary = {
-    async summarize(context) {
-      sent.push(context);
-      return {
-        ok: true,
-        status: 200,
-        data: { summary: 'Austin aircraft STALE' },
-      };
-    },
-  };
-  const aircraft = {
-    getSnapshot: async () => ({
-      records: [],
-      complete: true,
-      source: 'Test feed',
-      freshness: 'stale',
-    }),
-  };
-  const cyclones = {
-    getSnapshot: async () => {
-      throw new Error('upstream down');
-    },
-  };
-  await catalogWith({ weather, summary, places, aircraft, cyclones }).call(
-    'get_hud_caption',
-    { area: { place: 'Austin' } },
-  );
-  assert.deepEqual(
-    sent[0].enabledLayers.map((layer) => [layer.id, layer.feedState]),
-    [
-      ['weather', 'nominal'],
-      ['aircraft', 'stale'],
-      ['cyclones', 'unavailable'],
-    ],
-  );
-  assert.equal(sent[0].feedProvenance.overall, 'unavailable');
-  assert.match(sent[0].feedProvenance.note, /Aircraft is STALE/);
-});
-
 test('brief sections use a named place at its own point', async () => {
   const tokyo = {
     resolve: async () => ({
@@ -595,115 +274,14 @@ test('brief sections use a named place at its own point', async () => {
   assert.match(result.data.sections.aircraft.summary, /in Tokyo, Japan\.$/);
 });
 
-test('a fire perimeter enclosing the whole area is found', async () => {
-  const perimeters = {
-    getSnapshot: async () => [
-      {
-        stableId: 'big',
-        name: 'Big Fire',
-        acres: 250000,
-        polygons: [
-          [
-            [
-              [-122, 38],
-              [-120, 38],
-              [-120, 40],
-              [-122, 40],
-            ],
-          ],
-        ],
-      },
-    ],
-  };
-  const result = await catalogWith({ perimeters }).call('get_fire_perimeters', {
-    area: { bbox: [-121.2, 38.9, -120.8, 39.1] },
-  });
-  assert.deepEqual(
-    result.data.rows.map((row) => row.id),
-    ['big'],
-  );
-});
-
-test('stale weather and partial fire data reach answers and the HUD caption', async () => {
-  const sent = [];
-  const summary = {
-    async summarize(context) {
-      sent.push(context);
-      return { ok: true, status: 200, data: { summary: 'Austin STALE' } };
-    },
-  };
+test('stale weather says so', async () => {
   const staleWeather = {
     getConditions: async () => ({ status: 'stale', weather: conditions }),
   };
-  const fires = {
-    getSnapshot: async () => ({
-      stale: false,
-      fetchedAt: Date.UTC(2026, 0, 1),
-      sources: [
-        { source: 'VIIRS_NOAA20_NRT', ok: true },
-        { source: 'VIIRS_SNPP_NRT', ok: false },
-      ],
-      fires: [],
-    }),
-  };
-  const catalog = catalogWith({
-    weather: staleWeather,
-    summary,
-    places,
-    fires,
-  });
-  const weatherResult = await catalog.call('get_weather', {
-    location: { place: 'Austin' },
-  });
-  assert.equal(weatherResult.data.stale, true);
-  assert.match(weatherResult.summary, /\(data may be stale\)\.$/);
-  const fireResult = await catalog.call('get_active_fires', {
-    area: { place: 'Austin' },
-  });
-  assert.deepEqual(fireResult.data.missing_sources, ['VIIRS_SNPP_NRT']);
-  assert.match(fireResult.summary, /\(no data from VIIRS_SNPP_NRT\)\.$/);
-  await catalog.call('get_hud_caption', { area: { place: 'Austin' } });
-  assert.deepEqual(
-    sent[0].enabledLayers.map((layer) => [layer.id, layer.feedState]),
-    [
-      ['weather', 'stale'],
-      ['fires', 'degraded'],
-    ],
-  );
-});
-
-test('stale fire perimeters say so, with when they were fetched', async () => {
-  const fetchedAt = Date.UTC(2026, 9, 22, 6);
-  const ring = [
-    [
-      [-118.5, 35.2],
-      [-118.4, 35.2],
-      [-118.4, 35.3],
-      [-118.5, 35.2],
-    ],
-  ];
-  const perimeters = {
-    getSnapshot: async () => [],
-    getSnapshotDetail: async () => ({
-      rows: [
-        {
-          stableId: 'held',
-          name: 'Held Fire',
-          acres: 300,
-          polygons: [ring],
-        },
-      ],
-      stale: true,
-      fetchedAt,
-    }),
-  };
-  const result = await catalogWith({ perimeters }).call('get_fire_perimeters', {
-    area: { bbox: [-120, 34, -117, 36] },
-  });
-  assert.equal(
-    result.summary,
-    '1 mapped wildfire perimeter in the requested box (data may be stale).',
+  const result = await catalogWith({ weather: staleWeather, places }).call(
+    'get_weather',
+    { location: { place: 'Austin' } },
   );
   assert.equal(result.data.stale, true);
-  assert.equal(result.data.retrieved_at, new Date(fetchedAt).toISOString());
+  assert.match(result.summary, /\(data may be stale\)\.$/);
 });

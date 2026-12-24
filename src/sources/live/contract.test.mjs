@@ -3,13 +3,10 @@ import assert from 'node:assert/strict';
 import {
   createFlightSource,
   createMilitarySource,
-  createVesselSource,
   normalizeReadsbAircraft,
-  normalizeVesselObservation,
   openSkySnapshot,
   readsbSnapshot,
   readSnapshotTimeline,
-  vesselSnapshot,
 } from './index.js';
 
 const now = 1800000000000;
@@ -198,47 +195,6 @@ test('readsb vertical rate falls back to the GNSS rate when no baro rate is sent
   );
 });
 
-test('vessel identity, opaque reference and heading/course remain distinct, unknowns stay null', () => {
-  const row = normalizeVesselObservation(
-    {
-      mmsi: '123456789',
-      lat: 30,
-      lon: -97,
-      speed: 10,
-      heading: 45,
-      course: 60,
-      last_position_epoch: now / 1000,
-      extra: 'discard',
-    },
-    'opaque-reference',
-  );
-  assert.equal(row.id, '123456789');
-  assert.equal(row.mmsi, '123456789');
-  assert.equal(row.reference, 'opaque-reference');
-  assert.equal(row.headingDeg, 45);
-  assert.equal(row.courseDeg, 60);
-  assert.equal(row.speedMps, 10 * 0.514444);
-  assert.equal(row.altitudeDatum, 'sea-surface');
-  assert.equal(row.observedAtMs, now);
-  assert.equal('extra' in row, false);
-  // Only a source's own true marks a virtual aid to navigation.
-  assert.equal(row.virtual, false);
-  const base = { mmsi: '993672001', lat: 30, lon: -97 };
-  assert.equal(
-    normalizeVesselObservation({ ...base, virtual: true }).virtual,
-    true,
-  );
-  for (const virtual of ['true', 1, false, null])
-    assert.equal(
-      normalizeVesselObservation({ ...base, virtual }).virtual,
-      false,
-    );
-  assert.equal(
-    normalizeVesselObservation({ mmsi: 'x', lat: null, lon: null }),
-    null,
-  );
-});
-
 test('construction is inert; adapters preserve routes, viewport query, cache epoch and history datum', async () => {
   const requests = [];
   const fetchImpl = async (url, init) => {
@@ -322,53 +278,6 @@ test('denials and outages never start another source and do not echo arbitrary r
     });
     assert.equal(calls, 1);
   }
-});
-
-test('AIS reports limited received coverage and keeps connection state separate from positions', async () => {
-  const source = createVesselSource({
-    origin: () => 'http://example.test',
-    fetchImpl: async (url) => {
-      if (url.includes('/track?'))
-        return response({ samples: [{ lat: 30, lon: -97, t: now / 1000 }] });
-      assert.equal(url, 'http://example.test/api/vessels?maxRows=500');
-      return response({
-        status: 'reconnecting',
-        refreshing: true,
-        rows: [
-          {
-            mmsi: '123456789',
-            lat: 30,
-            lon: -97,
-            last_position_UTC: new Date(now).toISOString(),
-          },
-        ],
-        newestPositionAt: new Date(now).toISOString(),
-      });
-    },
-  });
-  const snapshot = await source.getSnapshot({ maxRows: 500 });
-  assert.equal(snapshot.complete, false);
-  assert.equal(snapshot.stale, true);
-  assert.equal(snapshot.observedAtMs, now);
-  assert.equal(snapshot.transportStatus, 'reconnecting');
-  assert.equal(
-    (await source.getTrack('123456789')).records[0].observedAtMs,
-    now,
-  );
-});
-
-test('a malformed vessel row cannot prevent admission of valid positions', async () => {
-  const source = createVesselSource({
-    fetchImpl: async () =>
-      response({
-        status: 'live',
-        rows: [null, { mmsi: '123456789', lat: 30, lon: -97 }],
-      }),
-  });
-  const snapshot = await source.getSnapshot();
-  assert.equal(snapshot.records.length, 1);
-  assert.equal(snapshot.rejectedCount, 1);
-  assert.equal(snapshot.complete, false);
 });
 
 test('out-of-range source epochs do not reach Date or globe time constructors', () => {
@@ -554,65 +463,6 @@ test('a source declares a timeline only with a coverage reader and a positive st
   assert.equal(listeners.length, 1);
   stop();
   assert.equal(listeners.length, 0);
-});
-
-test('vessel snapshots key rows by the id idFor gives; the MMSI is an attribute', () => {
-  const at = { lat: 30, lon: -97 };
-  const rows = [
-    { uuid: 'hull-a', mmsi: '123456789', ...at },
-    { uuid: 'hull-b', mmsi: '123456789', ...at },
-    { uuid: 'hull-c', mmsi: 'not-an-mmsi', ...at },
-    { uuid: 'hull-a', mmsi: '123456789', ...at },
-  ];
-  const keyed = vesselSnapshot(
-    { rows },
-    { idFor: (row) => row.uuid || row.mmsi },
-  );
-  assert.deepEqual(
-    keyed.records.map(({ id, mmsi, reference }) => [id, mmsi, reference]),
-    [
-      ['hull-a', '123456789', 'hull-a'],
-      ['hull-b', '123456789', 'hull-b'],
-      ['hull-c', '', 'hull-c'],
-    ],
-  );
-  assert.equal(keyed.rejectedCount, 1, 'a repeated id is one vessel');
-
-  // AISStream rows have only MMSIs: one MMSI is one vessel, as before.
-  const ais = vesselSnapshot({ rows });
-  assert.deepEqual(
-    ais.records.map(({ id, mmsi, reference }) => [id, mmsi, reference]),
-    [
-      ['123456789', '123456789', '123456789'],
-      ['not-an-mmsi', '', 'not-an-mmsi'],
-    ],
-  );
-  const referenced = vesselSnapshot(
-    { rows: rows.slice(0, 1) },
-    { idFor: (row) => row.uuid, referenceFor: (row) => `track:${row.uuid}` },
-  );
-  assert.equal(referenced.records[0].reference, 'track:hull-a');
-});
-
-test('a vessel with no name is not named by its id; a ten-digit MMSI is an MMSI', () => {
-  const at = { lat: 30, lon: -97 };
-  const [unnamed, longMmsi, named] = vesselSnapshot(
-    {
-      rows: [
-        { uuid: 'f00dcafe-0000-0000-0000-000000000001', ...at },
-        { uuid: 'hull-x', mmsi: '1234567890', ...at },
-        { uuid: 'hull-y', mmsi: '244123456', name: 'EVER GIVEN', ...at },
-      ],
-    },
-    { idFor: (row) => row.uuid },
-  ).records;
-  assert.equal(unnamed.name, '');
-  assert.equal(unnamed.mmsi, '');
-  assert.deepEqual(
-    [longMmsi.mmsi, longMmsi.name],
-    ['1234567890', '1234567890'],
-  );
-  assert.equal(named.name, 'EVER GIVEN');
 });
 
 test('aircraft a feed names as estimated are marked estimated, and only those', () => {

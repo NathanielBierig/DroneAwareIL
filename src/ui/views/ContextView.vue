@@ -3,19 +3,12 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia';
 import { t } from '../../i18n/index.js';
 import RailPanel from '../rail/RailPanel.vue';
-import { vClassToggle } from '../rail/classToggle.js';
 import { useCockpitStore } from '../stores/cockpit.js';
-import { useContextStore } from '../stores/context.js';
 import { usePanelChromeStore } from '../stores/panelChrome.js';
 import { useEntityCardStore } from '../stores/entityCard.js';
 import { useSceneStore } from '../stores/scenes.js';
-import AwarenessPanel from './panels/AwarenessPanel.vue';
 import EntityCard from './panels/EntityCard.vue';
 import ViewContext from './panels/ViewContext.vue';
-import SpaceMissionsPanel from './panels/SpaceMissionsPanel.vue';
-import LivePanel from './panels/LivePanel.vue';
-import RadioPanel from './panels/RadioPanel.vue';
-import StationPanel from './panels/StationPanel.vue';
 import UiButton from '../kit/UiButton.vue';
 import UiIcon from '../kit/UiIcon.vue';
 import UiSearchField from '../kit/UiSearchField.vue';
@@ -24,13 +17,10 @@ import { LAYER_TABS, TAB_AFFECTS, activeTab, availableTabs, contextReady, enable
 import { shownLayerName } from '../layerNames.js';
 import { closeContextSearch, contextSearchOpen, contextSearchText } from '../contextSearch.js';
 
-// ContextControls presents the mode switch and the nearby sites search and
-// publishes them; until it does, the panel shows its initial markup.
-const { view: ctx, awareness } = storeToRefs(useContextStore());
 const { presence: cockpit } = storeToRefs(useCockpitStore());
 // The entry names the subject it would ride (cockpitEntryFace).
 const entry = computed(() =>
-  cockpitEntryFace(cockpit.value?.entryKind, cockpit.value?.entryFace),
+  cockpitEntryFace(cockpit.value?.entryFace),
 );
 // The Scene runtime chip SceneControls presents while a scene plays.
 const { panel: scenePanel } = storeToRefs(useSceneStore());
@@ -38,27 +28,6 @@ const sceneRuntime = computed(() => scenePanel.value?.runtime ?? '');
 // Context is one card for whatever was picked; until something is, it says how.
 const entityCards = useEntityCardStore();
 const { card: entityCard } = storeToRefs(entityCards);
-const contactsSubject = computed(() =>
-  ctx.value?.flightsActive ? awareness.value?.subjectIdentity : null,
-);
-const contactsMatchCard = computed(() => {
-  const card = entityCard.value;
-  const subject = contactsSubject.value;
-  return Boolean(
-    card?.kind === 'aircraft' &&
-      subject?.layerId === card.layerId &&
-      String(subject.id) === String(card.identity.id),
-  );
-});
-watch(
-  [() => contactsSubject.value?.layerId, () => contactsSubject.value?.id],
-  ([layerId, id]) => {
-    if (!['flights', 'military'].includes(layerId) || !id || contactsMatchCard.value) return;
-    // Contacts has already picked whom to follow. Only update the Inspector.
-    entityCards.select({ layerId, id, label: awareness.value?.subjectLabel }, { follow: false });
-  },
-);
-
 // Layer tabs: settings for the layers that are on, beside the card.
 let layerTimer = null;
 const readLayers = () => {
@@ -74,16 +43,12 @@ const setPane = (id) => (el) => {
     if (target instanceof HTMLElement && target.parentElement !== el) el.appendChild(target);
   }
 };
-// Turning on Radio reveals the Inspector.
-const showView = () => (activeTab.value = 'view');
 onMounted(() => {
-  globalThis.addEventListener?.('gev:context-show-view', showView);
   contextReady.value = true;
   readLayers();
   layerTimer = setInterval(readLayers, 1500);
 });
 onBeforeUnmount(() => {
-  globalThis.removeEventListener?.('gev:context-show-view', showView);
   clearInterval(layerTimer);
   contextReady.value = false;
   // A later mount starts as the button says: not expanded, no tab classes.
@@ -171,11 +136,7 @@ watch(
       <template #badge><span id="weather-panel-count" :aria-label="t('Active weather products')">0</span></template>
       <div id="weather-panel-body" class="ui-scroll" data-rail-scroller></div>
     </RailPanel>
-    <RailPanel id="recent-imagery-panel" hidden :title="t('RECENT IMAGERY')" sideways rail-scroller>
-      <template #badge><span id="recent-imagery-panel-count" :aria-label="t('Imagery days in the box')"></span></template>
-      <div id="recent-imagery-panel-body" class="ui-scroll" data-rail-scroller></div>
-    </RailPanel>
-    <RailPanel id="global-context-panel" start-collapsed v-class-toggle="{ ...(ctx && { 'context-enabled': ctx.enabled }) }" :data-context-mode="ctx?.mode" :data-context-tab="activeTab" :title="t('CONTEXT')" sideways scroll rail-scroller>
+    <RailPanel id="global-context-panel" start-collapsed :data-context-tab="activeTab" :title="t('CONTEXT')" sideways scroll rail-scroller>
         <template #actions>
           <UiButton class="context-dock-btn" :pressed="Boolean(contextSearchOpen)" :aria-label="contextSearchOpen ? t('Close Context search') : t('Search in Context')" :title="contextSearchOpen ? t('Close search') : t('Search in Context')" @click="toggleSearch">
             <UiIcon name="search" :size="null" />
@@ -204,41 +165,19 @@ watch(
             <div :id="`context-tab-${tab.id}`" :ref="setPane(tab.id)" class="context-tab-pane"></div>
           </section>
         </div>
-        <!-- Sections PanelChrome owns sit outside the Inspector view, which mounts
-             only while Context is open: PanelChrome finds collapsible panels once,
-             at startup. -->
-        <StationPanel />
-        <LivePanel />
-        <RadioPanel />
-        <div class="global-context-modes" role="tablist" :aria-label="t('Context mode')">
-          <UiButton id="global-context-flights-btn" class="context-mode-button" v-class-toggle="{ active: ctx?.flightsActive }" role="tab" tabindex="0" :aria-selected="String(ctx?.flightsActive ?? false)" :aria-disabled="ctx && String(ctx.busy)" :aria-busy="ctx && String(ctx.busy)" aria-controls="context-flights-view" :aria-label="t('CONTACTS')" :title="t('Cycles the nearest contacts of whatever type you select — planes, vessels, installations. Satellites track independently.')">
-            <UiIcon name="radar" :size="null" />
-            <span>{{ t('CONTACTS') }}</span>
+        <div class="global-context-actions" :aria-label="t('Contact Context actions')" :hidden="!cockpit?.entryAvailable && !cockpit?.tr3b">
+          <UiButton id="cockpit-entry" :hidden="!cockpit?.entryAvailable">
+            <UiIcon :name="entry.icon" :size="null" />
+            <span>{{ entry.label }}</span>
           </UiButton>
+          <UiButton id="tr3b-toggle" class="tr3b-toggle" :pressed="!!cockpit?.tr3b?.converted" :hidden="!cockpit?.tr3b" :aria-label="t('Reclassify tracked contact as TR-3B')" :title="cockpit?.tr3b?.converted ? t('Restore real aircraft') : t('Reclassify as TR-3B')">🛸</UiButton>
         </div>
-        <div id="context-mode-standby" class="context-mode-standby" :hidden="ctx?.enabled">
-          <strong>{{ t('SELECT CONTEXT') }}</strong>
-          <span>{{ t('CONTACTS — nearest planes · vessels · sites') }}</span>
-        </div>
-        <section id="context-flights-view" class="context-mode-view" role="tabpanel" aria-labelledby="global-context-flights-btn" :hidden="!ctx?.flightsActive">
-          <div class="global-context-actions" :aria-label="t('Contact Context actions')">
-            <UiButton id="cockpit-entry" :hidden="!cockpit?.entryAvailable">
-              <UiIcon :name="entry.icon" :size="null" />
-              <span>{{ entry.label }}</span>
-            </UiButton>
-            <UiButton id="tr3b-toggle" class="tr3b-toggle" :pressed="!!cockpit?.tr3b?.converted" :hidden="!cockpit?.tr3b" :aria-label="t('Reclassify tracked contact as TR-3B')" :title="cockpit?.tr3b?.converted ? t('Restore real aircraft') : t('Reclassify as TR-3B')">🛸</UiButton>
-          </div>
-          <AwarenessPanel v-if="!contactsMatchCard" />
-        </section>
         <div v-if="contextOpen" v-show="activeTab === 'view'" id="context-tab-view" role="tabpanel" aria-labelledby="context-tab-btn-view" :class="{ 'context-searching': contextSearchOpen && contextSearchText.trim() }">
-          <EntityCard :with-contacts="contactsMatchCard">
-            <AwarenessPanel v-if="contactsMatchCard" compact />
-          </EntityCard>
+          <EntityCard />
           <ViewContext v-if="!entityCard" />
         </div>
         </div>
     </RailPanel>
-    <SpaceMissionsPanel />
   </aside>
 
   <div id="scene-runtime" :class="{ active: !!sceneRuntime }">{{ sceneRuntime }}</div>

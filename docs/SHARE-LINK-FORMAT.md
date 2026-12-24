@@ -28,11 +28,7 @@ Following an aircraft is 42–50: 42 when the link is made from the app's own
 follow camera with the fix taken as the link is made, 44 with a fix four
 seconds older, and 50 after orbiting to another heading and pitch. A view in
 any other style that keeps the style's own look adds only the style (two
-bytes): the 42-character followed aircraft in Noir is 44. A selected vessel
-named by its MMSI costs what an aircraft does (46 characters for the
-44-character aircraft above); one named by a UUID costs 13 bytes more, as its
-16 bytes travel raw (62 characters where the aircraft is 44, rather than about
-88 with the UUID as text).
+bytes): the 42-character followed aircraft in Noir is 44.
 
 ## Opening a short link
 
@@ -45,38 +41,30 @@ a reload follows the live view. A code that is rejected restores nothing: the
 app starts as usual and says the link can't be opened.
 
 A thing view turns on its entity's layer and follows the entity by id, using
-the same restore as a long link's followed flight or satellite (and its
-expiry windows); a vessel is selected once the vessel feed has it. Opening is
-best effort: until the entity is found, and if it is not found in time, the
-camera is where the link was made, looking at the entity's last-known fix,
-and the app says that the entity isn't reporting and when the fix was taken.
-The share button makes a thing view while the camera follows an aircraft,
-military aircraft or satellite. While the camera follows nothing and a vessel
-is selected, it makes a vessel thing view: the fix is the vessel's position
-as drawn (as of the world time while the vessel layer follows the world
-clock, else as of its latest position report), and the offset is the one whose derived camera is
-where the user's camera is (`followOffsetFor` in `src/share/follow.js`, the
-inverse of `followCameraFor`, taken from the fix at the format's precision).
-The opened camera is then within the offset's whole metres and degrees of
-where the link was made, looking at the vessel. When no offset can carry the
-camera, because it is not above the vessel's local horizontal (it would look
-up at the vessel, or through the earth) or its range is outside 1 m to
-10⁸ m, the link is a place view as before. A vessel is selected, not
-followed, so the camera stays where the user puts it. Following an entity
-takes priority over a selected vessel, and a followed entity the format
-cannot name still makes a place view. Opening a vessel thing view with a
-world time waits for the vessel layer's snapshot at that time and selects the
-vessel once it has it.
+the same restore as a long link's followed flight (and its expiry windows).
+Opening is best effort: until the entity is found, and if it is not found in
+time, the camera is where the link was made, looking at the entity's
+last-known fix, and the app says that the entity isn't reporting and when the
+fix was taken. The share button makes a thing view while the camera follows an
+aircraft. A followed entity the format cannot name makes a place view.
 
-## Street-level photos (`sl`)
+## Retired parts
 
-Views built by `show_in_gods_eye_view` or `src/view/index.js` can add
-`sl=<source>,<lat>,<lon>` to the long form. Once the link has restored, the
-app opens the nearest photo there, or, for a source that bills every load,
-arms the panel so OPEN loads it (see `docs/TOOLS.md`). The app's own links do
-not carry it: the address bar's long form drops `sl` when the camera next
-moves, and the short form has no field for it. A reload or the app's Copy
-Link keeps the lit source, the layer and the map, but not the photo request.
+This map removed the upstream layers it never showed (issue 68). Links that
+name them still open; what they name is retired, never reused.
+
+- **Layers.** The tokens of removed layers stay reserved in
+  `src/data/layerStateTokenReservations.json` (long form) and as bits in field
+  10 (short form). A link that names one opens with its remaining layers.
+- **Layer options.** Options of removed layers are dropped, among them the
+  military flights tracking option `u`.
+- **Entity kinds.** 2 military, 3 vessel and 4 satellite, and thing field 13
+  (a vessel id that is a UUID), are `retired: true`. The link opens as a place
+  at its camera and reports `retired-entity-kind`. Nothing is followed.
+- **Panels.** Numbers 3 (`cctv-panel`), 5 (`street-level-panel`) and 6
+  (`radio-panel`) keep their numbers and do nothing.
+- **Street-level photos.** The long form's `sl=<source>,<lat>,<lon>` is
+  ignored.
 
 ## Payload
 
@@ -260,7 +248,7 @@ zigzag varint (an option whose long-form spelling is a canonical integer),
 kind 1 means a varint length and ASCII text (the long-form spelling). Values
 are decoded by the layer-state codec's own option decoders.
 
-A followed aircraft, military aircraft or satellite is a thing view in the
+A followed aircraft is a thing view in the
 compact form, not a tracking option: the encoder moves it out of the layer
 options, and the converter moves it back for the long form.
 
@@ -306,9 +294,9 @@ sub-message:
 | #   | Field       | Encoding                                                 | Default |
 | --- | ----------- | -------------------------------------------------------- | ------- |
 | 1   | aircraft    | entity id: varint (24-bit ICAO address) or LEN text      |         |
-| 2   | military    | entity id: varint (24-bit ICAO address) or LEN text      |         |
-| 3   | vessel      | entity id: varint (MMSI) or LEN text                     |         |
-| 4   | satellite   | entity id: varint (NORAD catalog number) or LEN text     |         |
+| 2   | military    | retired: varint (24-bit ICAO address) or LEN text        |         |
+| 3   | vessel      | retired: varint (MMSI) or LEN text                       |         |
+| 4   | satellite   | retired: varint (NORAD catalog number) or LEN text       |         |
 | 5   | range       | uint metres from the entity to the camera                | 2000    |
 | 6   | heading     | angle, the camera's heading while following              | 0       |
 | 7   | pitch       | sint whole degrees, the camera's pitch while following   | −35     |
@@ -317,23 +305,15 @@ sub-message:
 | 10  | fix alt     | sint metres                                              | 0       |
 | 11  | fix age     | sint seconds the fix predates the created-at time        | 0       |
 | 12  | observed-at | epoch, when the fix was taken; only without a created-at | none    |
-| 13  | vessel id   | UUID, 16 bytes (LEN)                                     |         |
+| 13  | vessel id   | retired: UUID, 16 bytes (LEN)                            |         |
 
 The entity kind is the field that carries the id (its code in
-`SHARE_VIEW_ENTITY_KINDS`, or field 13 for a vessel), so it costs nothing;
+`SHARE_VIEW_ENTITY_KINDS`), so it costs nothing;
 exactly one of fields 1–4 and 13 is present (two is malformed). Entity ids are
 the ones the layers look up: an aircraft's ICAO 24-bit address (six hex
-digits, stored as a number; other forms such as TIS-B `~abc123` as text), a
-vessel's id (its MMSI, or a source's stable id, such as a UUID) and a
-satellite's NORAD catalog number (decimal numbers; an MMSI with a leading
-zero stays text). Ids are lowercase and match `[0-9a-z~_-]{1,16}`, except a
-vessel id that is a UUID (`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`, lowercase
-hex): it is written as its 16 bytes in field 13 rather than as 36 characters
-of text in field 3, after the other thing fields, and decodes as the
-lowercase dashed UUID. Field 13 of any other length is malformed. A decoder
-that predates field 13 skips it, finds no entity and opens the view as a
-place at its derived camera (`unknown-entity-kind`), as for a new entity kind,
-so the field needed no new version.
+digits, stored as a number; other forms such as TIS-B `~abc123` as text). Ids
+are lowercase and match `[0-9a-z~_-]{1,16}`. The retired kinds are still
+parsed, so a malformed one is still refused: field 13 must be 16 bytes.
 
 Fields 5–7 are the follow offset: the camera looks along (heading, pitch) at
 the entity from `range` metres away, heading clockwise from north, in the
@@ -412,8 +392,7 @@ the app that can open it.
    its default.
 6. **New view kinds and entity kinds** get the next code. A new entity kind's
    id takes the next free thing field (14 onwards; 13 is a vessel id that is
-   a UUID), so older apps skip it and fall back to the camera. A thing that needs more than an id (for example a
-   CCTV camera, a radio station or a transit vehicle) adds further thing
+   a UUID), so older apps skip it and fall back to the camera. A thing that needs more than an id adds further thing
    fields the same way.
 7. **A new layer option** needs an entry in `SHARE_VIEW_LAYER_OPTION_ABSENT`
    (a test fails until it has one).

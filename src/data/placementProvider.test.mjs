@@ -42,7 +42,6 @@ test('a placement is asked by id and wall time, and its answer is checked', () =
           }
         : null,
   };
-  assert.equal(layerPlacement(provider, 'vessels'), null);
   const placement = layerPlacement(provider, 'aircraft');
   placement.observe('a', { timeMs: 5, lat: 0, lon: 0 });
   assert.deepEqual(seen, [['a', 5]]);
@@ -84,7 +83,7 @@ test('a provider that throws has no answer, and observe and forget are optional'
         },
       }),
     },
-    'transit',
+    'aircraft',
   );
   assert.equal(placement.place('x', 0), null);
   assert.doesNotThrow(() => placement.observe('x', { timeMs: 0 }));
@@ -101,7 +100,7 @@ test('a provider that throws has no answer, and observe and forget are optional'
         },
       }),
     },
-    'rail',
+    'aircraft',
   );
   assert.doesNotThrow(() => failing.observe('x', { timeMs: 0 }));
   assert.doesNotThrow(() => failing.forget('x'));

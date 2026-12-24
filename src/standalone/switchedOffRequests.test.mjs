@@ -4,19 +4,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { GevRealtimeController } from '../voice/realtimeController.js';
 
 const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
 
-test('the standalone app switches off the AI summary request', () => {
-  assert.match(
-    read('scene.js'),
-    /createApplicationRequestServices\(\{\s*endpoints: \{ summary: null \},\s*\}\)/,
-  );
-});
-
-test('the standalone app gives voice no debug log to post to', () => {
-  assert.match(read('tools.js'), /debugSink: null,/);
+test('the page has no AI summary or voice route to ask', () => {
+  for (const file of [
+    'scene.js',
+    'tools.js',
+    '../services/requests.js',
+  ])
+    assert.doesNotMatch(read(file), /hud-summary|\/api\/(?:openai|gemini|gev)/);
 });
 
 test('Provider Settings is asked for under the dev server only', () => {
@@ -24,19 +21,4 @@ test('Provider Settings is asked for under the dev server only', () => {
     read('startupChrome.js'),
     /const initializeSettings = import\.meta\.env\?\.DEV \? initKeySetup : null;/,
   );
-});
-
-test('a voice controller with no debug sink posts nothing', (t) => {
-  const asked = [];
-  const fetchBefore = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    asked.push(String(url));
-    return new Response('{}');
-  };
-  t.after(() => {
-    globalThis.fetch = fetchBefore;
-  });
-  const controller = new GevRealtimeController({ debugSink: null });
-  controller.debugLog('test', { a: 1 });
-  assert.deepEqual(asked, []);
 });

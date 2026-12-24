@@ -15,7 +15,6 @@ import {
   sitePasswordPlugin,
 } from './site-password.js';
 import { staticCachePlugin } from './static-cache.js';
-import { standaloneVoiceTools } from './voiceTools.js';
 import { visitorStatsPlugin } from './visitor-stats.js';
 import { unwatchedRuntimeDirsPlugin } from './unwatched-cache.js';
 
@@ -35,7 +34,6 @@ export function standaloneConfig(
   const sitePassword = resolveSitePassword(process.env);
   // Guest link (issue 59): only means something behind a password.
   const guestToken = sitePassword ? resolveGuestToken(process.env) : '';
-  const tools = standaloneVoiceTools();
   const hosted = isHostedMode(process.env);
   return createBrowserViteConfig({
     plugins: [
@@ -51,8 +49,6 @@ export function standaloneConfig(
       // Issue 61: private visitor counter and owner-only stats view (hosted only).
       visitorStatsPlugin({ hosted, password: sitePassword, root }),
       ...localProviderPlugins({
-        realtime: { tools },
-        gemini: { tools },
         nominatimStorageDir,
       }),
       localMcpPlugin(),
@@ -64,7 +60,6 @@ export function standaloneConfig(
     googleApiKey: process.env.GOOGLE_MAPS_API_KEY,
     cesiumToken: process.env.CESIUM_ION_TOKEN,
     photonUrl: process.env.PHOTON_URL,
-    mapillaryToken: process.env.MAPILLARY_CLIENT_TOKEN,
     host: process.env.HOST,
     port: process.env.PORT,
     allowedHosts: resolveAllowedHosts(process.env.GEV_ALLOWED_HOSTS),

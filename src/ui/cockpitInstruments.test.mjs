@@ -53,10 +53,13 @@ function fixture(t) {
     publishRouteView,
     updateRoute,
     clearPredictiveRoute,
-    // The briefing and Contact card have their own tests.
+    // The briefing has its own tests.
     updateLocalPosition() {},
     maybeRefreshRegionalBrief() {},
-    updateContext() {},
+    signals: [],
+    pushCockpitSignal(...args) {
+      this.signals.push(args);
+    },
   };
   const $ = (selector) => document.querySelector(selector);
   const text = (selector) => $(selector).textContent.trim();
@@ -264,13 +267,23 @@ test('a change inside the throttle is dropped, and every update restamps it', as
   assert.equal(speed(), '260');
 });
 
-test('an emergency and a military track restyle the HUD', async (t) => {
+test('the signals always say the sky around the aircraft is a partial picture', (t) => {
+  const { owner } = fixture(t);
+  updateHud.call(owner, INFO, 1000, true);
+  assert.deepEqual(owner.signals.at(-1), [
+    'feed-status',
+    'warning',
+    'MILITARY AIRCRAFT NOT SHOWN · PARTIAL PICTURE',
+    'NEARBY AIRCRAFT INCOMPLETE · NOT AN ALL-CLEAR',
+  ]);
+});
+
+test('an emergency restyles the HUD, and ends with it', async (t) => {
   const { $, text, owner } = fixture(t);
   updateHud.call(
     owner,
     {
       ...INFO,
-      layerId: 'military',
       emergency: {
         source: 'squawk',
         squawk: '7700',
@@ -285,11 +298,11 @@ test('an emergency and a military track restyle the HUD', async (t) => {
   const meta = $('#cockpit-aircraft-meta');
   assert.match(
     meta.textContent,
-    /^MILITARY · SQUAWK 7700 · GENERAL EMERGENCY · LIVE TRACK$/,
+    /^COMMERCIAL · SQUAWK 7700 · GENERAL EMERGENCY · LIVE TRACK$/,
   );
   assert.equal(meta.classList.contains('emergency'), true);
   assert.equal(meta.classList.contains('cockpit-aircraft-meta'), true);
-  assert.equal($('#cockpit-hud').dataset.layer, 'military');
+  assert.equal($('#cockpit-hud').dataset.layer, 'flights');
   updateHud.call(owner, INFO, 1100, true);
   await nextTick();
   assert.equal(meta.classList.contains('emergency'), false);

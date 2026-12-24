@@ -57,11 +57,11 @@ test('an unknown selection falls back to the default class', () => {
 test('the altitude list follows the aircraft class, with the class default selected', async () => {
   const { altitudeOptionsHtml } = await import('./chips.js');
   const uav = altitudeOptionsHtml('large-uav');
-  assert.match(uav, /<option value="3000">\u20683000 m\u2069<\/option>/);
-  assert.match(uav, /<option value="1000" selected>\u20681000 m\u2069<\/option>/);
+  assert.match(uav, /<option value="3000">3000 m<\/option>/);
+  assert.match(uav, /<option value="1000" selected>1000 m<\/option>/);
   assert.doesNotMatch(uav, /value="60"/);
   const fpv = altitudeOptionsHtml('fpv');
-  assert.match(fpv, /<option value="60" selected>\u206860 m\u2069<\/option>/);
+  assert.match(fpv, /<option value="60" selected>60 m<\/option>/);
   assert.doesNotMatch(fpv, /value="3000"/);
 });
 
@@ -70,9 +70,19 @@ test('an unknown class gets the default class altitudes', async () => {
   assert.equal(altitudeOptionsHtml('nope'), altitudeOptionsHtml('small-quad'));
 });
 
-test('each altitude is isolated, so Hebrew shows "120 m" and not "m 120"', async () => {
+test('in Hebrew the altitude list and a fresh age are in Hebrew', async () => {
   const { altitudeOptionsHtml } = await import('./chips.js');
-  const labels = [...altitudeOptionsHtml('small-quad').matchAll(/>([^<]+)</g)];
-  assert.ok(labels.length > 1);
-  for (const [, label] of labels) assert.match(label, /^\u2068\d+ m\u2069$/);
+  const { agoText } = await import('../layers/gnss/explain.js');
+  const { setLocale, t } = await import('../i18n/index.js');
+  setLocale('he');
+  try {
+    const list = altitudeOptionsHtml('small-quad').replace(
+      /[\u2068\u2069]/g,
+      '',
+    );
+    assert.match(list, /<option value="120" selected>120 מ׳<\/option>/);
+    assert.equal(agoText(0, t), 'לפני פחות מדקה');
+  } finally {
+    setLocale('en');
+  }
 });

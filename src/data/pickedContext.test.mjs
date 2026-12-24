@@ -89,11 +89,12 @@ test('a part of an item drawn in parts resolves as the id its parts pick as', ()
 test('disabled layers, trails and empty picks never resolve', () => {
   registerPickOwner('military', (id) => id === 'm1');
   const hit = (id) => ({ set: 'x:1', id, surface: false });
-  assert.equal(resolvePickedContext(hit('m1'), { dataManager: manager() }), null, 'military is disabled');
+  assert.equal(resolvePickedContext(hit('m1'), { dataManager: manager() }), null, 'the layer is disabled');
   unregisterPickOwner('military');
   assert.equal(resolvePickedContext(hit('gev-trail:1'), { dataManager: manager() }), null);
   assert.equal(resolvePickedContext(null), null);
   assert.equal(resolvePickedContext({ set: '', id: '', surface: true }), null);
   assert.equal(resolvePickedContext(hit('unknown'), { dataManager: manager() }), null);
-  assert.equal(pickedKindForLayer('ais-live-vessels'), 'vessel');
+  assert.equal(pickedKindForLayer('flights'), 'aircraft');
+  assert.equal(pickedKindForLayer('wind'), 'feature');
 });

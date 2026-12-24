@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { MAP_STACKS } from './catalog.js';
 import { createDefaultMapSources } from './defaultSources.js';
 import { globeMapEngine } from './globeEngine.js';
-import { CABLE_GLOBE_STACK_IDS } from '../layers/submarineCables/policy.js';
-import { normalizeStackId } from '../voice/gevActions.js';
 import { HOME_HASH } from '../config/homeView.js';
 import { worldPixel } from './outlineBasemap/geometry.js';
 
@@ -82,20 +79,6 @@ test('zoomed in, a street tile that fails to load falls back to the plain outlin
   await globeMapEngine.imagery.outline().drawTile(tile, canvas);
   assert.ok(asked.length > 0 && asked.every((u) => u.startsWith('https://tile.openstreetmap.org/13/')));
   assert.ok(log.some((c) => c.m === 'fillRect'), 'the plain outline was painted instead');
-});
-
-test('the submarine cable layer treats it as a globe stack (the cable drawing works on it)', () => {
-  assert.ok(CABLE_GLOBE_STACK_IDS.has('outline'));
-});
-
-test('voice: "outline", "simple map" and "white map" all pick it', () => {
-  for (const word of ['outline', 'simple map', 'simple', 'white map', 'natural earth'])
-    assert.equal(normalizeStackId(word), 'outline', word);
-});
-
-test('the voice action schema lists it as a choice', () => {
-  const source = readFileSync(new URL('../voice/actionSchemas.js', import.meta.url), 'utf8');
-  assert.match(source, /'outline'/);
 });
 
 test('the home view opens on the outline map, not the dark one', () => {

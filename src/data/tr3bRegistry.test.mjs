@@ -26,13 +26,6 @@ import flightsLayer, {
   _setTrackedFlightRefreshStateForTest,
   mapAnalystRecord as mapFlightAnalystRecord,
 } from './flights.js';
-import militaryFlightsLayer, {
-  _setTrackedMilitaryRefreshStateForTest,
-  mapAnalystRecord as mapMilitaryAnalystRecord,
-} from './militaryFlights.js';
-import { findCompatibleHistoryIndex } from './militaryAwareness.js';
-import { createGevActionRunner } from '../voice/gevActions.js';
-import { ANALYST_LAYERS, createAnalystEngine } from './analystEngine.js';
 import { readEntityRecord, withEntityRecord } from './entityRecords.js';
 
 /** Strip block and line comments so source pins scan CODE, not prose. */
@@ -66,10 +59,6 @@ test('tr3b registry: toggle round-trips and normalizes the contact id', () => {
 
 test('tr3b registry: setTr3b is explicit and idempotent; unusable ids are inert', () => {
   clearTr3bRegistry();
-  assert.equal(setTr3b('ae01ce', true), true);
-  assert.equal(setTr3b('ae01ce', true), true, 'converting twice is a no-op');
-  assert.equal(setTr3b('ae01ce', false), false);
-  assert.equal(setTr3b('ae01ce', false), false);
 
   for (const bad of ['', '   ', null, undefined]) {
     assert.equal(setTr3b(bad, true), false);
@@ -227,8 +216,8 @@ test('a conversion survives a poll refresh, in both the billboard and the tracke
   }
 });
 
-test('both flight layers keep a converted contact 2D and visible (render invariants)', async () => {
-  for (const name of ['flights.js', 'militaryFlights.js']) {
+test('the flights layer keeps a converted contact 2D and visible (render invariants)', async () => {
+  for (const name of ['flights.js']) {
     const source = readLayerSource(new URL(`./${name}`, import.meta.url));
 
     // 1. The 3D model handoff is SUPPRESSED for a converted contact — there is
@@ -274,7 +263,7 @@ test('conversions are session-scoped and no lifecycle path clears them', async (
   // personally clicked, and re-tracking the same aircraft after a layer restart
   // should still show the triangle. Only a page reload resets it — so no
   // production code may clear the registry.
-  for (const name of ['flights.js', 'militaryFlights.js', '../ui/applicationShell.js']) {
+  for (const name of ['flights.js', '../ui/applicationShell.js']) {
     const source = readLayerSource(new URL(`./${name}`, import.meta.url));
     assert.doesNotMatch(source, /clearTr3bRegistry/,
       `${name}: teardown must not clear session conversions`);
@@ -326,80 +315,26 @@ test('conversions are session-scoped and no lifecycle path clears them', async (
   }
 });
 
-test('analyst records report the class the contact RENDERS as, in both layers', () => {
+test('analyst records report the class the contact RENDERS as', () => {
   clearTr3bRegistry();
   assert.equal(TR3B_CLASS, 'tr3b');
   // Style-independent on purpose: an analyst answer must not change with FLIR.
   assert.notEqual(TR3B_CLASS, 'tr3bHot');
 
   const civil = { callsign: 'SWA696', klass: 'airliner', rawLat: 30.2, rawLon: -97.7 };
-  const mil = { callsign: 'RCH451', klass: 'fastjet', rawLat: 30.2, rawLon: -97.7 };
   assert.equal(mapFlightAnalystRecord('a1b2c3', civil).aircraftClass, 'airliner');
-  assert.equal(mapMilitaryAnalystRecord('ae01ce', mil).aircraftClass, 'fastjet');
 
   setTr3b('a1b2c3', true);
-  setTr3b('ae01ce', true);
   assert.equal(mapFlightAnalystRecord('a1b2c3', civil).aircraftClass, 'tr3b');
-  assert.equal(mapMilitaryAnalystRecord('ae01ce', mil).aircraftClass, 'tr3b');
   // Per-contact, never global.
   assert.equal(mapFlightAnalystRecord('deadbe', civil).aircraftClass, 'airliner');
 
   setTr3b('a1b2c3', false);
-  setTr3b('ae01ce', false);
   assert.equal(mapFlightAnalystRecord('a1b2c3', civil).aircraftClass, 'airliner',
     'unconverting restores the real class');
-  assert.equal(mapMilitaryAnalystRecord('ae01ce', mil).aircraftClass, 'fastjet');
 
   assert.equal(tr3bAircraftClass('a1b2c3', 'airliner'), 'airliner');
   assert.equal(tr3bAircraftClass('a1b2c3'), null, 'default fallback is null');
-  clearTr3bRegistry();
-});
-
-test('the analyst engine filters and aggregates a tr3b class without choking', async () => {
-  clearTr3bRegistry();
-  setTr3b('a1b2c3', true);
-  const records = [
-    mapFlightAnalystRecord('a1b2c3', {
-      callsign: 'SWA696', klass: 'airliner', rawLat: 30.20, rawLon: -97.70,
-      altitude: 10_000, velocity: 200,
-    }),
-    mapFlightAnalystRecord('deadbe', {
-      callsign: 'AAL100', klass: 'airliner', rawLat: 30.21, rawLon: -97.71,
-      altitude: 11_000, velocity: 240,
-    }),
-  ];
-  const engine = createAnalystEngine({
-    getRecords: (key) => (key === 'flights' ? records : []),
-    resolveRegionRing: async () => null,
-    getViewContext: () => ({ lat: 30.2, lon: -97.7, viewRadiusKm: 150 }),
-  });
-
-  // aircraftClass is a declared free-text field, so 'tr3b' is just another value.
-  assert.equal(ANALYST_LAYERS.flights.text.includes('aircraftClass'), true);
-
-  const hits = await engine.query({
-    layers: ['flights'], scope: { kind: 'anywhere' },
-    filters: [{ field: 'aircraftClass', op: 'eq', value: 'tr3b' }], limit: 50,
-  });
-  assert.equal(hits.ok, true);
-  assert.equal(hits.count, 1, 'filtering for TR-3B finds the converted contact');
-  assert.equal(hits.items[0].icao24, 'a1b2c3');
-
-  // The ordinary contact is still reachable by its real class.
-  const airliners = await engine.query({
-    layers: ['flights'], scope: { kind: 'anywhere' },
-    filters: [{ field: 'aircraftClass', op: 'eq', value: 'airliner' }], limit: 50,
-  });
-  assert.equal(airliners.count, 1, 'the converted contact no longer answers to airliner');
-
-  // A numeric sort/summary still runs over the mixed set — aircraftClass is
-  // free text, so there is no enum lookup an unknown value could break.
-  const fastest = await engine.query({
-    layers: ['flights'], scope: { kind: 'anywhere' }, sortBy: 'speedMps', limit: 5,
-  });
-  assert.equal(fastest.ok, true);
-  assert.equal(fastest.count, 2);
-  assert.equal(fastest.summary.speedMpsMax, 240);
   clearTr3bRegistry();
 });
 
@@ -409,7 +344,7 @@ test('a converted contact never consumes a 3D model CAP SLOT', async () => {
   // an ordinary contact. Structural pin: the eligibility loop itself is inline
   // in the fleet tick (no seam to drive headlessly), so this asserts the guard's
   // POSITION rather than replaying the four-pass selection.
-  for (const name of ['flights.js', 'militaryFlights.js']) {
+  for (const name of ['flights.js']) {
     const source = readLayerSource(new URL(`./${name}`, import.meta.url));
     // Anchor on the MODEL-eligibility loop (keepDistSq), not the unrelated
     // ambient-enrichment candidate loop that also builds a `cand`.
@@ -424,121 +359,4 @@ test('a converted contact never consumes a 3D model CAP SLOT', async () => {
     assert.match(source, /modelEligible\s*=\s*selectModelEligible\(\s*cand,\s*\{\s*cap,/,
       `${name}: the cap bounds the candidate-derived eligible set`);
   }
-});
-
-test('cockpit class filter matches a converted contact end to end', async () => {
-  // The chain that was dead-ending: a spoken "TR-3B" is normalized by the voice
-  // layer, then the cockpit next/previous path matches it against the
-  // aircraftClass on getNearby RECORDS — which used to carry the underlying
-  // airframe class, so the filter never matched. Real normalizer + real
-  // getNearby record builder + real filter matcher; only the styleManager glue
-  // (covered by its own ui tests) is stubbed.
-  globalThis.window = globalThis.window || { clearTimeout, setTimeout, requestIdleCallback: null };
-  clearTr3bRegistry();
-  const icao24 = 'abc123';
-  const center = Cesium.Cartesian3.fromDegrees(-97.7, 30.2, 200);
-
-  // 1) Real voice normalization: what the cockpit path actually receives.
-  const seen = [];
-  const runner = createGevActionRunner({
-    viewer: {
-      clock: { onTick: { addEventListener: () => () => {} } },
-      canvas: { addEventListener() {}, removeEventListener() {} },
-      scene: { canvas: { addEventListener() {}, removeEventListener() {} } },
-      camera: { moveEnd: { addEventListener() {} } },
-    },
-    styleManager: {
-      controlCockpit(action, options) {
-        seen.push(options.aircraftClass);
-        return { ok: true, state: { active: true, navigation: { canNext: true, canPrevious: true, canFocus: true } } };
-      },
-    },
-    dataManager: { layers: new Map(), getAll: () => [] },
-  });
-  await runner('control_cockpit', { action: 'next', aircraftClass: 'TR-3B' });
-  await runner('control_cockpit', { action: 'next', aircraftClass: 'airliner' });
-  const [spokenTr3b, spokenAirliner] = seen;
-  assert.equal(spokenTr3b, TR3B_CLASS);
-  assert.equal(spokenAirliner, 'airliner');
-
-  // 2) Real getNearby record for a real (converted) contact in the layer.
-  const seed = () => _setTrackedFlightRefreshStateForTest({
-    icao24,
-    entity: null,
-    icon: {
-      position: Cesium.Cartesian3.fromDegrees(-97.71, 30.21, 10_668),
-      color: Cesium.Color.WHITE,
-      show: true,
-    },
-    iconLayer: { show: true, remove() {} },
-    viewer: { camera: { positionCartographic: null }, scene: {} },
-    tracked: false,
-    meta: { callsign: 'SWA696 ', altitude: 10_668, klass: 'airliner', onGround: false },
-  });
-  const recordFor = () => flightsLayer.getNearby(center, 250_000, 25)
-    .find((r) => r.icao24 === icao24);
-
-  // 3) Real filter matcher over that record, via the exported navigation helper.
-  const matches = (record, aircraftClass) => findCompatibleHistoryIndex(
-    [{ layerId: 'flights', id: icao24 }], -1, 1,
-    { aircraftClass, resolveItem: () => record },
-  ) === 0;
-
-  setTr3b(icao24, true);
-  seed();
-  const converted = recordFor();
-  assert.ok(converted, 'the converted contact is still returned by getNearby');
-  assert.equal(converted.aircraftClass, TR3B_CLASS,
-    'the record reports the class it renders as');
-  assert.equal(matches(converted, spokenTr3b), true,
-    'a spoken "TR-3B" cockpit filter selects the converted contact');
-  assert.equal(matches(converted, spokenAirliner), false,
-    'the converted contact no longer answers to its underlying class');
-
-  setTr3b(icao24, false);
-  seed();
-  const restored = recordFor();
-  assert.equal(restored.aircraftClass, 'airliner', 'unconverting restores the real class');
-  assert.equal(matches(restored, spokenTr3b), false, 'no TR-3B match once restored');
-  assert.equal(matches(restored, spokenAirliner), true, 'the original class filter works again');
-  clearTr3bRegistry();
-});
-
-test('military records and detection cards agree with the conversion', () => {
-  clearTr3bRegistry();
-  const icao24 = 'ae01ce';
-  const center = Cesium.Cartesian3.fromDegrees(-97.7, 30.2, 200);
-  const seed = () => _setTrackedMilitaryRefreshStateForTest({
-    icao24,
-    entity: null,
-    icon: {
-      position: Cesium.Cartesian3.fromDegrees(-97.71, 30.21, 10_668),
-      color: Cesium.Color.WHITE,
-      show: true,
-    },
-    iconLayer: { show: true, remove() {} },
-    viewer: { camera: { positionCartographic: null }, scene: {} },
-    tracked: false,
-    meta: { callsign: 'RCH451', altitudeFt: 35_000, klass: 'quadjet', type: 'C-17A', onGround: false },
-  });
-
-  seed();
-  const before = militaryFlightsLayer.getNearby(center, 250_000, 25).find((r) => r.icao24 === icao24);
-  assert.equal(before.aircraftClass, 'quadjet');
-  assert.equal(before.type, 'C-17A');
-  const cardBefore = militaryFlightsLayer.getDetectableObjects({ maxCount: 50 })
-    .find((o) => o.sourceId === icao24);
-  assert.equal(cardBefore.klass, 'C-17A', 'the card names the real airframe');
-
-  setTr3b(icao24, true);
-  seed();
-  const after = militaryFlightsLayer.getNearby(center, 250_000, 25).find((r) => r.icao24 === icao24);
-  assert.equal(after.aircraftClass, TR3B_CLASS, 'filter field follows the conversion');
-  assert.equal(after.type, TR3B_TYPE_LABEL,
-    'the display type cannot still name the airframe the triangle replaced');
-  const cardAfter = militaryFlightsLayer.getDetectableObjects({ maxCount: 50 })
-    .find((o) => o.sourceId === icao24);
-  assert.equal(cardAfter.klass, TR3B_TYPE_LABEL,
-    'detectionDraw composes its card line from src.klass — it must read TR-3B');
-  clearTr3bRegistry();
 });

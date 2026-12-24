@@ -29,7 +29,6 @@ export class AircraftDisplay {
   }
   _setModels3dParams(params, { origin = 'user' } = {}) {
     this._dataManager?.setLayerParams('flights', params, { origin });
-    this._dataManager?.setLayerParams('military', params, { origin });
   }
 
   _syncModels3dFromLayerState(state) {

@@ -5,7 +5,6 @@
    and stand the same height. The text glow goes; the state colours on the
    top edge (uncertain, lost) stay. */
 
-.cockpit-context-window,
 .cockpit-signal-window {
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-top-color: rgba(255, 255, 255, 0.14);
@@ -21,56 +20,17 @@
 }
 
 /* Open, both windows share one compact size; their lists scroll. */
-.cockpit-context-window:not([data-collapsed='true']),
 .cockpit-signal-window:not([data-collapsed='true']) {
   width: min(280px, 23vw);
   height: min(27vh, 260px);
 }
 
-/* Contact's header: the buttons share the kicker's row, so the subject runs
-   the full width on at most two lines instead of wrapping beside them. */
-.cockpit-context-window:not([data-collapsed='true'])
-  .cockpit-context-header
-  > div {
-  display: contents;
-}
-
-.cockpit-context-window:not([data-collapsed='true']) .cockpit-context-kicker {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.cockpit-context-window:not([data-collapsed='true']) .cockpit-context-actions {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.cockpit-context-window:not([data-collapsed='true']) #cockpit-context-subject {
-  display: -webkit-box;
-  grid-column: 1 / -1;
-  grid-row: 2;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
 /* Their foot sits just above the bottom HUD readouts (MGRS / GSD), which
    stand at clamp(84px, 11vh, 118px) and are about 38px tall. */
-.cockpit-context-window,
 .cockpit-signal-window {
   bottom: calc(clamp(84px, 11vh, 118px) + 54px);
 }
 
-.cockpit-context-window[data-state='uncertain'] {
-  border-top-color: rgba(116, 219, 255, 0.72);
-}
-
-.cockpit-context-window[data-state='lost'] {
-  border-top-color: rgba(213, 168, 99, 0.72);
-}
-
-.cockpit-context-window[data-collapsed='true'],
 .cockpit-signal-window[data-collapsed='true'] {
   border-radius: 12px;
   background: rgba(12, 12, 20, 0.66);
@@ -96,7 +56,6 @@
 }
 
 /* Rows and tiles inside: the card style used in Context and Visual. */
-.cockpit-context-cohorts > div,
 .cockpit-signal-list li,
 .cockpit-news-list li,
 .cockpit-local-grid > div {
@@ -314,37 +273,10 @@ body.cockpit-mode #intel-hud .hud-bottom-right {
   gap: 1px;
 }
 
-.cockpit-signal-target {
-  grid-template-columns: minmax(0, 1fr) 14px;
-  gap: 8px;
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-}
-
-.cockpit-signal-target-rule {
-  display: none;
-}
-
-.cockpit-signal-target-chevron {
-  justify-self: end;
-  color: rgba(224, 236, 242, 0.5) !important;
-}
-
-.cockpit-signal-list
-  li.actionable:is(:hover, :focus-within)
-  .cockpit-signal-target-chevron {
-  color: #fff !important;
-}
-
 .cockpit-signal-list span:not([class]) {
   color: rgba(224, 236, 242, 0.62);
   font-size: 8px;
   letter-spacing: 0.08em;
-}
-
-/* Keep a long callsign clear of the time at the row's end. */
-.cockpit-signal-list .cockpit-signal-target-label {
-  margin-inline-end: 50px;
 }
 
 /* ── Briefing content fits the narrower window ────────────────────────── */

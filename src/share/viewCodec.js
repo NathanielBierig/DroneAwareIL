@@ -20,6 +20,7 @@ import {
   LAYER_STATE_REGISTRY,
   LAYER_STATE_TOKEN_ALPHABET,
   REGISTRY_BY_ID,
+  isRetiredLayerToken,
   SHARE_TRACKING_RESTORE_POLICIES,
   TRACKING_ID_GRAMMAR,
   normalizeLayerState,
@@ -64,7 +65,6 @@ export {
   SHARE_VIEW_FOLLOW_OFFSET_DEFAULT,
   SHARE_VIEW_FOLLOW_RANGE_MAX_M,
   followCameraFor,
-  followOffsetFor,
   followOffsetFromEnu,
   followOffsetToEnu,
 } from './follow.js';
@@ -122,8 +122,9 @@ export const SHARE_VIEW_ENUMS = Object.freeze({
   detectionAllocation: Object.freeze(['ELASTIC', 'WEIGHTED']),
 });
 
-const ENTITY_BY_KIND = new Map(SHARE_VIEW_ENTITY_KINDS.map((e) => [e.kind, e]));
-const ENTITY_BY_CODE = new Map(SHARE_VIEW_ENTITY_KINDS.map((e) => [e.code, e]));
+const ENTITY_BY_KIND = new Map(
+  SHARE_VIEW_ENTITY_KINDS.filter((e) => !e.retired).map((e) => [e.kind, e]),
+);
 
 /**
  * Shareable panels, numbered permanently. `collapsed` and `pinned` are the
@@ -268,8 +269,6 @@ export const SHARE_VIEW_FLAGS = freezeAll([
  * written explicitly.
  */
 export const SHARE_VIEW_LAYER_OPTION_ABSENT = Object.freeze({
-  'local-firms': Object.freeze({ minFrp: 0, confidence: 'all' }),
-  traffic: Object.freeze({ roadMode: null, lines: false, dots: true }),
   'weather-lightning': Object.freeze({ opacity: 'strong' }),
   'weather-radar': Object.freeze({ opacity: 'strong' }),
   'weather-satellite': Object.freeze({
@@ -287,44 +286,7 @@ export const SHARE_VIEW_LAYER_OPTION_ABSENT = Object.freeze({
     models3d: true,
     models3dMode: 'proximity',
     selectedFlightsTrackingId: null,
-    selectedMilitaryTrackingId: null,
   }),
-  satellites: Object.freeze({
-    catalog: 'core',
-    selectedSatTrackingId: null,
-    classes: 'sitpd',
-  }),
-  cctv: Object.freeze({
-    coverageMode: 'on',
-    showProjection: true,
-    autoHop: false,
-  }),
-  'recent-imagery': Object.freeze({
-    west: null,
-    south: null,
-    east: null,
-    north: null,
-    a: null,
-    b: null,
-    mode: 0,
-    split: 50,
-    viirs: false,
-  }),
-  'street-level': Object.freeze({
-    mapillary: true,
-    providerSwitches: '',
-    pano: 'all',
-    sinceDays: 0,
-  }),
-  radio: Object.freeze({ filter: 'all', volume: 0.8 }),
-  rail: Object.freeze({
-    transit: true,
-    local: true,
-    regional: true,
-    national: true,
-    international: true,
-  }),
-  'wildlife-sightings': Object.freeze({ confirmed: false, taxa: 'all' }),
 });
 
 /** The frozen meaning of an omitted option; unlisted options are always written. */
@@ -413,8 +375,8 @@ const fieldNumber = (key) => FIELD_BY_KEY.get(key).number;
 
 /**
  * Fields inside the thing message (top-level field 13). Permanent. Fields 1–4
- * are the entity ids, one per SHARE_VIEW_ENTITY_KINDS code, and field 13 is a
- * vessel id that is a UUID, as its 16 bytes; exactly one of them is present.
+ * are the entity ids, one per SHARE_VIEW_ENTITY_KINDS code, and field 13 was a
+ * vessel id in 16 bytes (retired); exactly one of them is present.
  * The follow offset and the last-known fix are flat fields here, not
  * sub-messages, to save their tag and length bytes.
  */
@@ -427,16 +389,8 @@ export const SHARE_VIEW_THING_FIELDS = Object.freeze({
   alt: 10, // sint metres, its last-known altitude
   ageS: 11, // sint, seconds the fix predates the created-at time (field 8)
   observedAt: 12, // epoch, when the fix was taken; only without a created-at
-  vesselUuid: 13, // LEN, 16 bytes: a vessel id that is a UUID
+  vesselUuid: 13, // LEN, retired: a vessel id that is a UUID
 });
-
-/**
- * A vessel id that is a UUID, as a source's stable id may be: lowercase,
- * dashed. It travels as its 16 bytes (thing field 13), not as text.
- */
-export const SHARE_VIEW_UUID_GRAMMAR =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const UUID_BYTES = 16;
 
 /** The default of a field or flag for a view in `style`. */
 function defaultOf(entry, style) {
@@ -545,7 +499,7 @@ function nameOr(value, fallback) {
     : fallback;
 }
 
-function normalizeEntityId(entry, value) {
+function normalizeEntityId(value) {
   if (value === null || value === undefined) return null;
   const raw =
     typeof value === 'number' && Number.isFinite(value)
@@ -554,11 +508,7 @@ function normalizeEntityId(entry, value) {
         ? value.trim().toLowerCase()
         : null;
   if (raw === null) return null;
-  // A vessel's source may key it by a UUID, longer than the id grammar.
-  if (entry.kind === 'vessel' && SHARE_VIEW_UUID_GRAMMAR.test(raw)) return raw;
-  if (!TRACKING_ID_GRAMMAR.test(raw)) return null;
-  if (entry.kind === 'satellite' && !/^[1-9]\d{0,14}$/.test(raw)) return null;
-  return raw;
+  return TRACKING_ID_GRAMMAR.test(raw) ? raw : null;
 }
 
 function normalizeStyleParams(style, values) {
@@ -682,7 +632,7 @@ function thingView(kind, id, offset = null, lastKnown = null) {
 function normalizeView(view) {
   if (view?.kind !== 'thing') return { kind: 'place' };
   const entry = ENTITY_BY_KIND.get(view.entity?.kind);
-  const id = entry ? normalizeEntityId(entry, view.entity?.id) : null;
+  const id = entry ? normalizeEntityId(view.entity?.id) : null;
   if (!id) return { kind: 'place' };
   return thingView(entry.kind, id, view.offset, view.lastKnown);
 }
@@ -709,7 +659,7 @@ function liftTrackedEntity(layerState, view) {
       : null;
     if (!policy) continue;
     const options = layerState.options[policy.optionOwner];
-    const id = normalizeEntityId(entry, options[policy.optionKey]);
+    const id = normalizeEntityId(options[policy.optionKey]);
     options[policy.optionKey] = null;
     if (id && lifted.kind === 'place') lifted = thingView(entry.kind, id);
   }
@@ -868,37 +818,10 @@ const REGISTRY_BY_TOKEN = new Map(
 const charNumber = (char) => LAYER_STATE_TOKEN_ALPHABET.indexOf(char);
 const CANONICAL_INTEGER = /^(0|-?[1-9]\d{0,14})$/;
 
-/** The 16 bytes of a UUID in SHARE_VIEW_UUID_GRAMMAR. */
-function uuidBytes(id) {
-  const hex = id.replaceAll('-', '');
-  return Array.from({ length: UUID_BYTES }, (_, i) =>
-    Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16),
-  );
-}
-
-/** The lowercase dashed UUID that `bytes` spell. */
-function uuidText(bytes) {
-  const hex = Array.from(bytes, (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('');
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    hex.slice(12, 16),
-    hex.slice(16, 20),
-    hex.slice(20),
-  ].join('-');
-}
-
-const isVesselUuid = (entry, id) =>
-  entry.kind === 'vessel' && SHARE_VIEW_UUID_GRAMMAR.test(id);
-
 function writeEntityId(writer, entry, id) {
   const field = entry.code;
   if (entry.idForm === 'hex24' && /^[0-9a-f]{6}$/.test(id))
     return writer.uintField(field, Number.parseInt(id, 16));
-  if (entry.idForm === 'decimal' && /^[1-9]\d{0,14}$/.test(id))
-    return writer.uintField(field, Number(id));
   return writer.textField(field, id);
 }
 
@@ -993,8 +916,7 @@ function encodeThing(writer, view, state) {
   const f = SHARE_VIEW_THING_FIELDS;
   const d = SHARE_VIEW_FOLLOW_OFFSET_DEFAULT;
   const thing = new WireWriter();
-  const uuid = isVesselUuid(entry, view.entity.id);
-  if (!uuid) writeEntityId(thing, entry, view.entity.id);
+  writeEntityId(thing, entry, view.entity.id);
   const { range, heading, pitch } = view.offset;
   if (range !== d.range) thing.uintField(f.range, range);
   if (heading !== d.heading) thing.sintField(f.heading, signedAngle(heading));
@@ -1013,8 +935,6 @@ function encodeThing(writer, view, state) {
     } else if (observed !== null)
       thing.sintField(f.observedAt, epochSeconds(observed));
   }
-  // Fields go in ascending order, so the UUID id (field 13) comes last.
-  if (uuid) thing.bytesField(f.vesselUuid, uuidBytes(view.entity.id));
   writer.bytesField(fieldNumber('thing'), thing.finish());
 }
 
@@ -1170,7 +1090,6 @@ const THING_WIRE_TYPES = new Map([
   ...Object.values(SHARE_VIEW_THING_FIELDS).map((n) => [n, [WIRE_VARINT]]),
   [SHARE_VIEW_THING_FIELDS.vesselUuid, [WIRE_LEN]],
 ]);
-const VESSEL_ENTRY = SHARE_VIEW_ENTITY_KINDS.find((e) => e.kind === 'vessel');
 
 const unz = unzigzag;
 const CLOSED_ENUMS = new Set(['detectionMode', 'detectionAllocation']);
@@ -1202,9 +1121,11 @@ function decodeLayers(bitsReader, optionsReader, unknown) {
     for (let bit = 0; bit < 8; bit += 1) {
       if (!(bits[byte] & (1 << bit))) continue;
       const number = byte * 8 + bit;
-      const entry = REGISTRY_BY_TOKEN.get(layerTokenFromNumber(number));
+      const token = layerTokenFromNumber(number);
+      const entry = REGISTRY_BY_TOKEN.get(token);
       if (entry) enabledLayerIds.push(entry.id);
-      else unknown.code('layer', number);
+      // A layer this map no longer has is left out, as a retired style is.
+      else if (!isRetiredLayerToken(token)) unknown.code('layer', number);
     }
   }
   const options = {};
@@ -1225,9 +1146,11 @@ function decodeLayers(bitsReader, optionsReader, unknown) {
     const slot = `${layerNumber}.${Math.floor(key / 2)}`;
     if (seen.has(slot)) throw new ShareWireError('duplicate-entry', slot);
     seen.add(slot);
-    // Options are filed under their owner layer only (never a mirror such as
-    // `military`), so each option has exactly one spelling.
-    const layerEntry = REGISTRY_BY_TOKEN.get(layerTokenFromNumber(layerNumber));
+    // Options are filed under their owner layer only (never a
+    // mirror), so each option has exactly one spelling.
+    const layerToken = layerTokenFromNumber(layerNumber);
+    if (isRetiredLayerToken(layerToken)) continue;
+    const layerEntry = REGISTRY_BY_TOKEN.get(layerToken);
     const ownerId =
       layerEntry?.optionOwner === layerEntry?.id
         ? layerEntry?.optionOwner
@@ -1325,12 +1248,12 @@ function decodeStyleParams(reader, style, unknown) {
 
 function decodeEntityId(entry, value) {
   if (!entry) return null;
-  if (value.len) return normalizeEntityId(entry, asciiText(value.len.rest()));
+  if (value.len) return normalizeEntityId(asciiText(value.len.rest()));
   if (entry.idForm === 'hex24')
     return value.varint <= 0xffffff
       ? value.varint.toString(16).padStart(6, '0')
       : null;
-  return normalizeEntityId(entry, String(value.varint));
+  return normalizeEntityId(String(value.varint));
 }
 
 function decodeThing(reader, createdAtS, unknown) {
@@ -1368,15 +1291,7 @@ function decodeThing(reader, createdAtS, unknown) {
   const uuid = fields.get(F.vesselUuid);
   if (present.length + (uuid ? 1 : 0) > 1)
     throw new ShareWireError('duplicate-field', 'thing entity id');
-  if (uuid) {
-    const bytes = uuid.len.rest();
-    if (bytes.length !== UUID_BYTES)
-      throw new ShareWireError('bad-length', 'thing vessel id');
-    return {
-      camera,
-      view: thingView(VESSEL_ENTRY.kind, uuidText(bytes), offset, lastKnown),
-    };
-  }
+  if (uuid) return { camera, fallback: 'retired-entity-kind' };
   const entry = present[0];
   if (!entry) {
     // A newer app's entity kind uses a thing field this decoder skipped.
@@ -1386,6 +1301,7 @@ function decodeThing(reader, createdAtS, unknown) {
       fallback: newerKind ? 'unknown-entity-kind' : 'missing-entity-kind',
     };
   }
+  if (entry.retired) return { camera, fallback: 'retired-entity-kind' };
   const id = decodeEntityId(entry, fields.get(entry.code));
   if (!id) return { camera, fallback: 'invalid-entity-id' };
   return { camera, view: thingView(entry.kind, id, offset, lastKnown) };

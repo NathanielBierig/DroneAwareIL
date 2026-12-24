@@ -1,6 +1,6 @@
 /* ── Context panel: the card for one thing on the map ──────────────────
    Sits at the top of the Context panel, above the mode switch. Glass like
-   the omnibar sheet; the title in the mono face the HUD uses. */
+   the search sheet; the title in the mono face the HUD uses. */
 .entity-card {
   margin: 0 0 0.75rem;
   padding: 0.7rem 0.75rem 0.6rem;
@@ -238,16 +238,6 @@
   border-color: rgba(48, 194, 224, 0.45);
 }
 
-.entity-card__action--ask {
-  color: #ffb877;
-}
-
-.entity-card__action--ask:hover,
-.entity-card__action--ask:focus-visible {
-  background: rgba(255, 159, 67, 0.12);
-  border-color: rgba(255, 159, 67, 0.5);
-}
-
 .entity-card__nearby {
   margin-top: 0.65rem;
 }
@@ -352,9 +342,6 @@
 /* The Properties tab shows only the layers' settings. The idle hint gives
    way to the view summary, and Contacts' Cockpit entry to the card's own
    while the card offers one. */
-#global-context-panel[data-context-tab='props']
-  :is(.global-context-modes, .context-mode-view, #radio-panel),
-#global-context-panel #context-mode-standby,
 #global-context-panel:has([data-entity-cockpit-entry]) #cockpit-entry {
   display: none !important;
 }
@@ -510,13 +497,6 @@
   color: rgba(199, 214, 222, 0.55);
   font-family: var(--font-mono);
   font-size: 0.6rem;
-}
-
-.view-context__actions {
-  display: flex;
-  margin-top: 0.6rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .context-empty {
@@ -798,20 +778,6 @@
 .entity-card__action-row {
   display: flex;
   gap: 0.35rem;
-}
-
-#entity-card .entity-card__action--ask {
-  width: 100%;
-  height: 2.1rem;
-  color: #ffb86b;
-  background: rgba(255, 159, 67, 0.08);
-  border-color: rgba(255, 159, 67, 0.35);
-}
-
-#entity-card .entity-card__action--ask:hover,
-#entity-card .entity-card__action--ask:focus-visible {
-  background: rgba(255, 159, 67, 0.16);
-  border-color: rgba(255, 159, 67, 0.6);
 }
 
 /* ── Callout states ──────────────────────────────────────────────────────
@@ -1165,232 +1131,6 @@
   border-color: rgba(255, 255, 255, 0.18);
 }
 
-/* ── Selected camera: thumbnail, facts, More info ── */
-.cctv-preview {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0.5rem 0 0.75rem;
-}
-
-.cctv-preview__frame {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  background: #05080b;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-}
-
-.cctv-preview__frame img,
-.cctv-preview__live {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.cctv-preview__frame.is-empty span:first-child {
-  color: rgba(199, 214, 222, 0.5);
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  letter-spacing: 0.12rem;
-  text-transform: uppercase;
-}
-
-.cctv-preview__badge {
-  position: absolute;
-  left: 6px;
-  bottom: 6px;
-  padding: 2px 7px;
-  color: #4be3a0;
-  font-family: var(--font-mono);
-  font-size: 0.5rem;
-  letter-spacing: 0.1rem;
-  background: rgba(5, 8, 11, 0.8);
-  border: 1px solid rgba(75, 227, 160, 0.45);
-  border-radius: 999px;
-}
-
-.cctv-preview__name {
-  margin: 0;
-  color: rgba(236, 244, 248, 0.94);
-  font-size: 0.78rem;
-}
-
-.cctv-preview__facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.35rem;
-  margin: 0;
-}
-
-.cctv-preview__facts div {
-  padding: 0.35rem 0.5rem;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 7px;
-}
-
-.cctv-preview__facts dt {
-  color: rgba(199, 214, 222, 0.5);
-  font-size: 0.52rem;
-  letter-spacing: 0.06rem;
-  text-transform: uppercase;
-}
-
-.cctv-preview__facts dd {
-  overflow: hidden;
-  margin: 0.1rem 0 0;
-  color: rgba(236, 244, 248, 0.92);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cctv-preview__more {
-  justify-content: center;
-}
-
-.cctv-preview__expand {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  color: rgba(236, 244, 248, 0.9);
-  background: rgba(5, 8, 11, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 7px;
-  cursor: pointer;
-}
-
-.cctv-preview__expand .material-symbols-outlined {
-  font-size: 15px;
-}
-
-.cctv-preview__expand:hover,
-.cctv-preview__expand:focus-visible {
-  color: #7af0ff;
-  border-color: rgba(54, 220, 255, 0.6);
-}
-
-/* ── Bigger camera view ── */
-.cctv-popup {
-  position: fixed;
-  inset: 0;
-  z-index: 400;
-  display: grid;
-  place-items: center;
-  padding: 2rem;
-  background: rgba(2, 4, 8, 0.55);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  animation: cctv-popup-in 160ms ease;
-}
-
-@keyframes cctv-popup-in {
-  from {
-    opacity: 0;
-  }
-}
-
-.cctv-popup__card {
-  display: grid;
-  gap: 0.6rem;
-  width: min(960px, 92vw);
-  margin: 0;
-  padding: 0.7rem;
-  background: rgba(12, 12, 20, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 14px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
-}
-
-.cctv-popup__head {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0 0.2rem;
-  color: rgba(236, 244, 248, 0.94);
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  letter-spacing: 0.04em;
-}
-
-.cctv-popup__head > .material-symbols-outlined {
-  color: #36dcff;
-  font-size: 18px;
-}
-
-.cctv-popup__badge {
-  padding: 2px 8px;
-  color: #4be3a0;
-  font-size: 0.55rem;
-  letter-spacing: 0.1rem;
-  border: 1px solid rgba(75, 227, 160, 0.45);
-  border-radius: 999px;
-}
-
-/* A UiCloseButton (close-button.css). */
-.cctv-popup__close {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-inline-start: auto;
-  color: rgba(236, 244, 248, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
-}
-
-.cctv-popup__close:hover {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-.cctv-popup__card img {
-  width: 100%;
-  max-height: 72vh;
-  object-fit: contain;
-  background: #000;
-  border-radius: 8px;
-}
-
-.cctv-popup__card figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 1.1rem;
-  padding: 0 0.2rem 0.1rem;
-  color: rgba(199, 214, 222, 0.6);
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.08rem;
-  text-transform: uppercase;
-}
-
-.cctv-popup__card figcaption b {
-  color: rgba(236, 244, 248, 0.92);
-  font-weight: 500;
-}
-
-/* CCTV, open, fills the right column top to bottom like Context. */
-#right-context-rail > #cctv-panel:not(.collapsed),
-#right-context-rail.layout-focus > #cctv-panel:not(.collapsed) {
-  flex: 0 0 var(--right-stack-max-height, auto);
-  height: var(--right-stack-max-height, auto);
-  max-height: var(--right-stack-max-height, 100%);
-}
-
-#right-context-rail > #cctv-panel:not(.collapsed) > .cctv-panel-inner,
-#right-context-rail > #cctv-panel:not(.collapsed) > [class$='-inner'] {
-  height: 100%;
-}
-
 /* ── Hero tile ───────────────────────────────────────────────────────────
    One slot at the top of every card: an aircraft's route globe and turning
    model, a camera's frame, or a quiet placeholder with the item's icon and
@@ -1404,10 +1144,6 @@
 
 /* Both previews fill the tile, one over the other; the hidden one keeps its
    size, so showing it needs no layout and no fresh canvas. */
-
-.entity-hero .cctv-preview {
-  margin: 0;
-}
 
 .entity-hero__placeholder {
   display: grid;
@@ -1789,8 +1525,8 @@
   margin: 0.6rem 0 0.7rem;
 }
 
-/* ── Card previews: the photo, route globe, turning model, cockpit view and
-   satellite ground view in the hero tile ─────────────────────────────── */
+/* ── Card previews: the photo, route globe, turning model and cockpit
+   view in the hero tile ─────────────────────────────── */
 
 .aircraft-hero {
   position: relative;
@@ -1866,23 +1602,6 @@
 .aircraft-hero-callout-leave-to {
   opacity: 0;
   filter: blur(2px);
-}
-
-@keyframes aircraft-hero-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes aircraft-hero-dot {
-  from {
-    opacity: 0;
-    transform: scale(0);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 
 @keyframes aircraft-hero-text {
@@ -2017,32 +1736,10 @@
   }
 }
 
-@keyframes aircraft-hero-breathe {
-  50% {
-    opacity: 0.45;
-  }
-}
-
 @keyframes aircraft-hero-fade-out {
   to {
     opacity: 0;
     transform: translateX(-4px);
-  }
-}
-
-@keyframes aircraft-hero-retract {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: 1;
-  }
-}
-
-@keyframes aircraft-hero-dot-out {
-  to {
-    opacity: 0;
-    transform: scale(0);
   }
 }
 
@@ -2209,7 +1906,6 @@
 
 .entity-hero:is(
   [data-hero='flight'],
-  [data-hero='satellite'],
   [data-hero='photo']
 ) {
   height: 168px;
@@ -2271,129 +1967,7 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
-.satellite-ground {
-  overflow: hidden;
-  background: #05080b;
-}
 
-.satellite-ground__map {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  filter: grayscale(1) brightness(0.78) contrast(1.2);
-  transform-origin: 0 0;
-}
-
-.satellite-ground__map.is-drifting {
-  animation: satellite-ground-drift 9s ease-out both;
-}
-
-@keyframes satellite-ground-drift {
-  from {
-    transform: scale(1.18);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
-.satellite-ground__tile {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 256px;
-  height: 256px;
-  max-width: none;
-  user-select: none;
-}
-
-.satellite-ground__rings {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 150px;
-  height: 150px;
-  overflow: visible;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.satellite-ground__ring {
-  fill: none;
-  stroke: rgba(150, 236, 220, 0.85);
-  vector-effect: non-scaling-stroke;
-}
-
-.satellite-ground__ring--inner {
-  fill: rgba(150, 236, 220, 0.06);
-  stroke-width: 1.5;
-  animation: satellite-ground-pulse 2.4s ease-in-out infinite;
-}
-
-.satellite-ground__ring--middle,
-.satellite-ground__ring--outer {
-  stroke: rgba(150, 236, 220, 0.5);
-  stroke-dasharray: 1 4;
-  stroke-linecap: round;
-  stroke-width: 1.5;
-  transform-origin: 0 0;
-  animation: satellite-ground-turn 40s linear infinite;
-}
-
-.satellite-ground__ring--outer {
-  stroke: rgba(150, 236, 220, 0.3);
-  animation-direction: reverse;
-}
-
-@keyframes satellite-ground-pulse {
-  50% {
-    stroke: rgba(150, 236, 220, 0.5);
-  }
-}
-
-@keyframes satellite-ground-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.satellite-ground__label {
-  position: absolute;
-  top: 8px;
-  left: 10px;
-  display: grid;
-  gap: 1px;
-  color: rgba(54, 220, 255, 0.75);
-  font-family: var(--font-mono);
-  font-size: 0.5rem;
-  letter-spacing: 0.1rem;
-  text-transform: uppercase;
-}
-
-.satellite-ground__label strong {
-  color: #e8fbff;
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.04rem;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-}
-
-.satellite-ground__credit {
-  position: absolute;
-  right: 8px;
-  bottom: 5px;
-  color: rgba(225, 236, 242, 0.5);
-  font-size: 0.48rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .satellite-ground__map.is-drifting,
-  .satellite-ground__ring {
-    animation: none;
-  }
-}
 .preview-hud {
   position: absolute;
   inset: 0;
@@ -2668,10 +2242,6 @@
   background: rgba(150, 236, 220, 0.08);
   box-shadow: none;
 }
-
-.satellite-ground__rings {
-  opacity: 0.45;
-}
 .flight-cockpit {
   overflow: hidden;
   background: #05080b;
@@ -2862,14 +2432,12 @@
   font-size: 0.62rem;
   font-weight: 600;
 }
-.satellite-ground__credit,
 .flight-cockpit__credit {
   left: 8px;
   max-width: none;
   line-height: 1.25;
   text-align: right;
 }
-.satellite-ground__credit,
 .flight-cockpit__credit {
   left: auto;
   max-width: calc(100% - 110px);

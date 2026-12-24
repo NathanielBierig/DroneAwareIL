@@ -135,17 +135,6 @@ test('UiChip, UiEmpty, UiBadge and UiSegmented wear Core’s skins', () => {
   shares('.ui-segmented__item:disabled', '.gev-segment:disabled');
 });
 
-test('UiCloseButton wears the bare glyph look the guide’s close shares', () => {
-  const rule = shares('.ui-close-button', '.gev-guide-close');
-  for (const declaration of [
-    /padding:\s*0;/,
-    /border:\s*0;/,
-    /background:\s*none;/,
-    /cursor:\s*pointer;/,
-  ])
-    assert.match(rule.body, declaration);
-});
-
 test('UiSearchField owns the row and bare input both search skins drew', () => {
   const frame = ruleWith('.ui-search-field');
   assert.deepEqual(frame.selectors, ['.ui-search-field']);
@@ -199,7 +188,7 @@ test('UiCheckbox owns the centred row the checkbox-only labels drew', () => {
   // Labels that hold only a checkbox leave the row to the kit; the Visual
   // and voice rows share their classes with buttons and other labels, so
   // theirs stay.
-  for (const selector of ['.first-run-suppress', '.data-library-check']) {
+  for (const selector of ['.data-library-check']) {
     const feature = ruleWith(selector);
     for (const property of ['display', 'align-items'])
       assert.doesNotMatch(
@@ -213,29 +202,21 @@ test('UiCheckbox owns the centred row the checkbox-only labels drew', () => {
 test('the kit’s skins load before the feature stylesheets that restyle them', () => {
   const at = (selector) => css.indexOf(selector);
   for (const [kit, feature] of [
-    ['.ui-chip {', '.gev-voice-card-chip {'],
     ['.ui-empty {', '.scene-shot-empty {'],
-    ['.ui-empty {', '.recent-imagery-readout .ri-strip-empty {'],
-    ['.ui-empty {', '#space-mission-panel-host .space-mission-roster-empty {'],
     ['.ui-button--icon,', '#command-dock .panel-collapse-btn'],
-    ['.ui-close-button,', '.data-toggle-chip {'],
-    ['.ui-close-button,', '.geo-import-action {'],
-    ['.ui-close-button,', '.panel-surface-control {'],
-    ['.ui-close-button,', '.gev-voice-card-dismiss {'],
-    ['.ui-close-button,', '.entity-card__close {'],
-    ['.ui-close-button,', '.context-search__clear {'],
-    ['.ui-close-button,', '.key-setup-close {'],
-    ['.ui-close-button,', '.cctv-popup__close {'],
-    ['.ui-close-button,', '.view-context__live-off {'],
-    ['.ui-close-button,', '.gev-guide-close {'],
+    ['.ui-close-button {', '.data-toggle-chip {'],
+    ['.ui-close-button {', '.geo-import-action {'],
+    ['.ui-close-button {', '.panel-surface-control {'],
+    ['.ui-close-button {', '.entity-card__close {'],
+    ['.ui-close-button {', '.context-search__clear {'],
+    ['.ui-close-button {', '.key-setup-close {'],
+    ['.ui-close-button {', '.view-context__live-off {'],
     ['.ui-search-field {', '.context-search {'],
     ['.ui-search-field {', '.layer-finder__field {'],
     ['.ui-search-field__input {', '.context-search__input {'],
     ['.ui-search-field__input {', '.layer-finder__field input {'],
     ['.ui-checkbox {', '.pp-toggle-btn {'],
-    ['.ui-checkbox {', '.gev-voice-preference {'],
     ['.ui-checkbox {', '.data-library-check {'],
-    ['.ui-checkbox {', '.first-run-suppress {'],
   ]) {
     assert.ok(
       at(kit) >= 0 && at(feature) > at(kit),
@@ -247,12 +228,7 @@ test('the kit’s skins load before the feature stylesheets that restyle them', 
 test('feature rules over a kit skin keep the type they inherit', () => {
   // The chip and empty skins set a font and colour; these feature surfaces
   // inherit theirs from the card or strip around them.
-  for (const [selector, property] of [
-    ['.gev-voice-card-chip', /font:\s*inherit/],
-    ['.scene-shot-empty', /font:\s*inherit/],
-    ['.recent-imagery-readout .ri-strip-empty', /font:\s*inherit/],
-    ['.recent-imagery-readout .ri-strip-empty', /color:\s*inherit/],
-  ])
+  for (const [selector, property] of [['.scene-shot-empty', /font:\s*inherit/]])
     assert.ok(
       all.some(
         (rule) => rule.selectors.includes(selector) && property.test(rule.body),

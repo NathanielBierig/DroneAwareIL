@@ -73,10 +73,10 @@ export function fromLegacyShareState(parsed) {
 /**
  * The parsed long-form state for a compact share-view state, ready for
  * `ShareLinkManager.applyState`. A thing view's layer is on (in a fresh layer
- * set when the view has none), and a followed aircraft, military aircraft or
- * satellite goes back into its layer's tracking selection. The long form
- * cannot express the rest of a thing view (a vessel, the follow offset, the
- * last-known fix); callers that need them read `state.view` directly.
+ * set when the view has none), and a followed aircraft
+ * goes back into its layer's tracking selection. The long form
+ * cannot express the rest of a thing view (the follow offset, the last-known
+ * fix); callers that need them read `state.view` directly.
  */
 export function toLegacyShareState(input) {
   const state = normalizeShareViewState(input);
@@ -99,17 +99,13 @@ export function toLegacyShareState(input) {
     policy &&
     layerState.enabledLayerIds.includes(entry.layerId)
   ) {
-    const id =
-      entry.kind === 'satellite'
-        ? Number(state.view.entity.id)
-        : state.view.entity.id;
     layerState = normalizeLayerState({
       ...layerState,
       options: {
         ...layerState.options,
         [policy.optionOwner]: {
           ...layerState.options[policy.optionOwner],
-          [policy.optionKey]: id,
+          [policy.optionKey]: state.view.entity.id,
         },
       },
     });

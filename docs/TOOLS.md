@@ -2,7 +2,7 @@
 
 Tools answer questions from God's Eye View data for language-model clients.
 They are defined once and exposed through adapters: the Model Context Protocol
-(MCP) and function calling, which voice uses.
+(MCP) and function calling.
 
 To use them from Claude or Codex, see [MCP setup](MCP_SETUP.md).
 
@@ -16,14 +16,11 @@ To use them from Claude or Codex, see [MCP setup](MCP_SETUP.md).
 | `src/tools/functions.js` | Function-calling adapter: tool records and results for function-calling clients |
 | `src/tools/services.js` | The default services: the layers' source factories and request services, given a resolving fetch |
 | `server/mcp/`        | Node composition: points the sources at a running app's `/api` routes; serves stdio and `/mcp`  |
-| `server/standalone/voiceTools.js`, `src/standalone/toolCatalog.js` | Standalone voice composition: the session's tool list and the browser catalog |
 
 Dependencies point downward only. `gods-eye-view/tools` and
 `gods-eye-view/tools/mcp` are portable exports: they reach no application,
 rendering, Node, Cesium or browser-global code, which
-`npm run check:boundaries` enforces. In the application, only voice reaches
-them: `withToolCatalog` in `src/voice/gevRealtime.js` imports the
-function-calling adapter, and the standalone entry supplies the catalog.
+`npm run check:boundaries` enforces. In the application, nothing imports them.
 
 ## Definitions and composition
 
@@ -52,17 +49,13 @@ as `structuredContent`, for clients that read only one of them.
 
 ### Surfaces
 
-`src/tools/surfaces.js` lists which tools MCP and voice offer. A tool is on
-both unless `TOOL_SURFACES` turns it off; edit an entry to turn a tool on or
-off for one surface. MCP leaves out place search, routing, plain
-weather and wind, the regional brief, the HUD caption, radio, bike share and
-transit, which assistants already cover or which add little without the
+`src/tools/surfaces.js` lists which tools MCP offers. A tool is on unless `TOOL_SURFACES` turns it off; edit an entry to turn a tool on or
+off. MCP leaves out place search, routing, plain
+weather and wind and the regional brief, which assistants already cover or which add little without the
 globe. `catalogForSurface(catalog, surface, overrides)` is the
 view a surface exposes: it lists and calls only the tools it offers, while
 composite tools still reach the whole catalog. `toolsForSurface` gives the
-same selection as a list of definitions, such as for the voice session's tool
-list. Voice leaves out tools that answer with images, link to the app, or
-repeat what its app actions answer.
+same selection as a list of definitions.
 
 Expected failures throw `ToolError` with one of `invalid_arguments`,
 `unavailable`, `unsupported`, `malformed` or `retry_later`. Other errors are
@@ -71,30 +64,25 @@ reported to clients without details.
 ## Services
 
 `gods-eye-view/tools/services` builds the default set with
-`createToolServices({ fetchImpl, appUrl })`. Services are the portable source factories the layers already use, such as
-`createUsgsEarthquakeSource`, `createFirmsSource` and `createLaunchSource`,
-plus a `places` service with `resolve(name, { signal })`. Sources request
+`createToolServices({ fetchImpl, appUrl })`. Services are the portable source factories the layers already use, plus a `places` service with `resolve(name, { signal })`. Sources request
 relative `/api/...` paths through an injected `fetchImpl`, so the same tool
 code runs wherever an application routes those paths.
 The `weather`, `regional`, `terrain`, `summary` and `features` services are the
 application request services from `gods-eye-view/application/requests`.
 `situation_brief` runs each section whose services are supplied and mark the
-others unavailable. `app` is `{ baseUrl }`, the address links open. The `bikeshare` service is `{ systems, getStations }`: the system registry and
-the GBFS source. `createGeocodePlaceService` resolves place names through `/api/geocode`;
+others unavailable. `app` is `{ baseUrl }`, the address links open. `createGeocodePlaceService` resolves place names through `/api/geocode`;
 `createPlaceSearchService` searches `/api/google/*` and reports when no search key
-is configured; `createRouteService` plans routes through `/api/route`.
+is configured.
 
 ## Views
 
 `gods-eye-view/view` (`src/view/index.js`) describes what the app shows,
 independent of how it is shown: a camera (lat, lon, altitude, heading,
-pitch), data layers, visual style, map imagery, and an aircraft, military
-aircraft or satellite to follow. `createView` builds and bounds one,
+pitch), data layers, visual style, map imagery, and an aircraft to follow. `createView` builds and bounds one,
 `viewToParams` and `viewFromParams` write and read it in the share-link
 format the app restores, and `viewUrl` gives the address that opens it. The
 style names are the ones share links use; a retired style (`snow`) is read
-as `normal`. Ships cannot be followed from a
-link yet. An aircraft's `follow` may ask for its cockpit view
+as `normal`. An aircraft's `follow` may ask for its cockpit view
 (`cockpit: true`); links cannot carry that and open the app following it.
 
 A view can also carry `annotations`, the marks the app's `annotate_map`
@@ -102,27 +90,9 @@ action draws (pins, highlights, areas, arrows, routes and labels at a place
 name or coordinates). Links carry them in the `an` parameter, and the app
 draws them once the link has been restored.
 
-A view can open street-level photos too: `street_level` names a source
-(`google` for Street View, `mapillary`, `kartaview`, `panoramax`, or none for
-the lit one) and a point, by default the spot the camera looks at. Street View
-shows only on the Google 3D map, so a `google` source sets `map` to
-`photoreal` and refuses another; a view cannot both follow an entity and open
-photos. Links carry it as `sl=<source>,<lat>,<lon>`: once restored, the app
-runs `show_street_level`, which flies there and opens the nearest photo. A
-plain link with a `google` source only arms the panel for OPEN GOOGLE STREET
-VIEW; a view posted into the embedded app opens it, and so does the panel
-page's own opening link, but only for a tool result issued in the last five
-minutes (an older one, such as a host remounting the panel, only arms);
-`?embed=1` on a published link does not. Mapillary,
-KartaView and Panoramax, which do not bill per image, open at once. A link
-that follows an entity ignores `sl`.
-
 Tools take a view as `VIEW_ARGUMENTS`: an `area` to frame from above, or a
-`camera`, plus `layers`, `style`, `map`, `follow`, `annotations` and
-`street_level`. A tilted camera over an area looks at its center from behind;
-camera fields given with an area override its framing. A passed-through
-view's `street_level` point moves with a new `area` or camera position (a
-turned camera keeps it). `resolveViewArguments` turns them into a view. The
+`camera`, plus `layers`, `style`, `map`, `follow` and `annotations`. A tilted camera over an area looks at its center from behind;
+camera fields given with an area override its framing. `resolveViewArguments` turns them into a view. The
 app's own links (the address bar, Copy Link, `/share/<code>`) do not carry
 `sl`; see `docs/SHARE-LINK-FORMAT.md`.
 
@@ -222,30 +192,6 @@ returns a `Request`-to-`Response` handler for stateless Streamable HTTP: one
 JSON-RPC message per POST, answered with JSON. The host owns routing and any
 access control in front of it.
 
-## Voice
-
-Voice offers the catalog's queries next to its app actions.
-`toFunctionTools(tools, { exclude })` turns tools into
-`{ type: 'function', name, description, parameters }` records, and
-`toFunctionOutput(name, result)` turns a result into
-`{ ok, tool, summary, data }`, counting images in `images_omitted` instead of
-sending them.
-
-The voice session token endpoint takes its tool list as `realtime.tools`.
-`realtimeSessionTools(additional)` appends function tools to the app actions,
-skipping names an action already uses, so `next_satellite_pass` stays the
-action. The standalone server supplies the core queries that
-`src/tools/surfaces.js` offers on voice, which leaves out tools that answer
-with images, link to the app, or repeat what voice's app actions answer
-(aircraft, ships, earthquakes, fires, datacenters, dams and satellites
-overhead, which `analyst_query` covers).
-
-In the browser, `initGevVoiceCommands({ toolCatalog })` takes a function that
-resolves a catalog. App action names go to the action runner; other names the
-catalog has go to `catalog.call` with the call's abort signal. The standalone
-entry composes the catalog with `createToolServices` over the page's fetch and
-loads it the first time voice calls a query.
-
 ## Running locally
 
 Start the app (`npm run dev` or `npm run preview`), then register the stdio
@@ -279,40 +225,19 @@ and the development server's internal routes. See SECURITY.md.
 
 | Tool                  | Reads         | Returns                                                       |
 | --------------------- | ------------- | ------------------------------------------------------------- |
-| `get_earthquakes`     | `earthquakes` | USGS M2.5+ events in the last 24 hours, strongest first        |
-| `get_active_fires`    | `fires`       | NASA FIRMS detections in an area, highest radiative power first |
-| `get_recent_launches` | `launches`    | Launch Library 2 launches in the last 30 days, newest first    |
 | `aircraft_in_area`    | `aircraft`    | Aircraft in an area, nearest first; `military: true` reads the `military` feed; `group_by` and `stats` count and summarize every match |
 | `find_aircraft`       | `aircraft`    | Aircraft anywhere by callsign, ICAO address or registration    |
 | `get_aircraft_track`  | `aircraft`    | Recent positions of one aircraft, thinned to 200 points        |
 | `get_aircraft_info`   | `aircraft`    | Aircraft type and registration, and flight route, from adsbdb  |
-| `vessels_in_area` | `vessels` | Ships reported by AIS in an area, nearest first, optionally by type; `group_by` and `stats` count and summarize every match |
-| `find_vessel` | `vessels` | Ships anywhere by MMSI, IMO number or name |
-| `get_vessel_track` | `vessels` | Recent positions of one ship by vessel id or MMSI, thinned to 200 points |
-| `next_satellite_pass` | `satellites` | Next pass over a place or point (default the ISS), with naked-eye visibility |
-| `satellites_overhead` | `satellites` | Satellites in a CelesTrak group above a place or point now, highest first |
-| `find_cctv_cameras` | `cctv` | Public cameras in an area, nearest first |
-| `get_cctv_snapshot` | `cctv` | An image from one camera, returned as image content; Street View fallbacks are labelled historical |
-| `find_alpr_cameras` | `alpr` | OpenStreetMap-mapped license plate readers in a US/Canadian area up to 3° |
-| `find_radio_stations` | `radio` | Radio Browser stations by area and/or search terms, with stream URLs |
 | `search_places` | `placeSearch` | Points of interest matching a query within an area (Google Places) |
 | `places_nearby` | `placeSearch` | Notable places around a place or point (Google Places) |
-| `plan_route` | `routing` | Walking, driving or cycling route over OpenStreetMap, with a simplified path |
-| `get_bike_share` | `bikeshare` | Live GBFS stations in an area, with bikes and docks available |
-| `get_transit_vehicles` | `transit` | Live GTFS-Realtime vehicle positions in an area, optionally one route |
-| `get_traffic_flow` | `traffic` | TomTom flow in a city-sized area: speed vs free flow, congested and closed road |
 | `get_weather` | `weather` | Current conditions at a place or point |
 | `get_weather_map` | `weatherMaps` | The latest NOAA radar, satellite or lightning map image over an area |
 | `get_wind` | `wind` | GFS or IFS model wind 10 m above ground at a location |
-| `get_recent_imagery` | `imagery` | The most recent clear Landsat/Sentinel-2 image of an area (VIIRS fallback) |
-| `find_submarine_cables` | `cables` | TeleGeography cables and landing points by area or name (CC BY-NC-SA 3.0) |
 | `find_infrastructure` | `infrastructure` | OpenStreetMap datacenters or dams in an area, nearest first (ODbL) |
 | `get_regional_brief` | `regional` | What and where a location is, its weather and recent headlines |
-| `get_cyclones` | `cyclones` | Active NHC/CPHC tropical cyclones, optionally in an area |
-| `get_fire_perimeters` | `perimeters` | Mapped WFIGS wildfire perimeters in an area, largest first |
 | `get_terrain_height` | `terrain` | Ground, geoid and ellipsoid heights at up to 20 points |
 | `get_map_features` | `features` | Administrative areas, named places or monuments at a location (needs Overpass) |
-| `situation_brief` | `weather` | Weather, earthquakes, fires, aircraft, ships and cyclones for an area, by section |
-| `get_hud_caption` | `weather`, `summary` | The app's heads-up display caption for an area |
+| `situation_brief` | `weather` | Weather and aircraft for an area, by section |
 | `show_in_gods_eye_view` | `app` | A view in God's Eye View: the live panel in clients with MCP Apps, and a link everywhere; takes another answer's view or an area or camera, layers, style, map, marks, something to follow, or street-level photos (Street View or Mapillary) at a place |
 | `panel_request` | `app` | Panel only: loads a path from the app's server for the God's Eye View panel |

@@ -5,13 +5,9 @@ import { vPanelState } from '../rail/panelState.js';
 import UiButton from '../kit/UiButton.vue';
 import { vClassToggle } from '../rail/classToggle.js';
 import { useDisplayStore } from '../stores/display.js';
-import { computed } from 'vue';
 import { useLocationStore } from '../stores/location.js';
 import { usePanelChromeStore } from '../stores/panelChrome.js';
-import { usePointerReticleStore } from '../stores/pointerReticle.js';
-import { useVoiceStore } from '../stores/voice.js';
 import PhoneTabBar from './panels/PhoneTabBar.vue';
-import VoiceControl from './panels/VoiceControl.vue';
 
 // VisualSettings publishes the active style and the map source controls
 // their chip row; until they do, the dock shows its initial markup. A style
@@ -40,24 +36,6 @@ function pin(event, panelId) {
   chrome.act('pin', panelId);
 }
 
-// The voice control, while a voice session presents one. It sits between the
-// location bar and the visual presets; the trays keep their elements when the
-// order changes.
-const { view: voice } = storeToRefs(useVoiceStore());
-// Once voice has taken its place, the location bar stays first.
-let voiceShown = false;
-const dockOrder = computed(() => {
-  if (voice.value) voiceShown = true;
-  return voice.value
-    ? ['location', 'voice', 'control']
-    : voiceShown
-      ? ['location', 'control']
-      : ['control', 'location'];
-});
-
-// Where the user pointed while a voice turn is live (PointerReticle).
-const { reticles } = storeToRefs(usePointerReticleStore());
-
 function selectMapSource(chip) {
   if (!chip.available) return;
   void mapSourceControls.value?.select(chip.id).catch(() => {});
@@ -65,11 +43,10 @@ function selectMapSource(chip) {
 </script>
 
 <template>
-  <!-- Unified bottom command dock: locations, voice, visual presets -->
-  <div id="command-dock" class="ui-scroll" :aria-label="t('Navigation, voice, and visual preset controls')">
-  <template v-for="slot in dockOrder" :key="slot">
+  <!-- Unified bottom command dock: visual presets and locations -->
+  <div id="command-dock" class="ui-scroll" :aria-label="t('Navigation and visual preset controls')">
   <!-- Control panel -->
-  <div v-if="slot === 'control'" id="control-panel" v-panel-state="'control-panel'" class="panel-collapsible collapsed">
+  <div id="control-panel" v-panel-state="'control-panel'" class="panel-collapsible collapsed">
     <div class="panel-glow"></div>
     <div class="panel-inner">
       <UiButton id="control-panel-toggle" class="panel-header dock-tray-toggle"
@@ -127,10 +104,8 @@ function selectMapSource(chip) {
     </div>
   </div>
 
-  <VoiceControl v-else-if="slot === 'voice'" :key="voice.id" :view="voice" />
-
   <!-- Location bar -->
-  <div v-else-if="slot === 'location'" id="location-bar" v-panel-state="'location-bar'" class="panel-collapsible collapsed">
+  <div id="location-bar" v-panel-state="'location-bar'" class="panel-collapsible collapsed">
     <div class="panel-glow"></div>
     <div class="location-inner">
       <div class="location-toolbar">
@@ -153,17 +128,13 @@ function selectMapSource(chip) {
             <UiButton id="search-toggle" class="search-toggle-btn" :title="t('Search any location')" @click="locationControls?.toggleSearch()">
               <span>&#x1F50E;</span>
             </UiButton>
-            <input type="text" id="location-search" v-class-toggle="{ expanded: !!loc?.searchExpanded, searching: !!loc?.searching }" :placeholder="t('Search any location...')" autocomplete="off" spellcheck="false" :aria-label="t('Search location by name or coordinates')" :aria-invalid="loc?.searchOrigin !== 'omnibar' && loc?.searchError ? 'true' : null" :aria-describedby="loc?.searchOrigin !== 'omnibar' && loc?.searchError ? 'location-search-error' : null" />
+            <input type="text" id="location-search" v-class-toggle="{ expanded: !!loc?.searchExpanded, searching: !!loc?.searching }" :placeholder="t('Search any location...')" autocomplete="off" spellcheck="false" :aria-label="t('Search location by name or coordinates')" :aria-invalid="loc?.searchError ? 'true' : null" :aria-describedby="loc?.searchError ? 'location-search-error' : null" />
           </div>
         </div>
-        <p id="location-search-error" class="location-search-error" role="alert">{{ loc?.searchOrigin === 'omnibar' ? '' : loc?.searchError }}</p>
+        <p id="location-search-error" class="location-search-error" role="alert">{{ loc?.searchError }}</p>
       </div>
     </div>
   </div>
-  </template>
   <PhoneTabBar />
-  <Teleport to="body">
-    <div v-for="reticle in reticles" :key="reticle.owner.key" class="gev-pointer-reticle" aria-hidden="true" :hidden="!reticle.visible" :data-target="reticle.target" :style="{ left: `${reticle.left}px`, top: `${reticle.top}px` }"></div>
-  </Teleport>
   </div>
 </template>

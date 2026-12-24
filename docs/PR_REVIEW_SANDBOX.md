@@ -22,7 +22,7 @@ tree. The example below is a Linux starting point, not a universal sandbox polic
 
 1. Put the recorded PR revision in a disposable checkout or worktree. It separates
    files and Git state; Bubblewrap supplies the execution boundary. Do not copy
-   personal dotenv files, Pinokio `ENVIRONMENT`, browser profiles, or agent settings.
+   personal dotenv files, browser profiles, or agent settings.
    A standalone disposable checkout simplifies sandbox mounts. With a worktree,
    ensure its Git metadata pointer resolves inside the sandbox without exposing
    the maintainer's credential-bearing Git configuration or hooks.

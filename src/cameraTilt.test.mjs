@@ -8,7 +8,6 @@ import {
   interruptCameraMotion,
   moveCamera,
 } from './cameraVerbs.js';
-import { createGevActionRunner } from './voice/gevActions.js';
 import {
   bindFakeCesiumCamera,
   followEntity,
@@ -443,28 +442,6 @@ test('a zoom in during a pivot tilt stops at the clearance', (t) => {
   assert.ok(Math.abs(pitchDeg(h.camera) - -5) < 0.5);
 });
 
-test('a voice zoom during a pivot tilt says what it changed', async (t) => {
-  const h = harness(t, { height: 400 });
-  const runner = createGevActionRunner({
-    viewer: h.viewer,
-    styleManager: {},
-    dataManager: { layers: new Map(), getAll: () => [] },
-  });
-  moveCamera({ motion: 'tilt', direction: 'up', mode: 'continuous' });
-  h.tick();
-  const zoom = { direction: 'in', amount: 'lot' };
-  const first = await runner('adjust_camera_zoom', zoom);
-  assert.equal(first.ok, true);
-  assert.equal(first.tiltRangeAdjusted, true);
-  assert.equal('orbitRadiusAdjusted' in first, false);
-  // 400 m → 167 m → the 150 m clearance; a third zoom in moves nothing, and
-  // says so.
-  assert.equal((await runner('adjust_camera_zoom', zoom)).ok, true);
-  const third = await runner('adjust_camera_zoom', zoom);
-  assert.equal(third.ok, false);
-  assert.match(third.error, /tilt is already at its closest range/);
-});
-
 test('from globe range a tilt happens in place', (t) => {
   // A pivot 2,000 km out would swing the camera thousands of km.
   const h = harness(t, { height: 2_000_000 });
@@ -677,29 +654,6 @@ test('a zoom in during a horizon-limited tilt reports the angle it now reaches',
     Math.abs(pitchDeg(h.camera) - -5) < 0.5,
     `camera at ${pitchDeg(h.camera)}°`,
   );
-});
-
-test('a voice zoom during a tilt to an angle passes on the new end angle', async (t) => {
-  const h = harness(t, { height: 400_000 });
-  const runner = createGevActionRunner({
-    viewer: h.viewer,
-    styleManager: {},
-    dataManager: { layers: new Map(), getAll: () => [] },
-  });
-  moveCamera({ motion: 'tilt', pitchDeg: -5 });
-  for (let i = 0; i < 10; i += 1) h.tick();
-  const zoom = await runner('adjust_camera_zoom', {
-    direction: 'out',
-    amount: 'lot',
-  });
-  assert.equal(zoom.ok, true);
-  assert.equal(zoom.tiltRangeAdjusted, true);
-  h.finish();
-  assert.ok(
-    Math.abs(pitchDeg(h.camera) - zoom.pitchDeg) < 0.5,
-    `camera at ${pitchDeg(h.camera)}°, zoom reported ${zoom.pitchDeg}°`,
-  );
-  assert.match(zoom.note, /horizon/);
 });
 
 // Late in the tilt the camera is already past the angle the new range's

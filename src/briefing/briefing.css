@@ -1231,8 +1231,7 @@ details.how[open] > :not(summary) {
 @media (max-width: 560px) {
   :dir(rtl) .tile-detail { text-align: right; }
 }
-/* For the open list. Chrome ignores this on the closed select, so the altitude
-   labels also carry isolate marks (chips.js). */
+/* "120 m" in a right-to-left select would show as "m 120". */
 :dir(rtl) select { unicode-bidi: plaintext; }
 
 /* A brief being replaced: dimmed, so it is not read as the new spot's. */

@@ -1,10 +1,6 @@
 import { createSurfaceKeyboard } from './ui/surfaceKeyboard.js';
 import { useProviderSettingsStore } from './ui/stores/providerSettings.js';
 import { applicationPinia } from './ui/vueRuntime.js';
-import {
-  readStoredCloudVoiceAuthMode,
-  writeStoredCloudVoiceAuthMode,
-} from './voice/cloudVoiceAuth.js';
 
 /**
  * The POWER UP surface — paste a key, get a power.
@@ -144,63 +140,6 @@ function sleepWithSignal(ms, signal) {
 }
 
 /**
- * An OAuth check error. A server reason is later wrapped in «OAuth check
- * failed: …»; our own translated fallback is flagged to show unwrapped.
- * @param {unknown} serverError
- * @param {string} fallback Already-translated fallback sentence.
- * @returns {Error}
- */
-function oauthCheckError(serverError, fallback) {
-  if (serverError) return new Error(String(serverError));
-  const error = new Error(fallback);
-  error.oauthFallback = true;
-  return error;
-}
-
-/**
- * Status text for a failed OAuth check — pure, exported for tests. A fallback
- * sentence of our own already says what failed and is shown alone; any other
- * reason (server text, network error) gets the «OAuth check failed» wrapper.
- * @param {unknown} error
- * @returns {string}
- */
-export function oauthCheckFailureText(error) {
-  if (error?.oauthFallback && error.message) return error.message;
-  return t('OAuth check failed: {detail}', {
-    detail: error?.message || error,
-  });
-}
-
-export async function waitForChatGptOAuth({
-  fetchImpl,
-  signal,
-  timeoutMs = 120_000,
-  pollMs = 1_000,
-  now = () => Date.now(),
-  sleep = sleepWithSignal,
-} = {}) {
-  const deadline = now() + Math.max(0, timeoutMs);
-  while (!signal?.aborted && now() <= deadline) {
-    const response = await fetchImpl('/api/realtime/oauth-status', {
-      cache: 'no-store',
-      signal,
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (signal?.aborted) return false;
-    if (response.ok && payload.available) return true;
-    if (!response.ok || payload.loginFailed) {
-      throw oauthCheckError(
-        payload.error,
-        t('Could not check ChatGPT sign-in. Try again.'),
-      );
-    }
-    if (now() >= deadline) break;
-    await sleep(Math.max(0, pollMs), signal);
-  }
-  return false;
-}
-
-/**
  * After the FIRST Google key lands, the restart's reload should boot the
  * photoreal default — not faithfully restore the auto-selected keyless OSM
  * basemap from the URL's live share hash. Strips only `map=osm`: a stack under
@@ -272,7 +211,6 @@ export async function initKeySetup({
     // Counts messages, so the live region announces a repeated one again.
     statusSeq: 0,
     saving: null,
-    auth: { mode: readStoredCloudVoiceAuthMode(), busy: false },
   };
   const publish = () => {
     if (store.controls !== controls) return;
@@ -281,7 +219,6 @@ export async function initKeySetup({
       chip: state.chip && { ...state.chip },
       dialog: { ...state.dialog },
       fields: { ...fields },
-      auth: { ...state.auth },
     });
   };
   const destroy = () => {
@@ -314,7 +251,6 @@ export async function initKeySetup({
       hidden: status.setCount >= status.total,
     };
     state.rows = (status.keys || []).map(presentRow);
-    state.auth = { ...state.auth, mode: readStoredCloudVoiceAuthMode() };
     publish();
   };
 
@@ -375,15 +311,7 @@ export async function initKeySetup({
     publish();
   };
 
-  const syncAuth = (busyNow = state.auth.busy) => {
-    state.auth = { mode: readStoredCloudVoiceAuthMode(), busy: busyNow };
-    publish();
-  };
-
-  const storeLabel = () =>
-    status?.store === 'pinokio-environment'
-      ? t('your app configuration')
-      : t('your local .env');
+  const storeLabel = () => t('your local .env');
 
   // doneMessageKey names the whole saved/removed sentence; the storage
   // destination is interpolated so the {store} phrase stays one spelling.
@@ -480,108 +408,11 @@ export async function initKeySetup({
     );
   };
 
-  const toggleAuth = async () => {
-    if (disposed || state.auth.busy) return;
-    const current = readStoredCloudVoiceAuthMode();
-    if (current === 'oauth') {
-      writeStoredCloudVoiceAuthMode('api-key');
-      syncAuth();
-      say(t('Cloud voice will use OPENAI_API_KEY on the next session.'));
-      return;
-    }
-    syncAuth(true);
-    say(t('Checking local ChatGPT OAuth sign-in…'));
-    try {
-      const response = await doFetch('/api/realtime/oauth-status', {
-        cache: 'no-store',
-        signal: lifetime.signal,
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (lifetime.signal.aborted) return;
-      if (!response.ok)
-        throw oauthCheckError(
-          payload.error,
-          t('Could not check ChatGPT sign-in.'),
-        );
-      if (payload.available) {
-        writeStoredCloudVoiceAuthMode('oauth');
-        syncAuth();
-        say(
-          t(
-            'ChatGPT OAuth selected for cloud voice. Your API key stays saved and available.',
-          ),
-        );
-        return;
-      }
-
-      say(
-        payload.code === 'CODEX_OAUTH_REAUTH_REQUIRED'
-          ? t('ChatGPT sign-in expired. Opening sign-in again…')
-          : t('Opening ChatGPT sign-in in your browser…'),
-      );
-      const loginResponse = await doFetch('/api/realtime/oauth-login', {
-        method: 'POST',
-        cache: 'no-store',
-        signal: lifetime.signal,
-      });
-      const loginPayload = await loginResponse.json().catch(() => ({}));
-      if (lifetime.signal.aborted) return;
-      if (!loginResponse.ok) {
-        say(
-          loginPayload.error ||
-            payload.error ||
-            t('Could not start ChatGPT sign-in on this machine.'),
-        );
-        return;
-      }
-      if (loginPayload.available) {
-        writeStoredCloudVoiceAuthMode('oauth');
-        syncAuth();
-        say(
-          t(
-            'ChatGPT OAuth selected for cloud voice. Your API key stays saved and available.',
-          ),
-        );
-        return;
-      }
-
-      say(
-        t('Finish ChatGPT sign-in in the browser. Waiting for it to complete…'),
-      );
-      const available = await waitForChatGptOAuth({
-        fetchImpl: doFetch,
-        signal: lifetime.signal,
-      });
-      if (lifetime.signal.aborted) return;
-      if (!available) {
-        say(
-          t('ChatGPT sign-in timed out. Click {button} to try again.', {
-            button: t('USE CHATGPT OAUTH'),
-          }),
-        );
-        return;
-      }
-      writeStoredCloudVoiceAuthMode('oauth');
-      syncAuth();
-      say(
-        t(
-          'ChatGPT sign-in complete. OAuth will be used for the next cloud voice session.',
-        ),
-      );
-    } catch (error) {
-      if (lifetime.signal.aborted) return;
-      say(oauthCheckFailureText(error));
-    } finally {
-      if (!disposed) syncAuth(false);
-    }
-  };
-
   const controls = {
     open: openDialog,
     close,
     apply,
     remove,
-    toggleAuth: () => void toggleAuth(),
     setField(envVar, value) {
       fields[envVar] = String(value ?? '');
       publish();

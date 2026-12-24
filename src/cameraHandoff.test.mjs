@@ -1,8 +1,6 @@
 import { LayerBindings } from './ui/layerBindings.js';
 import { readShellSource, shellMethod } from './testSupport/readShellSource.mjs';
-import { readLayerSource } from './testSupport/readLayerSource.mjs';
-import { enter as cockpitEnter, navigateContext } from './ui/cockpitTrackingController.js';
-import { CockpitViewController } from './ui/cockpitController.js';
+import { enter as cockpitEnter } from './ui/cockpitTrackingController.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,10 +9,6 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ui = readShellSource();
-const firms = readLayerSource(path.join(ROOT, 'src', 'data', 'firmsHeatmap.js'));
-const vessels = readLayerSource(path.join(ROOT, 'src', 'data', 'aisLiveVessels.js'));
-const voice = fs.readFileSync(path.join(ROOT, 'src', 'voice', 'gevActions.js'), 'utf8');
-const cameraVerbs = fs.readFileSync(path.join(ROOT, 'src', 'cameraVerbs.js'), 'utf8');
 const cockpitTracking = fs.readFileSync(path.join(ROOT, 'src', 'cockpitTracking.js'), 'utf8');
 
 function body(source, pattern, label) {
@@ -42,7 +36,7 @@ function ordered(source, needles, label) {
 test('Cockpit takeover invalidates deferred work before camera cancellation', () => {
   const enter = cockpitEnter.toString();
   ordered(enter, [
-    'if (!info || (!vessel && !satellite && !entity?.position)) return false;',
+    'if (!info || !entity?.position) return false;',
     'this.onCameraTakeover?.();',
     'cameraOf(this.viewer).cancelFlight();',
     'stopFollowing(this.viewer);',
@@ -54,22 +48,14 @@ test('Cockpit takeover invalidates deferred work before camera cancellation', ()
   );
 });
 
-test('one explicit tracking selection clears sibling IDs before publishing its durable replacement', () => {
+test('an explicit tracking selection publishes its durable flight id', () => {
   const persist = body(
     ui,
     /_persistAwarenessSelection\(event, cleared = false\) \{([\s\S]*?)\n  \}/,
     'tracking persistence',
   );
-  assert.match(persist, /adoptLayerParams\?\.\(\s*layerId,/);
-  assert.match(persist, /\['flights', 'selectedFlightsTrackingId'\]/);
-  assert.match(persist, /\['military', 'selectedMilitaryTrackingId'\]/);
-  assert.match(persist, /\['satellites', 'selectedSatTrackingId'\]/);
-  assert.match(persist, /if \(otherLayerId === layerId\) continue;/);
-  assert.match(
-    persist,
-    /for \(const \[otherLayerId, otherKey\][\s\S]*?setLayerParams\(\s*otherLayerId,[\s\S]*?adoptLayerParams\?\.\(\s*layerId,/,
-    'the previous family clears before Flight/Military/Satellite publishes the new durable ID',
-  );
+  assert.match(persist, /adoptLayerParams\?\.\(/);
+  assert.match(persist, /selectedFlightsTrackingId/);
 });
 
 test('navigation clears dormant tracker IDs without aborting unrelated layer restoration', () => {
@@ -80,18 +66,14 @@ test('navigation clears dormant tracker IDs without aborting unrelated layer res
   );
   assert.doesNotMatch(stamp, /cancelPendingRestores\(\)/);
   assert.match(stamp, /flightsLayer\.cancelPendingTrackingRestore\?\.\(\)/);
-  assert.match(stamp, /militaryFlightsLayer\.cancelPendingTrackingRestore\?\.\(\)/);
-  assert.match(stamp, /satellitesLayer\.cancelPendingTrackingRestore\?\.\(\)/);
   assert.match(stamp, /if \(\s*!passivelyClearedShareSelection\s*&&\s*!flightsLayer\.getTrackedInfo\?\.\(\)\s*\)[\s\S]*?selectedFlightsTrackingId: null/);
-  assert.match(stamp, /if \(\s*!passivelyClearedShareSelection\s*&&\s*!militaryFlightsLayer\.getTrackedInfo\?\.\(\)\s*\)[\s\S]*?selectedMilitaryTrackingId: null/);
-  assert.match(stamp, /if \(\s*!passivelyClearedShareSelection\s*&&\s*!satellitesLayer\.getTrackedInfo\?\.\(\)\s*\)[\s\S]*?selectedSatTrackingId: null/);
 });
 
-test('voice Cockpit entry reaches the camera only through stamping seams', () => {
+test('Cockpit entry reaches the camera only through stamping seams', () => {
   // Cockpit is the camera-authority VETO HOLDER, not a petitioner: routing
   // entry through _runExplicitNavigation would make it refuse itself, because
   // cockpitActive is the state entry is trying to reach. What entry owes the
-  // policy is the STAMP that retires deferred navigation — and the voice path
+  // policy is the STAMP that retires deferred navigation — and it
   // must not acquire the camera by any route that skips it.
   //
   // The transaction has exactly two camera-owner mutations, and each one
@@ -106,7 +88,6 @@ test('voice Cockpit entry reaches the camera only through stamping seams', () =>
   );
   ordered(transaction, [
     /if \(\s*!selectedLayer\.trackById\?\.\(selectedTarget\.id, \{\s*origin: selectionOrigin,?\s*\}\)\s*\) \{/,
-    // Aircraft-only: a selected vessel must not stand in for a voice target.
     "if (!entryError) entered = Boolean(cockpitView.enter({ kind: 'aircraft' }));",
   ], 'Cockpit entry transaction');
   // No direct camera control: every mutation goes through a layer tracker or
@@ -133,43 +114,6 @@ test('voice Cockpit entry reaches the camera only through stamping seams', () =>
   assert.match(control, /error: entry\.error,/);
 });
 
-test('voice Cockpit next/previous shares the manual Context navigation path', () => {
-  // The voice verb must not grow a private focus route: manual PREVIOUS/NEXT
-  // and the voice verb both hand off through the owning layer's tracker, which
-  // is what stamps. Divergence here is how a voice-only camera path escapes
-  // the arbiter.
-  assert.match(
-    CockpitViewController.toString(),
-    /this\._listen\(this\.contextPrevious, 'click', \(\) =>\s*this\.navigateContext\(-1, \{ origin: 'user' \}\),?\s*\);/,
-  );
-  assert.match(
-    CockpitViewController.toString(),
-    /this\._listen\(this\.contextNext, 'click', \(\) =>\s*this\.navigateContext\(1, \{ origin: 'user' \}\),?\s*\);/,
-  );
-  const funnel = navigateContext.toString();
-  assert.match(funnel, /const navigationOptions = wasActive\s*\? \{ \.\.\.options, aircraftOnly: true \}\s*: options;/);
-  ordered(funnel, [
-    "const method = direction < 0 ? 'navigatePrevious' : 'navigateNext';",
-    'const navigationOptions = wasActive',
-    'militaryAwarenessLayer?.[method]?.(navigationOptions)',
-    'this._adoptTrackedEntity(performance.now());',
-  ], 'Cockpit Context navigation funnel');
-  const navigate = body(
-    ui,
-    /if \(normalized === 'next' \|\| normalized === 'previous'\) \{([\s\S]*?)\n    \}/,
-    'controlCockpit navigation branch',
-  );
-  ordered(navigate, [
-    'this.cockpitView.navigateContext(',
-    "normalized === 'next' ? 1 : -1,",
-  ], 'controlCockpit navigation branch');
-  // No private camera route around the awareness layer.
-  assert.doesNotMatch(navigate, /flyTo|camera|trackById|_runExplicitNavigation/);
-  // An exhausted cohort is an honest failure, not a silent success.
-  assert.match(navigate, /ok: changed,/);
-  assert.match(navigate, /error: changed \? null : 'No further context target was available',/);
-});
-
 test('accepted navigation releases through PR15-aware ownership before flight', () => {
   const run = body(
     ui,
@@ -188,72 +132,13 @@ test('accepted navigation releases through PR15-aware ownership before flight', 
     'follow release',
   );
   ordered(release, [
-    'origin: trackingOrigin',
-    'satellitesLayer.stopTracking?.({ origin: trackingOrigin })',
-    'rocketLaunchesLayer.releaseCameraOwnership?.()',
+    'flightsLayer.stopTracking?.({ origin: trackingOrigin })',
     'stopFollowing(this.viewer);',
     "interruptCameraMotion('explicit-navigation')",
     'camera?.cancelFlight();',
     'camera?.release();',
   ], 'follow release');
   assert.match(release, /flightsLayer\.stopTracking\?\.\(\{ origin: trackingOrigin \}\)/);
-  assert.match(release, /militaryFlightsLayer\.stopTracking\?\.\(\{ origin: trackingOrigin \}\)/);
-});
-
-test('validated voice camera destinations share the UI navigation authority facade', () => {
-  assert.match(ui, /runImmediateNavigation\(noun, navigate, releaseOptions = undefined\) \{\s*return this\._runExplicitNavigation\(noun, navigate, releaseOptions\);/);
-  assert.match(voice, /runManagedVoiceNavigation\(\s*styleManager,\s*'camera',\s*'move_camera',\s*navigate,\s*releaseOptions/);
-  assert.match(voice, /runManagedVoiceNavigation\(\s*styleManager,\s*'route',\s*'fly_route',\s*navigate/);
-  assert.match(voice, /runManagedVoiceNavigation\(\s*styleManager,\s*'fire',\s*'track_entity'/);
-  assert.match(voice, /runManagedVoiceNavigation\(\s*styleManager,\s*family\.kind,\s*'track_entity'/);
-  assert.match(voice, /runManagedVoiceNavigation\(\s*styleManager,\s*'frame',\s*'frame_overhead'/);
-  const trackedVoice = voice.slice(
-    voice.indexOf('async function trackEntity'),
-    voice.indexOf('async function frameOverhead'),
-  );
-  const framedVoice = voice.slice(
-    voice.indexOf('async function frameOverhead'),
-    voice.indexOf('/** Gathers tracked/selected entities'),
-  );
-  assert.doesNotMatch(trackedVoice, /supersedeDeferredNavigation/);
-  assert.doesNotMatch(framedVoice, /supersedeDeferredNavigation/);
-
-  const move = body(
-    cameraVerbs,
-    /export function moveCamera\(args = \{\}, runNavigation = null\) \{([\s\S]*?)\n\}/,
-    'move camera',
-  );
-  ordered(move, [
-    'if (argsError) return argsError;',
-    'const start = () => {',
-    /const preserveCameraFlight =\s*motion === 'orbit'/,
-    'runNavigation(start, { preserveCameraFlight })',
-  ], 'move validation before handoff');
-  const moveArgs = body(
-    cameraVerbs,
-    /export function moveCameraArgsError\(args = \{\}\) \{([\s\S]*?)\n\}/,
-    'move camera argument checks',
-  );
-  assert.ok(
-    moveArgs.includes("if (!['orbit', 'pan', 'tilt', 'rotate', 'rotate_globe'].includes(motion))"),
-    'unknown motions are refused before handoff',
-  );
-
-  const route = body(
-    cameraVerbs,
-    /export function flyRoute\(\s*annoList,\s*args = \{\},\s*floorFn = null,\s*runNavigation = null,\s*warmFn = null,?\s*\) \{([\s\S]*?)\n\}/,
-    'fly route',
-  );
-  ordered(route, [
-    'if (!routes.length)',
-    'const pts = route.path.map',
-    'const start = () => {',
-    /return typeof runNavigation === 'function'\s*\? runNavigation\(start\)\s*: start\(\);/,
-  ], 'route validation before handoff');
-  // The corridor warm is injected the same way the floor READ is — the dolly
-  // never reaches into the data layer itself, and the voice dispatch is the one
-  // place that binds both.
-  assert.match(voice, /\(lat, lon\) => floorServices\.cachedGroundFloor\(lat, lon\),[\s\S]{0,200}?\(cells\) => floorServices\.warmGroundFloor\(cells\),/);
 });
 
 test('deferred search releases only after its final authority check', () => {
@@ -314,7 +199,6 @@ test('newer navigation, reset, Cockpit, and teardown share one generation', () =
     'this._disposed = true;',
     'this._layerBindings.stop();',
     'this._navigation.destroy();',
-    'await this._contextControls.restoreForDisposal();',
   ], 'dispose invalidation');
   assert.match(shellMethod('destroy').toString(), /this\._stampNavigation\(\)/);
 });
@@ -324,12 +208,9 @@ test('teardown synchronously closes immediate camera entry points', () => {
   ordered(dispose, [
     'this._disposed = true;',
     'this._layerBindings.stop();',
-    'await this._contextControls.restoreForDisposal();',
   ], 'synchronous teardown barrier');
   ordered(LayerBindings.prototype.stop.toString(), [
     'this._disposed = true;',
-    'this._removeCctvRequestFocusListener?.();',
-    'this._removeWorldRequestFocusListener?.();',
     'this._navigationOwnerChangedRemover?.();',
   ], 'camera bindings close synchronously');
 
@@ -344,15 +225,6 @@ test('teardown synchronously closes immediate camera entry points', () => {
     'navigate,',
   ], 'disposed navigation guard');
 
-  const cctvFocus = body(
-    ui,
-    /_runExplicitCctvFocus\(activate, focus\) \{([\s\S]*?)\n  \}/,
-    'explicit CCTV focus',
-  );
-  ordered(cctvFocus, [
-    'if (this._disposed) return false;',
-    'const cameraId = activate();',
-  ], 'disposed CCTV activation guard');
 });
 
 test('teardown refuses deferred location work before geocoding begins', () => {
@@ -384,45 +256,3 @@ test('refused canned destinations commit no location or POI state', () => {
   }
 });
 
-test('world-focus listener lifecycle is symmetric and idempotent', () => {
-  assert.match(ui, /registerWorldFocusRequestListener\(\s*window,/);
-  assert.match(ui, /routeWorldFocusRequest\(/);
-  assert.match(ui, /flyToWorldTarget\(this\.viewer, detail\)/);
-  assert.match(ui, /this\._removeWorldRequestFocusListener\?\.\(\);/);
-  assert.match(ui, /this\._removeWorldRequestFocusListener = null;/);
-});
-
-test('vessel and fire layers announce valid clicks and never fly cameras', () => {
-  for (const source of [vessels, firms]) {
-    assert.match(source, /requestWorldFocus\(\{/);
-    assert.doesNotMatch(source, /camera\.flyTo/);
-  }
-  const vesselClick = body(
-    vessels,
-    /inputFor\(viewer\)\.onClick\(\(event\) => \{([\s\S]*?)\n    \}\);/,
-    'vessel click',
-  );
-  ordered(vesselClick, [
-    'clickCard?.(event)',
-    'selectAndFocusVessel(carded)',
-    "isOwnedByOtherLayer('ais-live-vessels', pickedId)",
-    'selectAndFocusVessel(record)',
-  ], 'vessel card on top, then sibling ownership');
-  const vesselFocus = body(
-    vessels,
-    /function selectAndFocusVessel\(record\) \{([\s\S]*?)\n  \}/,
-    'vessel focus helper',
-  );
-  assert.match(vesselFocus, /requestWorldFocus\(\{/);
-  const fireClick = body(
-    firms,
-    /input\.onClick\(\(event\) => \{([\s\S]*?)\n    \}\);/,
-    'fire click',
-  );
-  ordered(fireClick, [
-    'clickCard?.(event)',
-    'selectAndFocusFire(carded)',
-    'isOwnedByOtherLayer(id, pickedId)',
-    'clearFireSelection()',
-  ], 'fire card on top, then sibling ownership');
-});

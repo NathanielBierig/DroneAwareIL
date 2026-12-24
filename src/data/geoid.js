@@ -1,3 +1,5 @@
+import region from './geoidRegion.json' with { type: 'json' };
+
 // src/data/geoid.js — bundled EGM96 geoid-undulation lookup.
 //
 // h = H + N: the globe (Cesium ellipsoid) needs ELLIPSOIDAL height (h);
@@ -20,38 +22,78 @@
 // normalization (wraps to [-180, 180) before the grid lookup), so no extra
 // wrap/interpolation logic is needed here.
 
+// The map's own region never needs that world grid: geoidRegion.json holds the
+// same EGM96 nodes around it (scripts/build-geoid-region.mjs), interpolated the
+// same way, so a height is the same whichever grid answers.
+const REGION_NORTH = region.south + (region.rows - 1) / region.perDegree;
+const REGION_EAST = region.west + (region.columns - 1) / region.perDegree;
+
 let egm96Module = null;
 let readyPromise = null;
 
+function inRegionGrid(latDeg, lonDeg) {
+  return (
+    latDeg >= region.south &&
+    latDeg <= REGION_NORTH &&
+    lonDeg >= region.west &&
+    lonDeg <= REGION_EAST
+  );
+}
+
+/** Bilinear between the four nodes around the point, as egm96-universal does. */
+function regionHeight(latDeg, lonDeg) {
+  const { centimetres, columns, perDegree, rows } = region;
+  const y = (latDeg - region.south) * perDegree;
+  const x = (lonDeg - region.west) * perDegree;
+  const row = Math.min(Math.floor(y), rows - 2);
+  const column = Math.min(Math.floor(x), columns - 2);
+  const at = (r, c) => centimetres[r * columns + c] / 100;
+  const along = (r) =>
+    at(r, column) + (at(r, column + 1) - at(r, column)) * (x - column);
+  return along(row) + (along(row + 1) - along(row)) * (y - row);
+}
+
+/** Whether {@link geoidHeight} can answer at this point now. */
+export function hasGeoidAt(latDeg, lonDeg) {
+  return egm96Module !== null || inRegionGrid(latDeg, lonDeg);
+}
+
 /**
- * Lazily loads the EGM96 grid (dynamic import — code-split by Vite so the
- * ~2.7 MB grid data stays out of the eager main bundle). Safe to call many
- * times; the underlying import only happens once and subsequent calls
- * resolve immediately from the cached promise.
+ * Makes {@link geoidHeight} ready. Given points all inside the map's region, it
+ * loads nothing; otherwise it loads the world grid (a dynamic import, split
+ * from the main bundle), once. A failed load is tried again on the next call.
+ * @param {Array<{lat: number, lon: number}>} [points] Where heights are needed;
+ *   omitted, anywhere.
  * @returns {Promise<void>}
  */
-export async function ensureGeoidReady() {
-  if (!readyPromise) {
-    readyPromise = import('egm96-universal').then((mod) => {
+export async function ensureGeoidReady(points) {
+  if (points?.every(({ lat, lon }) => hasGeoidAt(lat, lon))) return;
+  readyPromise ??= import('egm96-universal').then(
+    (mod) => {
       egm96Module = mod;
-    });
-  }
-  return readyPromise;
+    },
+    (error) => {
+      readyPromise = null;
+      throw error;
+    },
+  );
+  await readyPromise;
 }
 
 /**
  * Geoid undulation N at a given point, in metres, relative to the WGS84
- * ellipsoid (positive = geoid above ellipsoid). Throws if
- * `ensureGeoidReady()` has not resolved yet.
+ * ellipsoid (positive = geoid above ellipsoid). Throws outside the map's
+ * region until `ensureGeoidReady()` has loaded the world grid.
  * @param {number} latDeg
  * @param {number} lonDeg
  * @returns {number}
  */
 export function geoidHeight(latDeg, lonDeg) {
+  if (inRegionGrid(latDeg, lonDeg)) return regionHeight(latDeg, lonDeg);
   if (!egm96Module) {
     throw new Error(
-      'geoid.js: geoidHeight() called before ensureGeoidReady() resolved — ' +
-        'await ensureGeoidReady() first.',
+      'geoid.js: geoidHeight() called outside the region before ' +
+        'ensureGeoidReady() resolved; await ensureGeoidReady() first.',
     );
   }
   return egm96Module.meanSeaLevel(latDeg, lonDeg);

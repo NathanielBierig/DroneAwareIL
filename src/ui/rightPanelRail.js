@@ -232,16 +232,15 @@ export function layoutRightPanelRail({
     gap * Math.max(0, measuredPanels.length - 1);
   // An open Context panel takes the column's full height: up to just under
   // the HUD readouts at the top of the screen, down to the usual bottom.
-  // CCTV does the same, so its feed and controls have the room.
-  const FULL_HEIGHT = new Set(['global-context-panel', 'cctv-panel']);
+  const FULL_HEIGHT = new Set(['global-context-panel']);
   const contextOpen = panels.some(
     (panel) =>
       FULL_HEIGHT.has(panel.id) && !panel.classList.contains('collapsed'),
   );
   // Every panel starts level with the left rail, open or not, so the two
   // rails line up in every HUD layout (Minimal has no top-right readout to
-  // push this column down) and switching between Context, CCTV and Street
-  // Level does not move it. Only the two above also stretch to the bottom.
+  // push this column down) and switching between panels does not move it.
+  // Only Context also stretches to the bottom.
   const layout = resolveHudRailLayout({
     viewportHeight,
     panelHeight: naturalHeight,

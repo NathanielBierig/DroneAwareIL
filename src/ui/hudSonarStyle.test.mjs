@@ -21,12 +21,7 @@ import {
   isCyberSonarEnabled,
   setCyberSonarEnabled,
 } from '../cyberSonar.js';
-import { GEV_ACTION_SCHEMAS } from '../voice/actionSchemas.js';
-import { createGevActionRunner } from '../voice/gevActions.js';
-import { StyleManager } from './applicationShell.js';
 import { setCyberSonarControls } from './cyberSonarControls.js';
-import { createPinia } from 'pinia';
-import { useDisplayStore } from './stores/display.js';
 import { VisualSettings } from './visualSettings.js';
 import { normalizeShot } from '../scenes/project.js';
 import {
@@ -333,62 +328,6 @@ test('Sonar controls apply under Tactical and Minimal and still validate input',
   }
 });
 
-test('Display and voice HUD routes offer Tactical and Minimal, and Cyber turns Sonar on', async (t) => {
-  const makeOwner = () => {
-    const { owner, hud, root } = styleOwner(t, 'tactical');
-    owner.setStyle('noir');
-    owner.setHudLayout = (...args) =>
-      StyleManager.prototype.setHudLayout.call(owner, ...args);
-    owner.getControlState = () => ({
-      hud: { layout: hud.getVariant(), visible: true },
-    });
-    return { owner, hud, root };
-  };
-
-  const display = makeOwner();
-  const store = useDisplayStore(createPinia());
-  const token = store.connect({
-    setHudLayout: (value) => display.owner.setHudLayout(value),
-    setStyle: (value) => display.owner.setStyle(value),
-  });
-  store.act('setHudLayout', 'minimal');
-  assert.equal(display.hud.getVariant(), 'minimal');
-  // Switching layouts never changes the visual preset.
-  assert.equal(display.owner.activeStyle, 'noir');
-  store.act('setStyle', 'anime');
-  assert.equal(display.owner.activeStyle, 'anime');
-  store.detach(token);
-
-  const setHud = GEV_ACTION_SCHEMAS.find((tool) => tool.name === 'set_hud');
-  assert.deepEqual(setHud.parameters.properties.layout.enum, HUD_LAYOUTS);
-
-  const voice = makeOwner();
-  const eventSource = { addEventListener() {}, removeEventListener() {} };
-  const viewer = {
-    camera: { moveEnd: { addEventListener() {} } },
-    clock: { onTick: { addEventListener: () => () => {} } },
-    canvas: eventSource,
-    scene: { canvas: eventSource },
-  };
-  const runVoiceAction = createGevActionRunner({
-    viewer,
-    styleManager: voice.owner,
-    dataManager: {},
-  });
-  const minimal = await runVoiceAction('set_hud', { layout: 'minimal' });
-  assert.equal(minimal.ok, true);
-  assert.equal(voice.hud.getVariant(), 'minimal');
-  assert.equal(isCyberSonarEnabled(voice.root), false);
-  const legacy = await runVoiceAction('set_hud', { layout: 'cyber' });
-  assert.equal(legacy.ok, true);
-  assert.equal(legacy.layout, 'tactical');
-  assert.equal(voice.hud.getVariant(), 'tactical');
-  assert.equal(isCyberSonarEnabled(voice.root), true);
-  assert.equal(voice.owner.activeStyle, 'noir');
-  const unknown = await runVoiceAction('set_hud', { layout: 'operator' });
-  assert.equal(unknown.ok, false);
-});
-
 test('style presets keep their own HUD layout and never touch Sonar', (t) => {
   const { owner, hud, root } = styleOwner(t);
   setCyberSonarEnabled(true, root);
@@ -549,7 +488,7 @@ test('the desktop bottom row: credits on the Power Up baseline, the dock lifted,
       );
       assert.match(
         trays,
-        /:has\(#command-dock > #gev-voice-control\)\s*\)\s*#cesium-credits\s*\.cesium-widget-credits \{\s*width: max-content;\s*max-width: calc\(100vw - 1\.5rem - 26rem\);/,
+        /:not\(\.recording-mode\)\s*#cesium-credits\s*\.cesium-widget-credits \{\s*width: max-content;\s*max-width: calc\(100vw - 1\.5rem - 26rem\);/,
       );
       return anchor && box && [null, anchor[1], box[1]];
     })(),
@@ -594,8 +533,8 @@ test('the desktop bottom row: credits on the Power Up baseline, the dock lifted,
   // There the readout clears the row under it, however many lines it wraps
   // onto (--credit-line-height).
   assert.match(
-    read('./styles/omnibar-dock.css'),
-    /html\[dir='rtl'\] \*\):not\(\.context-docked\)\s*#intel-hud\[data-variant='tactical'\]\s*\.hud-bottom-right \{\s*bottom: max\(3\.375rem, var\(--omnibar-credits-clear\)\);/,
+    read('./styles/desktop-dock.css'),
+    /html\[dir='rtl'\] \*\):not\(\.context-docked\)\s*#intel-hud\[data-variant='tactical'\]\s*\.hud-bottom-right \{\s*bottom: max\(3\.375rem, var\(--desktop-credits-clear\)\);/,
   );
   const locale = read('./styles/locale-picker.css');
   assert.match(locale, /#corner-actions \{[^}]*inset-inline-end: 0\.9rem;/);
@@ -637,16 +576,6 @@ test('the desktop bottom row: credits on the Power Up baseline, the dock lifted,
     ),
     dockFloor + DOCK_HEIGHT + 12,
   );
-  // The dock's panels lose the dock's rise from their height budgets.
-  assert.match(
-    wide,
-    /\.gev-voice-panel \{[^}]*calc\(100dvh - 12rem - 74px \+ 2vh - var\(--gev-provider-lift, 0px\)\)/,
-  );
-  assert.match(
-    block(read('./styles/ai-chat.css'), '@media (min-width: 1200px)'),
-    /#gev-chat-panel \{\s*max-height: min\(34rem, calc\(100dvh - 10rem - 74px \+ 2vh\)\);/,
-  );
-
   // Below 1200px the corners keep the committed layout: the coordinates clear
   // the raised credit row's logo line by 6px.
   assert.ok(
@@ -663,10 +592,10 @@ test('the desktop bottom row: credits on the Power Up baseline, the dock lifted,
       rem >=
       5 * rem + CREDIT_HEIGHT + 6,
   );
-  // The desktop Omnibar layout outranks these rules; its readout keeps the
+  // The desktop layout outranks these rules; its readout keeps the
   // same 8px above Power Up.
   const omnibarReadout = value(
-    read('./styles/omnibar-dock.css'),
+    read('./styles/desktop-dock.css'),
     /#intel-hud\[data-variant='tactical'\] \.hud-bottom-right \{\s*bottom: ([\d.]+)rem;/,
   );
   assert.equal(omnibarReadout * rem, POWER_UP.bottom + POWER_UP.height + 8);
@@ -769,25 +698,21 @@ test('shared panel hooks affect only opted-in rail surfaces without overriding d
   );
 });
 
-test('the Omnibar dock sits above the World Timeline, and narrow corners clear the dock', () => {
-  const css = read('./styles/omnibar-dock.css');
+test('the desktop dock sits above the World Timeline, and narrow corners clear the dock', () => {
+  const css = read('./styles/desktop-dock.css');
   // The bar takes the dock's floor; the dock and the field inside it rise by
   // the bar's lift (world-timeline.css), as the plain dock does.
   assert.match(
     css,
-    /#world-timeline \{\s*bottom: var\(--omnibar-dock-bottom\);/,
+    /#world-timeline \{\s*bottom: var\(--desktop-dock-bottom\);/,
   );
   assert.match(
     css,
-    /--omnibar-dock-raised: calc\(\s*var\(--omnibar-dock-bottom\) \+ var\(--world-timeline-lift, 0px\)\s*\);/,
+    /--desktop-dock-raised: calc\(\s*var\(--desktop-dock-bottom\) \+ var\(--world-timeline-lift, 0px\)\s*\);/,
   );
   assert.match(
     css,
-    /#command-dock \{[^}]*bottom: var\(--omnibar-dock-raised\);/,
-  );
-  assert.match(
-    css,
-    /#gev-omnibar \{[^}]*bottom: calc\(var\(--omnibar-dock-raised\) \+ 11px\);/,
+    /#command-dock \{[^}]*bottom: var\(--desktop-dock-raised\);/,
   );
   assert.doesNotMatch(css, /--world-timeline-lift\s*:/);
   const lift = read('./styles/world-timeline.css').match(
@@ -798,7 +723,7 @@ test('the Omnibar dock sits above the World Timeline, and narrow corners clear t
   );
   assert.ok(lift && height && Number(lift[1]) > Number(height[1]));
   const corners = css.match(
-    /--omnibar-coordinates-bottom: max\(\s*calc\(var\(--omnibar-dock-raised\) \+ (\d+)px \+ (\d+)px\)/,
+    /--desktop-coordinates-bottom: max\(\s*calc\(var\(--desktop-dock-raised\) \+ (\d+)px \+ (\d+)px\)/,
   );
   assert.ok(corners);
   assert.equal(Number(corners[1]), 56);

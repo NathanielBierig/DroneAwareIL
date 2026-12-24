@@ -1,5 +1,9 @@
 # Renderer contract
 
+> **Issue 68 (December 2026):** the upstream layers this map never showed,
+> and the voice assistant, were removed. Any passage or measurement below that
+> still names one is upstream history.
+
 The renderer contract is what the application asks of a 3D renderer. The
 Cesium renderer draws the application through it, and the stub renderer
 stands in for it in tests. The contract is version `0`. Today the application
@@ -726,8 +730,7 @@ on (no `renderer.id`, no engine type, no engine object's presence).
   application on the stub with no capability at all. It fails when the page
   requests any Cesium module or asset, when the credits line is not shown
   with its data credits, on a page or console error, or when a
-  data layer (flights, military aircraft, transit, traffic, CCTV, vessels,
-  weather, wind, satellites, FIRMS, wildlife, shipwrecks, news) fails to
+  data layer (flights, weather, wind) fails to
   turn on or off; `--strict` also fails
   a layer that draws nothing on the stub (it needs the live feeds).
   `src/app/scene.test.mjs` runs the scene itself on the stub in Node.

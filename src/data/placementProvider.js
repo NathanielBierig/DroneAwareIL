@@ -10,7 +10,7 @@
  * Layers consult a provider only while live: following the world clock, the
  * layer's own motion places every contact.
  *
- * @typedef {'aircraft'|'military'|'vessels'|'transit'|'rail'} PlacementKind
+ * @typedef {'aircraft'} PlacementKind
  *
  * @typedef {object} PlacementFix
  * @property {number} timeMs The fix's own time, Unix ms.
@@ -22,7 +22,6 @@
  * @property {number} [courseDeg] Reported course over ground, NaN for none.
  * @property {number} [headingDeg] Reported heading, NaN for none.
  * @property {boolean} [onGround] Reported on the ground (aircraft).
- * @property {string} [feedId] The feed the contact belongs to (transit, rail).
  *
  * @typedef {object} Placement
  * @property {number} lat
@@ -47,13 +46,7 @@
  */
 
 /** The kinds of contact a provider may place. */
-export const PLACEMENT_KINDS = Object.freeze([
-  'aircraft',
-  'military',
-  'vessels',
-  'transit',
-  'rail',
-]);
+export const PLACEMENT_KINDS = Object.freeze(['aircraft']);
 
 const finiteOr = (value, fallback) =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;

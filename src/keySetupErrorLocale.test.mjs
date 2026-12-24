@@ -23,14 +23,14 @@ const local = {
 // (server/standalone/key-setup.js), with the English the server writes.
 const refusals = () => [
   validateKeySetupUpdates(
-    collectKeyUpdates([{ envVar: 'OPENAI_API_KEY', value: '"sk-abc123"' }]),
+    collectKeyUpdates([{ envVar: 'CESIUM_ION_TOKEN', value: '"sk-abc123"' }]),
   ),
   validateKeySetupUpdates(
-    collectKeyUpdates([{ envVar: 'OPENAI_API_KEY', value: 'sk abc123' }]),
+    collectKeyUpdates([{ envVar: 'CESIUM_ION_TOKEN', value: 'sk abc123' }]),
   ),
-  validateKeySetupUpdates({ OPENAI_API_KEY: 'x'.repeat(600) }),
-  validateKeySetupUpdates({ OPENAI_API_KEY: ' ' }),
-  validateKeySetupUpdates({ OPENAI_API_KEY: 42 }),
+  validateKeySetupUpdates({ CESIUM_ION_TOKEN: 'x'.repeat(600) }),
+  validateKeySetupUpdates({ CESIUM_ION_TOKEN: ' ' }),
+  validateKeySetupUpdates({ CESIUM_ION_TOKEN: 42 }),
   validateKeySetupUpdates({ PATH: '/usr/bin' }),
   validateKeySetupUpdates({}),
   validateKeySetupUpdates([]),
@@ -58,9 +58,9 @@ const refusals = () => [
   { error: 'Invalid JSON', code: 'invalid-json' },
   {
     error:
-      'OPENAI_API_KEY is configured outside Provider Settings and can only be changed where it was set',
+      'CESIUM_ION_TOKEN is configured outside Provider Settings and can only be changed where it was set',
     code: 'external',
-    params: { name: 'OPENAI_API_KEY' },
+    params: { name: 'CESIUM_ION_TOKEN' },
   },
   {
     error:

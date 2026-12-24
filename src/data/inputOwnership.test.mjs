@@ -206,9 +206,7 @@ test('ambient selection handlers never claim the pointer themselves', () => {
   for (const file of [
     'src/input/dispatcher.js',
     'src/data/localGeojsonCore.js',
-    'src/data/cctvGizmo.js',
-    'src/layers/vessels/selection.js',
-    'src/layers/satellites/interaction.js',
+    'src/layers/flights/tracking.js',
   ]) {
     assert.doesNotMatch(
       read(file),

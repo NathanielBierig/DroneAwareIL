@@ -1,7 +1,7 @@
 /**
  * @module cockpitSubjectProviders
  * @description Subject providers: kinds of subject an application adds to the
- * Cockpit beside its own aircraft, satellite and vessel. A provider names the
+ * Cockpit beside its own aircraft. A provider names the
  * subject entry would take, holds it while the view rides it, hands the camera
  * a frame each update and the HUD a view model, and releases it on exit. Core
  * knows nothing else about it.
@@ -14,11 +14,7 @@
  */
 
 /** The kinds the Cockpit rides itself; no provider may take one. */
-export const COCKPIT_BUILT_IN_KINDS = Object.freeze([
-  'aircraft',
-  'satellite',
-  'vessel',
-]);
+export const COCKPIT_BUILT_IN_KINDS = Object.freeze(['aircraft']);
 
 /** The tones a provider's HUD texts may take. */
 export const COCKPIT_SUBJECT_TONES = Object.freeze([

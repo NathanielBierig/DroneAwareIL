@@ -12,7 +12,7 @@ import {
 const names = (tools) => tools.map((tool) => tool.name);
 
 test('each surface offers the tools the table does not turn off', () => {
-  for (const surface of ['mcp', 'voice']) {
+  for (const surface of ['mcp']) {
     const offered = names(toolsForSurface(coreTools, surface));
     const expected = names(coreTools).filter(
       (name) => TOOL_SURFACES[name]?.[surface] !== false,
@@ -26,34 +26,19 @@ test('each surface offers the tools the table does not turn off', () => {
     'aircraft_in_area',
   ])
     assert.ok(mcp.includes(name), name);
-  for (const name of [
-    'search_places',
-    'plan_route',
-    'get_weather',
-    'get_hud_caption',
-  ])
+  for (const name of ['search_places', 'plan_route', 'get_weather'])
     assert.ok(!mcp.includes(name), name);
-  const voice = names(toolsForSurface(coreTools, 'voice'));
-  assert.ok(voice.includes('get_weather'));
-  assert.ok(voice.includes('situation_brief'));
-  assert.ok(!voice.includes('military_awareness'));
-  assert.ok(!voice.includes('aircraft_in_area'));
 });
 
-test('overrides turn a tool on or off for one surface', () => {
-  const voice = names(
-    toolsForSurface(coreTools, 'voice', {
-      get_weather_map: { voice: true },
-      get_weather: { voice: false },
+test('overrides turn a tool on or off for a surface', () => {
+  const mcp = names(
+    toolsForSurface(coreTools, 'mcp', {
+      get_weather: { mcp: true },
+      get_weather_map: { mcp: false },
     }),
   );
-  assert.ok(voice.includes('get_weather_map'));
-  assert.ok(!voice.includes('get_weather'));
-  assert.ok(
-    !names(
-      toolsForSurface(coreTools, 'mcp', { get_weather: { mcp: false } }),
-    ).includes('get_weather'),
-  );
+  assert.ok(mcp.includes('get_weather'));
+  assert.ok(!mcp.includes('get_weather_map'));
 });
 
 test('every table entry names a core tool and a known surface', () => {
@@ -61,7 +46,7 @@ test('every table entry names a core tool and a known surface', () => {
   for (const [name, entry] of Object.entries(TOOL_SURFACES)) {
     assert.ok(names.has(name), name);
     for (const key of Object.keys(entry))
-      assert.ok(['voice', 'mcp'].includes(key), `${name}: ${key}`);
+      assert.ok(['mcp'].includes(key), `${name}: ${key}`);
   }
 });
 
@@ -82,8 +67,8 @@ test('a surface view hides tools from clients but not from composites', async ()
   });
   const view = catalogForSurface(
     composeCatalog({ tools: [leaf, outer] }),
-    'voice',
-    { leaf: { voice: false } },
+    'mcp',
+    { leaf: { mcp: false } },
   );
   assert.deepEqual(
     view.list().map((tool) => tool.name),
@@ -103,12 +88,11 @@ test('unknown surfaces and tool names are rejected', () => {
     /Unknown tool surface/,
   );
   assert.throws(
-    () => toolsForSurface(coreTools, 'voice', { get_wether: { voice: false } }),
+    () => toolsForSurface(coreTools, 'mcp', { get_wether: { mcp: false } }),
     /Unknown tool: get_wether/,
   );
   assert.throws(
-    () =>
-      toolsForSurface(coreTools, 'voice', { get_weather: { voise: false } }),
+    () => toolsForSurface(coreTools, 'mcp', { get_weather: { voise: false } }),
     /Unknown tool surface for get_weather: voise/,
   );
 });

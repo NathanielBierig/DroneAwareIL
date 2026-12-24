@@ -134,9 +134,9 @@ test('tracked entry factory pins the production protected-lane policy', () => {
   assert.equal(entry.edgeFade, 'keyhole');
 });
 
-test('selected camera readout carries tactical animation and fixed badge clearance', () => {
-  const entry = createTrackedOverlayEntry(withEntityRecord({ id: 'alpr:42' }, { displayPosition: () => ({ x: 1, y: 2, z: 3 }), labelModel: {
-      title: 'ALPR-0042', details: ['OSM MAPPED'], accent: '#ff6474',
+test('a tactical readout carries tactical animation and fixed badge clearance', () => {
+  const entry = createTrackedOverlayEntry(withEntityRecord({ id: 'contact:42' }, { displayPosition: () => ({ x: 1, y: 2, z: 3 }), labelModel: {
+      title: 'CONTACT-0042', details: ['MAPPED'], accent: '#ff6474',
       cardStyle: 'tactical', selected: true, leaderStyle: 'elbow',
       leaderAnimationMs: 440, leaderAnimationStartedAt: 100, leaderDrawRatio: 0.68,
       anchorRadiusPx: 30, anchorRadiusScale: null,
@@ -195,51 +195,25 @@ test('tracked entity publishes a protected host entry backed by the frame cache'
   }
 });
 
-test('selection lifecycle leaves installations to their own entry and retains ALPR cards', () => {
+test('a selected static context publishes no tracked card, and destroy clears the source', () => {
   const originalWindow = globalThis.window;
   const fakeWindow = new EventTarget();
   const changed = makeCesiumEvent();
   const { viewer } = followingViewer(null, changed);
   const recorder = makeHostRecorder();
-  const installation = withEntityRecord({}, { trackedId: 'installations:fort-test', displayPosition: () => ({ x: 1, y: 2, z: 3 }), labelModel: { title: 'FORT TEST', details: ['AIRFIELD'], accent: '#5aa9ff' } });
+  const site = withEntityRecord({}, { trackedId: 'dams:test', displayPosition: () => ({ x: 1, y: 2, z: 3 }), labelModel: { title: 'TEST DAM', details: ['DAM'], accent: '#5aa9ff' } });
   globalThis.window = fakeWindow;
   _setTrackedOverlayHostForTest(recorder.host);
   try {
     initTrackedReadout(viewer);
     const setsBefore = recorder.calls.filter(({ op }) => op === 'set').length;
     fakeWindow.dispatchEvent(new CustomEvent('gev:entity-selected', {
-      detail: { layerId: 'ais-live-vessels', entity: installation },
+      detail: { layerId: 'local-dams', entity: site },
     }));
     assert.equal(recorder.calls.filter(({ op }) => op === 'set').length, setsBefore);
 
-    fakeWindow.dispatchEvent(new CustomEvent('gev:entity-selected', {
-      detail: { layerId: 'military-installations', entity: installation },
-    }));
     assert.equal(getActiveTrackedReadoutId(), null);
-    assert.equal(recorder.calls.filter(({ op }) => op === 'set').length, setsBefore, 'installation selection cannot create a second overlay');
-
-    // ALPR cameras are static context too: a click publishes the same card.
-    const camera = withEntityRecord({}, { trackedId: 'alpr:42', displayPosition: () => ({ x: 4, y: 5, z: 6 }), labelModel: { title: 'FLOCK SAFETY ALPR', details: ['CITY PD'], accent: '#ff66c4' } });
-    fakeWindow.dispatchEvent(new CustomEvent('gev:entity-selected', {
-      detail: { layerId: 'alpr-cameras', entity: camera },
-    }));
-    assert.equal(getActiveTrackedReadoutId(), 'alpr:42');
-    assert.equal(recorder.calls.filter(({ op }) => op === 'set').at(-1).entries[0].title, 'FLOCK SAFETY ALPR');
-
-    fakeWindow.dispatchEvent(new CustomEvent('gev:entity-selected', {
-      detail: { layerId: 'ais-live-vessels', entity: installation },
-    }));
-    assert.equal(getActiveTrackedReadoutId(), null, 'sibling selection clears an installation card');
-
-    fakeWindow.dispatchEvent(new CustomEvent('gev:entity-selected', {
-      detail: { layerId: 'military-installations', entity: installation },
-    }));
-
-    fakeWindow.dispatchEvent(new CustomEvent('gev:entity-selection-cleared', {
-      detail: { layerId: 'military-installations' },
-    }));
-    assert.equal(getActiveTrackedReadoutId(), null);
-    assert.ok(recorder.calls.some(({ op }) => op === 'clear'));
+    assert.equal(recorder.calls.filter(({ op }) => op === 'set').length, setsBefore, 'a selection cannot create a second overlay');
 
     const clearsBeforeDestroy = recorder.calls.filter(({ op }) => op === 'clear').length;
     destroyTrackedReadout();
@@ -267,11 +241,9 @@ test('trackedReadout cannot resurrect a dedicated canvas or render listener', as
   }
 });
 
-test('tracking layers write the record\'s labelModel and expose only their cached display positions', async () => {
+test('the flights layer writes the record\'s labelModel and exposes only its cached display positions', async () => {
   const files = await Promise.all([
     'flights.js',
-    'militaryFlights.js',
-    'satellites.js',
   ].map(async (name) => [name, readLayerSource(new URL(`./${name}`, import.meta.url))]));
   const sources = Object.fromEntries(files);
   for (const [name, source] of files) {
@@ -280,18 +252,11 @@ test('tracking layers write the record\'s labelModel and expose only their cache
     assert.doesNotMatch(source, /\.gev(LabelModel|DisplayPosition|VisualPosition|TrackedId|SelectionOrigin)\b/, `${name} hangs no tracked state on the entity`);
   }
   assert.match(sources['flights.js'], /entityRecord\([^)]*\)\.displayPosition\s*=\s*parts\.motion\._trackedDisplayCached/);
-  assert.match(sources['militaryFlights.js'], /entityRecord\([^)]*\)\.displayPosition\s*=\s*parts\.motion\._trackedDisplayCached/);
-  assert.match(
-    sources['satellites.js'],
-    /entityRecord\([^)]*\)\.displayPosition\s*=\s*_trackedDisplayCached/,
-  );
   assert.equal(sources['flights.js'].includes('_trackedEntity.label.text'), false);
-  assert.equal(sources['militaryFlights.js'].includes('_trackedEntity.label.text'), false);
-  assert.equal(sources['satellites.js'].includes('_trackedEntity.label.text'), false);
 });
 
-test('civilian and military trail heads use the lower-centre model anchor', async () => {
-  const files = await Promise.all(['flights.js', 'militaryFlights.js'].map(async (name) => (
+test('trail heads use the lower-centre model anchor', async () => {
+  const files = await Promise.all(['flights.js'].map(async (name) => (
     [name, readLayerSource(new URL(`./${name}`, import.meta.url))]
   )));
   for (const [name, source] of files) {

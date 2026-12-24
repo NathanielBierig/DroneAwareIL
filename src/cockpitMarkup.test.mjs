@@ -3,9 +3,7 @@ import {
   shellMethod,
 } from './testSupport/readShellSource.mjs';
 import { renderApplicationHtml } from './testSupport/applicationHtml.mjs';
-import { readLayerSource } from './testSupport/readLayerSource.mjs';
 import { PanelLayoutController } from './ui/panelLayoutController.js';
-import { readShellElements } from './ui/shellElements.js';
 import { readStylesheet } from './testSupport/readStylesheet.mjs';
 import { SceneControls } from './ui/sceneControls.js';
 import { isRenderedOnScreen } from './ui/cockpitPresentation.js';
@@ -19,28 +17,13 @@ import {
 import { cycleVisionMode } from './ui/cockpitInstruments.js';
 import { createVisionState } from './ui/cockpitInstrumentState.js';
 import { COCKPIT_VISION_MODES } from './cockpitVisionPolicy.js';
-import { updateContext as cockpitContext } from './ui/cockpitContext.js';
 import {
   syncSignalLayout,
-  setContextCollapsed,
   setSignalCollapsed,
 } from './ui/cockpitLayout.js';
 import { createBriefState } from './ui/cockpitBriefPages.js';
 import { publishBriefView, setBriefAutoRotate } from './ui/cockpitBriefing.js';
 import { CockpitDisplayPortal } from './ui/cockpitDisplayPortal.js';
-import { _handleContextLayerChange } from './ui/contextLayerChanges.js';
-import { clearSelectedLayers } from './ui/contextActions.js';
-import { _selectContextMode } from './ui/contextTransactions.js';
-import { _restoreContextSession } from './ui/contextSession.js';
-import { readFileSync as readRadioSource } from 'node:fs';
-const radioBindings = readRadioSource(
-  new URL('./ui/radioBindings.js', import.meta.url),
-  'utf8',
-);
-const radioPresentation = readRadioSource(
-  new URL('./ui/radioPresentation.js', import.meta.url),
-  'utf8',
-);
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -58,16 +41,8 @@ const sceneDirector = fs.readFileSync(
   path.join(ROOT, 'src', 'scenes', 'director.js'),
   'utf8',
 );
-const manager = fs.readFileSync(
-  path.join(ROOT, 'src', 'data', 'lifecycle.js'),
-  'utf8',
-);
-const contextLayer = readLayerSource(
-  path.join(ROOT, 'src', 'data', 'militaryAwareness.js'),
-  'utf8',
-);
-const voiceActions = fs.readFileSync(
-  path.join(ROOT, 'src', 'voice', 'gevActions.js'),
+const displayDisclosure = fs.readFileSync(
+  new URL('./ui/cockpitDisplayDisclosure.js', import.meta.url),
   'utf8',
 );
 
@@ -170,12 +145,11 @@ test('Cockpit vision cycle exposes every map preset exactly once', () => {
   assert.match(html, /id="cockpit-vision-current-label"[^>]*>NORMAL<\/strong>/);
   assert.match(
     cockpitEnter.toString(),
-    // Orbit alone opens optical (src/ui/cockpitOrbitalView.test.mjs).
-    /this\.setVisionMode\(\s*satellite \? 'optical' : this\.getInitialVisionMode\(\)\s*,?\s*\)/,
+    /this\.setVisionMode\(this\.getInitialVisionMode\(\)\)/,
     'Cockpit must enter on the mode matching the active map preset',
   );
   assert.match(
-    readRadioSource(
+    fs.readFileSync(
       new URL('./ui/cockpitCoordinator.js', import.meta.url),
       'utf8',
     ),
@@ -202,17 +176,6 @@ test('Cockpit vision cycle exposes every map preset exactly once', () => {
   assert.match(ui, /setStyle\([\s\S]*?this\._syncCockpitInheritedStyle\(\);/);
 });
 
-test('Contacts uses the approved radar icon', () => {
-  const button = html.match(
-    /<button\b[^>]*\bid="global-context-flights-btn"[\s\S]*?<\/button>/,
-  );
-  assert.ok(button, 'Contacts button is missing');
-  assert.match(
-    button[0],
-    /material-symbols-outlined"[^>]*aria-hidden="true">radar<\/span>/,
-  );
-});
-
 test('Cockpit Escape handling precedes form-control shortcut suppression and focus is restored', () => {
   const keydown = cockpitKeyDown.toString();
   assert.ok(keydown, 'Cockpit keyboard handler is missing');
@@ -235,8 +198,8 @@ test('Cockpit Escape handling precedes form-control shortcut suppression and foc
   assert.doesNotMatch(exit, /applyTrackedCameraFrame/);
   assert.match(
     ui,
-    /restoreTrackingFrame: \(entity\) => \{[\s\S]*?readEntityRecord\(entity\)\?\.trackedId[\s\S]*?flightsLayer\.refocusTrackedById[\s\S]*?militaryFlightsLayer\.refocusTrackedById/,
-    'Cockpit exit must return camera-frame ownership through the source layer so Contact Focus cannot accumulate a second owner',
+    /restoreTrackingFrame: \(entity\) => \{[\s\S]*?readEntityRecord\(entity\)\?\.trackedId[\s\S]*?flightsLayer\.refocusTrackedById/,
+    'Cockpit exit must return camera-frame ownership through the source layer so another focus cannot accumulate a second owner',
   );
 });
 
@@ -244,78 +207,14 @@ test('open utilities own the first Escape and Cockpit leaves C alone', () => {
   const keydown = cockpitKeyDown.toString();
   assert.ok(keydown, 'Cockpit keyboard handler is missing');
   assert.match(keydown, /if \(this\.isUtilityDisclosureOpen\?\.\(\)\) return;/);
-  // C is the app-wide CCTV shortcut; Cockpit never claims it.
   assert.doesNotMatch(keydown, /=== 'c'/);
 });
 
-test('the Contact panel never hides itself out from under its own NEXT button', () => {
-  const updateContext = cockpitContext.toString();
-  assert.ok(updateContext, 'Cockpit updateContext is missing');
-  const body = updateContext;
-  // Pin the real presentation owner to the readout policy: PREVIOUS/NEXT
-  // remains reachable unless no Context snapshot exists at all.
-  assert.match(body, /resolveCockpitContextReadout\(\{ snapshot, info \}\)/);
-  assert.match(
-    body,
-    /if \(!readout\.visible\) \{[\s\S]*?this\.showContextCard\(false\);/,
-  );
-  assert.equal(
-    (body.match(/this\.showContextCard\(false\)/g) || []).length,
-    1,
-    'the panel has exactly one hide path, and it is the no-snapshot standby case',
-  );
-  assert.doesNotMatch(
-    body,
-    /snapshot\.subject\?\.layerId !== info\.layerId/,
-    'subject identity must never gate panel visibility again',
-  );
-  // A foreign subject dashes the nose-relative arrow/bearing only.
-  assert.match(body, /readout\.aircraftRelative/);
-  assert.match(body, /'BRG —'/);
-  // A culled subject holds last-known content behind the CONTACT LOST cue.
-  assert.match(body, /readout\.contactLost/);
-  assert.match(body, /CONTACT LOST/);
-  assert.match(body, /view\.state = 'lost'/);
-  assert.match(
-    body,
-    /if \(readout\.contactLost\) \{/,
-    'the CONTACT LOST branch is missing',
-  );
-  // PREVIOUS/NEXT must be written before any early return, so the operator can
-  // always step off the current contact — including a lost one.
-  const navIndex = body.indexOf('view.canNext =');
-  const lostIndex = body.indexOf('if (readout.contactLost)');
-  assert.ok(
-    navIndex >= 0 && lostIndex > navIndex,
-    'nav state must be written before the CONTACT LOST return',
-  );
-  assert.equal(
-    (body.match(/view\.canNext =/g) || []).length,
-    1,
-    'one owner for the NEXT enabled state, reached by every visible path',
-  );
-  assert.match(
-    css,
-    /\.cockpit-context-window\[data-state='lost'\]/,
-    'CONTACT LOST reuses the panel-level data-state cue that "uncertain" already uses',
-  );
-});
-
-test('the cockpit reads its aircraft from the layer the camera follows', () => {
+test('the cockpit reads its aircraft from the flights layer', () => {
   const read = readAircraftInfo.toString();
   assert.ok(read, 'readAircraftInfo is missing');
   assert.match(read, /resolveTrackedAircraftInfo\(\{/);
-  assert.match(read, /trackedId: followed\?\.key/);
-  // In cockpit mode the controller stops the camera following, so its own
-  // handle is the tracked identity there.
-  assert.match(read, /followedOf\(this\.viewer\) \|\| this\.trackedFollow/);
-});
-
-test('programmatic Context layer changes cannot bypass explicit expansion policy', () => {
-  assert.doesNotMatch(
-    _handleContextLayerChange.toString(),
-    /setPanelCollapsed\('global-context-panel', false\)/,
-  );
+  assert.match(read, /flightsLayer\.getTrackedInfo/);
 });
 
 test('share startup isolates panel defaults from recipient-local collapse preferences', () => {
@@ -349,7 +248,7 @@ test('share startup isolates panel defaults from recipient-local collapse prefer
   );
 });
 
-test('Cockpit owns a focused shared Display portal and compact Radio controls', () => {
+test('Cockpit owns a focused shared Display portal', () => {
   const hiddenRule = css.match(
     /body\.cockpit-mode\s*:is\(([^)]*)\)\s*\{\s*display:\s*none\s*!important;/,
   );
@@ -436,20 +335,6 @@ test('Cockpit owns a focused shared Display portal and compact Radio controls', 
   );
   assert.doesNotMatch(html, /id="cockpit-(?:hud|detection|models3d)-toggle"/);
   assert.match(
-    html,
-    /id="cockpit-radio-toggle-btn"[^>]*aria-controls="cockpit-radio-panel"/,
-  );
-  assert.match(html, /id="cockpit-radio-toggle-btn"[^>]*>◀<\/button>/);
-  assert.match(
-    html,
-    /data-cockpit-launcher="radio"[\s\S]*?id="cockpit-radio-toggle-btn"/,
-  );
-  const cockpitRadio = html.match(
-    /id="cockpit-radio-panel"[\s\S]*?<\/div>\s*<\/div>\s*<div class="cockpit-utility-rail/,
-  );
-  assert.ok(cockpitRadio, 'Cockpit compact Radio controls are missing');
-  assert.doesNotMatch(cockpitRadio[0], /radio-filter|radio-tuner/);
-  assert.match(
     css,
     /\.cockpit-utility-controls[\s\S]*?top:\s*var\(\s*--cockpit-utility-top/,
   );
@@ -484,26 +369,12 @@ test('Cockpit owns a focused shared Display portal and compact Radio controls', 
     /#cockpit-display-panel\s*\{[\s\S]*?display:\s*flex;[\s\S]*?gap:\s*7px;[\s\S]*?padding:\s*0;[\s\S]*?border-top:\s*0;/,
   );
   assert.doesNotMatch(ui, /--cockpit-display-tab-width/);
-  // These two widths size Cockpit Radio and nothing else. They were named for
-  // the Map Stack panel that once shared them; a Radio-specific name is what
-  // keeps a later Map Stack cleanup from silently resizing Radio.
-  assert.match(css, /--cockpit-radio-collapsed-width:\s*148px/);
-  assert.match(css, /--cockpit-radio-expanded-width:\s*232px/);
   assert.doesNotMatch(css, /--map-stack-(?:collapsed|expanded)-width/);
   assert.doesNotMatch(
     html,
     /id="stack-panel"/,
     'the retired Map Stack panel must not remain in Cockpit layout',
   );
-  assert.match(
-    css,
-    /\[data-cockpit-launcher='radio'\]\s*\{\s*width:\s*var\(\s*--cockpit-radio-collapsed-width, 148px\)/,
-  );
-  assert.match(
-    css,
-    /is-expanded:has\(\[data-cockpit-launcher='radio'\]\)[\s\S]*?--cockpit-radio-expanded-width/,
-  );
-  assert.doesNotMatch(ui, /--cockpit-radio-tab-width/);
   assert.doesNotMatch(css, /\.cockpit-utility-launcher:hover/);
   const desktopUtilityCss = css.slice(
     css.indexOf('.cockpit-utility-controls {'),
@@ -515,22 +386,6 @@ test('Cockpit owns a focused shared Display portal and compact Radio controls', 
   assert.doesNotMatch(
     desktopUtilityCss,
     /\.cockpit-utility-controls:has\(\.cockpit-utility-control\.is-expanded\)/,
-  );
-  assert.match(
-    css,
-    /\.cockpit-utility-controls\.layout-primary-only[\s\S]*?display:\s*none/,
-  );
-  assert.match(
-    css,
-    /@media \(max-width:\s*760px\)[\s\S]*?\.cockpit-utility-controls:has\(\.cockpit-utility-control\.is-expanded\)[\s\S]*?display:\s*none/,
-  );
-  assert.match(
-    syncSignalLayout.toString(),
-    /resolveCockpitUtilityLayout\(\{\s*availableHeight,\s*expandedHeight,\s*collapsedHeight,?\s*\}\)/,
-  );
-  assert.match(
-    syncSignalLayout.toString(),
-    /primaryOnly: utilityLayout\.primaryOnly,\s*hideCollapsed: utilityLayout\.primaryOnly,/,
   );
 });
 
@@ -562,45 +417,6 @@ test('Visual orders Parameters below Detection, 3D below them, and Clean UI abov
   assert.doesNotMatch(ui, /\['presets',/);
 });
 
-test('Clear Selected Layers uses one adopted batch and discards Context restoration state', () => {
-  assert.match(
-    manager,
-    /async clearSelectedLayers\([\s\S]*?\.filter\(\(\[, entry\]\) => this\._effectiveEnabled\(entry\)\)[\s\S]*?\.reverse\(\)/,
-  );
-  assert.match(
-    manager,
-    /for \(const \{ layerId, intentEpoch \} of targets\)[\s\S]*?visibilityIntentEpoch !== intentEpoch[\s\S]*?await this\.setEnabled\(layerId, false/,
-  );
-  assert.match(
-    clearSelectedLayers.toString(),
-    /if \(this\._clearSelectedLayersPromise\) return this\._clearSelectedLayersPromise/,
-  );
-  assert.match(
-    _selectContextMode.toString(),
-    /async function _selectContextMode\([\s\S]*?if \(this\._clearSelectedLayersPromise\) return false/,
-  );
-  assert.match(
-    clearSelectedLayers.toString(),
-    /this\._contextModeGeneration[\s\S]*?this\._contextSessionSnapshot = null;[\s\S]*?this\._contextRestoreState = null;/,
-  );
-  assert.match(
-    clearSelectedLayers.toString(),
-    /if \(this\._contextRestoreState\) this\._contextRestoreState\.cancelled = true/,
-  );
-  assert.match(
-    _restoreContextSession.toString(),
-    /if \(restoreState\.cancelled\) return;[\s\S]*?settleContextIntentReplay/,
-  );
-  assert.match(
-    radioPresentation,
-    /!this\.actions\.preservePanelStateDuringClear\(\)[\s\S]*?this\.actions\.setPanelCollapsed\('radio-panel', true\)/,
-  );
-  assert.match(
-    clearSelectedLayers.toString(),
-    /this\._userFacingContextNotificationTokens\.add\(notificationToken\)/,
-  );
-});
-
 test('Cockpit Display portal retains both scroll owners across round trips', () => {
   const portal = CockpitDisplayPortal.toString();
   assert.match(
@@ -627,35 +443,12 @@ test('Cockpit Display portal retains both scroll owners across round trips', () 
 
 test('Cockpit side surfaces behave as two single-expanded accordions', () => {
   assert.match(
-    radioBindings,
-    /if \(displayOpen \|\| radioOpen\) this\.actions\.setSignalCollapsed\(true\);/,
+    displayDisclosure,
+    /if \(this\.open\) this\.actions\.setSignalCollapsed\(true\);/,
   );
   assert.match(
-    radioBindings,
-    /'gev:cockpit-signal-expanded'[\s\S]*?setCockpitDisclosure\('display', false\);/,
-  );
-  assert.match(
-    radioBindings,
-    /'gev:cockpit-context-expanded'[\s\S]*?setPanelCollapsed\('data-panel', true\);\s*this\.actions\.setPanelCollapsed\('utilities-panel', true\);/,
-  );
-  assert.match(
-    ui,
-    /!nextCollapsed\s*&&\s*this\.cockpitView\?\.active\s*&&\s*COCKPIT_LEFT_PANEL_IDS\.has\(panelId\)[\s\S]*?_cockpitContextCollapsedForDataPanel =\s*!this\.cockpitView\.contextCollapsed[\s\S]*?this\.cockpitView\.setContextCollapsed\(true\);/,
-  );
-  assert.match(
-    ui,
-    /nextCollapsed\s*&&\s*this\.cockpitView\?\.active\s*&&\s*COCKPIT_LEFT_PANEL_IDS\.has\(panelId\)[\s\S]*?_cockpitContextCollapsedForDataPanel[\s\S]*?this\.cockpitView\.setContextCollapsed\(false\);/,
-    'closing Data Layers must restore Contact only after an automatic collapse',
-  );
-  assert.match(
-    ui,
-    /const COCKPIT_LEFT_PANEL_IDS = new Set\(\['data-panel', 'utilities-panel'\]\);/,
-    'Utilities folds Contact away in Cockpit as Data Layers does',
-  );
-  assert.match(
-    setContextCollapsed.toString(),
-    /const wasCollapsed = this\.contextCollapsed;[\s\S]*?this\.active && wasCollapsed && !this\.contextCollapsed[\s\S]*?'gev:cockpit-context-expanded'/,
-    'Contact expansion must notify only on a collapsed-to-expanded transition',
+    displayDisclosure,
+    /'gev:cockpit-signal-expanded'[\s\S]*?this\.setOpen\(false\)/,
   );
   assert.match(
     setSignalCollapsed.toString(),
@@ -667,13 +460,13 @@ test('Cockpit side surfaces behave as two single-expanded accordions', () => {
     /setSignalCollapsed\(collapsed, \{ user = false \} = \{\}\)[\s\S]*?if \(user\) this\.signalUserCollapsed = this\.signalCollapsed/,
   );
   assert.match(
-    radioBindings,
-    /!displayOpen\s*&&\s*!radioOpen[\s\S]*?this\.actions\.isCockpitActive\(\)[\s\S]*?!this\.actions\.signalUserCollapsed\(\)[\s\S]*?setSignalCollapsed\(false\)/,
-    'Live Signals should reopen only after both utility panels close and no manual collapse is retained',
+    displayDisclosure,
+    /!this\.open &&\s*this\.actions\.isCockpitActive\(\)[\s\S]*?!this\.actions\.signalUserCollapsed\(\)[\s\S]*?setSignalCollapsed\(false\)/,
+    'Live Signals should reopen only after Display closes and no manual collapse is retained',
   );
   assert.match(
-    radioBindings,
-    /event\.target\?\.closest\?\.\('#left-panel-stack, #cockpit-context'\)\)\s*return;[\s\S]*?setCockpitDisclosure\('display', false\);/,
+    displayDisclosure,
+    /event\.target\?\.closest\?\.\('#left-panel-stack'\)\)\s*return;\s*this\.setOpen\(false\);/,
     'left-side interactions must not collapse the independent Cockpit utilities',
   );
 });
@@ -685,13 +478,10 @@ test('fresh Cockpit entry temporarily collapses map panels and exit restores the
   assert.ok(entryPanels, 'Cockpit entry panel list is missing');
   for (const panelId of [
     'data-panel',
-    'cctv-panel',
     'utilities-panel',
     'scene-panel',
     'pp-toggles',
     'global-context-panel',
-    'space-missions-panel',
-    'radio-panel',
   ]) {
     assert.match(
       entryPanels[1],
@@ -721,11 +511,6 @@ test('fresh Cockpit entry temporarily collapses map panels and exit restores the
   );
   assert.match(
     callback[1],
-    /setContextCollapsed\(false\)/,
-    'Cockpit Contact rail must open',
-  );
-  assert.match(
-    callback[1],
     /setSignalCollapsed\(false, \{ user: true \}\)/,
     'Cockpit Live Signals rail must open and clear an older manual collapse',
   );
@@ -750,18 +535,6 @@ test('fresh Cockpit entry temporarily collapses map panels and exit restores the
     'exit must restore each pre-Cockpit panel without rewriting saved/share state',
   );
 
-  const navigation = ui.slice(
-    ui.indexOf("if (normalized === 'next' || normalized === 'previous')"),
-    ui.indexOf(
-      "return {\n      ok: false,\n      action: 'control_cockpit'",
-      ui.indexOf("if (normalized === 'next' || normalized === 'previous')"),
-    ),
-  );
-  assert.doesNotMatch(
-    navigation,
-    /COCKPIT_ENTRY_COLLAPSE_PANEL_IDS|setPanelCollapsed/,
-    'NEXT/PREVIOUS must preserve panels opened after entry',
-  );
 });
 
 test('real disclosure changes reconsider only their own temporary panel lane', () => {
@@ -796,20 +569,7 @@ test('Cockpit hides the complete top-center globe action group', () => {
   );
 });
 
-test('Reset releases Contact camera ownership through its selection-preserving route', () => {
-  const resetStart = ui.indexOf('resetToGlobeView()');
-  const contextRelease = ui.indexOf(
-    "militaryAwarenessLayer.releaseCameraOwnership?.({ origin: 'tool' })",
-    resetStart,
-  );
-  const satelliteRelease = ui.indexOf(
-    "satellitesLayer.stopTracking?.({ origin: 'tool' })",
-    resetStart,
-  );
-
-  assert.ok(resetStart >= 0);
-  assert.ok(contextRelease > resetStart);
-  assert.ok(satelliteRelease > contextRelease);
+test('both reset buttons ask the one reset owner', () => {
   const controls = fs.readFileSync(
     path.join(ROOT, 'src', 'ui', 'locationControls.js'),
     'utf8',
@@ -820,7 +580,6 @@ test('Reset releases Contact camera ownership through its selection-preserving r
     controls,
     /reset\(\) \{\s*if \(!this\.destroyed\) return this\.onReset\(\);/,
   );
-  // Both reset buttons ask the one reset owner.
   const globeActions = fs.readFileSync(
     path.join(ROOT, 'src', 'ui', 'views', 'panels', 'GlobeActions.vue'),
     'utf8',
@@ -829,7 +588,7 @@ test('Reset releases Contact camera ownership through its selection-preserving r
     globeActions,
     /id="reset-globe-view"[^>]*@click="act\('reset'\)"/,
   );
-  const cockpitView = readRadioSource(
+  const cockpitView = fs.readFileSync(
     new URL('./ui/views/CockpitView.vue', import.meta.url),
     'utf8',
   );
@@ -850,12 +609,11 @@ test('Location navigation releases immediate routes before flight and deferred r
     '_flyWithTransition(cityChanged, flyAction)',
   );
   const search = ui.indexOf('searchAndFlyTo(this.viewer, query, {');
-  const voiceStart = voiceActions.indexOf('beginDeferredLocationNavigation');
 
   assert.ok(releaseStart >= 0, 'shared Location camera handoff is missing');
   assert.match(
     ui.slice(releaseStart, releaseStart + 1800),
-    /militaryAwarenessLayer\.releaseCameraOwnership\?\.\(\{[\s\S]*?origin: trackingOrigin[\s\S]*?\}\)[\s\S]*?satellitesLayer\.stopTracking\?\.\(\{ origin: trackingOrigin \}\)[\s\S]*?rocketLaunchesLayer\.releaseCameraOwnership\?\.\(\)/,
+    /flightsLayer\.stopTracking\?\.\(\{ origin: trackingOrigin \}\)/,
   );
   assert.match(
     ui.slice(locationFlight, locationFlight + 900),
@@ -889,38 +647,6 @@ test('Location navigation releases immediate routes before flight and deferred r
   assert.match(
     lookup,
     /beforeFly: \(\) => current\(\) && this\.beforeFly\(authority\)/,
-  );
-  assert.ok(voiceStart >= 0, 'voice Location must use the same handoff');
-  assert.match(
-    voiceActions,
-    /styleManager\.reassertDeferredLocationNavigation\(generation\)/,
-  );
-});
-
-test('Cockpit Radio station changes preserve first-person camera ownership', () => {
-  const cycleHelper = radioBindings.match(
-    /const cycleRadio = \(direction, \{ rotate = true \} = \{\}\) => \{([\s\S]*?)\n  \};/,
-  );
-  assert.ok(cycleHelper, 'shared Radio cycle helper is missing');
-  assert.match(cycleHelper[1], /cycleStation\(direction, \{[\s\S]*?rotate,/);
-  assert.match(radioBindings, /\n    cycleRadio,\n/);
-  const panel = fs.readFileSync(
-    new URL('./ui/views/panels/RadioPanel.vue', import.meta.url),
-    'utf8',
-  );
-  const cockpit = fs.readFileSync(
-    new URL('./ui/views/panels/CockpitUtilityControls.vue', import.meta.url),
-    'utf8',
-  );
-  assert.match(panel, /id="radio-prev-btn" @click="act\('cycleRadio', -1\)"/);
-  assert.match(panel, /id="radio-next-btn" @click="act\('cycleRadio', 1\)"/);
-  assert.match(
-    cockpit,
-    /id="cockpit-radio-prev-btn" @click="act\('cycleRadio', -1, \{ rotate: false \}\)"/,
-  );
-  assert.match(
-    cockpit,
-    /id="cockpit-radio-next-btn" @click="act\('cycleRadio', 1, \{ rotate: false \}\)"/,
   );
 });
 
@@ -1007,7 +733,7 @@ test('Cockpit panel corridors reserve the owned topline readouts', () => {
   );
 });
 
-test('an expanded Cockpit left panel stays above Contact, HUD, and attribution', () => {
+test('an expanded Cockpit left panel stays above the HUD and attribution', () => {
   assert.doesNotMatch(
     ui,
     /COCKPIT_PASSABLE_LEFT_OBSTACLE_SELECTOR|cockpitOverlaysPassable/,
@@ -1053,9 +779,6 @@ test('Cockpit side rulers stay behind interactive panel surfaces', () => {
   const sideRuler = css.match(
     /\.cockpit-altitude-rim\s*\{[\s\S]*?z-index:\s*(\d+);/,
   );
-  const context = css.match(
-    /\.cockpit-context-window\s*\{[\s\S]*?z-index:\s*(\d+);/,
-  );
   const signals = css.match(
     /\.cockpit-signal-window\s*\{[\s\S]*?z-index:\s*(\d+);/,
   );
@@ -1063,10 +786,9 @@ test('Cockpit side rulers stay behind interactive panel surfaces', () => {
     /\.cockpit-utility-controls\s*\{[\s\S]*?z-index:\s*(\d+);/,
   );
   assert.ok(
-    cockpitHud && leftStack && sideRuler && context && signals && utilities,
+    cockpitHud && leftStack && sideRuler && signals && utilities,
   );
   assert.ok(Number(leftStack[1]) > Number(cockpitHud[1]));
-  assert.ok(Number(context[1]) > Number(sideRuler[1]));
   assert.ok(Number(signals[1]) > Number(sideRuler[1]));
   assert.ok(Number(utilities[1]) > Number(sideRuler[1]));
 });
@@ -1105,16 +827,16 @@ test('Cockpit Display portals shared HUD, Detection, Parameters, and 3D controls
     /_revealStyleParameters\(\) \{[\s\S]*?if \(this\._cockpitDisplayPortalActive\) return;/,
   );
   assert.match(
-    radioBindings,
+    displayDisclosure,
     /closest\?\.\('\.cockpit-vision-controls'\)\) return;/,
   );
   assert.match(
     ui,
-    /_revealCockpitStyleParameters\(\{ openDisplay = false \} = \{\}\) \{[\s\S]*?openDisplay[\s\S]*?_setCockpitDisclosure\?\.\('display', true\)[\s\S]*?!this\._cockpitDisclosureOpen\?\.\('display'\)[\s\S]*?_presentPanel\(this\._sliderPanel, \{ collapsed: false \}\)/,
+    /_revealCockpitStyleParameters\(\{ openDisplay = false \} = \{\}\) \{[\s\S]*?openDisplay[\s\S]*?_setCockpitDisplayOpen\?\.\(true\)[\s\S]*?!this\._cockpitDisplayOpen\?\.\(\)[\s\S]*?_presentPanel\(this\._sliderPanel, \{ collapsed: false \}\)/,
   );
   assert.match(
-    radioBindings,
-    /if \(displayOpen\) this\.actions\.revealStyleParameters\(\);/,
+    displayDisclosure,
+    /if \(this\.open\) this\.actions\.revealStyleParameters\(\);/,
   );
   assert.match(
     cycleVisionMode.toString(),
@@ -1148,7 +870,6 @@ test('mobile Cockpit prioritizes flight instruments and collision-safe controls'
     /body\.cockpit-mode #left-panel-stack,[\s\S]*?display:\s*none\s*!important;/,
   );
   assert.match(mobileCockpit[1], /body\.cockpit-mode #intel-hud/);
-  assert.match(mobileCockpit[1], /body\.cockpit-mode \.cockpit-context-window/);
   assert.match(mobileCockpit[1], /body\.cockpit-mode \.cockpit-signal-window/);
   assert.match(
     mobileCockpit[1],
@@ -1220,96 +941,6 @@ test('cockpit aircraft handoff invalidates the prior world-position anchor', () 
   assert.match(match, /this\.lastFrameMs = nowMs;/);
 });
 
-test('cockpit weather control is off before JavaScript restores an explicit opt-in', () => {
-  const match = html.match(
-    /<button[^>]*\sid="cockpit-weather-toggle"[\s\S]*?<\/button>/,
-  );
-  assert.ok(match, 'cockpit weather toggle markup is missing');
-  assert.match(match[0], /aria-label="Enable cockpit weather effects"/);
-  assert.match(match[0], /aria-pressed="false"/);
-  assert.match(match[0], /id="cockpit-weather-state">OFF</);
-});
-
-test('cockpit summary presents the focused item as Contact', () => {
-  const match = html.match(/<aside id="cockpit-context"[\s\S]*?<\/aside>/);
-  assert.ok(match, 'cockpit Contact summary is missing');
-  assert.match(match[0], /aria-label="Contact cockpit summary"/);
-  assert.match(
-    match[0],
-    /class="cockpit-card-kicker cockpit-context-kicker">CONTACT</,
-  );
-  assert.match(match[0], /aria-label="Contact navigation"/);
-  assert.match(
-    match[0],
-    /aria-label="Previous — prior visited contact in the 250 km window"/,
-  );
-  assert.match(
-    match[0],
-    /aria-label="Next — nearest unvisited contact in the 250 km window"/,
-  );
-  assert.match(match[0], /aria-label="Collapse Contact panel"/);
-  assert.doesNotMatch(match[0], />GLOBAL CONTEXT</);
-  // The toggle renders the collapse the controller presents.
-  assert.match(
-    fs.readFileSync(
-      new URL('./ui/views/panels/CockpitContext.vue', import.meta.url),
-      'utf8',
-    ),
-    /collapsed \? t\('Expand Contact panel'\) : t\('Collapse Contact panel'\)/,
-  );
-});
-
-test('Cockpit Contact navigation omits the redundant Focus camera action', () => {
-  assert.match(html, /id="cockpit-context-previous"/);
-  assert.match(html, /id="cockpit-context-next"/);
-  assert.doesNotMatch(html, /id="cockpit-context-focus"/);
-  assert.doesNotMatch(ui, /contextFocus|militaryAwarenessLayer\.focusCurrent/);
-});
-
-test('Global Context names its mixed contact cycle without changing the stable mode id', () => {
-  const match = html.match(
-    /<button\b[^>]*\bid="global-context-flights-btn"[\s\S]*?<\/button>/,
-  );
-  assert.ok(match, 'Global Context contacts button is missing');
-  assert.match(match[0], />CONTACTS</);
-  assert.match(match[0], /aria-label="CONTACTS"/);
-  assert.match(
-    match[0],
-    /title="Cycles the nearest contacts of whatever type you select — planes, vessels, installations\. Satellites track independently\."/,
-  );
-  assert.doesNotMatch(match[0], />FLIGHTS</);
-});
-
-test('Global Context uses its dedicated right rail without a duplicate Data Layers row', () => {
-  assert.match(
-    contextLayer,
-    /id:\s*'military-awareness'[\s\S]*?showInTogglePanel:\s*false/,
-  );
-  const panel = fs.readFileSync(
-    path.join(ROOT, 'src', 'ui', 'layerPanel.js'),
-    'utf8',
-  );
-  assert.match(panel, /if \(!layer\.showInTogglePanel\) continue;/);
-  assert.match(
-    fs.readFileSync(
-      path.join(ROOT, 'src', 'app', 'layerPresentation.js'),
-      'utf8',
-    ),
-    /getLayers: \(\) => this\.manager\.getAll\(\)/,
-  );
-  assert.match(html, /id="global-context-panel"/);
-  assert.match(html, /id="global-context-flights-btn"/);
-  assert.doesNotMatch(html, /id="global-context-missions-btn"/);
-  assert.match(html, /id="space-missions-panel"/);
-});
-
-test('Global Context standby describes Contacts', () => {
-  const match = html.match(/<div id="context-mode-standby"[\s\S]*?<\/div>/);
-  assert.ok(match, 'Global Context standby is missing');
-  assert.match(match[0], /CONTACTS — nearest planes · vessels · sites/);
-  assert.doesNotMatch(match[0], /SPACE MISSIONS/);
-});
-
 test('cockpit briefing cycle control keeps its state as the accessible name', () => {
   const match = html.match(
     /<button[^>]*\sid="cockpit-brief-auto"[\s\S]*?<\/button>/,
@@ -1341,69 +972,7 @@ test('cockpit briefing cycle control keeps its state as the accessible name', ()
   assert.match(views.at(-1).autoHelp, /^Cycle briefing pages automatically/);
 });
 
-test('voice Cockpit entry honours a requested contact layer before it enters', () => {
-  // Field case (mic test 01:43:23): enter with targetLayer:"military" reported
-  // ok:true on a FLIGHTS subject — the requested layer was read only by
-  // next/previous, so entry silently used whatever was already tracked.
-  const branch = ui.slice(
-    ui.indexOf("if (normalized === 'enter') {"),
-    ui.indexOf("if (normalized === 'exit') {"),
-  );
-  assert.ok(branch, 'cockpit enter branch is missing');
-  const gateIndex = branch.indexOf('this._cockpitEntryRefusal()');
-  const retargetIndex = branch.indexOf('_retargetCockpitEntryLayer(');
-  const enterIndex = branch.indexOf('enterCockpitWithTracking({');
-  assert.ok(
-    gateIndex >= 0,
-    'entry refuses on the gate it can check before tracking',
-  );
-  assert.ok(
-    retargetIndex > gateIndex,
-    'the requested layer is resolved after the gate',
-  );
-  assert.ok(
-    enterIndex > retargetIndex,
-    'and BEFORE the entry transaction runs',
-  );
-  // The retarget must be REACHED, not merely present: a guard that can never be
-  // true reproduces the original defect while keeping the call in the source.
-  assert.match(
-    branch,
-    /if \(targetLayer\) \{\s*const requested = this\._retargetCockpitEntryLayer\(\{/,
-    'the retarget runs whenever a layer was requested',
-  );
-  // A retarget invalidates any selection sampled before it, or entry would be
-  // dragged straight back to the wrong layer.
-  assert.match(branch, /selectedTarget = null;/);
-  // A refused retarget is an honest failure, never a silent wrong-layer entry.
-  assert.match(branch, /ok: false,[\s\S]*?error: requested\.error,/);
-
-  const retarget = ui.slice(
-    ui.indexOf('  _retargetCockpitEntryLayer({'),
-    ui.indexOf('  controlCockpit(\n'),
-  );
-  assert.match(
-    retarget,
-    /layer\.trackById\?\.\(match\.icao24, \{ origin: 'voice' \}\)/,
-    'retargeting follows the match with durable voice selection authority',
-  );
-  assert.doesNotMatch(
-    retarget,
-    /militaryAwarenessLayer/,
-    'retargeting needs nothing from Contacts',
-  );
-  assert.match(
-    retarget,
-    /Cockpit flies aircraft only/,
-    'non-aircraft layers are refused by name',
-  );
-  assert.match(
-    retarget,
-    /No \$\{filtered\}\$\{label\} contact is available to enter/,
-  );
-});
-
-test('voice Cockpit entry refuses when the entry gate is shut', () => {
+test('controlled Cockpit entry refuses when the entry gate is shut', () => {
   // The half-entered state the operator reported (a plane anchored under the
   // camera, no HUD, no exit) is what attempting entry through a shut gate looks
   // like. Refuse with the reason instead.
@@ -1411,30 +980,26 @@ test('voice Cockpit entry refuses when the entry gate is shut', () => {
     ui.indexOf("if (normalized === 'enter') {"),
     ui.indexOf("if (normalized === 'exit') {"),
   );
-  // Contacts is not required: only a Context change in flight or no aircraft
-  // layer to ride shuts the gate before tracking, and the entry itself then
-  // applies the manual chip's gate to the aircraft it rides.
+  // Only no aircraft layer to ride shuts the gate before tracking, and the
+  // entry itself then applies the manual chip's gate to the aircraft it rides.
   assert.match(
     branch,
     /const refusal = this\._cockpitEntryRefusal\(\);\s*if \(refusal\) \{/,
   );
-  assert.doesNotMatch(branch, /Contacts must be active/);
   const refusal = ui.slice(
     ui.indexOf('  _cockpitEntryRefusal() {'),
     ui.indexOf('  getCockpitState() {'),
   );
-  assert.match(refusal, /Context is still changing/);
   assert.match(refusal, /No aircraft layer is on/);
-  assert.doesNotMatch(refusal, /[Cc]ontacts/);
 });
 
 test('cockpit state cannot report entryAllowed while already active', () => {
   // Cockpit takes the entity off viewer.trackedEntity on entry and NEXT puts
   // one back, so this flipped true/false between calls while active stayed
-  // true — read by the voice model as a broken half-entered state.
+  // true — read by callers as a broken half-entered state.
   const state = ui.slice(
     ui.indexOf('  getCockpitState() {'),
-    ui.indexOf('  _retargetCockpitEntryLayer({'),
+    ui.indexOf('  controlCockpit('),
   );
   assert.match(
     state,
@@ -1442,47 +1007,7 @@ test('cockpit state cannot report entryAllowed while already active', () => {
     'entry is impossible while already inside, unconditionally',
   );
   assert.match(state, /entryBlockedReason:/, 'and a refusal can be explained');
-  assert.match(state, /'contacts-starting'/);
   assert.match(state, /'subject-layer-off'/);
-  assert.doesNotMatch(state, /'contacts-inactive'/, 'Contacts is not required');
   assert.match(state, /'no-tracked-aircraft'/);
 });
 
-test('Contact folded for one Cockpit left panel comes back only once neither is open', async () => {
-  assert.match(
-    ui,
-    /if \(!this\._cockpitContextCollapsedForDataPanel\)\s*this\._cockpitContextCollapsedForDataPanel =\s*!this\.cockpitView\.contextCollapsed;/,
-    'opening the second left panel keeps the fold the first recorded',
-  );
-  const { PanelChrome } = await import('./ui/panelChrome.js');
-  const previous = globalThis.document;
-  const panels = {};
-  globalThis.document = { getElementById: (id) => panels[id] ?? null };
-  const panel = (...classes) => ({
-    classList: { contains: (name) => classes.includes(name) },
-  });
-  try {
-    const otherOpen = (id) =>
-      PanelChrome.prototype._otherCockpitLeftPanelOpen(id);
-    panels['data-panel'] = panel('collapsed');
-    assert.equal(
-      otherOpen('utilities-panel'),
-      false,
-      'Data Layers closed: restore',
-    );
-    panels['data-panel'] = panel('collapsed', 'layout-auto-collapsed');
-    assert.equal(
-      otherOpen('utilities-panel'),
-      true,
-      'Data Layers comes back: keep Contact folded',
-    );
-    panels['data-panel'] = panel();
-    assert.equal(
-      otherOpen('utilities-panel'),
-      true,
-      'Data Layers open: keep it folded',
-    );
-  } finally {
-    globalThis.document = previous;
-  }
-});

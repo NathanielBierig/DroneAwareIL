@@ -17,12 +17,12 @@ function applySharedWorldTime(state) {
   worldClock.seek(state.worldTime);
 }
 
-/** How long a shared vessel may take to appear in the vessel feed. */
-export const SHARED_VESSEL_WAIT_MS = 120_000;
-const SHARED_VESSEL_POLL_MS = 2_000;
 const DAY_MS = 86_400_000;
 const ENTITY_BY_KIND = new Map(
-  SHARE_VIEW_ENTITY_KINDS.map((entry) => [entry.kind, entry]),
+  SHARE_VIEW_ENTITY_KINDS.filter((entry) => !entry.retired).map((entry) => [
+    entry.kind,
+    entry,
+  ]),
 );
 
 // One ready-made sentence per restore policy (SHARE_TRACKING_RESTORE_POLICIES
@@ -32,20 +32,12 @@ const ENTITY_BY_KIND = new Map(
 const SHARE_RESTORE_NOTICES = Object.freeze({
   expired: Object.freeze({
     flight: msg('Shared flight follow expired'),
-    'military flight': msg('Shared military flight follow expired'),
-    satellite: msg('Shared satellite follow expired'),
   }),
   'source-unavailable': Object.freeze({
     flight: msg('Shared flight could not be restored — feed unavailable'),
-    'military flight': msg(
-      'Shared military flight could not be restored — feed unavailable',
-    ),
-    satellite: msg('Shared satellite could not be restored — feed unavailable'),
   }),
   unavailable: Object.freeze({
     flight: msg('Shared flight is unavailable'),
-    'military flight': msg('Shared military flight is unavailable'),
-    satellite: msg('Shared satellite is unavailable'),
   }),
 });
 
@@ -83,49 +75,15 @@ const SHARED_FIX_NOTICES = Object.freeze({
       "The shared flight isn't reporting now — showing where it was at {time}",
     ),
   }),
-  military_aircraft: Object.freeze({
-    lastSeen: msg(
-      "The shared military flight isn't reporting now — showing where it was last seen",
-    ),
-    at: msg(
-      "The shared military flight isn't reporting now — showing where it was at {time}",
-    ),
-  }),
-  vessel: Object.freeze({
-    lastSeen: msg(
-      "The shared vessel isn't reporting now — showing where it was last seen",
-    ),
-    at: msg(
-      "The shared vessel isn't reporting now — showing where it was at {time}",
-    ),
-  }),
-  satellite: Object.freeze({
-    lastSeen: msg(
-      "The shared satellite isn't reporting now — showing where it was last seen",
-    ),
-    at: msg(
-      "The shared satellite isn't reporting now — showing where it was at {time}",
-    ),
-  }),
 });
 
 // The second line names the entity by the id the link carries.
 function sharedFixDetail(entity) {
   const id = String(entity.id);
-  switch (entity.kind) {
-    case 'aircraft':
-    case 'military_aircraft':
-      // ICAO addresses read as they are written on the aircraft: upper case.
-      return t('ICAO: {id}', { id: id.toUpperCase() });
-    case 'satellite':
-      return t('NORAD: {id}', { id });
-    case 'vessel':
-      return /^\d+$/.test(id)
-        ? t('MMSI: {id}', { id })
-        : t('Vessel UUID: {id}', { id: id.toLowerCase() });
-    default:
-      return id;
-  }
+  // ICAO addresses read as they are written on the aircraft: upper case.
+  return entity.kind === 'aircraft'
+    ? t('ICAO: {id}', { id: id.toUpperCase() })
+    : id;
 }
 
 /**
@@ -197,9 +155,6 @@ export class ShareRestoration {
     this._shareRestoreGeneration = 0;
     this._navigatedShareRestoreActive = false;
     this._stopFollowOffset = null;
-    // Bumped to abandon the wait for a shared vessel.
-    this._sharedVesselGeneration = 0;
-    this._sharedVesselPending = false;
   }
   attachLinks(shareLinkManager) {
     this.shareLinkManager = shareLinkManager;
@@ -248,11 +203,6 @@ export class ShareRestoration {
     // gesture keeps ordinary layer state but revokes the passive base camera
     // and selected-subject Follow so delayed work cannot seize navigation.
     this._initialShareGestureHandler = () => {
-      // The recipient taking the camera also ends the wait for a vessel.
-      if (this._sharedVesselPending) {
-        this._sharedVesselGeneration += 1;
-        this._sharedVesselPending = false;
-      }
       if (
         this._disposed ||
         !this._hasShareState ||
@@ -318,10 +268,6 @@ export class ShareRestoration {
             };
       if (!current()) return;
       this.shareLinkManager.completeInitialRestore(state.restoreToken);
-      // Selecting a vessel leaves the camera alone, so it does not depend on
-      // the shared flight having landed.
-      const vessel = this._sharedVessel(state);
-      if (vessel) void this._restoreSharedVessel(vessel, current);
       // The token tells listeners whether anyone navigated after the
       // restore's flight landed (while the layers were still loading).
       settle({ status: 'settled', share, layers, tracking, navigationToken });
@@ -437,49 +383,6 @@ export class ShareRestoration {
       });
     }
   }
-  /** The shared vessel a share's thing view selects, if it names one. */
-  _sharedVessel(state) {
-    const view = state?.shareView;
-    return view?.kind === 'thing' && view.entity.kind === 'vessel'
-      ? view
-      : null;
-  }
-
-  /**
-   * Select a shared vessel once the vessel feed has it. Vessels are selected,
-   * not followed: the camera is already at the shared view. If the vessel does
-   * not appear in time, the view stays where it was when the link was made.
-   */
-  async _restoreSharedVessel(view, current) {
-    const generation = ++this._sharedVesselGeneration;
-    const live = () => current() && generation === this._sharedVesselGeneration;
-    const deadline = Date.now() + SHARED_VESSEL_WAIT_MS;
-    const { id } = view.entity;
-    const { layerId } = ENTITY_BY_KIND.get(view.entity.kind);
-    this._sharedVesselPending = true;
-    try {
-      while (live()) {
-        const vessels = this._dataManager?.layers?.get?.(layerId)?.module;
-        if (vessels?.hasContact?.(id) && vessels.selectById(id)) return true;
-        if (Date.now() >= deadline) break;
-        await new Promise((resolve) =>
-          this._lifetime.timeout(resolve, SHARED_VESSEL_POLL_MS),
-        );
-      }
-    } finally {
-      if (generation === this._sharedVesselGeneration)
-        this._sharedVesselPending = false;
-    }
-    if (!live()) return false;
-    this._presentAfterStartupCover(
-      view.lastKnown
-        ? sharedFixNotice(view.entity, view.lastKnown.observedAtMs)
-        : { message: t('Shared vessel is unavailable') },
-      ++this._shareTrackingNoticeGeneration,
-    );
-    return false;
-  }
-
   /** The current share's thing view when `result` is about its entity. */
   _sharedThingFor(result) {
     const view = this._initialShareState?.shareView;
@@ -507,8 +410,6 @@ export class ShareRestoration {
   }
 
   cancelSelection() {
-    // An explicit navigation also ends the wait for a shared vessel.
-    this._sharedVesselGeneration += 1;
     if (
       this._hasShareState &&
       this._resolveInitialShareRestore &&
@@ -654,7 +555,6 @@ export class ShareRestoration {
     this._disposed = true;
     this._shareTrackingNoticeGeneration += 1;
     this._shareTrackingAcquiringKey = null;
-    this._sharedVesselGeneration += 1;
     this._stopFollowOffset?.();
     this._stopFollowOffset = null;
     this._layerStateCoordinator?.destroy();

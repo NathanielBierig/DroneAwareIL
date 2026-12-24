@@ -53,10 +53,7 @@ function photonEndpointSetting(value) {
 
 /**
  * Content-Security-Policy for every document the dev/preview server serves.
- * No inline script is permitted, and the only foreign script origins are the
- * two that the app still needs (YouTube's player API for the stations' LIVE
- * video, after the viewer presses Play, and the Maps JavaScript API for Street
- * Level's Google Street View). 'unsafe-eval' is
+ * No inline script is permitted, and no foreign script origin. 'unsafe-eval' is
  * required: Knockout (bundled inside @cesium/widgets) resolves the global
  * object with `(0, eval)("this")` at module load, and without it the Cesium
  * widget never initializes (verified in headless Chrome). It also covers
@@ -67,10 +64,7 @@ function photonEndpointSetting(value) {
  */
 export const BROWSER_CSP = [
   "default-src 'self'",
-  // The YouTube player API (the stations' LIVE video,
-  // src/data/youtubeLivePlayer.js) and the Maps JavaScript API that Street
-  // Level's Google Street View runs on.
-  "script-src 'self' 'unsafe-eval' blob: https://www.youtube.com https://maps.googleapis.com",
+  "script-src 'self' 'unsafe-eval' blob:",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
@@ -78,8 +72,7 @@ export const BROWSER_CSP = [
   "connect-src 'self' blob: data: https: wss: ws:",
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
-  // The LIVE video's YouTube player loads in a frame.
-  "frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com",
+  "frame-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -171,7 +164,6 @@ export function createBrowserViteConfig({
   googleApiKey,
   cesiumToken,
   photonUrl,
-  mapillaryToken,
   host = 'localhost',
   port = 4173,
   allowedHosts = DEFAULT_ALLOWED_HOSTS,
@@ -196,17 +188,10 @@ export function createBrowserViteConfig({
     // server is still serving optimized module URLs from.
     ...(command === 'build' ? { cacheDir: 'node_modules/.vite-build' } : {}),
     optimizeDeps: {
-      // First reached through the SDR worker or a dynamic import. Pre-bundle
-      // them at startup so first use cannot invalidate already-transformed
-      // URLs with Vite's "Outdated Optimize Dep" 504 response.
-      include: [
-        '@jtarrio/signals/demod/demodulator.js',
-        '@jtarrio/signals/demod/modes.js',
-        '@jtarrio/webrtlsdr/rtlsdr.js',
-        'egm96-universal',
-        // Loaded on demand when the first street-level image opens.
-        'mapillary-js',
-      ],
+      // First reached through a dynamic import. Pre-bundle it at startup so
+      // first use cannot invalidate already-transformed URLs with Vite's
+      // "Outdated Optimize Dep" 504 response.
+      include: ['egm96-universal'],
     },
     server: {
       host: host || 'localhost',
@@ -254,10 +239,6 @@ export function createBrowserViteConfig({
         : {
             'import.meta.env.PHOTON_URL': JSON.stringify(photonSetting),
           }),
-      // Mapillary client tokens are public by design (see SECURITY.md).
-      'import.meta.env.MAPILLARY_CLIENT_TOKEN': JSON.stringify(
-        mapillaryToken ?? '',
-      ),
     },
     build: {
       // Three pages: the map, the standalone Go/No-Go briefing, and the

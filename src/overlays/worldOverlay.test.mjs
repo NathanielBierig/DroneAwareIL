@@ -1,5 +1,4 @@
 import { bindOverlayPorts } from '../testSupport/fakeOverlayPorts.mjs';
-import { bindFakeCesiumScene } from '../testSupport/fakeCesiumScene.mjs';
 import { renderApplicationHtml } from '../testSupport/applicationHtml.mjs';
 import { readStylesheet } from '../testSupport/readStylesheet.mjs';
 import test from 'node:test';
@@ -11,17 +10,8 @@ import {
   keyholeLabelAlphaFromGeometry,
   setKeyholeFadeTuning,
 } from '../celestialRing.js';
-import { createCctvThumbnailOverlayEntry, createFrameSlot } from '../data/cctvCards.js';
+import { createThumbnailOverlayEntry, createFrameSlot } from '../testSupport/thumbnailOverlayEntry.mjs';
 import { combinedOverlayAlpha } from './worldOverlayDraw.js';
-import {
-  buildWildlifeLabelEntry,
-  buildWildlifeThumbnailEntry,
-  buildWildlifeSelectedLabel,
-  WILDLIFE_OVERLAY_SOURCE_ID,
-  WILDLIFE_OVERLAY_SOURCE_OPTIONS,
-  WILDLIFE_LABEL_SOURCE_ID,
-  WILDLIFE_LABEL_SOURCE_OPTIONS,
-} from '../layers/wildlifeSightings/cards.js';
 import {
   AMBIENT_CARD_COLLISION_CAPACITY,
   WORLD_OVERLAY_OCCLUDER_SELECTORS,
@@ -792,7 +782,7 @@ test('ticking chrome churn (text swaps, non-chrome nodes) never invalidates a li
   const env = installMockEnvironment({
     occluders: [
       { selector: '.hud-top-left', rect: { left: 0, top: 0, width: 140, height: 44 } },
-      { id: 'traffic-sync-chip', rect: { left: 200, top: 0, width: 90, height: 24 } },
+      { id: 'pp-toggles', rect: { left: 200, top: 0, width: 90, height: 24 } },
     ],
   });
   initWorldOverlay(env.viewer);
@@ -853,9 +843,9 @@ test('genuine chrome changes still invalidate: add, remove, and own-attribute fl
 
   // Chrome appearing later, nested: an added subtree CONTAINING inventory chrome.
   const wrapper = env.document.createElement('div');
-  const awareness = env.document.createElement('div');
-  awareness.id = 'military-awareness-panel';
-  wrapper.appendChild(awareness);
+  const dock = env.document.createElement('div');
+  dock.id = 'command-dock';
+  wrapper.appendChild(dock);
   renders = env.viewer.scene.requestRenderCount;
   observer.callback([{
     type: 'childList', target: env.document.body, addedNodes: [wrapper], removedNodes: [],
@@ -865,7 +855,7 @@ test('genuine chrome changes still invalidate: add, remove, and own-attribute fl
   // Chrome disappearing: a removed node that IS inventory chrome.
   renders = env.viewer.scene.requestRenderCount;
   observer.callback([{
-    type: 'childList', target: env.document.body, addedNodes: [], removedNodes: [awareness],
+    type: 'childList', target: env.document.body, addedNodes: [], removedNodes: [dock],
   }]);
   assert.equal(env.viewer.scene.requestRenderCount, renders + 1, 'removed chrome invalidates');
   env.cleanup();
@@ -883,9 +873,9 @@ test('chrome observers scope: body is childList discovery; occluder attributes a
 
   // Chrome discovered LATE goes through the refresh-time observe site too.
   const late = env.document.createElement('div');
-  late.id = 'military-awareness-panel';
+  late.id = 'command-dock';
   late._rect = { left: 10, top: 10, width: 100, height: 80 };
-  Object.assign(late.style, shippedStacking('#military-awareness-panel'));
+  Object.assign(late.style, shippedStacking('#command-dock'));
   env.document.body.appendChild(late);
   env.mutationObservers[0].callback([{
     type: 'childList', target: env.document.body, addedNodes: [late], removedNodes: [],
@@ -1539,9 +1529,9 @@ test('a placement is only ever kept under chrome that composites ABOVE the host'
 });
 
 test('cockpit keeps its cards and its detection lane, and hides only the tracked readout', () => {
-  // Cockpit-shaped fixture: the two solid cockpit windows at their shipped
+  // Cockpit-shaped fixture: the solid cockpit window at its shipped
   // bounded geometry (min(340px, 28vw) wide, min(42vh, 410px) tall), bottom
-  // left and bottom right. Previously the twelve cockpit selectors coalesced
+  // right. Previously the twelve cockpit selectors coalesced
   // into one near-fullscreen rectangle that took every card and all of
   // Panoptic with it.
   const env = installMockEnvironment({
@@ -1549,7 +1539,6 @@ test('cockpit keeps its cards and its detection lane, and hides only the tracked
     height: 300,
     dpr: 1,
     occluders: [
-      { id: 'cockpit-context', rect: { left: 12, top: 174, width: 112, height: 114 } },
       { id: 'cockpit-signal-stream', rect: { left: 276, top: 174, width: 112, height: 114 } },
       // The dropped line art, at the geometry that used to swallow the screen:
       // a viewport-wide topline and a keyhole-tall rim on each side. Present in
@@ -1588,13 +1577,13 @@ test('cockpit keeps its cards and its detection lane, and hides only the tracked
   assert.equal(getOverlayPaintRect('trackedReadout', 'TRACKED'), null,
     'the source-level hideInCockpit rule still hides the tracked readout');
   assert.equal(detectionPaints, 1, 'Panoptic keeps painting in cockpit');
-  assert.equal(uiRectCount, 2,
-    'only the two solid cockpit windows exclude; the line art contributes nothing');
+  assert.equal(uiRectCount, 1,
+    'only the solid cockpit window excludes; the line art contributes nothing');
   env.cleanup();
 });
 
 test('opt-in anchor separation thins a co-located cohort before the arbiter sees it', () => {
-  // Rectangle overlap alone is not the shipped CCTV density: the leader gap does
+  // Rectangle overlap alone is not the shipped thumbnail density: the leader gap does
   // not shrink with the card, so stacked thumbnails clear each other's rects at
   // anchor spacings the shipped anchor-separation pass rejected — about twice the
   // card count down a dense corridor ("card soup").
@@ -1608,7 +1597,7 @@ test('opt-in anchor separation thins a co-located cohort before the arbiter sees
   const project = (separation) => {
     const env = installMockEnvironment({ width: 400, height: 800, dpr: 1 });
     initWorldOverlay(env.viewer);
-    setOverlayEntries('cctv', anchors.map((y, index) => selectedEntry(`cam-${index}`, {
+    setOverlayEntries('thumbs', anchors.map((y, index) => selectedEntry(`cam-${index}`, {
       position: positionAtScreen(200, y, 400, 800),
       protected: false,
       selected: false,
@@ -1634,10 +1623,10 @@ test('the occluder inventory carries no cockpit line-art chrome', () => {
   // (#cockpit-hud is z145 against this host's z5/z6), so under the AR-HUD model
   // world content simply passes beneath it. The rim/topline/arc/rail elements
   // are also viewport-scale, which is what made them catastrophic as
-  // exclusions. Only the two solid backdrop-filled windows may remain.
+  // exclusions. Only the solid backdrop-filled window may remain.
   const cockpitSelectors = WORLD_OVERLAY_OCCLUDER_SELECTORS
     .filter((selector) => selector.includes('cockpit'));
-  assert.deepEqual(cockpitSelectors, ['#cockpit-context', '#cockpit-signal-stream']);
+  assert.deepEqual(cockpitSelectors, ['#cockpit-signal-stream']);
   for (const selector of WORLD_OVERLAY_OCCLUDER_SELECTORS) {
     assert.equal(selector.startsWith('.cockpit-'), false,
       `${selector} is cockpit line art and must not exclude anything`);
@@ -1693,171 +1682,6 @@ test('bounded per-source cohorts feed the domain arbiter without universal selec
   env.cleanup();
 });
 
-test('wildlife common names use the host ambient collision domain and never paint overlapping labels', (t) => {
-  const env = installMockEnvironment({ width: 1000, height: 600, dpr: 1 });
-  t.after(() => env.cleanup());
-  initWorldOverlay(env.viewer);
-  const entries = [
-    ['hawk', 'Red-tailed Hawk', position()],
-    ['maple', 'Red Maple', position()],
-    ['butterfly', 'Monarch', new Cesium.Cartesian3(-0.6, 0.6, 0)],
-    ['unknown', null, position()],
-  ].map(([stableId, commonName, anchor]) => {
-    const entry = buildWildlifeLabelEntry({ stableId, commonName, iconic: 'Aves' });
-    return entry && { ...entry, position: anchor, horizonCull: false, edgeFade: 'none' };
-  }).filter(Boolean);
-  assert.equal(entries.length, 3, 'unidentified icons never enter the overlay host');
-  setOverlayEntries(WILDLIFE_LABEL_SOURCE_ID, entries, WILDLIFE_LABEL_SOURCE_OPTIONS);
-  env.postRender.raise();
-  env.advanceTime(200);
-  env.postRender.raise();
-  const rects = entries.map((entry) => getOverlayPaintRect(WILDLIFE_LABEL_SOURCE_ID, entry.id)).filter(Boolean);
-  assert.ok(rects.length >= 2 && rects.length <= 3, 'the host places separated names and relocates or drops coincident names');
-  for (let i = 0; i < rects.length; i++) {
-    assert.equal(rects[i].entry.collisionGroup, 'ambient-label');
-    assert.equal(rects[i].entry.protected, false);
-    for (let j = i + 1; j < rects.length; j++) {
-      const a = rects[i], b = rects[j];
-      assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
-    }
-  }
-});
-
-const CITY_NOW = Date.parse('2026-11-04T18:00:00Z');
-function citySighting(id, overrides = {}) {
-  return {
-    stableId: id, commonName: `Synthetic city species ${id}`, iconic: 'Aves',
-    observedAt: CITY_NOW - 60_000, quality: 'research', favesCount: 1,
-    photo: {
-      square: 'https://inaturalist-open-data.s3.amazonaws.com/photos/1/square.jpg',
-      licence: 'cc-by', attribution: 'Synthetic Photographer',
-    },
-    ...overrides,
-  };
-}
-function cityLabel(row, x, y, width = 1000, height = 600) {
-  return {
-    ...buildWildlifeLabelEntry(row, { nowMs: CITY_NOW }),
-    position: positionAtScreen(x, y, width, height), horizonCull: false, edgeFade: 'none',
-  };
-}
-function cityCard(row, x, y, width = 1000, height = 600, image = { width: 75, height: 75 }) {
-  return {
-    ...buildWildlifeThumbnailEntry(row, CITY_NOW, { image }),
-    position: positionAtScreen(x, y, width, height), horizonCull: false, edgeFade: 'none',
-    maxDistance: Infinity,
-  };
-}
-function assertDisjointPaint(entries) {
-  const rects = entries.map(([source, entry]) => getOverlayPaintRect(source, entry.id)).filter(Boolean);
-  for (let i = 0; i < rects.length; i++)
-    for (let j = i + 1; j < rects.length; j++) {
-      const a = rects[i], b = rects[j];
-      assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y,
-        `${a.entryId} overlaps ${b.entryId}`);
-    }
-  return rects;
-}
-
-test('close-range dense city labels and photo cards never overlap, including frames between camera solves', (t) => {
-  const env = installMockEnvironment({ width: 1000, height: 600, dpr: 1 });
-  t.after(() => env.cleanup());
-  env.viewer.camera.positionCartographic.height = 9000;
-  initWorldOverlay(env.viewer);
-  const labels = Array.from({ length: 150 }, (_, i) =>
-    cityLabel(citySighting(`city:${i}`, { favesCount: 150 - i }), 65 + (i % 30) * 28, 150 + Math.floor(i / 30) * 62));
-  const cards = Array.from({ length: 8 }, (_, i) =>
-    cityCard(citySighting(`photo:${i}`), 140 + (i % 4) * 210, 180 + Math.floor(i / 4) * 240));
-  const all = [...labels.map((e) => [WILDLIFE_LABEL_SOURCE_ID, e]), ...cards.map((e) => [WILDLIFE_OVERLAY_SOURCE_ID, e])];
-  setOverlayEntries(WILDLIFE_LABEL_SOURCE_ID, labels, WILDLIFE_LABEL_SOURCE_OPTIONS);
-  setOverlayEntries(WILDLIFE_OVERLAY_SOURCE_ID, cards, WILDLIFE_OVERLAY_SOURCE_OPTIONS);
-  for (const ms of [0, 75, 125]) {
-    env.advanceTime(ms);
-    env.postRender.raise();
-    assertDisjointPaint(all);
-  }
-  assert.equal(cards.filter((e) => getOverlayPaintRect(WILDLIFE_OVERLAY_SOURCE_ID, e.id)).length, 8);
-  const placedLabels = labels.filter((e) => getOverlayPaintRect(WILDLIFE_LABEL_SOURCE_ID, e.id));
-  assert.ok(placedLabels.length > 5 && placedLabels.length < labels.length, 'label count is capped by the remaining space');
-  // A pan/zoom reprojects sticky placements on every frame before moveEnd.
-  env.viewer.camera.frustum.projectionMatrix[0] = 0.7;
-  env.viewer.camera.frustum.projectionMatrix[5] = 0.8;
-  env.advanceTime(16);
-  env.postRender.raise();
-  assertDisjointPaint(all);
-  env.moveEnd.raise();
-  env.advanceTime(75);
-  env.postRender.raise();
-  assertDisjointPaint(all);
-});
-
-test('labels yield immediately to photo cards, then compete by ambientScore without disturbing the card', (t) => {
-  const env = installMockEnvironment({ width: 400, height: 350, dpr: 1 });
-  t.after(() => env.cleanup());
-  initWorldOverlay(env.viewer);
-  const low = cityLabel(citySighting('low'), 200, 210, 400, 350);
-  const high = cityLabel(citySighting('high', { favesCount: 1000 }), 200, 210, 400, 350);
-  const card = cityCard(citySighting('card', { quality: 'needs_id' }), 200, 210, 400, 350);
-  const all = [[WILDLIFE_LABEL_SOURCE_ID, low], [WILDLIFE_LABEL_SOURCE_ID, high], [WILDLIFE_OVERLAY_SOURCE_ID, card]];
-  setOverlayEntries(WILDLIFE_LABEL_SOURCE_ID, [low, high], WILDLIFE_LABEL_SOURCE_OPTIONS);
-  env.postRender.raise();
-  env.advanceTime(200);
-  env.postRender.raise();
-  assert.equal(assertDisjointPaint(all).length, 2, 'both label slots are initially free');
-  setOverlayEntries(WILDLIFE_OVERLAY_SOURCE_ID, [card], WILDLIFE_OVERLAY_SOURCE_OPTIONS);
-  env.postRender.raise();
-  for (const ms of [1, 74, 125]) {
-    env.advanceTime(ms);
-    env.postRender.raise();
-    assertDisjointPaint(all);
-    assert.ok(getOverlayPaintRect(WILDLIFE_OVERLAY_SOURCE_ID, card.id));
-    assert.ok(getOverlayPaintRect(WILDLIFE_LABEL_SOURCE_ID, high.id));
-    assert.equal(getOverlayPaintRect(WILDLIFE_LABEL_SOURCE_ID, low.id), null);
-  }
-  const before = { ...getOverlayPaintRect(WILDLIFE_OVERLAY_SOURCE_ID, card.id) };
-  const promoted = cityLabel(citySighting('low', { favesCount: 1_000_000 }), 200, 210, 400, 350);
-  setOverlayEntries(WILDLIFE_LABEL_SOURCE_ID, [promoted, high], WILDLIFE_LABEL_SOURCE_OPTIONS);
-  env.postRender.raise();
-  assertDisjointPaint(all);
-  assert.ok(getOverlayPaintRect(WILDLIFE_LABEL_SOURCE_ID, low.id));
-  assert.equal(getOverlayPaintRect(WILDLIFE_LABEL_SOURCE_ID, high.id), null);
-  const after = getOverlayPaintRect(WILDLIFE_OVERLAY_SOURCE_ID, card.id);
-  assert.deepEqual([after.x, after.y, after.w, after.h], [before.x, before.y, before.w, before.h], 'the card retains its sticky placement');
-  const selected = { ...buildWildlifeSelectedLabel(citySighting('selected')), position: card.position, horizonCull: false, edgeFade: 'none' };
-  setOverlayEntries('wildlife-sightings-selected', [selected]);
-  env.postRender.raise();
-  assertDisjointPaint([...all, ['wildlife-sightings-selected', selected]]);
-  // Exit fades still occupy space; labels must wait until the card is gone.
-  setOverlayEntries(WILDLIFE_OVERLAY_SOURCE_ID, [], WILDLIFE_OVERLAY_SOURCE_OPTIONS);
-  for (const ms of [1, 149, 151]) {
-    env.advanceTime(ms);
-    env.postRender.raise();
-    assertDisjointPaint([...all, ['wildlife-sightings-selected', selected]]);
-  }
-});
-
-test('photo visibility reports only painted membership changes, ignoring loading cards and idle frames', (t) => {
-  const env = installMockEnvironment({ width: 400, height: 350, dpr: 1 });
-  t.after(() => env.cleanup());
-  initWorldOverlay(env.viewer);
-  const changes = [];
-  const options = { ...WILDLIFE_OVERLAY_SOURCE_OPTIONS, onVisibilityChange: (ids) => changes.push([...ids]) };
-  const r = citySighting('anchor');
-  setOverlayEntries(WILDLIFE_OVERLAY_SOURCE_ID, [cityCard(r, 200, 210, 400, 350, null)], options);
-  env.postRender.raise();
-  assert.deepEqual(changes, []);
-  setOverlayEntries(WILDLIFE_OVERLAY_SOURCE_ID, [cityCard(r, 200, 210, 400, 350)], options);
-  env.postRender.raise();
-  env.advanceTime(200);
-  env.postRender.raise();
-  assert.deepEqual(changes, [['sighting:anchor']]);
-  for (let i = 0; i < 10; i++) env.postRender.raise();
-  assert.equal(changes.length, 1, 'unchanged visibility emits nothing');
-  setOverlaySourceVisible(WILDLIFE_OVERLAY_SOURCE_ID, false);
-  env.postRender.raise();
-  assert.deepEqual(changes, [['sighting:anchor'], []]);
-});
-
 test('FIRMS and vessels enlarge the ambient-card lane under an explicit aggregate budget', () => {
   const env = installMockEnvironment({ width: 1600, height: 900, dpr: 1 });
   initWorldOverlay(env.viewer);
@@ -1897,7 +1721,7 @@ test('FIRMS and vessels enlarge the ambient-card lane under an explicit aggregat
     cohortLimit: 900,
     collisionCapacity: 900,
   });
-  setOverlayEntries('cctv', makeEntries('cctv', 40), {
+  setOverlayEntries('thumbs', makeEntries('thumbs', 40), {
     cohortLimit: 40,
     collisionCapacity: 40,
   });
@@ -1959,11 +1783,11 @@ test('hit rectangles stay what is painted until the next paint, through a republ
   env.cleanup();
 });
 
-test('CCTV stable frame slots gate ambient chrome and wire the exact host hit rectangle', () => {
+test('stable frame slots gate ambient chrome and wire the exact host hit rectangle', () => {
   const env = installMockEnvironment({ width: 500, height: 400, dpr: 1 });
   initWorldOverlay(env.viewer);
   const slot = createFrameSlot();
-  const entry = createCctvThumbnailOverlayEntry({
+  const entry = createThumbnailOverlayEntry({
     id: 'cam-a',
     position: position(),
     title: 'Main & Fifth',
@@ -1971,7 +1795,7 @@ test('CCTV stable frame slots gate ambient chrome and wire the exact host hit re
   });
   entry.horizonCull = false;
   entry.maxDistance = Number.POSITIVE_INFINITY;
-  setOverlayEntries('cctv', [entry], {
+  setOverlayEntries('thumbs', [entry], {
     cohortLimit: 40,
     collisionCapacity: 40,
     moving: true,
@@ -1979,7 +1803,7 @@ test('CCTV stable frame slots gate ambient chrome and wire the exact host hit re
   });
   env.postRender.raise();
   assert.equal(getWorldOverlayDiagnostics().paintedCount, 0, 'no ambient placeholder before frame one');
-  assert.equal(hitTestWorldOverlay(250, 150, { sourceId: 'cctv' }), null);
+  assert.equal(hitTestWorldOverlay(250, 150, { sourceId: 'thumbs' }), null);
 
   const firstFrame = { name: 'frame-one' };
   slot.frame = firstFrame;
@@ -1988,10 +1812,10 @@ test('CCTV stable frame slots gate ambient chrome and wire the exact host hit re
   env.postRender.raise();
   env.advanceTime(16);
   env.postRender.raise();
-  const rect = getOverlayPaintRect('cctv', 'cam-a');
+  const rect = getOverlayPaintRect('thumbs', 'cam-a');
   assert.ok(rect);
   assert.deepEqual({ w: rect.w, h: rect.h }, { w: 104, h: 77 });
-  const hit = hitTestWorldOverlay(rect.x + 1, rect.y + 1, { sourceId: 'cctv' });
+  const hit = hitTestWorldOverlay(rect.x + 1, rect.y + 1, { sourceId: 'thumbs' });
   assert.equal(hit?.entryId, 'cam-a');
   assert.equal(hit?.entry.interactive, true);
   assert.ok(env.ctx.calls.some((call) => call[0] === 'drawImage' && call[1] === firstFrame));
@@ -2008,10 +1832,10 @@ test('CCTV stable frame slots gate ambient chrome and wire the exact host hit re
   env.cleanup();
 });
 
-test('pinned CCTV chrome may paint before frame one while ordinary safe-top policy still yields', () => {
+test('pinned thumbnail chrome may paint before frame one while ordinary safe-top policy still yields', () => {
   const env = installMockEnvironment({ width: 500, height: 400, dpr: 1 });
   initWorldOverlay(env.viewer);
-  const ambient = createCctvThumbnailOverlayEntry({
+  const ambient = createThumbnailOverlayEntry({
     id: 'ambient-top',
     position: new Cesium.Cartesian3(0, 0.9, 0),
     title: 'AMBIENT',
@@ -2019,7 +1843,7 @@ test('pinned CCTV chrome may paint before frame one while ordinary safe-top poli
   });
   ambient.horizonCull = false;
   ambient.maxDistance = Number.POSITIVE_INFINITY;
-  const pinned = createCctvThumbnailOverlayEntry({
+  const pinned = createThumbnailOverlayEntry({
     id: 'pinned-top',
     position: new Cesium.Cartesian3(0.5, 0.9, 0),
     title: 'PINNED',
@@ -2028,10 +1852,10 @@ test('pinned CCTV chrome may paint before frame one while ordinary safe-top poli
   });
   pinned.horizonCull = false;
   pinned.maxDistance = Number.POSITIVE_INFINITY;
-  setOverlayEntries('cctv', [ambient, pinned], { cohortLimit: 40, collisionCapacity: 40 });
+  setOverlayEntries('thumbs', [ambient, pinned], { cohortLimit: 40, collisionCapacity: 40 });
   env.postRender.raise();
-  assert.equal(getOverlayPaintRect('cctv', 'ambient-top'), null, 'ambient anchor yields to top HUD band');
-  assert.ok(getOverlayPaintRect('cctv', 'pinned-top'), 'explicit hover pin paints chrome immediately');
+  assert.equal(getOverlayPaintRect('thumbs', 'ambient-top'), null, 'ambient anchor yields to top HUD band');
+  assert.ok(getOverlayPaintRect('thumbs', 'pinned-top'), 'explicit hover pin paints chrome immediately');
   env.cleanup();
 });
 
@@ -2041,7 +1865,7 @@ test('safe-top yield culls an uncontested ambient entry at projection, with a be
   // null it; the below-band twin proves the paint path itself is live.
   const env = installMockEnvironment({ width: 500, height: 400, dpr: 1 });
   initWorldOverlay(env.viewer);
-  const above = createCctvThumbnailOverlayEntry({
+  const above = createThumbnailOverlayEntry({
     id: 'yield-above',
     position: new Cesium.Cartesian3(-0.5, 0.9, 0),
     title: 'ABOVE',
@@ -2049,7 +1873,7 @@ test('safe-top yield culls an uncontested ambient entry at projection, with a be
   });
   above.horizonCull = false;
   above.maxDistance = Number.POSITIVE_INFINITY;
-  const below = createCctvThumbnailOverlayEntry({
+  const below = createThumbnailOverlayEntry({
     id: 'yield-below',
     position: new Cesium.Cartesian3(0.5, 0, 0),
     title: 'BELOW',
@@ -2057,7 +1881,7 @@ test('safe-top yield culls an uncontested ambient entry at projection, with a be
   });
   below.horizonCull = false;
   below.maxDistance = Number.POSITIVE_INFINITY;
-  setOverlayEntries('cctv', [above, below], { cohortLimit: 40, collisionCapacity: 40 });
+  setOverlayEntries('thumbs', [above, below], { cohortLimit: 40, collisionCapacity: 40 });
   env.postRender.raise();
   env.advanceTime(130);
   env.postRender.raise();
@@ -2065,12 +1889,12 @@ test('safe-top yield culls an uncontested ambient entry at projection, with a be
   env.postRender.raise();
   const diagnostics = getWorldOverlayDiagnostics();
   assert.equal(diagnostics.projectedCount, 1, 'the above-band anchor is culled at projection, not by collision');
-  assert.equal(getOverlayPaintRect('cctv', 'yield-above'), null, 'anchor above the HUD safe band must yield');
-  assert.ok(getOverlayPaintRect('cctv', 'yield-below'), 'below-band control paints (guard is non-vacuous)');
+  assert.equal(getOverlayPaintRect('thumbs', 'yield-above'), null, 'anchor above the HUD safe band must yield');
+  assert.ok(getOverlayPaintRect('thumbs', 'yield-below'), 'below-band control paints (guard is non-vacuous)');
   env.cleanup();
 });
 
-test('CCTV host binding preserves the smoothstep scale and 0.45/0.35 fade curve', () => {
+test('thumbnail host binding preserves the smoothstep scale and 0.45/0.35 fade curve', () => {
   const env = installMockEnvironment({ width: 500, height: 400, dpr: 1 });
   const paintedAlphas = [];
   Object.defineProperty(env.ctx, 'globalAlpha', {
@@ -2079,7 +1903,7 @@ test('CCTV host binding preserves the smoothstep scale and 0.45/0.35 fade curve'
     set(value) { paintedAlphas.push(value); },
   });
   initWorldOverlay(env.viewer);
-  const entry = createCctvThumbnailOverlayEntry({
+  const entry = createThumbnailOverlayEntry({
     id: 'altitude-curve',
     position: position(),
     title: 'ALTITUDE',
@@ -2097,7 +1921,7 @@ test('CCTV host binding preserves the smoothstep scale and 0.45/0.35 fade curve'
     endValue: 0.35,
     smoothToMid: true,
   });
-  setOverlayEntries('cctv-altitude', [entry], { cohortLimit: 1, collisionCapacity: 0 });
+  setOverlayEntries('thumbs-altitude', [entry], { cohortLimit: 1, collisionCapacity: 0 });
 
   const cases = [
     { altitude: 2850, scale: 0.9140625, alpha: 1 },
@@ -2130,7 +1954,7 @@ test('scene presentation samples once per frame and recovers after a callback fa
     set(value) { alphas.push(value); },
   });
   initWorldOverlay(env.viewer);
-  const entry = createCctvThumbnailOverlayEntry({
+  const entry = createThumbnailOverlayEntry({
     id: 'scene-presentation', position: position(), title: 'SCENE',
     frameSlot: { frame: { ready: true }, stamp: 1 }, active: true,
   });
@@ -2200,11 +2024,11 @@ test('scene presentation samples once per frame and recovers after a callback fa
   }
 });
 
-test('CCTV leader remains one CSS pixel at the 0.35 altitude scale point', () => {
+test('a thumbnail leader remains one CSS pixel at the 0.35 altitude scale point', () => {
   const env = installMockEnvironment({ width: 500, height: 400, dpr: 1 });
   env.viewer.camera.positionCartographic.height = 9500;
   initWorldOverlay(env.viewer);
-  const entry = createCctvThumbnailOverlayEntry({
+  const entry = createThumbnailOverlayEntry({
     id: 'scaled-leader',
     position: position(),
     title: 'SCALED',
@@ -2216,7 +2040,7 @@ test('CCTV leader remains one CSS pixel at the 0.35 altitude scale point', () =>
   entry.edgeFade = 'none';
   entry.altitudeFadeStart = Number.POSITIVE_INFINITY;
   entry.altitudeFadeEnd = Number.POSITIVE_INFINITY;
-  setOverlayEntries('cctv-scaled-leader', [entry], { cohortLimit: 1, collisionCapacity: 0 });
+  setOverlayEntries('thumbs-scaled-leader', [entry], { cohortLimit: 1, collisionCapacity: 0 });
   env.postRender.raise();
 
   const scale = env.ctx.calls.find(([name]) => name === 'scale')?.[1];
@@ -2227,11 +2051,11 @@ test('CCTV leader remains one CSS pixel at the 0.35 altitude scale point', () =>
   env.cleanup();
 });
 
-test('active CCTV thumbnail is protected outside the ambient quota and excludes ambient footprint', () => {
+test('an active thumbnail is protected outside the ambient quota and excludes ambient footprint', () => {
   const env = installMockEnvironment({ width: 800, height: 600, dpr: 1 });
   initWorldOverlay(env.viewer);
   const readySlot = () => ({ frame: { ready: true }, stamp: 1 });
-  const active = createCctvThumbnailOverlayEntry({
+  const active = createThumbnailOverlayEntry({
     id: 'active',
     position: position(),
     title: 'ACTIVE',
@@ -2240,7 +2064,7 @@ test('active CCTV thumbnail is protected outside the ambient quota and excludes 
   });
   active.horizonCull = false;
   active.maxDistance = Number.POSITIVE_INFINITY;
-  const ambient = createCctvThumbnailOverlayEntry({
+  const ambient = createThumbnailOverlayEntry({
     id: 'ambient',
     position: position(),
     title: 'AMBIENT',
@@ -2248,11 +2072,11 @@ test('active CCTV thumbnail is protected outside the ambient quota and excludes 
   });
   ambient.horizonCull = false;
   ambient.maxDistance = Number.POSITIVE_INFINITY;
-  setOverlayEntries('cctv-active', [active], { cohortLimit: 1, collisionCapacity: 0 });
-  setOverlayEntries('cctv-ambient', [ambient], { cohortLimit: 1, collisionCapacity: 1 });
+  setOverlayEntries('thumbs-active', [active], { cohortLimit: 1, collisionCapacity: 0 });
+  setOverlayEntries('thumbs-ambient', [ambient], { cohortLimit: 1, collisionCapacity: 1 });
   env.postRender.raise();
-  const activeRect = getOverlayPaintRect('cctv-active', 'active');
-  const ambientRect = getOverlayPaintRect('cctv-ambient', 'ambient');
+  const activeRect = getOverlayPaintRect('thumbs-active', 'active');
+  const ambientRect = getOverlayPaintRect('thumbs-ambient', 'ambient');
   assert.ok(activeRect, 'active card bypasses a zero ambient quota');
   if (ambientRect) {
     const intersects = ambientRect.x < activeRect.x + activeRect.w
@@ -2523,7 +2347,6 @@ test('diagnostics facade preserves the complete binding shape', () => {
   ];
   assert.deepEqual(Object.keys(diagnostics).sort(), fields.sort());
 });
-
 
 test('promoting an ambient entry to selected paints it once with no fading duplicate', () => {
   const env = installMockEnvironment();

@@ -1,13 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { readLayerSource } from '../testSupport/readLayerSource.mjs';
 import {
   AIRCRAFT_ENVIRONMENT_MAP_OPTIONS,
   aircraftModelBlend,
 } from './aircraftModelLighting.js';
 import * as flightsPolicy from '../layers/flights/policy.js';
-import * as militaryPolicy from '../layers/military/policy.js';
 
 /**
  * Every aircraft model drawn in the scene skips the renderer's dynamic
@@ -17,10 +15,6 @@ const SOURCES = [
   {
     name: 'flights',
     source: readLayerSource(new URL('./flights.js', import.meta.url)),
-  },
-  {
-    name: 'militaryFlights',
-    source: readLayerSource(new URL('./militaryFlights.js', import.meta.url)),
   },
 ];
 
@@ -42,17 +36,6 @@ for (const { name, source } of SOURCES) {
     assert.equal(flags.length, items.length, `${name} model items must pass AIRCRAFT_ENVIRONMENT_MAP_OPTIONS`);
   });
 }
-
-test('localAdsb: its draw-port models skip the dynamic environment map', () => {
-  const source = readFileSync(
-    new URL('../layers/localAdsb/models.js', import.meta.url),
-    'utf8',
-  );
-  assert.match(
-    source,
-    /\benvironmentMap:\s*AIRCRAFT_ENVIRONMENT_MAP_OPTIONS\.enabled\b/,
-  );
-});
 
 /**
  * The colour a model draws in, as the renderer blends its tint over the
@@ -84,7 +67,6 @@ test('an untinted model draws its mesh in its own colours', () => {
 test('the emergency tints keep every paint, never black or one flat colour', () => {
   const tints = {
     emergency: flightsPolicy.EMERGENCY_TINT,
-    'military emergency': militaryPolicy.EMERGENCY_ICON_COLOR,
     // Any saturated tint: one with no red once drew a red helicopter black.
     cyan: [0, 1, 1, 1],
   };

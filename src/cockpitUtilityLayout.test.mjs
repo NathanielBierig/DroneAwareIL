@@ -1,10 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  resolveCockpitUtilityAnchor,
-  resolveCockpitUtilityLayout,
-} from './cockpitUtilityLayout.js';
+import { resolveCockpitUtilityAnchor } from './cockpitUtilityLayout.js';
 
 // 1512x790, the height the strip used to collide with the briefing card at.
 const desktop = { viewportHeight: 790, stripHeight: 107, collapsedHeight: 50 };
@@ -60,45 +57,4 @@ test('the visible briefing card bounds the utility strip, collapsed or not', () 
   });
   assert.equal(Number((top + maxHeight).toFixed(1)), 257.4);
   assert.equal(Number(maxHeight.toFixed(1)), 107);
-});
-
-test('keeps the collapsed sibling visible when both Cockpit utilities fit', () => {
-  assert.deepEqual(resolveCockpitUtilityLayout({
-    availableHeight: 320,
-    expandedHeight: 220,
-    collapsedHeight: 50,
-  }), {
-    primaryOnly: false,
-    expandedMaxHeight: 263,
-  });
-});
-
-test('keeps the collapsed sibling at the exact corridor boundary', () => {
-  assert.equal(resolveCockpitUtilityLayout({
-    availableHeight: 277,
-    expandedHeight: 220,
-    collapsedHeight: 50,
-  }).primaryOnly, false);
-});
-
-test('gives the expanded panel the full corridor when both controls do not fit', () => {
-  assert.deepEqual(resolveCockpitUtilityLayout({
-    availableHeight: 276,
-    expandedHeight: 220,
-    collapsedHeight: 50,
-  }), {
-    primaryOnly: true,
-    expandedMaxHeight: 276,
-  });
-});
-
-test('clamps malformed or short corridors to the minimum expanded height', () => {
-  assert.deepEqual(resolveCockpitUtilityLayout({
-    availableHeight: Number.NaN,
-    expandedHeight: 180,
-    collapsedHeight: 50,
-  }), {
-    primaryOnly: true,
-    expandedMaxHeight: 120,
-  });
 });

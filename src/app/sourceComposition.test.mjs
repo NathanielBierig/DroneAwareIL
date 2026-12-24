@@ -39,7 +39,7 @@ test('every acquisition source can be omitted without losing catalog membership'
 
 test('all acquisition sources may be absent, and enable fails before initializing or fetching', async (t) => {
   const actual = catalog({}, t);
-  assert.equal(actual.layers.length, 36);
+  assert.equal(actual.layers.length, 11);
   const manager = new LayerLifecycle(
     {},
     { getSourceAvailability: actual.getSourceAvailability },
@@ -60,7 +60,7 @@ test('all acquisition sources may be absent, and enable fails before initializin
 test('configured sources retain identity; invalid implementations never become unavailable silently', () => {
   const source = { getSnapshot: async () => [] };
   assert.equal(
-    resolveCatalogSources({ earthquakes: source }).sources.earthquakes,
+    resolveCatalogSources({ flights: source }).sources.flights,
     source,
   );
   for (const name of Object.keys(CATALOG_SOURCE_CONTRACTS)) {
@@ -69,7 +69,7 @@ test('configured sources retain identity; invalid implementations never become u
       /Invalid catalog source/,
     );
   }
-  const missing = resolveCatalogSources({}).sources.earthquakes;
+  const missing = resolveCatalogSources({}).sources.flights;
   assert.throws(() => missing.getSnapshot(), { code: 'unavailable' });
 });
 
@@ -81,94 +81,10 @@ test('standalone defaults allow exact replacements and explicit removal, and rej
   });
   assert.equal(sources.flights, source);
   assert.equal(sources.military, null);
-  assert.equal(typeof sources.cctv.getCatalog, 'function');
+  assert.equal(typeof sources.wind.getSnapshot, 'function');
   assert.throws(
     () => createStandaloneLayerSources({ fligts: source }),
     /Unknown source/,
-  );
-});
-
-test('GhostMaps obeys source omission, replacement and explicit removal', async (t) => {
-  let fetches = 0;
-  t.mock.method(globalThis, 'fetch', async () => {
-    fetches++;
-    throw new Error('Unexpected standalone acquisition');
-  });
-  const missing = catalog({}, t);
-  assert.equal(missing.getSourceAvailability('s2-ghostmaps')?.available, false);
-  const manager = new LayerLifecycle(
-    {},
-    { getSourceAvailability: missing.getSourceAvailability },
-  );
-  manager.register(missing.get('s2-ghostmaps'));
-  assert.equal(await manager.setEnabled('s2-ghostmaps', true), false);
-  assert.equal(manager.layers.get('s2-ghostmaps').initialized, false);
-  assert.equal(
-    createStandaloneLayerSources({ 's2-ghostmaps': null })['s2-ghostmaps'],
-    null,
-  );
-
-  let reads = 0;
-  let subscriptions = 0;
-  let unsubscribed = 0;
-  const source = {
-    getCatalog: async () => {
-      reads++;
-      return { commit: 'a'.repeat(40), products: [] };
-    },
-    getFile: async () => {
-      throw new Error('Empty catalog must not read files');
-    },
-    subscribe: () => {
-      subscriptions++;
-      return () => {
-        unsubscribed++;
-      };
-    },
-  };
-  const supplied = createStandaloneLayerSources({ 's2-ghostmaps': source });
-  assert.equal(supplied['s2-ghostmaps'], source);
-  const configured = catalog(supplied, t);
-  assert.equal(
-    configured.getSourceAvailability('s2-ghostmaps').available,
-    true,
-  );
-  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
-  globalThis.document = { addEventListener() {}, removeEventListener() {} };
-  t.after(() => {
-    if (previous) Object.defineProperty(globalThis, 'document', previous);
-    else delete globalThis.document;
-  });
-  const layer = configured.get('s2-ghostmaps');
-  t.after(() => layer.destroy());
-  layer.init({ scene: { requestRender() {} } });
-  layer.enable();
-  await layer.update();
-  layer.disable();
-  assert.equal(reads, 1);
-  assert.equal(subscriptions, 1);
-  assert.equal(unsubscribed, 1);
-  assert.equal(layer.getStats().commit, 'a'.repeat(40));
-  assert.equal(fetches, 0);
-});
-
-test('empty Street Level uses the shared unavailable lifecycle without initialization', async (t) => {
-  const actual = catalog({}, t);
-  const manager = new LayerLifecycle(
-    {},
-    { getSourceAvailability: actual.getSourceAvailability },
-  );
-  manager.register(actual.get('street-level'));
-  assert.equal(await manager.setEnabled('street-level', true), false);
-  assert.equal(manager.layers.get('street-level').initialized, false);
-  const row = manager.getAll()[0];
-  assert.equal(row.stats.status, 'unavailable');
-  assert.equal(row.stats.error, 'No street-level imagery providers configured');
-  assert.equal(await manager.setEnabled('street-level', false), true);
-  const configured = catalog(createStandaloneLayerSources(), t);
-  assert.equal(
-    configured.get('street-level').getSourceAvailability().available,
-    true,
   );
 });
 
@@ -179,24 +95,24 @@ test('availability lookup accepts frozen layers and uses their display names', (
     .map((id) =>
       Object.freeze({
         id,
-        name: id === 'fire-perimeters' ? 'Fire perimeters' : id,
+        name: id === 'weather-radar' ? 'Rain radar' : id,
       }),
     );
   const lookup = composition.createAvailabilityLookup(layers);
   assert.equal(
-    lookup('fire-perimeters').reason,
-    'Fire perimeters: data source not configured',
+    lookup('weather-radar').reason,
+    'Rain radar: data source not configured',
   );
   assert.equal(Object.hasOwn(layers[0], 'getSourceAvailability'), false);
   const manager = new LayerLifecycle({}, { getSourceAvailability: lookup });
-  manager.register(layers.find(({ id }) => id === 'fire-perimeters'));
+  manager.register(layers.find(({ id }) => id === 'weather-radar'));
   assert.equal(
     manager.getAll()[0].stats.error,
-    'Fire perimeters: data source not configured',
+    'Rain radar: data source not configured',
   );
 });
 
-test('absent military acquisition does not poll, suppress flights, or erase supplied classification', async (t) => {
+test('absent military acquisition does not poll or erase supplied classification', async (t) => {
   let fetches = 0;
   t.mock.method(globalThis, 'fetch', async () => {
     fetches++;
@@ -205,33 +121,10 @@ test('absent military acquisition does not poll, suppress flights, or erase supp
   const actual = catalog(createStandaloneLayerSources({ military: null }), t);
   const registry = actual.militaryRegistry;
   assert.equal(actual.getSourceAvailability('flights').available, true);
-  assert.equal(registry.isMilitaryLayerActive(), false);
   assert.equal(registry.isMilitaryIcao('abc123'), false);
   registry.registerMilitaryIcaos([' ABC123 ']);
   await registry.refreshMilitaryRegistryIfStale();
   assert.equal(registry.isMilitaryIcao('abc123'), true);
   assert.equal(registry.isMilitaryIcao('def456'), false);
-  const manager = new LayerLifecycle(
-    {},
-    { getSourceAvailability: actual.getSourceAvailability },
-  );
-  manager.register(actual.get('military'));
-  assert.equal(await manager.setEnabled('military', true), false);
-  assert.equal(registry.isMilitaryLayerActive(), false);
   assert.equal(fetches, 0);
-});
-
-test('a rail source must carry the feed catalog that keeps unbuilt packs out', () => {
-  // Without getFeeds the layer could never learn which schedule packs are
-  // built, so the live feeds that read their routes from one would never run.
-  assert.throws(
-    () =>
-      resolveCatalogSources({ rail: { requestSnapshot: async () => null } }),
-    /Invalid catalog source: rail/,
-  );
-  const source = {
-    requestSnapshot: async () => null,
-    getFeeds: async () => [],
-  };
-  assert.equal(resolveCatalogSources({ rail: source }).sources.rail, source);
 });

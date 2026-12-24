@@ -26,12 +26,10 @@ function fixture(theme = 'tactical') {
   left.children = [layers, scenes];
   for (const panel of left.children) panel.parentElement = left;
   const rail = node('rail');
-  const display = node('pp-toggles'), context = node('global-context-panel'), cctv = node('cctv-panel'), radio = node('radio-panel');
+  const display = node('pp-toggles'), context = node('global-context-panel'), weather = node('weather-panel');
   const missions = node('space-missions-panel');
-  rail.children = [display, context, missions, cctv];
+  rail.children = [display, context, missions, weather];
   for (const panel of rail.children) panel.parentElement = rail;
-  context.children = [radio];
-  radio.parentElement = context;
   const saved = [], claimed = [];
   const owner = {
     _leftPanelStack: left,
@@ -39,12 +37,12 @@ function fixture(theme = 'tactical') {
     _panelLayout: {},
     _lifetime: { frame() {} },
     _presentPanel: presentPanelLocally, _shownPanel: readPanelState, _scheduleRightPanelLayout() {},
-    _scheduleLeftPanelLayout() {}, _layoutRightPanels() {}, _syncCctvPanelViewport() {},
+    _scheduleLeftPanelLayout() {}, _layoutRightPanels() {},
     _savePanelCollapsedState: (...args) => saved.push(args),
     shareLinkManager: { claimRestoreLane: (...args) => claimed.push(args), onPanelStateChange() {} },
   };
   owner.setPanelCollapsed = PanelChrome.prototype.setPanelCollapsed.bind(owner);
-  return { layers, scenes, display, context, missions, cctv, radio, owner, saved, claimed,
+  return { layers, scenes, display, context, missions, weather, owner, saved, claimed,
     doc: { documentElement: { dataset: { uiTheme: theme } }, getElementById: (id) => nodes.get(id) },
   };
 }
@@ -60,9 +58,9 @@ test('explicit opening collapses side peers and claims their restoration lanes i
       assert.equal(f.context.classList.contains('collapsed'), true);
       assert.ok(f.saved.some(([id, collapsed]) => id === 'global-context-panel' && collapsed));
       assert.ok(f.claimed.some(([, id]) => id === 'global-context-panel'));
-      f.cctv.classList.add('accordion-collapsed');
-      f.owner.setPanelCollapsed('cctv-panel', true, { explicit: true });
-      assert.equal(f.cctv.classList.contains('accordion-collapsed'), false);
+      f.weather.classList.add('accordion-collapsed');
+      f.owner.setPanelCollapsed('weather-panel', true, { explicit: true });
+      assert.equal(f.weather.classList.contains('accordion-collapsed'), false);
       // The left side has its own accordion; the right side is untouched.
       f.owner.setPanelCollapsed('scene-panel', false, { explicit: true });
       assert.equal(f.scenes.classList.contains('collapsed'), false);
@@ -83,25 +81,6 @@ test('the Context and Space Missions panels close each other on desktop', () => 
     f.owner.setPanelCollapsed('global-context-panel', false, { explicit: true });
     assert.equal(f.context.classList.contains('collapsed'), false);
     assert.equal(f.missions.classList.contains('collapsed'), true, 'opening Context closes Space Missions');
-    // Radio lives inside Context, so opening it closes Space Missions too.
-    f.owner.setPanelCollapsed('space-missions-panel', false, { explicit: true });
-    f.owner.setPanelCollapsed('radio-panel', false, { explicit: true });
-    assert.equal(f.context.classList.contains('collapsed'), false);
-    assert.equal(f.missions.classList.contains('collapsed'), true);
-  } finally { globalThis.document = prior; }
-});
-
-test('opening already-expanded Radio reveals Context and closes Display', () => {
-  const f = fixture('tactical'), prior = globalThis.document;
-  globalThis.document = f.doc;
-  try {
-    f.owner.setPanelCollapsed('radio-panel', false, { explicit: true });
-    f.owner.setPanelCollapsed('pp-toggles', false, { explicit: true });
-    assert.equal(f.radio.classList.contains('collapsed'), false);
-    assert.equal(f.context.classList.contains('collapsed'), true);
-    f.owner.setPanelCollapsed('radio-panel', false, { explicit: true });
-    assert.equal(f.context.classList.contains('collapsed'), false);
-    assert.equal(f.display.classList.contains('collapsed'), true);
   } finally { globalThis.document = prior; }
 });
 
@@ -112,9 +91,9 @@ test('restored preferences keep every saved panel open for the layout to normali
     try {
       const options = { restore: true, persist: false };
       f.owner.setPanelCollapsed('pp-toggles', false, options);
-      f.owner.setPanelCollapsed('cctv-panel', false, options);
+      f.owner.setPanelCollapsed('weather-panel', false, options);
       assert.equal(f.display.classList.contains('collapsed'), false);
-      assert.equal(f.cctv.classList.contains('collapsed'), false);
+      assert.equal(f.weather.classList.contains('collapsed'), false);
       assert.deepEqual(f.saved, []);
     } finally { globalThis.document = prior; }
   }
@@ -126,9 +105,8 @@ test('a feature revealing a side panel makes it the side owner', () => {
   try {
     f.owner.setPanelCollapsed('pp-toggles', false, { explicit: true });
     f.claimed.length = 0;
-    // Street Level's viewer or a selected radio station opens its panel
-    // without an explicit user disclosure.
-    f.owner.setPanelCollapsed('radio-panel', false);
+    // A selected thing opens its panel without an explicit user disclosure.
+    f.owner.setPanelCollapsed('global-context-panel', false);
     assert.equal(f.context.classList.contains('collapsed'), false);
     assert.equal(f.display.classList.contains('collapsed'), true);
     assert.equal(f.owner._panelLayout._rightStackPreferredPanelId, 'global-context-panel');

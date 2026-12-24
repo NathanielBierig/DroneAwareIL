@@ -4,38 +4,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-test('panel presentation places Transit and Rail between Street Traffic and Bike Share in Movement', () => {
-  const source = readFileSync(
-    new URL('./layerPanel.js', import.meta.url),
-    'utf8',
-  );
-  const declarations = source.slice(
-    source.indexOf('const PANEL_GROUPS ='),
-    source.indexOf('const PANEL_POSITIONS ='),
-  );
-  const order = JSON.parse(
-    runInNewContext(
-      `const msg = (text) => text;\n${declarations}\nJSON.stringify(PANEL_ORDER)`,
-    ),
-  );
-  assert.deepEqual(
-    order.filter(({ label }) => label === 'Movement').map(({ id }) => id),
-    [
-      'satellites',
-      'flights',
-      'military',
-      'local-adsb',
-      'ais-live-vessels',
-      'traffic',
-      'transit',
-      'rail',
-      'bikeshare',
-    ],
-  );
-  assert.equal(order.filter(({ id }) => id === 'transit').length, 1);
-  assert.equal(order.filter(({ id }) => id === 'rail').length, 1);
-});
-
 test('the key lists zones, GNSS, wind and weather, then aircraft (owner order, 2026-11-25)', () => {
   const source = readFileSync(
     new URL('./layerPanel.js', import.meta.url),
@@ -58,28 +26,6 @@ JSON.stringify(PANEL_ORDER)`,
   assert.ok(at('gnss-integrity') < at('wind'));
   assert.ok(at('wind') < at('weather-radar'));
   assert.ok(at('weather-radar') < at('flights'));
-});
-
-test('Wildlife follows Events and precedes Weather', () => {
-  const source = readFileSync(
-    new URL('./layerPanel.js', import.meta.url),
-    'utf8',
-  );
-  const declarations = source.slice(
-    source.indexOf('const PANEL_GROUPS ='),
-    source.indexOf('const PANEL_POSITIONS ='),
-  );
-  const order = JSON.parse(
-    runInNewContext(
-      `const msg = (text) => text;\n${declarations}\nJSON.stringify(PANEL_ORDER)`,
-    ),
-  );
-  const wildlife = order.findIndex(({ id }) => id === 'wildlife-sightings');
-  assert.equal(order[wildlife].label, 'Wildlife');
-  // Ghost Maps is the last of Events.
-  assert.equal(order[wildlife - 1].id, 's2-ghostmaps');
-  assert.equal(order[wildlife + 1].id, 'air-quality');
-  assert.equal(order.filter(({ id }) => id === 'wildlife-sightings').length, 1);
 });
 
 test('partial feed controls distinguish incomplete records from stale data and outages', async () => {
@@ -240,56 +186,6 @@ test('readout rows contain only toggles and metadata; ordinary rows retain contr
   }
 });
 
-test('the Recent Imagery readout mounts in its rail body like the weather readout and is rebuilt or released with the panel', async () => {
-  const { LayerPanel } = await import('./layerPanel.js');
-  document.body.replaceChildren();
-  const container = document.body.appendChild(document.createElement('div'));
-  const body = document.body.appendChild(document.createElement('div'));
-  body.id = 'recent-imagery-panel-body';
-  const mounted = [];
-  const factory = (container) => {
-    const readout = {
-      container,
-      destroyed: false,
-      destroy() {
-        this.destroyed = true;
-      },
-    };
-    mounted.push(readout);
-    return readout;
-  };
-  const panel = new LayerPanel({
-    getLayers: () => [],
-    isEnabled: () => false,
-    setEnabled() {},
-    setLayerParams() {},
-    hasRowControls: () => false,
-    subscribeRowControls() {},
-    getRowControls: () => null,
-  });
-  try {
-    panel.attachRecentImagery(factory);
-    assert.equal(mounted.length, 0, 'no body before the panel mounts');
-    panel.mount(container);
-    assert.equal(mounted.length, 1);
-    assert.ok(mounted[0].container === body);
-    panel.mount(container);
-    assert.equal(mounted[0].destroyed, true, 'a remount rebuilds it');
-    assert.equal(mounted.length, 2);
-    panel.attachRecentImagery(null);
-    assert.equal(mounted[1].destroyed, true);
-    panel.attachRecentImagery(factory);
-    assert.equal(mounted.length, 3);
-    panel.destroy();
-    assert.equal(mounted[2].destroyed, true);
-    panel.attachRecentImagery(factory);
-    assert.equal(mounted.length, 3, 'a destroyed panel mounts nothing');
-  } finally {
-    panel.destroy();
-    document.body.replaceChildren();
-  }
-});
-
 test('an omitted source is visibly unavailable and cannot be toggled on', async () => {
   const { presentLayerToggle } = await import('./layerPanel.js');
   const layer = {
@@ -351,19 +247,19 @@ test('row text keeps a hyphenated code whole and never starts a line with the se
 test('the unavailable chip may abbreviate, but its accessible name keeps the full state', async () => {
   const { presentLayerToggle } = await import('./layerPanel.js');
   const toggle = presentLayerToggle({
-    id: 'local-firms',
-    name: 'FIRMS Active Fires',
+    id: 'wind',
+    name: 'Wind',
     enabled: false,
     stats: { sourceUnavailable: true, error: 'KEY REQUIRED' },
   });
   assert.equal(toggle.text, 'UNAVAILABLE');
   assert.equal(toggle.feedState, 'unavailable');
-  assert.match(toggle.ariaLabel, /^Active Fires: UNAVAILABLE\./);
+  assert.match(toggle.ariaLabel, /^Wind: UNAVAILABLE\./);
 });
 
-test('the Weather readout receives enabled air-quality alongside weather layers', async () => {
+test('the Weather readout receives the enabled weather layers only', async () => {
   const { LayerPanel } = await import('./layerPanel.js');
-  const layers = ['wind', 'air-quality', 'other'].map((id) => ({
+  const layers = ['wind', 'weather-lightning', 'other'].map((id) => ({
     id,
     icon: '*',
     enabled: true,
@@ -384,154 +280,9 @@ test('the Weather readout receives enabled air-quality alongside weather layers'
     entries.map(({ id, summary }) => [id, summary.label]),
     [
       ['wind', 'wind'],
-      ['air-quality', 'air-quality'],
+      ['weather-lightning', 'weather-lightning'],
     ],
   );
-});
-
-// Directions renders in the Utilities panel's list; Data Layers keeps the rest.
-async function utilitiesFixture({ withUtilities = true } = {}) {
-  const { LayerPanel } = await import('./layerPanel.js');
-  document.body.replaceChildren();
-  const container = document.body.appendChild(document.createElement('div'));
-  container.id = 'data-toggles';
-  const utilities = document.createElement('div');
-  utilities.id = 'utilities-toggles';
-  if (withUtilities) document.body.append(utilities);
-  const layers = ['radio', 'directions', 'flights'].map((id) => ({
-    id,
-    name: id,
-    icon: '*',
-    source: 'S',
-    enabled: false,
-    showInTogglePanel: true,
-    stats: {},
-  }));
-  const panel = new LayerPanel({
-    getLayers: () => layers,
-    isEnabled: (id) => layers.find((layer) => layer.id === id).enabled,
-    setEnabled() {},
-    setLayerParams() {},
-    getRowControls: () => null,
-    hasRowControls: () => false,
-    subscribeRowControls: () => () => {},
-  });
-  panel.mount(container);
-  const headings = (root) =>
-    [...root.querySelectorAll('.data-layer-group-heading')].map((node) =>
-      node.textContent.trim(),
-    );
-  const rowIds = (root) =>
-    [...root.querySelectorAll('[data-layer-id]')].map(
-      (node) => node.dataset.layerId,
-    );
-  const restore = () => {
-    panel.destroy();
-    document.body.replaceChildren();
-  };
-  return { container, utilities, panel, layers, headings, rowIds, restore };
-}
-
-test('Directions renders in the Utilities list without a heading, and Radio under Audio', async () => {
-  const { container, utilities, panel, headings, rowIds, restore } =
-    await utilitiesFixture();
-  try {
-    assert.deepEqual(rowIds(utilities), ['directions']);
-    assert.deepEqual(headings(utilities), []);
-    assert.deepEqual(rowIds(container), ['flights', 'radio']);
-    assert.deepEqual(headings(container), ['Movement', 'Audio']);
-    panel.mount(container);
-    assert.deepEqual(
-      rowIds(utilities),
-      ['directions'],
-      'a remount replaces it',
-    );
-    panel.destroy();
-    assert.deepEqual(rowIds(utilities), [], 'destroy releases both lists');
-  } finally {
-    restore();
-  }
-});
-
-test('a refresh updates the Directions row in the Utilities list', async () => {
-  const { utilities, panel, layers, restore } = await utilitiesFixture();
-  try {
-    const toggle = () =>
-      utilities.querySelector('[data-layer-id="directions"] .data-toggle-btn');
-    assert.ok(!toggle().classList.contains('active'));
-    layers.find(({ id }) => id === 'directions').enabled = true;
-    panel._refreshTogglePanel();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    assert.ok(toggle().classList.contains('active'));
-  } finally {
-    restore();
-  }
-});
-
-test('without the Utilities list, Directions stays in Data Layers under Utilities', async () => {
-  const { container, headings, rowIds, restore } = await utilitiesFixture({
-    withUtilities: false,
-  });
-  try {
-    assert.deepEqual(rowIds(container), ['flights', 'directions', 'radio']);
-    assert.deepEqual(headings(container), ['Movement', 'Utilities', 'Audio']);
-  } finally {
-    restore();
-  }
-});
-
-test('a layer with no feed in view says why instead of "never"', async () => {
-  const { LayerPanel, presentLayerCount, presentLayerToggle } =
-    await import('./layerPanel.js');
-  const { setLocale } = await import('../i18n/index.js');
-  const panel = LayerPanel.prototype;
-  const rows = [
-    {
-      id: 'transit',
-      name: 'Transit',
-      source: 'GTFS-RT',
-      enabled: true,
-      stats: {
-        count: 0,
-        lastUpdate: null,
-        source: 'GTFS-RT',
-        status: 'zoom-in',
-        statusMessage: 'No feed here yet · 16 regions available',
-      },
-      meta: 'GTFS-RT · No feed here yet · 16 regions available',
-    },
-    {
-      id: 'bikeshare',
-      name: 'Bikeshare',
-      source: 'GBFS',
-      enabled: true,
-      stats: {
-        count: 0,
-        lastUpdate: null,
-        loading: false,
-        status: 'zoom-in',
-        statusMessage: 'Fly below 48 km to a covered city',
-      },
-      meta: 'GBFS · Fly below 48 km to a covered city',
-    },
-  ];
-  for (const layer of rows) {
-    // Guidance is normal operation: the layer is on and nothing has failed.
-    assert.equal(presentLayerToggle(layer).text, 'ON');
-    assert.equal(presentLayerCount(layer.stats).empty, true);
-    assert.equal(panel._buildMetaText(layer), layer.meta);
-  }
-
-  setLocale('he');
-  try {
-    for (const layer of rows) {
-      const meta = panel._buildMetaText(layer);
-      assert.doesNotMatch(meta, /never|Fly below|No feed|covered/, meta);
-      assert.match(meta, /^(GTFS-RT|GBFS) · /, meta);
-    }
-  } finally {
-    setLocale('en');
-  }
 });
 
 test('a legend count sits in its own column with its unit, apart from the label', async () => {

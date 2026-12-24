@@ -38,3 +38,25 @@ export function acceptRegionAircraft(
     : observation.ellipsoidAltitudeM;
   return Number.isFinite(altitudeM) && altitudeM <= maxAltitudeM;
 }
+
+/** Older than this, the military classification no longer counts as known. */
+export const MILITARY_CLASSIFICATION_MAX_AGE_MS = 15 * 60_000;
+
+/**
+ * The filter the application gives the flights layer: {@link acceptRegionAircraft}
+ * over a military registry. Every aircraft is hidden until the registry has
+ * loaded once, and again whenever its last good load is too old.
+ * @param {{isMilitaryIcao: (icao24: string) => boolean,
+ *   isLoaded: () => boolean, ageMs: () => number}} militaryRegistry
+ * @returns {(observation: object) => boolean}
+ */
+export function createCivilRegionPolicy(militaryRegistry) {
+  const isMilitaryReady = () =>
+    militaryRegistry.isLoaded() &&
+    militaryRegistry.ageMs() <= MILITARY_CLASSIFICATION_MAX_AGE_MS;
+  return (observation) =>
+    acceptRegionAircraft(observation, {
+      isMilitary: militaryRegistry.isMilitaryIcao,
+      isMilitaryReady,
+    });
+}

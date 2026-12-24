@@ -19,8 +19,6 @@ export const _setFlightTrackingRefreshOutcomeForTest =
   flightsLayer.testing._setFlightTrackingRefreshOutcomeForTest;
 export const _addFlightTrackingCandidateForTest =
   flightsLayer.testing._addFlightTrackingCandidateForTest;
-export const _militaryLayerSuppressesForTest =
-  flightsLayer.testing._militaryLayerSuppressesForTest;
 export const _armFlightTrackingRestoreForTest =
   flightsLayer.testing._armFlightTrackingRestoreForTest;
 export const _pendingFlightTrackingRestoreForTest =

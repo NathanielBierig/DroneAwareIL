@@ -28,46 +28,6 @@ const LAYER_FACTS = {
       ['adsb.lol', msg('Live-flight fallback (ODbL 1.0)'), 'https://adsb.lol/'],
     ],
   },
-  satellites: {
-    label: msg('Satellites'),
-    about: msg(
-      'Satellite orbits are propagated from CelesTrak’s current element sets.',
-    ),
-    sources: [
-      [
-        'CelesTrak',
-        msg('Satellite element sets and catalogue (U.S. government data)'),
-        'https://celestrak.org/',
-      ],
-      [
-        'UCS Satellite Database (5-1-2023)',
-        msg('Satellite operators, owners and purposes'),
-        'https://www.ucsusa.org/satellite_database',
-      ],
-    ],
-  },
-  earthquakes: {
-    label: msg('Earthquakes'),
-    about: msg('Earthquakes come from the U.S. Geological Survey’s live feed.'),
-    sources: [
-      [
-        'USGS',
-        msg('Earthquake feed (U.S. public domain)'),
-        'https://earthquake.usgs.gov/',
-      ],
-    ],
-  },
-  traffic: {
-    label: msg('Traffic'),
-    about: msg('Road traffic; live congestion needs your own TomTom key.'),
-    sources: [
-      [
-        'TomTom',
-        msg('Live traffic flow, with your own key'),
-        'https://www.tomtom.com/',
-      ],
-    ],
-  },
 };
 
 /**
@@ -85,53 +45,6 @@ const SCENE_CONTEXT = {
       msg('Japan'),
       msg('San Francisco Bay Area'),
       msg('Pull back over the Atlantic'),
-    ],
-  },
-  'orbital-watch': {
-    description: msg(
-      'Satellites in orbit, watched from over Florida, Africa, Tokyo and Paris.',
-    ),
-    places: [
-      msg('Over Florida'),
-      msg('Over Africa'),
-      msg('Over Tokyo'),
-      msg('Over Paris'),
-      msg('Pull back over the Atlantic'),
-    ],
-  },
-  'thermal-threats': {
-    description: msg(
-      'Recent earthquakes in the thermal look: California, Japan, New Zealand and off Portugal.',
-    ),
-    places: [
-      msg('California'),
-      msg('Japan'),
-      msg('New Zealand'),
-      msg('Off Portugal'),
-    ],
-  },
-  'city-overload': {
-    description: msg(
-      'Flights, satellites and traffic together over New York, Los Angeles and London.',
-    ),
-    places: [
-      msg('New York'),
-      msg('New York, closer'),
-      msg('New York, closer still'),
-      msg('Los Angeles'),
-      msg('London'),
-    ],
-  },
-  'omniscience-pullback': {
-    description: msg(
-      'Every live layer at once, pulling back from Tokyo to the whole planet.',
-    ),
-    places: [
-      msg('Tokyo'),
-      msg('Tokyo, pulling back'),
-      msg('Japan and East Asia'),
-      msg('South China Sea'),
-      msg('The whole globe'),
     ],
   },
 };

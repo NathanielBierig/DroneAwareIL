@@ -51,7 +51,6 @@ function build() {
     aircraft: spyService('aircraft', calls),
     military: spyService('military', calls),
     installations: spyService('installations', calls),
-    vessels: spyService('vessels', calls),
   };
   return { calls, catalog: composeCatalog({ tools: coreTools, services }) };
 }
@@ -64,12 +63,12 @@ test('the refusal text is the fixed sentence', () => {
 
 const REMOVED = ['find_military_installations', 'military_awareness'];
 
-test('the military tools are not in the catalog or the voice surface', () => {
+test('the military tools are not in the catalog or on the MCP surface', () => {
   const { catalog } = build();
-  const voice = catalogForSurface(catalog, 'voice');
+  const surface = catalogForSurface(catalog, 'mcp');
   for (const name of REMOVED) {
     assert.equal(catalog.get(name), undefined, `${name} is gone`);
-    assert.ok(!voice.list().some((tool) => tool.name === name), name);
+    assert.ok(!surface.list().some((tool) => tool.name === name), name);
   }
 });
 

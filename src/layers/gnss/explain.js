@@ -28,6 +28,7 @@ const TITLES = Object.freeze({
 });
 
 const LAST_SEEN = msg('Indicators last seen {ago}');
+const JUST_NOW = msg('<1m ago');
 const NOT_A_CAUSE = msg(
   'Interference indicators, not a diagnosis. Awareness only, not for flight decisions.',
 );
@@ -54,7 +55,7 @@ export function english(text, values) {
 /** "45m ago", "6h ago": the same short words other layers use. */
 export function agoText(ms, tr = english) {
   const minutes = Math.max(0, Math.floor(ms / 60_000));
-  if (minutes < 1) return tr('<1m ago');
+  if (minutes < 1) return tr(JUST_NOW);
   if (minutes < 90) return tr('{count}m ago', { count: minutes });
   return tr('{count}h ago', { count: Math.round(minutes / 60) });
 }

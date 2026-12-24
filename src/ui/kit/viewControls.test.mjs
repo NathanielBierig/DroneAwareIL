@@ -73,9 +73,8 @@ const HAND_WRITTEN_CLOSE = new RegExp(
 
 const tidy = (markup) => markup.replace(/\s+/g, ' ');
 
-// The two ranges that stay native, by file (docs/VUE-MIGRATION.md says why).
+// The range that stays native, by file (docs/VUE-MIGRATION.md says why).
 const NATIVE_RANGES = {
-  'src/ui/views/panels/RadioTuner.vue': 1,
   'src/ui/views/panels/WorldTimeline.vue': 1,
 };
 const RAW_BUTTON = /<button\b/gi;
@@ -269,7 +268,7 @@ test('the scans find each hand-written button, glyph, checkbox and range', () =>
 
 test('the views are read: the scan reaches the views and skips the kit', () => {
   const files = views.map((view) => view.file);
-  assert.ok(files.includes('src/ui/views/panels/ChatPanel.vue'));
+  assert.ok(files.includes('src/ui/views/panels/EntityCard.vue'));
   assert.ok(files.includes('src/ui/layerPanel/RowRange.vue'));
   assert.ok(!files.some((file) => file.startsWith('src/ui/kit/')));
 });
@@ -326,7 +325,7 @@ test('every checkbox in the views is a UiCheckbox', () => {
   assert.deepEqual(found, []);
 });
 
-test('every range in the views is a UiSlider apart from the two named', () => {
+test('every range in the views is a UiSlider apart from the one named', () => {
   const counts = {};
   for (const { file, source } of views) {
     const n = nativeInputs(source, 'range').length;
@@ -429,7 +428,7 @@ test('no module outside the kit builds a control or Material glyph in script', (
 
   const sources = scriptSources();
   assert.ok(
-    sources.some(({ file }) => file === 'src/ui/views/panels/ChatPanel.vue'),
+    sources.some(({ file }) => file === 'src/ui/views/panels/EntityCard.vue'),
   );
   const found = [];
   for (const { file, source } of sources) {

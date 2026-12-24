@@ -104,7 +104,7 @@ test('Windows hardening refuses an unstructured or broad owner SID before icacls
 
 test('Windows hardening applies and then verifies the exact restricted DACL', () => {
   const calls = [];
-  const filepath = 'C:\\GEV App\\pinokio\\ENVIRONMENT.tmp';
+  const filepath = 'C:\\GEV App\\ENVIRONMENT.tmp';
   const result = hardenCredentialFile(filepath, {
     platform: 'win32',
     environment: { SYSTEMROOT: WINDOWS_ROOT },
@@ -272,7 +272,7 @@ test('Windows hardening bypasses PATH-shadowed native ACL tools', () => {
   const result = hardenCredentialFile('D:\\GEV\\ENVIRONMENT.tmp', {
     platform: 'win32',
     environment: {
-      PATH: 'D:\\pinokio\\bin;C:\\Windows\\System32',
+      PATH: 'D:\\tools\\bin;C:\\Windows\\System32',
       SystemRoot: WINDOWS_ROOT,
       WINDIR: 'c:\\windows\\',
     },

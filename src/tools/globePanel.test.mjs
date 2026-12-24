@@ -7,21 +7,6 @@ import {
 } from './globePanel.js';
 import { panelRuntime } from '../app/globePanelRuntime.js';
 import { composeCatalog, coreTools } from './index.js';
-import { MAPILLARY_GRAPH_HOST } from '../layers/streetLevel/providers/mapillary/policy.js';
-
-/** Whether a CSP source list allows a URL (exact origin or `https://*.host`). */
-function allows(sources, url) {
-  const { origin, protocol, hostname } = new URL(url);
-  return sources.some((source) => {
-    if (source === origin) return true;
-    const wildcard = source.match(/^(https:)\/\/\*\.(.+)$/);
-    return (
-      Boolean(wildcard) &&
-      protocol === wildcard[1] &&
-      hostname.endsWith(`.${wildcard[2]}`)
-    );
-  });
-}
 
 test('the globe panel is an MCP Apps resource that loads the app through its server', () => {
   const resource = createGlobePanelResource({
@@ -60,27 +45,6 @@ test('the globe panel is an MCP Apps resource that loads the app through its ser
   assert.doesNotThrow(() => new Function(script));
 });
 
-test('the panel lets Street Level reach Mapillary from inside the embed', () => {
-  const { csp } = createGlobePanelResource({
-    runtime: panelRuntime,
-    panelKey: 'test-key',
-  })._meta.ui;
-  // Graph API lookups (nearest image, sequences) and MapillaryJS photo loads.
-  for (const url of [
-    `${MAPILLARY_GRAPH_HOST}/images?fields=id&bbox=1,2,3,4`,
-    'https://scontent-man2-1.xx.fbcdn.net/m1/v/t6/photo.jpg',
-    'https://scontent-iad3-2.xx.fbcdn.net/m1/v/t6/photo.jpg',
-  ]) {
-    assert.ok(allows(csp.connectDomains, url), `connect-src allows ${url}`);
-    assert.ok(allows(csp.resourceDomains, url), `img-src allows ${url}`);
-  }
-  assert.equal(allows(csp.connectDomains, 'https://evil.example/x'), false);
-  assert.equal(
-    allows(csp.connectDomains, 'https://fbcdn.net.evil.example/'),
-    false,
-  );
-});
-
 test('the globe panel needs a request key', () => {
   for (const panelKey of [undefined, '', 42])
     assert.throws(
@@ -105,7 +69,7 @@ test('show_in_gods_eye_view names the panel and shows a view another answer retu
       heading_deg: 0,
       pitch_deg: -90,
     },
-    layers: ['ais-live-vessels'],
+    layers: ['flights'],
     style: null,
     map: null,
     follow: null,
@@ -114,11 +78,11 @@ test('show_in_gods_eye_view names the panel and shows a view another answer retu
   };
   const shown = await catalog.call('show_in_gods_eye_view', {
     view: earlier,
-    layers: ['ais-live-vessels', 'military'],
+    layers: ['flights', 'wind'],
     style: 'thermal',
   });
   assert.deepEqual(shown.data.view.camera, earlier.camera);
-  assert.deepEqual(shown.data.view.layers, ['ais-live-vessels', 'military']);
+  assert.deepEqual(shown.data.view.layers, ['flights', 'wind']);
   assert.equal(shown.data.view.style, 'thermal');
   await assert.rejects(
     catalog.call('show_in_gods_eye_view', { view: { camera: { lat: 'x' } } }),
@@ -140,14 +104,14 @@ test('a view that only follows an aircraft is framed where the aircraft is', asy
     }),
   };
   const { view, label } = await resolveViewArguments(
-    { follow: { kind: 'military_aircraft', id: 'ae1234', cockpit: true } },
+    { follow: { kind: 'aircraft', id: 'ae1234', cockpit: true } },
     { services: {}, tools },
   );
   assert.deepEqual(
     [view.camera.lat, view.camera.lon, view.follow.cockpit],
     [32.7, -117.2, true],
   );
-  assert.equal(label, 'military aircraft ae1234');
+  assert.equal(label, 'aircraft ae1234');
   await assert.rejects(
     resolveViewArguments(
       { follow: { kind: 'aircraft', id: 'abc999' } },
@@ -168,21 +132,4 @@ test('the package exports the panel resource and its runtime together', async ()
   assert.equal(resource.uri, panel.GLOBE_PANEL_URI);
   assert.equal(panel.PANEL_BASE, '/panel/');
   assert.match(resource.text, /panelRuntime|function/);
-});
-
-test('the panel lets Street Level reach Google Street View from inside the embed', () => {
-  const { csp } = createGlobePanelResource({
-    runtime: panelRuntime,
-    panelKey: 'test-key',
-  })._meta.ui;
-  // The API script and lookups, panorama tiles, control images, contributed photos.
-  for (const url of [
-    'https://maps.googleapis.com/maps/api/js?key=k&v=weekly',
-    'https://streetviewpixels-pa.googleapis.com/v1/tile?panoid=p&x=0&y=0&zoom=1',
-    'https://maps.gstatic.com/mapfiles/api-3/images/cb_scout5_hdpi.png',
-    'https://lh3.ggpht.com/p/photo.jpg',
-  ]) {
-    assert.ok(allows(csp.connectDomains, url), `connect-src allows ${url}`);
-    assert.ok(allows(csp.resourceDomains, url), `img-src allows ${url}`);
-  }
 });

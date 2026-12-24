@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { formatNumber, onLocaleChange, t } from '../../../i18n/index.js';
-import { compassName, hazardsNear, regionalBrief, weatherLook } from '../../spotConditions.js';
+import { formatNumber, t } from '../../../i18n/index.js';
+import { compassName, regionalBrief, weatherLook } from '../../spotConditions.js';
 import { distanceKm } from '../../../data/entityContext.js';
 import { CONTEXT_RADIUS_STEPS, contextRadiusKm, setContextRadiusKm } from '../../contextRadius.js';
 import { contextNeedle, matchesContextSearch } from '../../contextSearch.js';
@@ -9,41 +9,33 @@ import UiButton from '../../kit/UiButton.vue';
 import UiIcon from '../../kit/UiIcon.vue';
 import UiSlider from '../../kit/UiSlider.js';
 import { sayWords, useEntityCardStore } from '../../stores/entityCard.js';
-import { useOmnibarStore } from '../../stores/omnibar.js';
 import { shownLayerName } from '../../layerNames.js';
 
 // Conditions around one spot. For the view when nothing is picked: the
-// weather there now, natural hazards near it (earthquakes, tropical storms,
-// wildfires), warnings broadcast by things the loaded layers have nearby, and
-// the local headlines. For a selected item (`entity`) it is the standard set
-// every card shows, in one order: weather and local time, then the flights,
-// vessels and hazards nearby, then alerts and whatever else is loaded there.
-// Every nearby block looks out to the same distance, set by the radius
-// control here. It reads again when the spot moves; the feeds behind it are
-// cached.
+// weather there now, warnings broadcast by things the loaded layers have
+// nearby, and the local headlines. For a selected item (`entity`) it is the
+// standard set every card shows, in one order: weather and local time, then
+// the flights nearby, then alerts and whatever else is loaded
+// there. Every nearby block looks out to the same distance, set by the radius
+// control here. It reads again when the spot moves; briefs are cached.
 const props = defineProps({
   lat: { type: Number, required: true },
   lon: { type: Number, required: true },
   /** Show the standard blocks for a selected item. */
   entity: { type: Boolean, default: false },
-  withContacts: Boolean,
   /** The selected item's own key, left out of the nearby lists. */
   excludeKey: { type: String, default: '' },
-  /** How far the spot moves before the weather and hazards are read again. */
+  /** How far the spot moves before the weather is read again. */
   settleKm: { type: Number, default: 1 },
 });
 
 const store = useEntityCardStore();
-const omnibar = useOmnibarStore();
 
 const brief = ref(null);
-const hazards = ref([]);
 const loading = ref(true);
-/** Where the weather and hazards were last read for. */
+/** Where the weather was last read for. */
 let readAt = null;
 let reading = 0;
-/** Hazard reads count apart, so moving the radius never drops a weather read. */
-let readingHazards = 0;
 let settle = null;
 
 const radiusKm = contextRadiusKm;
@@ -51,25 +43,15 @@ const radiusText = computed(() => t('{n} km', { n: formatNumber(radiusKm.value) 
 const radiusIndex = computed(() => Math.max(0, CONTEXT_RADIUS_STEPS.indexOf(radiusKm.value)));
 const pickRadius = (index) => setContextRadiusKm(CONTEXT_RADIUS_STEPS[index]);
 
-// Satellite fire hits come only while the FIRMS layer is on (spotConditions.js).
-const firesOn = () =>
-  Boolean((omnibar.controls?.layers() || []).find((layer) => layer.id === HAZARD_LAYER.hotspots)?.enabled);
-
 async function read(lat, lon, { force = false } = {}) {
   if (!force && readAt && distanceKm(readAt, { lat, lon }) <= props.settleKm) return;
   readAt = { lat, lon };
   const mine = ++reading;
-  const mineHazards = ++readingHazards;
   // A forced re-read keeps what is shown until the new reading lands.
   if (!force) loading.value = true;
-  const [nextBrief, nextHazards] = await Promise.all([
-    regionalBrief(lat, lon, store.readBrief, { force }),
-    hazardsNear(lat, lon, radiusKm.value, { fires: firesOn(), force }).catch(() => []),
-  ]);
+  const nextBrief = await regionalBrief(lat, lon, store.readBrief, { force });
   if (reading !== mine) return;
   if (nextBrief || !force) brief.value = nextBrief;
-  // A radius change meanwhile has its own, newer hazard read.
-  if (readingHazards === mineHazards) hazards.value = nextHazards;
   loading.value = false;
 }
 watch(
@@ -80,26 +62,14 @@ watch(
   },
   { immediate: true },
 );
-// A new radius only re-filters the hazard feeds, which are already cached.
-async function rereadHazards(km) {
-  const at = readAt || { lat: props.lat, lon: props.lon };
-  const mine = ++readingHazards;
-  const next = await hazardsNear(at.lat, at.lon, km, { fires: firesOn() }).catch(() => []);
-  if (readingHazards !== mine) return;
-  hazards.value = next;
-}
-watch(radiusKm, (km) => void rereadHazards(km));
-// A spot that stays put (a parked selection, a still view) reads its weather,
-// news and hazards again once the kept copies are old.
+// A spot that stays put (a parked selection, a still view) reads its weather
+// and news again once the kept copies are old.
 const REREAD_MS = 5 * 60_000;
 let rereadTimer = 0;
 onMounted(() => {
   rereadTimer = setInterval(() => void read(props.lat, props.lon, { force: true }), REREAD_MS);
 });
 onBeforeUnmount(() => clearInterval(rereadTimer));
-// Hazard rows are worded as they are read, so a new language reads them again.
-const stopLocale = onLocaleChange(() => void rereadHazards(radiusKm.value));
-
 // Warnings from the loaded layers move with their records; read them often.
 const tick = ref(0);
 let timer = null;
@@ -109,7 +79,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearInterval(timer);
   clearTimeout(settle);
-  stopLocale();
 });
 // The Context search narrows every list below to what holds its text.
 const searching = computed(() => Boolean(contextNeedle.value));
@@ -119,12 +88,6 @@ const alerts = computed(() => {
     .alertsAt(props.lat, props.lon, { radiusKm: radiusKm.value, limit: searching.value ? 40 : 4 })
     .filter((alert) => matchesContextSearch(alert.title, sayWords(alert.words, alert.text), alert.text));
 });
-const shownHazards = computed(() =>
-  hazards.value.filter((hazard) => matchesContextSearch(hazard.title, hazard.detail, hazardLayers.value[hazard.kind]?.name)).slice(0, searching.value ? 12 : 5),
-);
-
-// The merged card gets these cohorts and their coverage from Awareness.
-const CONTACT_LAYERS = ['flights', 'military', 'ais-live-vessels', 'military-installations'];
 const groups = computed(() => {
   void tick.value;
   if (!props.entity) return null;
@@ -132,19 +95,13 @@ const groups = computed(() => {
     radiusKm: radiusKm.value,
     limit: searching.value ? 12 : 4,
     excludeKey: props.excludeKey,
-    excludeLayers: props.withContacts ? CONTACT_LAYERS : undefined,
     query: contextNeedle.value,
   });
 });
 const trafficBlocks = computed(() => {
   if (!groups.value) return [];
-  if (props.withContacts)
-    return groups.value.flights.count
-      ? [{ id: 'local-adsb', icon: 'flight', title: t('Local ADS-B'), ...groups.value.flights }]
-      : [];
   return [
     { id: 'flights', icon: 'flight', title: t('Flights within {radius}', { radius: radiusText.value }), none: t('No flights within {radius} from the layers that are on.', { radius: radiusText.value }), ...groups.value.flights },
-    { id: 'vessels', icon: 'directions_boat', title: t('Vessels within {radius}', { radius: radiusText.value }), none: t('No vessels within {radius} from the layers that are on.', { radius: radiusText.value }), ...groups.value.vessels },
   ];
 });
 
@@ -201,61 +158,9 @@ function ago(ms) {
 }
 const host = (article) => article.domain || '';
 
-// The layer each kind of hazard comes from. Picking a hazard turns its layer
-// on (when it is off) so the marker and its label are there to select.
-const HAZARD_LAYER = {
-  quake: 'earthquakes',
-  storm: 'weather-cyclones',
-  wildfire: 'fire-perimeters',
-  hotspots: 'local-firms',
-};
-// Far enough out to see the markers (and pick one), not just the ground.
-const HAZARD_RANGE_M = { quake: 120000, storm: 1500000, wildfire: 40000, hotspots: 180000 };
-const layerTick = ref(0);
-const hazardLayers = computed(() => {
-  void layerTick.value;
-  void hazards.value;
-  const rows = omnibar.controls?.layers() || [];
-  return Object.fromEntries(
-    Object.entries(HAZARD_LAYER).map(([kind, id]) => {
-      const row = rows.find((layer) => layer.id === id);
-      return [kind, row ? { id, name: shownLayerName(row.name, id), on: Boolean(row.enabled) } : null];
-    }),
-  );
-});
-// Turning FIRMS on or off adds or drops its fire hits at once.
-watch(
-  () => Boolean(hazardLayers.value.hotspots?.on),
-  () => void rereadHazards(radiusKm.value),
-);
-let layerTimer = 0;
-onMounted(() => {
-  layerTimer = setInterval(() => layerTick.value++, 1500);
-});
-onBeforeUnmount(() => clearInterval(layerTimer));
-
-function flyTo(hazard) {
-  const layer = hazardLayers.value[hazard.kind];
-  if (layer && !layer.on) {
-    void omnibar.controls?.setLayer(layer.id, true);
-    setTimeout(() => layerTick.value++, 800);
-  }
-  omnibar.runner?.('fly_to_location', {
-    latitude: hazard.at.lat,
-    longitude: hazard.at.lon,
-    query: hazard.title,
-    viewMode: 'overview',
-    rangeM: HAZARD_RANGE_M[hazard.kind] ?? 100000,
-  });
-}
-
 const sources = computed(() => {
   const list = [];
   if (weather.value) list.push('Open-Meteo');
-  if (hazards.value.some((h) => h.kind === 'quake')) list.push('USGS');
-  if (hazards.value.some((h) => h.kind === 'storm')) list.push('NOAA NHC');
-  if (hazards.value.some((h) => h.kind === 'wildfire')) list.push('NIFC WFIGS');
-  if (hazards.value.some((h) => h.kind === 'hotspots')) list.push('NASA FIRMS');
   if (articles.value.length && brief.value?.newsSource) list.push(brief.value.newsSource);
   return list.join(' · ');
 });
@@ -315,30 +220,6 @@ const sources = computed(() => {
         </li>
       </ul>
       <p v-else class="spot-conditions__none">{{ block.none }}</p>
-    </div>
-
-    <div v-show="!searching || shownHazards.length" class="spot-conditions__block">
-      <h4>
-        <UiIcon name="warning" :size="null" />
-        <span>{{ t('Hazards within {radius}', { radius: radiusText }) }}</span>
-        <span class="spot-conditions__count" :class="{ 'spot-conditions__count--hot': hazards.length }">{{ loading ? '…' : searching ? shownHazards.length : hazards.length }}</span>
-      </h4>
-      <ul v-if="shownHazards.length">
-        <li v-for="hazard in shownHazards" :key="`${hazard.kind}-${hazard.title}-${hazard.distanceKm}`" :class="`spot-conditions__hazard--${hazard.kind}`">
-          <UiButton @click="flyTo(hazard)">
-            <UiIcon :name="hazard.icon" :size="null" />
-            <span class="spot-conditions__row-main">
-              <span class="spot-conditions__row-title">{{ hazard.title }}</span>
-              <span v-if="hazard.detail || hazard.time" class="spot-conditions__row-detail">{{ [hazard.detail, ago(hazard.time)].filter(Boolean).join(' · ') }}</span>
-              <span v-if="hazardLayers[hazard.kind]" class="spot-conditions__row-layer" :class="{ 'is-on': hazardLayers[hazard.kind].on }" :title="hazardLayers[hazard.kind].on ? t('Layer on') : t('Turns the layer on')">
-                <span class="spot-conditions__row-dot" aria-hidden="true"></span>{{ hazardLayers[hazard.kind].name }}
-              </span>
-            </span>
-            <span class="spot-conditions__row-meta">{{ distance(hazard.distanceKm) }} {{ t(hazard.direction) }}</span>
-          </UiButton>
-        </li>
-      </ul>
-      <p v-else-if="!loading" class="spot-conditions__none">{{ t('No earthquakes, tropical storms or wildfires reported within {radius}.', { radius: radiusText }) }}</p>
     </div>
 
     <div v-if="alerts.length" class="spot-conditions__block">

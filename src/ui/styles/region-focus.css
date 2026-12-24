@@ -1,22 +1,20 @@
 /*
  * This fork is a drone airspace map, not the upstream sandbox. Hide the
  * upstream entry points that do not serve it: the Stories promo and button,
- * the API-key prompt chip, the empty Context panel with its target button
- * (#right-context-rail), and the CCTV and Street level rail items. They are
- * hidden, not removed: the app's control services still expect them to exist.
+ * the API-key prompt chip, and the empty Context panel with its target button
+ * (#right-context-rail). They are hidden, not removed: the app's control
+ * services still expect them to exist.
  */
 #gev-stories-host,
 #key-setup-chip,
-#right-context-rail,
-.ui-rail__item[data-rail-item='cctv-panel'],
-.ui-rail__item[data-rail-item='street-level-panel'] {
+#right-context-rail {
   display: none !important;
 }
 
 /*
  * Practical map (owner notes 2026-11-25, docs/superpowers/specs/2026-11-25-
  * practical-map-design.md): this is an Israel-only airspace map, not a world
- * app. Hide the leftovers that serve the old project: the voice, search and chat
+ * app. Hide the leftovers that serve the old project: the search and presets
  * dock, the reset-to-globe button, the Utilities, Authoring and Visual rail
  * items, and the data library, finder and edge buttons in the layer panel.
  * Hidden, not removed: the control services still expect them to exist.
@@ -26,7 +24,6 @@
 #command-dock,
 #utilities-panel,
 #scene-panel,
-.omnibar-field,
 #reset-globe-view,
 #style-indicator,
 #top-center-actions,

@@ -3,19 +3,10 @@ import { nextTick } from 'vue';
 import { CockpitViewController, CockpitDisplayPortal } from './cockpit.js';
 import {
   COCKPIT_AIRCRAFT_LAYER_IDS,
-  bridgeEntryAllowed,
   cockpitEntryAllowed,
-  orbitEntryAllowed,
   subjectEntryAllowed,
-} from '../contextModePolicy.js';
+} from '../cockpitEntryPolicy.js';
 import { cockpitSubjectProviders } from '../cockpitSubjectProviders.js';
-import {
-  AWARENESS_MAX_FLIGHT_SEARCH_RADIUS_M,
-  aircraftClassMatches,
-  formatAwarenessLabel,
-} from '../data/militaryAwarenessEngine.js';
-import { fromDegreesInto } from '../geo/ellipsoid.js';
-import { findCamera } from '../render/rendererOf.js';
 import { enterCockpitWithTracking } from '../cockpitTracking.js';
 import { cockpitVisionModeForStyle } from '../cockpitVisionPolicy.js';
 import { readEntityRecord } from '../data/entityRecords.js';
@@ -28,7 +19,6 @@ export class CockpitCoordinator {
     elements,
     operations,
     readDataManager,
-    readContext,
     readActiveStyle,
     readUtilityDisclosureOpen,
     enterPanels,
@@ -40,7 +30,6 @@ export class CockpitCoordinator {
         viewer,
         services,
         readDataManager,
-        readContext,
         readActiveStyle,
         readUtilityDisclosureOpen,
         enterPanels,
@@ -51,12 +40,8 @@ export class CockpitCoordinator {
     );
     const {
       flightsLayer,
-      militaryFlightsLayer,
-      aisLiveVesselsLayer,
-      satellitesLayer,
       isTr3b,
       toggleTr3b,
-      militaryAwarenessLayer,
       cachedGroundFloor,
       cachedMeshFloor,
       GROUND_FLOOR_LIFT_M,
@@ -69,7 +54,6 @@ export class CockpitCoordinator {
       fetchRegionalBrief,
       regionalDistanceM,
       weatherCodeLabel,
-      acquireOrbitImagery,
       cockpitSubjects,
     } = services;
     this._cockpitDisplayPortal = null;
@@ -78,13 +62,8 @@ export class CockpitCoordinator {
     this.cockpitView = new CockpitViewController(viewer, {
       services: {
         flightsLayer,
-        militaryFlightsLayer,
-        aisLiveVesselsLayer,
-        satellitesLayer,
         isTr3b,
         toggleTr3b,
-        militaryAwarenessLayer,
-        formatAwarenessLabel,
         cachedGroundFloor,
         cachedMeshFloor,
         GROUND_FLOOR_LIFT_M,
@@ -97,9 +76,6 @@ export class CockpitCoordinator {
         fetchRegionalBrief,
         regionalDistanceM,
         weatherCodeLabel,
-        acquireOrbitImagery,
-        // The Contact card and Live Signals say which feeds are off.
-        isLayerEnabled: (layerId) => this._isLayerEnabled(layerId),
       },
       onVisionChange: (mode, active, options) =>
         this._setCockpitVision(mode, active, options),
@@ -113,21 +89,14 @@ export class CockpitCoordinator {
         return cockpitEntryAllowed({
           subjectLayerId,
           subjectLayerEnabled: this._isLayerEnabled(subjectLayerId),
-          contextModeChanging: this._contextModeChanging,
         });
       },
-      isBridgeEntryAllowed: () =>
-        bridgeEntryAllowed({
-          vesselsEnabled: !!this._dataManager?.isEnabled('ais-live-vessels'),
-          contextModeChanging: this._contextModeChanging,
-        }),
       subjectProviders,
-      // A provider's subject needs its own layer on, no Context change in
-      // flight, and the provider's own say.
+      // A provider's subject needs its own layer on and the provider's
+      // own say.
       isSubjectEntryAllowed: (provider, candidate) =>
         subjectEntryAllowed({
           layerEnabled: this._isLayerEnabled(provider.layerId),
-          contextModeChanging: this._contextModeChanging,
           providerAllows:
             this.cockpitView?.callSubject(
               provider,
@@ -136,19 +105,10 @@ export class CockpitCoordinator {
               false,
             ) === true,
         }),
-      isOrbitEntryAllowed: () =>
-        orbitEntryAllowed({
-          satellitesEnabled: !!this._dataManager?.isEnabled('satellites'),
-          contextModeChanging: this._contextModeChanging,
-          // The layer says whether its class may be ridden.
-          subjectEnterable:
-            satellitesLayer?.getCockpitSubject?.()?.enterable !== false,
-        }),
       publish: this.publishCockpit,
       isUtilityDisclosureOpen: () => !!this.readUtilityDisclosureOpen?.(),
       onEntered: () => this.enterPanels(),
       onExited: () => this.exitPanels(),
-      onRide: (layerId) => this._adoptRiddenLayer(layerId),
       restoreTrackingFrame: (entity) => {
         const [layerId, ...idParts] = String(
           readEntityRecord(entity)?.trackedId || '',
@@ -157,20 +117,12 @@ export class CockpitCoordinator {
         if (!trackedId) return false;
         if (layerId === 'flights')
           return flightsLayer.refocusTrackedById?.(trackedId) === true;
-        if (layerId === 'military')
-          return militaryFlightsLayer.refocusTrackedById?.(trackedId) === true;
         return false;
       },
     });
   }
   get _dataManager() {
     return this.readDataManager();
-  }
-  get _contextMode() {
-    return this.readContext()?.mode ?? null;
-  }
-  get _contextModeChanging() {
-    return !!this.readContext()?.changing;
   }
   get activeStyle() {
     return this.readActiveStyle();
@@ -179,29 +131,14 @@ export class CockpitCoordinator {
   _isLayerEnabled(layerId) {
     return Boolean(layerId) && !!this._dataManager?.isEnabled(layerId);
   }
-  /**
-   * Make the ridden layer the user's own while Contacts is on. Contacts may
-   * have turned that layer on (an aircraft layer, or Live AIS Vessels), and
-   * it releases the layers it owns when it goes off; the Cockpit must outlive
-   * Contacts, so riding an aircraft or a vessel adopts its layer as a direct
-   * selection does. Contacts then stops owning it and the Context restore
-   * keeps it (session `userAdded`).
-   * @param {string|null} layerId The ridden aircraft's layer, or
-   *   'ais-live-vessels' on a bridge.
-   */
-  _adoptRiddenLayer(layerId) {
-    if (
-      !COCKPIT_AIRCRAFT_LAYER_IDS.includes(layerId) &&
-      layerId !== 'ais-live-vessels'
-    )
-      return;
-    if (!this._isLayerEnabled('military-awareness')) return;
-    this._dataManager?.adoptLayerVisibility?.(layerId, true, {
-      origin: 'user',
-      adoptedFromSelection: true,
-    });
+  /** End the view when the layer it rides is off; other layers are free to go. */
+  endWithoutLayer() {
+    if (!this.cockpitView?.active) return;
+    const layerId = this.cockpitView.readSubjectLayerId();
+    if (layerId && !this._isLayerEnabled(layerId))
+      this.cockpitView.exit({ restoreTracking: false });
   }
-  /** Whether either aircraft layer is on, so there is an aircraft to ride. */
+  /** Whether an aircraft layer is on, so there is an aircraft to ride. */
   get _aircraftLayerEnabled() {
     return COCKPIT_AIRCRAFT_LAYER_IDS.some((layerId) =>
       this._isLayerEnabled(layerId),
@@ -213,41 +150,18 @@ export class CockpitCoordinator {
    * @returns {string|null}
    */
   _cockpitEntryRefusal() {
-    if (this._contextModeChanging)
-      return 'Context is still changing — try Cockpit again in a moment';
-    // Tracking an aircraft from the bridge ends the bridge and clears the
-    // vessel selection before the entry can run, leaving neither.
-    if (this.cockpitView?.active && this.cockpitView.subjectKind === 'vessel')
-      return 'Cockpit is on a vessel bridge — exit the bridge first, then track an aircraft to enter Cockpit';
-    // Likewise in orbit: the aircraft's tracking takes the satellite's.
-    if (
-      this.cockpitView?.active &&
-      this.cockpitView.subjectKind === 'satellite'
-    )
-      return 'Cockpit is in an orbital view — exit it first, then track an aircraft to enter Cockpit';
-    // And in an application's own first-person view.
+    // Tracking an aircraft from an application's own first-person view ends
+    // that view before the entry can run.
     if (this.cockpitView?.active && this.cockpitView.subjectProvider)
       return 'Cockpit is in another first-person view — exit it first, then track an aircraft to enter Cockpit';
     if (!this._aircraftLayerEnabled)
-      return 'No aircraft layer is on — turn on Flights or Military Flights and track an aircraft to enter Cockpit';
+      return 'No aircraft layer is on — turn on Flights and track an aircraft to enter Cockpit';
     return null;
   }
   getCockpitState() {
-    const { militaryAwarenessLayer } = this.services;
-    const snapshot = militaryAwarenessLayer.getContextSnapshot?.();
     const info = this.cockpitView?.readAircraftInfo?.();
     const active = Boolean(this.cockpitView?.active);
-    // Voice enters aircraft only; a bridge in use is still reported as it is.
-    const vessel =
-      active && this.cockpitView?.subjectKind === 'vessel'
-        ? this.cockpitView.readVesselInfo?.()
-        : null;
-    // Likewise an orbital view in use: its satellite, never an aircraft.
-    const satellite =
-      active && this.cockpitView?.subjectKind === 'satellite'
-        ? this.cockpitView.readSatelliteInfo?.()
-        : null;
-    // And a provider's subject in use.
+    // A provider's subject in use is reported as it is, never as an aircraft.
     const provided =
       active && this.cockpitView?.subjectProvider
         ? {
@@ -261,9 +175,8 @@ export class CockpitCoordinator {
     const gateOpen = Boolean(this.cockpitView?.isEntryAllowed?.());
     // "Could Cockpit be ENTERED right now" — so it is false while already
     // inside, unconditionally. Cockpit takes the entity off
-    // the camera's follow on entry and NEXT puts one back, which made this
-    // flip true/false between calls while `active` stayed true; readers
-    // (including the voice model) read that as a broken half-entered state.
+    // the camera's follow on entry, so a caller must not read this as a
+    // half-entered state.
     const entryAllowed =
       !active &&
       Boolean(gateOpen && info && followedOf(this.viewer)?.entity?.position);
@@ -276,79 +189,24 @@ export class CockpitCoordinator {
       active,
       entryAllowed,
       // Why entry is unavailable, so a refusal can be explained rather than
-      // guessed at. Contacts is not required, so it is never the reason.
+      // guessed at.
       entryBlockedReason:
         entryAllowed || active
           ? null
-          : this._contextModeChanging
-            ? 'contacts-starting'
-            : subjectLayerOff
-              ? 'subject-layer-off'
-              : 'no-tracked-aircraft',
+          : subjectLayerOff
+            ? 'subject-layer-off'
+            : 'no-tracked-aircraft',
       visionMode: this.cockpitView?.visionMode || null,
       subject: provided
         ? provided
-        : satellite
+        : info
           ? {
-              kind: 'satellite',
-              id: satellite.id,
-              layerId: satellite.layerId,
-              callsign: null,
-              name: satellite.name,
+              kind: 'aircraft',
+              id: info.icao24 || info.id || null,
+              layerId: info.layerId || null,
+              callsign: info.callsign || null,
             }
-          : vessel
-            ? {
-                kind: 'vessel',
-                id: vessel.id,
-                layerId: vessel.layerId,
-                callsign: null,
-                name: vessel.name,
-              }
-            : info
-              ? {
-                  kind: 'aircraft',
-                  id: info.icao24 || info.id || null,
-                  layerId: info.layerId || null,
-                  callsign: info.callsign || null,
-                }
-              : null,
-      navigation: snapshot
-        ? {
-            canPrevious: Boolean(snapshot.navigation?.canPrevious),
-            canNext: Boolean(snapshot.navigation?.canNext),
-            canFocus: Boolean(snapshot.navigation?.canFocus),
-          }
-        : null,
-      awareness: snapshot
-        ? {
-            radiusM: Number.isFinite(snapshot.radiusM)
-              ? snapshot.radiusM
-              : null,
-            subject: snapshot.subject
-              ? {
-                  id: snapshot.subject.id || null,
-                  layerId: snapshot.subject.layerId || null,
-                }
-              : null,
-            cohorts: Array.isArray(snapshot.cohorts)
-              ? snapshot.cohorts.map((cohort) => ({
-                  id: cohort?.id || null,
-                  source: cohort?.source || null,
-                  count: Number.isFinite(cohort?.count) ? cohort.count : null,
-                  relationship: cohort?.relationship || null,
-                  reason: cohort?.reason || null,
-                  coverage: cohort?.coverage || null,
-                }))
-              : [],
-            navigation: snapshot.navigation
-              ? {
-                  canPrevious: Boolean(snapshot.navigation.canPrevious),
-                  canNext: Boolean(snapshot.navigation.canNext),
-                  canFocus: Boolean(snapshot.navigation.canFocus),
-                }
-              : null,
-          }
-        : null,
+          : null,
       activeTracked: this.cockpitView?.active
         ? Boolean(this.cockpitView?.trackedEntity)
         : false,
@@ -356,97 +214,15 @@ export class CockpitCoordinator {
     };
   }
 
-  /**
-   * Where a requested-layer entry searches from: the aircraft the camera
-   * follows, else the ground under the camera.
-   * @param {{layerId: string}|null} currentTarget The tracked aircraft.
-   * @returns {{x: number, y: number, z: number}|null}
-   */
-  _cockpitEntrySearchOrigin(currentTarget) {
-    const { flightsLayer, militaryFlightsLayer } = this.services;
-    const layer =
-      currentTarget?.layerId === 'military'
-        ? militaryFlightsLayer
-        : currentTarget?.layerId === 'flights'
-          ? flightsLayer
-          : null;
-    const subject = layer?.getTrackedSubject?.();
-    if (subject?.position) return subject.position;
-    const pose = findCamera(this.viewer)?.pose?.();
-    if (!Number.isFinite(pose?.lat) || !Number.isFinite(pose?.lon)) return null;
-    return fromDegreesInto(pose.lon, pose.lat, 0, { x: 0, y: 0, z: 0 });
-  }
-
-  /**
-   * Retarget a voice entry to the requested layer and class before entering.
-   * It searches the aircraft that layer shows, under the person's own
-   * filters, nearest first, from the followed aircraft or the camera, and
-   * follows the nearest match; the aircraft already followed counts when it
-   * matches. It needs nothing from Contacts.
-   */
-  _retargetCockpitEntryLayer({
-    targetLayer,
-    aircraftClass,
-    currentTarget,
-    selectedTarget,
-  }) {
-    const { flightsLayer, militaryFlightsLayer } = this.services;
-    if (!['flights', 'military'].includes(targetLayer)) {
-      return {
-        ok: false,
-        error: `Cockpit flies aircraft only — ${targetLayer} contacts cannot be entered`,
-      };
-    }
-    const activeLayer =
-      selectedTarget?.layerId || currentTarget?.layerId || null;
-    const alreadyOnLayer = activeLayer === targetLayer;
-    if (alreadyOnLayer && !aircraftClass)
-      return { ok: true, retargeted: false };
-    const layer =
-      targetLayer === 'military' ? militaryFlightsLayer : flightsLayer;
-    const origin = this._cockpitEntrySearchOrigin(currentTarget);
-    const nearby =
-      origin && typeof layer?.getNearby === 'function'
-        ? layer.getNearby(
-            origin,
-            AWARENESS_MAX_FLIGHT_SEARCH_RADIUS_M,
-            targetLayer === 'military' ? 5000 : 25000,
-          )
-        : [];
-    const match = nearby.find(
-      (item) => item?.icao24 && aircraftClassMatches(item, aircraftClass),
-    );
-    const followed =
-      match &&
-      currentTarget?.layerId === targetLayer &&
-      String(currentTarget.id) === String(match.icao24);
-    if (followed) return { ok: true, retargeted: false };
-    const moved = match
-      ? !!layer.trackById?.(match.icao24, { origin: 'voice' })
-      : false;
-    if (moved) return { ok: true, retargeted: true };
-    // A filter that matched nothing still enters, as long as the layer is
-    // already right — the operator asked for that layer and is on it.
-    if (alreadyOnLayer) return { ok: true, retargeted: false };
-    const label = targetLayer === 'military' ? 'military' : 'civilian';
-    const filtered = aircraftClass ? `${aircraftClass} ` : '';
-    return {
-      ok: false,
-      error: `No ${filtered}${label} contact is available to enter — track one first, or say "next ${label}"`,
-    };
-  }
-
   controlCockpit(
     action,
     {
       notificationToken = null,
-      targetLayer = null,
-      aircraftClass = null,
       selectedTarget = null,
       rollbackTarget = undefined,
     } = {},
   ) {
-    const { flightsLayer, militaryFlightsLayer } = this.services;
+    const { flightsLayer } = this.services;
     const normalized = String(action || '').toLowerCase();
     if (!this.cockpitView) {
       return {
@@ -468,8 +244,7 @@ export class CockpitCoordinator {
       // Attempting entry while the gate is shut produced the half-entered look
       // the operator reported (a plane anchored under the camera with no
       // cockpit around it), so refuse with the reason instead of trying. The
-      // aircraft may not be tracked yet (a selection or a requested layer is
-      // adopted below), so this checks what can be known now; the entry
+      // aircraft may not be tracked yet (a selection is adopted below), so this checks what can be known now; the entry
       // itself then applies the manual chip's gate to the aircraft it rides.
       const refusal = this._cockpitEntryRefusal();
       if (refusal) {
@@ -480,50 +255,12 @@ export class CockpitCoordinator {
           state: this.getCockpitState(),
         };
       }
-      let currentTarget = this.getAircraftTrackingTarget();
+      const currentTarget = this.getAircraftTrackingTarget();
       const layerForTarget = (target) =>
-        target?.layerId === 'military'
-          ? militaryFlightsLayer
-          : target?.layerId === 'flights'
-            ? flightsLayer
-            : null;
-      // A requested layer retargets BEFORE entry, through the same filtered
-      // navigation NEXT uses. Ignoring it entered on whatever was already
-      // tracked and reported success, so "cockpit in that military helicopter"
-      // silently put the operator in an airliner.
-      if (targetLayer) {
-        const requested = this._retargetCockpitEntryLayer({
-          targetLayer,
-          aircraftClass,
-          currentTarget,
-          selectedTarget,
-        });
-        if (!requested.ok) {
-          return {
-            ok: false,
-            action: 'control_cockpit',
-            error: requested.error,
-            state: this.getCockpitState(),
-          };
-        }
-        if (requested.retargeted) {
-          // The retarget is now the authority; a selection sampled before it
-          // would drag entry back to the wrong layer.
-          selectedTarget = null;
-          rollbackTarget =
-            rollbackTarget === undefined ? currentTarget : rollbackTarget;
-          currentTarget = this.getAircraftTrackingTarget();
-        }
-      }
-      const selectedLayer =
-        selectedTarget?.layerId === 'military'
-          ? militaryFlightsLayer
-          : selectedTarget?.layerId === 'flights'
-            ? flightsLayer
-            : null;
+        target?.layerId === 'flights' ? flightsLayer : null;
       const entry = enterCockpitWithTracking({
         cockpitView: this.cockpitView,
-        selectedLayer,
+        selectedLayer: layerForTarget(selectedTarget),
         selectedTarget,
         currentLayer: layerForTarget(currentTarget),
         rollbackLayer: layerForTarget(
@@ -546,22 +283,6 @@ export class CockpitCoordinator {
         action: 'control_cockpit',
         state: this.getCockpitState(),
         error: exited ? null : 'Cockpit was already inactive',
-      };
-    }
-    if (normalized === 'next' || normalized === 'previous') {
-      const changed = this.cockpitView.navigateContext(
-        normalized === 'next' ? 1 : -1,
-        {
-          targetLayer,
-          aircraftClass,
-          origin: 'voice',
-        },
-      );
-      return {
-        ok: changed,
-        action: 'control_cockpit',
-        state: this.getCockpitState(),
-        error: changed ? null : 'No further context target was available',
       };
     }
     return {

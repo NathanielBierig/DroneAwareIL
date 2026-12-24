@@ -1,5 +1,9 @@
 # Formatting and component boundaries
 
+> **Issue 68 (December 2026):** the upstream layers this map never showed,
+> and the voice assistant, were removed. Any passage or measurement below that
+> still names one is upstream history.
+
 Run `npm run format` to format the files in `scripts/format-scope.json` plus
 automatically discovered runtime JavaScript in `scripts/format-runtime.json`, and
 `npm run format:check` to check that same list without writing. CI checks the
@@ -34,7 +38,6 @@ export inventory. Use declared exports rather than reaching into internal files.
 | `src/sources/`         | Portable protocols and source contracts; request state belongs to each factory instance                 |
 | `src/services/`        | Supplied application operations; scene construction owns caches and cancellation                        |
 | `src/render/`          | The renderer contract, the stub renderer, the conformance suite and Cesium renderer pieces              |
-| `src/voice/`           | Portable action schemas/session, common controls, action execution and separate protocol adapters       |
 | `server/providers/`    | Node route factories, process-scoped provider caches and shutdown cleanup                               |
 | `server/standalone/`   | Environment, local settings writes and server composition                                               |
 
@@ -119,17 +122,10 @@ use build-only dependency exceptions.
 browser keys, host/port and the ordered local provider plugins to this helper.
 `server/providers/local.js` composes provider factories and re-exports existing
 helpers for compatibility. Provider Settings lives in `server/standalone/key-setup.js`
-and writes to the same root `.env` or Pinokio store as before. `vite.config.js`
+and writes to the same root `.env` as before. `vite.config.js`
 preserves the default configuration and named provider exports for tools/tests.
 
 ## Aircraft and vessel providers
-
-`server/providers/live.js` exports the existing Node middleware factories and
-request helpers. `aircraft/` owns OpenSky state/fallback, military positions,
-enrichment and track endpoints in separate files. `vessels/ais-live.js` owns
-websocket setup and route responses; `vessels/ais-store.js` owns record ingestion,
-static metadata and recent-track storage. Neither area imports globe rendering.
-`common/http.js` owns capped reads/coalescing; `common/query.js` owns query values.
 
 These plugins retain their existing process-scoped caches and server lifetime.
 Importing the entry does not start acquisition. The AIS plugin disposes its
@@ -159,28 +155,7 @@ this entry independently and rejects Node imports.
 The browser's direct geocoding, annotation rendering and full Overpass query
 service remain in their existing modules.
 
-## Satellite and launch providers
-
-`gods-eye-view/server/providers/space` is a Node-only entry for the CelesTrak
-and Launch Library 2 middleware. Separate files under `server/providers/space/`
-own each feed's acquisition, memory/disk cache and error handling. The existing
-local composition mounts them in the same order. Importing the entry performs
-no acquisition; factory calls create independent cache state.
-
-`gods-eye-view/sources/space` owns only fixed upstream URL construction: the
-CelesTrak group/TLE and SATCAT record queries and Launch Library's recent
-30-day detailed feed.
-Callers supply the group or end date and own validation, credentials, transport,
-response limits and cache policy. The boundary gate checks this portable entry
-separately from the Node providers. Satellite rendering and launch replay remain
-in their existing browser modules.
-
 ## Terrain, traffic, fires and bike-share providers
-
-`gods-eye-view/server/providers/terrain`, `/traffic`, `/firms` and `/gbfs`
-are separate Node-only entries. Each owns its existing middleware and
-process-scoped cache or request handling. Standalone composition mounts them in
-the original order; their imports do not start acquisition.
 
 `gods-eye-view/sources/terrain` exports existing point-key, retry and cache
 reconstruction mechanics with injectable acquisition dependencies.
@@ -188,17 +163,6 @@ reconstruction mechanics with injectable acquisition dependencies.
 `gods-eye-view/sources/gbfs` exports host/path acceptance and cache-header rules.
 These entries import no Node middleware, application configuration or rendering.
 Callers retain their request admission and transport policy.
-
-`gods-eye-view/sources/firms-csv` exports the existing CSV parser, header
-recognition, acquisition-time conversion and trailing-day filter independently
-of the Node middleware. It imports no Node, DOM, rendering or network code.
-The Node provider continues using the same implementation; contract fixtures
-cover malformed rows, acquisition times, empty feeds and the inclusive time
-window. The boundary gate checks each entry independently.
-
-Browser terrain sampling, traffic matching/drawing, fire overlays and bike-share
-layer lifecycle remain in their current modules. This extraction changes no
-source defaults, credentials, quotas, data interpretation or visual behavior.
 
 ## Local search, regional context, voice and setup
 
@@ -210,26 +174,12 @@ search shares the bounded transport. Regional place/news/weather acquisition is
 separate from briefing and weather-effect response caches. Voice handlers share
 existing rate limits and request reading; schemas and instructions are separate.
 
-`server/standalone/key-setup` is explicitly standalone Node functionality.
-Its factory and the local voice factory accept `sourceRoot` for application-owned
-configuration/log files; defaults resolve the repository root. Local voice also
-accepts an optional `annotationGuidance` paragraph. Neither factory starts
-acquisition on import. Setup retains its pre-environment-load provenance capture
-and development-only registration. Package checks enumerate every owned module
-and reject browser imports of these Node entries.
-
 ## Browser place search
 
 `gods-eye-view/search` exports an explicit geocoding service and Google/Photon
 adapters. The entry owns normalization, bounded caches, deadlines and fallback
 sequencing. It imports no application state, environment configuration, rendering
 or Node server code. Google transport is supplied by its caller.
-
-`src/standalone/placeSearch.js` constructs the configured Google request and
-keyless Photon fallback. The application passes this service to location
-controls, annotation resolution and voice/radio actions. Those consumers retain
-framing, landmark recovery, footprint matching and playback decisions. Existing
-reverse geocoding and nearby/text-search routes remain separate.
 
 ## Panel controls
 
@@ -375,13 +325,6 @@ renderer, persistence or services. The facade retains panel visibility, share
 restore claims and render scheduling. Both controls are destroyed before the
 facade's asynchronous teardown can yield.
 
-## Ordinary action buttons
-
-The scene panels view and the CCTV panel draw their action buttons with the shared
-`gev-action-button` classes in `src/ui/styles/action-button.css`. Feature
-controllers own action dispatch, state, persistence and cleanup, and the views
-preserve IDs and layout hooks.
-
 ## Display controls
 
 `ui/display` owns Display button, selector and slider subscriptions. It receives
@@ -425,21 +368,6 @@ the existing location-status formatter. Callers supply city data, search and
 navigation operations. The component owns DOM listeners and pending expansion;
 it imports no geocoder, camera engine, layer or application bootstrap. Existing
 camera authority and search providers remain supplied by the application.
-
-### Radio controls
-
-`ui/radio` owns Radio input, disclosures, tuner state and presentation. It
-receives the existing Radio port and explicit layer/layout actions, without
-importing the renderer or station providers. Pure tuner calculations retain
-compatibility exports from the data layer. Disposal revokes DOM listeners and
-subscriptions before ending the active tuning interaction.
-
-### Camera panel controls
-
-`ui/cctv` composes camera controls, frame loading, calibration editing and status
-presentation. It receives DOM elements, the existing camera port and explicit
-application actions; it imports no provider, layer or camera engine. Selection,
-placement, navigation and storage policy remain outside the component family.
 
 ### Context coordination
 
@@ -567,13 +495,6 @@ services into each family factory. Standalone provider selection lives in
 `src/standalone/layerSources.js`. The construction export has its own checked
 dependency graph, excluding standalone setup and compatibility layer instances.
 
-Both aircraft layers share the catalog's classification registry; launches use
-its satellites and Contacts uses its aircraft, vessels and installations. Data
-registration, controls and voice actions read those same instances. Destruction
-remains the manager's responsibility; classification also observes application
-abort when startup has not reached registration. Scene engines remain page-owned,
-so this change does not introduce multiple simultaneous viewers.
-
 Direct `src/data` compatibility entries retain their old defaults and testing
 exports. Browser regression probes use the registered instance's testing surface
 to avoid accidentally inspecting an unused compatibility instance. Existing source
@@ -658,18 +579,6 @@ source-time fallback and model-owned ground policy. The renderer supplies that
 ownership fact and handles stale-ground lifting, Cesium history and primitives;
 record reconciliation does not import the engine or application.
 
-`layers/vessels/records` owns plain AIS metadata, identity by the stable id the
-source gives (an MMSI only for a feed that has nothing else; the MMSI itself is
-an attribute) and bounded retention. `layers/vessels/ingestion` owns source requests and feed state through
-explicit operations. Both exports exclude Cesium, DOM and application assembly.
-The snapshot renderer applies record changes; rendering owns a weak map of
-geometry and billboard resources used by cards, picking and trails.
-
-`gods-eye-view/sources/reference` constructs fresh earthquake, GNSS integrity and bundled cable
-source instances independently of standalone setup. Individual sources remain
-available through their `layers/<family>/source` exports, including `layers/gnss/source`.
-The latter retains the bundled dataset’s attribution and licensing requirements.
-
 ## Geocoding and feature-query providers
 
 `createDefaultPlaceSearch` accepts an explicit Nominatim selection:
@@ -704,16 +613,6 @@ from `./search/nominatim` can be passed to `createPlaceSearch` and
 An empty search array is a definitive miss. HTTP failures, malformed results
 and oversized responses remain retryable. Attribution identifies OpenStreetMap /
 Nominatim.
-
-Vector tile sources supply traffic roads, ALPR records and keyless military
-areas. Operator-configured Overpass supplies named installations and annotation geometry (administrative boundaries,
-neighborhoods, streets, building/grounds outlines and monument candidates).
-Nominatim forward/reverse lookup does not replace those queries. Layer source
-interfaces select traffic, camera and installation ingestion separately;
-annotation and camera-framing consumers use the feature operations documented
-below. The Overpass adapter translates those operations and normalizes records;
-an alternate backend implements that source interface. Rendering and geometry
-selection remain consumers of those results.
 
 `./sources/nominatim` exports the lower-level JSONv2 client and normalizers for
 server adapters without importing search composition.
@@ -765,23 +664,6 @@ sources supply `{records, droppedCount, status, saturated}`; viewport filtering,
 exact-bound retry and rendering stay in the layer. Legacy cache saturation is
 decoded in the source. Source and geometry modules remain independent of Cesium,
 DOM and platform middleware.
-
-### Native form fields
-
-Native numeric inputs are rendered by the views that own them; the CCTV pose
-chip renders its inline input in `src/ui/cctv/CctvCalValue.vue`. Static
-selects and number inputs use the same `gev-field` surface, with explicit
-compact and inline densities. Feature owners retain
-option identity/order, bounds, parsing, draft values, input/change timing and
-teardown. CCTV effective-pose conversion and tuner/device operations remain
-feature responsibilities.
-
-The shared stylesheet owns field surfaces and disabled opacity; feature and theme
-palettes use `--gev-field-background`, `--gev-field-border-color`,
-`--gev-field-color` and `--gev-field-disabled-opacity`. Radio retains its own
-compact density and arrow space. CCTV owns calibration editor width in
-`cctv.css`; the shared inline density does not impose a feature-specific width.
-Radio's palette remains an intentional exception.
 
 ### Read-only status badges
 

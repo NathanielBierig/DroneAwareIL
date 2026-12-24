@@ -51,9 +51,9 @@ function cockpitBodyClasses() {
   return [...new Set(names)];
 }
 
-test('the Cockpit adds its subject classes to <body>', () => {
+test('the Cockpit adds its class to <body>', () => {
   const classes = cockpitBodyClasses();
-  for (const name of ['cockpit-mode', 'cockpit-bridge', 'cockpit-orbit']) {
+  for (const name of ['cockpit-mode']) {
     assert.ok(classes.includes(name), `${name} is not added to <body>`);
   }
 });

@@ -107,10 +107,6 @@
   color: var(--rail-label-hover, var(--dock-label-color));
 }
 
-#radio-panel {
-  --rail-label-hover: initial;
-}
-
 /* A title never pushes its toggle out of the card: one that does not fit
    ends in an ellipsis. */
 :root
@@ -232,12 +228,8 @@ html:not([lang='en']):not(:lang(zh)):not(:lang(ja))
       .data-panel-inner,
       .utilities-panel-inner,
       .scene-panel-inner,
-      .cctv-panel-inner,
       .weather-panel-inner,
-      .recent-imagery-panel-inner,
-      .street-level-panel-inner,
       .global-context-panel-inner,
-      .space-missions-panel-inner,
       #pp-toggles:not(.collapsed),
       #pp-toggles.collapsed > .pp-header-row
     ) {
@@ -250,12 +242,8 @@ html:not([lang='en']):not(:lang(zh)):not(:lang(ja))
       .data-panel-inner,
       .utilities-panel-inner,
       .scene-panel-inner,
-      .cctv-panel-inner,
       .weather-panel-inner,
-      .recent-imagery-panel-inner,
-      .street-level-panel-inner,
       .global-context-panel-inner,
-      .space-missions-panel-inner,
       #pp-toggles:not(.collapsed),
       #pp-toggles.collapsed > .pp-header-row
     ):hover {
@@ -1178,17 +1166,12 @@ body.ui-clean-view #title-bar,
 body.ui-clean-view #style-indicator,
 body.ui-clean-view #top-center-actions,
 body.ui-clean-view #global-loading-status,
-body.ui-clean-view #traffic-sync-chip,
-body.ui-clean-view #cctv-sync-chip,
 body.ui-clean-view #pp-toggles,
 body.ui-clean-view #param-slider-panel,
 body.ui-clean-view #control-panel,
 body.ui-clean-view #location-bar,
 body.ui-clean-view #data-panel,
-body.ui-clean-view #cctv-panel,
-body.ui-clean-view #radio-panel,
 body.ui-clean-view #global-context-panel,
-body.ui-clean-view #space-missions-panel,
 body.ui-clean-view #utilities-panel,
 body.ui-clean-view #scene-panel {
   opacity: 0 !important;

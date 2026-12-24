@@ -28,13 +28,10 @@ licence that allows this use, and the manifest must say what it is.
 | --- | --- | --- |
 | `dataset` | Vector features: `geojson`, `geojsonl`, `csv` (lat/lon columns), `json` (a record list with lat/lon fields), `arcgis` (a FeatureServer or MapServer layer, paged) or `geoparquet` (one file, or a partitioned set on S3) | The GeoJSON layer Datacenters and Dams use; view-bounded and GeoParquet sets draw as ground-clamped dots and polygons |
 | `tiles` | Raster tiles: `xyz` with a `{z}/{x}/{y}` template (`{reverseY}` for TMS rows), or `bbox` with a `{bbox-epsg-3857}` template (WMS GetMap, ArcGIS `export`/`exportImage`) | The active map's imagery host (globe or Google 3D tiles) |
-| `pack` | A source pack an existing host layer already loads (today: CCTV) | The host layer, switched on by its own environment variable |
 
-A `dataset` or `tiles` entry needs no JavaScript. A `pack` documents a host
-layer's opt-in source so viewers can see it and operators know the switch; the
-host layer owns its code. Provider entries (code implementing a family
-contract, such as a Street Level provider) are not supported yet and are
-refused by the validator.
+A `dataset` or `tiles` entry needs no JavaScript. Provider entries (code
+implementing a family contract) are not supported yet and are refused by the
+validator.
 
 ## Add an entry
 
@@ -123,7 +120,6 @@ Unknown fields are errors, so a typo cannot silently drop a cap or a licence.
 | `display.noDataColor` | no | Tiles: `#rrggbb` of the provider's no-imagery fill, drawn transparent (within a small tolerance for JPEG noise along its edge). Measure it from a tile outside the coverage; do not guess. Globe maps only: Google 3D tiles ignore it. |
 | `display.opacity` | no | Tiles: (0, 1]. |
 | `imagery` | no | Tiles: what a photo layer is. `type` (`ortho`, `satellite-mosaic`, `oblique`, `historic`), `resolution` as the provider publishes it ("10 cm (plains) / 25 cm (Alps)"), `resolutionM` (the finest, in metres), `trueOrtho`, and optional `vintage` ("2021–present"), `updateCycle`, `orthoQuality` and `registry` (an https link to where the metadata came from). Browse shows it as a spec list on the card. |
-| `pack` | packs | `{ "host": "cctv", "env": "CCTV_EXAMPLE_ENABLED" }`. Packs are always `licence.operatorOptIn: true`. |
 | `licence` | yes | `name`, an https `url`, and `operatorOptIn: true` when the terms need the operator's own agreement or consent. |
 | `attribution` | yes | `text` and an optional https `url`; shown in the Data attribution popover while the entry is in use. |
 | `regionsServed` | no | ISO codes, when the upstream only answers from some countries. |
@@ -220,7 +216,6 @@ and the viewer's saved entries come back once it answers.
 | --- | --- |
 | `GEV_LIBRARY_ENABLE` | Comma-separated ids of `operatorOptIn` datasets and tiles to serve. |
 | `GEV_LIBRARY_DISABLE` | Comma-separated ids to remove from this instance. |
-| A pack's own variable | For example `CCTV_NYC_ENABLED=1`; Browse then shows the pack as switched on. |
 
 ## When an entry belongs in core instead
 

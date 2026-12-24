@@ -1,18 +1,25 @@
 # Status (session handoff)
 
-Last updated: 2026-12-23. One page on purpose: keep it short and move old detail to `docs/archive/`.
+Last updated: 2026-12-24. One page on purpose: keep it short and move old detail to `docs/archive/`.
 
 ## Where things stand
 - **The plan is issue 1** in GitHub Issues (spec: drone conditions map with GNSS interference as the lead layer, owner decisions of 2026-12-10). The work is split into tickets 2 to 15; check their state with `gh issue list --repo NathanielBierig/DroneAwareIL`.
 - **Ways of working:** the owner approves every change, commit and push. The main session pushes; automatic pushing is off. Plain summaries, no em dashes.
 - **Older handoffs** (2026-11-22 to 2026-12-02 sessions, owner questions, gotchas in full): `docs/archive/STATUS-HISTORY-2026-11.md`. Older to-do lists and the first roadmap are in `docs/archive/` too.
 
-## Pre-launch fixes, issue 67 (branch ticket/t67-prelaunch-fixes, 2026-12-24, not merged)
+## Upstream layers removed, issue 68 (merged 2026-12-24)
+- Gone, with code, routes, UI, tests, translations and docs: cameras, transport, vessels, satellites, launches, hazards, wildlife, air quality, radio, street level, recent imagery, local receivers, contacts, the military flights layer, voice and chat with OpenAI and Gemini, `pinokio/` and `prototype/`.
+- Kept: the military classification. It still fails closed: `src/layers/flights/militaryHidden.test.mjs`.
+- Old share links open. Removed layers and entity kinds are retired, never reused (`docs/SHARE-LINK-FORMAT.md`, "Retired parts").
+- First load (production build, 1440x900, English): 8.64 MB to 4.52 MB; JavaScript 5.77 MB to 2.97 MB. A 4 KB height grid covers the region (`src/data/geoidRegion.json`); the 1.85 MB world grid loads only outside it. If `REGION_BBOX` grows, run `node scripts/build-geoid-region.mjs`.
+- Still here, owner decided 2026-12-24 to cut them (issue 69): datacenters, dams, sea marks, ski pistes, Stories, the scene director, Data Library, cockpit.
+- `scripts/qa-*.mjs` (manual, not in CI): three that tested only removed layers are gone. Many of the rest test the upstream screens; the two compared (`qa-layer-panel`, `qa-visual-input`) fail the same way on the code from before issue 68. Owner to decide: keep, repair or delete.
+
+## Pre-launch fixes, issue 67 (merged 2026-12-24)
 - `/results.html` and `/briefing.html` follow the map's language (`?lang=`, then the stored choice), full Hebrew, right to left: `src/briefing/pageLanguage.js` plus `data-i18n` in the markup. `npm run i18n` now checks both pages. The Help link passes the language on. Names, licences and EASA/CAA titles stay as written.
 - Utilities and Authoring panels are hidden everywhere (`region-focus.css`), so the phone Layers sheet shows the layer list alone. Hidden, not deleted: upstream code still looks for them (issue 68).
 - Credit line (`side-dock.css`): has its own slot between the panels, wraps, and moves above the language button when the map is narrow. In Hebrew on a desktop the language button now sits at the bottom right of the map, as in English; it used to cover the layers dock.
 - No more calls to `/api/openai/hud-summary/status` and `/api/realtime/debug-log` (403), or `/api/setup/status` from a built site (the 404). The server still blocks them. Provider Settings still works under `npm run dev`.
-- The planned-altitude menu reads "120 m" in Hebrew, not "m 120" (isolate marks in `src/briefing/chips.js`).
 - `npm audit --omit=dev`: 0 (vue-i18n 11.6.0, dompurify 3.5.2, lockfile only).
 - Checked on a production build behind a local proxy that adds Railway-like headers: 375x812, 846x1004, 1440x900 (also 320, 780, 1024), English and Hebrew, panels open and closed. Not checked: the live site, a real phone, live feeds (blocked here). Owner should read the new Hebrew.
 

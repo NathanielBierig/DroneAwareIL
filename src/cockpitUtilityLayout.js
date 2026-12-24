@@ -1,5 +1,5 @@
 /**
- * Resolve where Cockpit's Display/Radio strip hangs in the right margin.
+ * Resolve where Cockpit's Display strip hangs in the right margin.
  *
  * The strip is anchored under the REC readout it shares that margin with, and
  * is pulled back up whenever the briefing card below would otherwise be
@@ -41,41 +41,4 @@ export function resolveCockpitUtilityAnchor({
   const floor = Math.max(0, Number(collapsedHeight) || 0) || 50;
 
   return { top, maxHeight: Math.max(floor, lowerBound - top - signalGap) };
-}
-
-/**
- * Resolve whether a collapsed Cockpit utility launcher can share the desktop
- * corridor with the currently expanded utility panel.
- *
- * @param {object} input
- * @param {number} input.availableHeight
- * @param {number} input.expandedHeight
- * @param {number} input.collapsedHeight
- * @param {number} [input.gap]
- * @param {number} [input.minimumExpandedHeight]
- * @returns {{ primaryOnly: boolean, expandedMaxHeight: number }}
- */
-export function resolveCockpitUtilityLayout({
-  availableHeight,
-  expandedHeight,
-  collapsedHeight,
-  gap = 7,
-  minimumExpandedHeight = 120,
-}) {
-  const available = Math.max(
-    minimumExpandedHeight,
-    Number(availableHeight) || 0,
-  );
-  const expanded = Math.max(0, Number(expandedHeight) || 0);
-  const collapsed = Math.max(0, Number(collapsedHeight) || 0);
-  const spacing = Math.max(0, Number(gap) || 0);
-  const primaryOnly = expanded + spacing + collapsed > available;
-
-  return {
-    primaryOnly,
-    expandedMaxHeight: Math.max(
-      minimumExpandedHeight,
-      available - (primaryOnly ? 0 : spacing + collapsed),
-    ),
-  };
 }

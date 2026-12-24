@@ -197,46 +197,6 @@ export function formatCockpitEmergency(emergency, format = ENGLISH_EMERGENCY) {
   });
 }
 
-/** The English Context scope line; see formatCockpitContextScope. */
-const ENGLISH_CONTEXT_SCOPE = Object.freeze({
-  window: ({ label, radiusKm }) =>
-    `${label} · ${radiusKm ?? '—'} KM AIR/SEA WINDOW`,
-  installations: ({ scope, coverage }) =>
-    `${scope} · INSTALLATIONS ${coverage}`,
-});
-
-/**
- * Format the cockpit Context scope without overstating installation coverage.
- * @param {string|number} subjectLabel
- * @param {number} radiusM
- * @param {string|null} [installationCoverage]
- * @param {{window: Function, installations: Function}} [format] Builds the
- *   line from `{ label, radiusKm }` (radiusKm is null when unknown) and
- *   `{ scope, coverage }`.
- * @returns {string}
- */
-export function formatCockpitContextScope(
-  subjectLabel,
-  radiusM,
-  installationCoverage = null,
-  format = ENGLISH_CONTEXT_SCOPE,
-) {
-  const normalizedLabel =
-    typeof subjectLabel === 'string'
-      ? subjectLabel.trim() || '—'
-      : Number.isFinite(subjectLabel)
-        ? String(subjectLabel)
-        : '—';
-  const radiusKm =
-    Number.isFinite(radiusM) && radiusM >= 0
-      ? Math.round(radiusM / 1000)
-      : null;
-  const coverage =
-    typeof installationCoverage === 'string' ? installationCoverage.trim() : '';
-  const base = format.window({ label: normalizedLabel, radiusKm });
-  return coverage ? format.installations({ scope: base, coverage }) : base;
-}
-
 /** Return seven 30-degree compass divisions centered on a heading. */
 export function compassDivisions(heading) {
   const center = Math.round(normalizeHeading(heading) / 30) * 30;
@@ -412,87 +372,11 @@ export function relativeBearing(bearing, heading) {
 }
 
 /**
- * Resolve which flight layer owns the cockpit's tracked aircraft.
- *
- * Both layers can briefly describe a tracked aircraft during a cross-layer
- * handoff, so the viewer's normalized tracked identity (the entity record's `trackedId`) is the
- * tie-breaker — the same rule `militaryAwareness.currentTrackedFlightSubject`
- * uses. Layer precedence remains the fallback when no normalized identity is
- * available, so tracking paths that never stamp one keep working.
- * @param {object} [options] Candidate descriptors and the tracked identity.
+ * The cockpit's tracked aircraft, stamped with the layer that owns it.
+ * @param {object} [options]
  * @param {object|null} [options.civilian] `flightsLayer.getTrackedInfo()` result.
- * @param {object|null} [options.military] `militaryFlightsLayer.getTrackedInfo()` result.
- * @param {string} [options.trackedId] Normalized `<layerId>:<icao24>` tracked identity.
- * @returns {object|null} The owning layer's info stamped with its `layerId`.
+ * @returns {object|null}
  */
-export function resolveTrackedAircraftInfo({
-  civilian = null,
-  military = null,
-  trackedId = '',
-} = {}) {
-  const candidates = [];
-  if (civilian) candidates.push({ ...civilian, layerId: 'flights' });
-  if (military) candidates.push({ ...military, layerId: 'military' });
-  if (!candidates.length) return null;
-  const trackedKey = String(trackedId || '')
-    .trim()
-    .toLowerCase();
-  if (trackedKey) {
-    const owner = candidates.find(
-      (candidate) =>
-        `${candidate.layerId}:${candidate.icao24}`.toLowerCase() === trackedKey,
-    );
-    if (owner) return owner;
-  }
-  return candidates[0];
-}
-
-/**
- * Decide how the cockpit Contact panel renders the current context snapshot.
- *
- * The panel hosts its own PREVIOUS/NEXT controls, so its visibility can only
- * depend on whether a snapshot exists — never on which subject that snapshot
- * happens to describe. Anything else strands the operator the moment NEXT
- * lands on a contact that is not the tracked aircraft.
- * @param {object} [options] Resolver inputs.
- * @param {object|null} [options.snapshot] `militaryAwareness.getContextSnapshot()` result.
- * @param {object|null} [options.info] Tracked aircraft info from the owning flight layer.
- * @returns {{visible: boolean, mode: string, subjectMatchesTracked: boolean,
- *   aircraftRelative: boolean, contactLost: boolean}}
- *   Panel visibility plus the per-field rendering rules for this frame.
- */
-export function resolveCockpitContextReadout({
-  snapshot = null,
-  info = null,
-} = {}) {
-  if (!snapshot) {
-    return {
-      visible: false,
-      mode: 'standby',
-      subjectMatchesTracked: false,
-      aircraftRelative: false,
-      contactLost: false,
-    };
-  }
-  const trackedId = info?.icao24 ?? info?.id;
-  const subjectMatchesTracked =
-    snapshot.subject?.layerId === info?.layerId &&
-    String(snapshot.subject?.id) === String(trackedId);
-  // `subjectPresent` is absent on snapshots built before the presence signal
-  // existed; only an explicit `false` means the subject left its source.
-  const contactLost = snapshot.subjectPresent === false;
-  return {
-    visible: true,
-    mode: contactLost ? 'lost' : subjectMatchesTracked ? 'tracked' : 'foreign',
-    subjectMatchesTracked,
-    // The nose-relative arrow and BRG readout are measured in the tracked
-    // aircraft's own frame; every other value in that row is measured from the
-    // subject. When they are not the same contact, rendering both live shows
-    // one mixed-frame reading as a single measurement, so the aircraft-frame
-    // half is dashed instead.
-    aircraftRelative: subjectMatchesTracked,
-    // A lost contact holds its last-known values: recomputing them against a
-    // frozen position would present stale geometry as a live reading.
-    contactLost,
-  };
+export function resolveTrackedAircraftInfo({ civilian = null } = {}) {
+  return civilian ? { ...civilian, layerId: 'flights' } : null;
 }

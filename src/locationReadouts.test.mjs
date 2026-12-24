@@ -65,15 +65,15 @@ test('selecting a preset location clears the superseded search label', () => {
 });
 
 test('any other camera destination clears the search label too', () => {
-  // Voice navigation, the globe reset, camera takeover and entity selection
+  // The globe reset, camera takeover and entity selection
   // all funnel through _stampNavigation; without a clear there, a searched
   // label outlives the place it named.
   const start = ui.indexOf('  _stampNavigation(');
   assert.ok(start > 0, '_stampNavigation is missing');
   assert.match(shellMethod('_stampNavigation').toString(), /if \(clearSearchedLocation\) this\.clearLocation\(\);/);
 
-  // The shared funnel is what the reset and voice seams actually reach.
-  for (const seam of ['resetToGlobeView({ view = null } = {}) {', 'beginLocationNavigation() {', '_runExplicitNavigation(']) {
+  // The shared funnel is what the reset and location seams actually reach.
+  for (const seam of ['resetToGlobeView({ view = null } = {}) {', '_runExplicitNavigation(']) {
     const at = ui.indexOf(seam);
     assert.ok(at > 0, `missing navigation seam "${seam}"`);
     assert.match(shellMethod(seam.match(/^(\w+)/)[1]).toString(), /_stampNavigation\(/, `"${seam}" must stamp navigation`);

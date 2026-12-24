@@ -3,9 +3,8 @@ import { markRaw, shallowRef } from 'vue';
 
 /**
  * The scene's status chips as their views render them. ShellFeedback
- * (src/ui/shellFeedback.js) publishes the top-center loading status and the
- * road network chip, CctvControls the camera grid chip; the toast shows
- * what any owner's createToast() (src/ui/toast.js) publishes, and the title
+ * (src/ui/shellFeedback.js) publishes the top-center loading status and
+ * CctvControls the camera grid chip; the toast shows what any owner's createToast() (src/ui/toast.js) publishes, and the title
  * bar the FPS readout createFrameRateMonitor() publishes. Each label keeps its
  * last text while hidden, so the next change flaps from what was shown. The
  * render failure notice is what installRenderFailureNotice()
@@ -18,9 +17,6 @@ export const useStatusStore = defineStore('gev-status', () => {
    */
   const loading = shallowRef(null);
   /** `{visible, label, immediate, progress, stopped}`, or null. */
-  const traffic = shallowRef(null);
-  /** `{visible, label, immediate, progress, stopped}`, or null. */
-  const cctv = shallowRef(null);
 
   /**
    * The page toast, `{text, visible, shown}`; null until the first one.
@@ -46,15 +42,7 @@ export const useStatusStore = defineStore('gev-status', () => {
     loading.value = next && markRaw(next);
   }
 
-  /** @param {?object} next A fresh presentation of the road network chip. */
-  function publishTraffic(next) {
-    traffic.value = next && markRaw(next);
-  }
-
   /** @param {?object} next A fresh presentation of the camera grid chip. */
-  function publishCctv(next) {
-    cctv.value = next && markRaw(next);
-  }
 
   /** @param {?{text: string, visible: boolean, shown: number}} next */
   function publishToast(next) {
@@ -78,10 +66,6 @@ export const useStatusStore = defineStore('gev-status', () => {
     publishToast,
     loading,
     publishLoading,
-    traffic,
-    publishTraffic,
-    cctv,
-    publishCctv,
     renderFailure,
     publishRenderFailure,
   };

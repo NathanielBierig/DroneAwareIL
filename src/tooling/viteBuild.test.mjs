@@ -74,7 +74,6 @@ test('explicit build inputs preserve browser-only defines, plugin order and loop
     __INTLIFY_DROP_MESSAGE_COMPILER__: 'true',
     'import.meta.env.GOOGLE_MAPS_API_KEY': '"browser-fixture"',
     'import.meta.env.CESIUM_ION_TOKEN': '"ion-fixture"',
-    'import.meta.env.MAPILLARY_CLIENT_TOKEN': '""',
   });
   assert.equal(
     createBrowserViteConfig({ photonUrl: '' }).define[
@@ -95,12 +94,6 @@ test('explicit build inputs preserve browser-only defines, plugin order and loop
     ],
     'null',
     'plain http would be blocked by connect-src, so it is refused here',
-  );
-  assert.equal(
-    createBrowserViteConfig({ mapillaryToken: 'MLY|1|abc' }).define[
-      'import.meta.env.MAPILLARY_CLIENT_TOKEN'
-    ],
-    '"MLY|1|abc"',
   );
   // A wildcard bind keeps the Host-header check; LAN names are explicit.
   for (const host of ['0.0.0.0', '::'])
@@ -154,16 +147,8 @@ test('root config retains existing named exports and standalone provider order',
   const standaloneProviders = config.plugins
     .slice(8, -7)
     .map((plugin) => plugin.name);
-  assert.equal(
-    standaloneProviders.filter((name) => name === 'gemini-live-proxy').length,
-    1,
-  );
-  assert.equal(
-    standaloneProviders.indexOf('gemini-live-proxy'),
-    standaloneProviders.indexOf('openai-realtime-proxy') + 1,
-  );
   assert.deepEqual(
-    standaloneProviders.filter((name) => name !== 'gemini-live-proxy'),
+    standaloneProviders,
     providers
       .localProviderPlugins({ nominatimStorageDir })
       .map((plugin) => plugin.name),
@@ -295,7 +280,7 @@ test('only embed-mode documents may be framed, and only by the allowed ancestors
   }
 });
 
-test('the CSP admits the YouTube player and the Maps JavaScript API, and no other script origin', () => {
+test('the CSP admits no script or frame origin but the page itself', () => {
   const directive = (name) =>
     BROWSER_CSP.split(';')
       .map((part) => part.trim())
@@ -304,19 +289,15 @@ test('the CSP admits the YouTube player and the Maps JavaScript API, and no othe
       .slice(1) ?? [];
   const scripts = directive('script-src');
   const frames = directive('frame-src');
-  assert.ok(scripts.includes('https://www.youtube.com'));
-  // Only YouTube's player API and Google Street View's Maps JavaScript API,
-  // never a wildcard or a scheme.
   assert.deepEqual(
     scripts.filter(
       (source) => source.startsWith('http') || source === 'https:',
     ),
-    ['https://www.youtube.com', 'https://maps.googleapis.com'],
+    [],
   );
   assert.ok(!scripts.some((source) => source.includes('*')));
-  // The LIVE video's player frames.
-  assert.ok(frames.includes('https://www.youtube-nocookie.com'));
-  assert.ok(!frames.some((source) => /facebook|twitter/.test(source)));
+  assert.ok(frames.length > 0);
+  assert.ok(!frames.some((source) => source.startsWith('http')));
 });
 
 /** A raw GET, so the Host header and an absolute-form target are sent as given. */

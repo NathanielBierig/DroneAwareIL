@@ -1,5 +1,9 @@
 # Application construction
 
+> **Issue 68 (December 2026):** the upstream layers this map never showed,
+> and the voice assistant, were removed. Any passage or measurement below that
+> still names one is upstream history.
+
 `gods-eye-view/application` exports `createApplication`. Importing it does not
 create a viewer, discover configuration, start requests, or attach browser
 listeners. Construction is also inactive until the caller invokes `start()`.
@@ -270,32 +274,6 @@ selects compatible OSRM base URLs while preserving coordinate/span limits.
 serialized Nominatim implementation. Configuration is per instance, including
 routing and regional caches. Request parameters cannot override these endpoints.
 
-### Voice connections and controls
-
-Voice controls accept an action runner and a controller factory through
-`createVoiceCommands` (`./voice/commands`). The default Realtime controller owns
-microphone tracks, playback, push-to-talk, tool cancellation and radio handoff.
-Its backend supplies `requestToken({ tier, authMode, signal })` and
-`negotiate({ offerSdp, credential, signal })`. The Realtime-compatible adapter
-(`./voice/realtime-backend`) accepts separate token and connection transports
-and endpoints. Only the short-lived client secret reaches the SDP endpoint.
-Stopping or ending the application lifetime aborts connection requests and
-rejects delayed responses; a new start requests a fresh secret. Secret expiry
-limits connection creation and does not describe the connected session lifetime.
-
-`createStandaloneApplication({ voice })` passes these construction options to
-the controls. An app can supply `voice.openStories({ isCurrent })` for what the
-`open_stories` action does, spoken or typed; it answers true when it opened,
-`'already-open'`, or false. Without it the action opens the Stories page.
-An incompatible protocol needs a separate controller adapter;
-changing an endpoint alone does not translate protocol messages. No alternate
-model is bundled by this extraction. The Node Realtime provider accepts
-`realtime: { endpoint, models: { standard, mini }, resolveApiKey, fetchImpl }`;
-existing environment variables remain the default configuration. Model choices
-come from server configuration. Keep secret keys in the server adapter.
-Tool schemas, model defaults and cost estimates are unchanged. Unknown model
-IDs retain the existing conservative estimate until their rates are registered.
-
 ### Composing the existing application components
 
 `application/scene`, `application/controls`, `application/data` and
@@ -380,26 +358,6 @@ loader with `node --import=<core package>/build/register-vue`.
 
 ### Cockpit subjects
 
-Core's Cockpit rides a tracked aircraft, the tracked satellite and the
-selected AIS vessel. An application adds kinds of its own with
-`services.cockpitSubjects` on `createApplicationControls`: a list of
-providers, checked once when the controls are built
-(`src/cockpitSubjectProviders.js`). A malformed provider, or one with a member
-that throws when read (a getter), is left out with a warning and the rest are
-kept. A provider's subject takes entry when it was selected after every
-built-in subject present (a tracked aircraft or satellite, a selected vessel),
-whose own fixed order is unchanged, and needs the provider's `layerId` on; the
-provider then holds its subject, hands the camera a frame and the generic HUD
-a view model on every update, and releases it on exit. Provider methods are
-synchronous and are called on the provider, so a class instance's methods keep
-their `this`; one that throws or returns a promise is treated as having
-failed. What a method returns may carry getters: one that throws when read
-makes a candidate none, a frame malformed (the view ends) and a HUD view keep
-the last; a worded member (labels, entry face, look) that throws keeps its
-last good words. An entry face's `icon` is a Material Symbols name whose glyph
-the application's page must load (GEV's own `index.html` loads a subset, its
-`icon_names`); a glyph the page does not load renders as its name.
-
 ```js
 import { getLocale, onLocaleChange } from 'gods-eye-view/i18n';
 import { pointAtS } from 'gods-eye-view/layers/rail/paths';
@@ -460,22 +418,6 @@ const ride = {
 
 createApplicationControls({ /* ... */ services: { cockpitSubjects: [ride] } });
 ```
-
-The `./i18n` entry gives `getLocale()` and `onLocaleChange()`:
-Core translates only its own strings, so a provider words its labels, entry
-face and HUD for the page's language (labels may be functions, as above; the
-HUD is read again on a change). `gods-eye-view/layers/rail/paths` is the
-Rail layer's pure path module (`createRailPath`, `pointAtS`, `projectOnPath`)
-for a provider placing a train along its line. The frame, HUD view and
-candidate fields are documented in `src/cockpitSubjectProviders.js`; the Rail
-and Transit read APIs in `src/layers/rail/cockpitSubject.js` and
-`src/layers/transit/cockpitSubject.js`. A snapshot read again while nothing in
-it changed is the one read before, so `read` may take one on every update; a
-train's `path.line` is a frozen copy of its line, for `pointAtS` and
-`projectOnPath`. The `layers/rail/paths` export and the
-Rail and Transit read APIs (`getSelectedTrain`, `getSelectedVehicle`,
-`getCockpitSubject` and the snapshots they return, `path.line` among them)
-are experimental and may change without notice.
 
 A candidate's `selectedAt` is a token that changes each time the user selects
 the subject, even the same one again, so entry counts it as selected then; a

@@ -18,7 +18,6 @@ const NOTICES = [
   'Scene not saved — {reason}',
   'Stopped',
   'Stopped (Esc)',
-  'Stopped by voice',
   'Camera ownership changed',
   'Scene layer turned off',
   'Seeking scene clock',

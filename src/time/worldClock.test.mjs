@@ -71,9 +71,9 @@ test('layers named at creation follow from the start', () => {
 
 test('the page clock moves the layers with a time of their own', async () => {
   const { worldClock } = await import('./worldClock.js');
-  for (const id of ['sky', 'hud', 'satellites', 'rocket-launches'])
+  for (const id of ['sky', 'hud'])
     assert.equal(worldClock.follows(id), true, id);
-  for (const id of ['flights', 'military', 'vessels', 'transit'])
+  for (const id of ['flights', 'wind'])
     assert.equal(worldClock.follows(id), false, id);
 });
 

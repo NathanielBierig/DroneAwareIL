@@ -1,5 +1,9 @@
 # Vue migration
 
+> **Issue 68 (December 2026):** the upstream layers this map never showed,
+> and the voice assistant, were removed. Any passage or measurement below that
+> still names one is upstream history.
+
 The application UI moves from static templates plus imperative DOM wiring to
 Vue 3 components with Pinia stores. The migration keeps the experience the
 same: element ids, classes, the global stylesheet, translations, keyboard

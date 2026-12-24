@@ -1,17 +1,5 @@
 /** Bottom-to-top order of the sprite layers' icon and dot sets. */
-export const SPRITE_LAYER_ORDER = Object.freeze([
-  'cctv',
-  'firms',
-  'wildlife-sightings',
-  'bikeshare',
-  'transit',
-  'transit-motion',
-  'rail',
-  'directions',
-  'ais',
-  'military',
-  'flights',
-]);
+export const SPRITE_LAYER_ORDER = Object.freeze(['flights']);
 
 /**
  * The draw order (`SetSpec.drawOrder`) a sprite layer's set is made with:

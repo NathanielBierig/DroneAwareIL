@@ -16,8 +16,10 @@ import {
   ellipsoidalToMslDisplayM,
   ensureGeoidReady,
   geoidHeight,
+  hasGeoidAt,
   orthometricToEllipsoidal,
 } from './geoid.js';
+import { REGION_BBOX } from '../config/region.js';
 
 const TOLERANCE_M = 2.5;
 
@@ -28,12 +30,42 @@ const DENVER = { lat: 39.7392, lon: -104.9903, nExpected: -17.3 };
 /** SFO runway 28R touchdown area — the cockpit/OSD field report's coordinates. */
 const SFO = { lat: 37.616, lon: -122.368 };
 
-test('geoidHeight throws before ensureGeoidReady() has resolved', () => {
-  // A fresh, never-initialized module instance can't be observed from the
-  // same process (ESM module cache), so this asserts the documented
-  // contract via the type check further down instead of re-importing.
-  // (See "ready-gate" test below for the real not-ready behavior.)
-  assert.equal(typeof geoidHeight, 'function');
+// These run first: the world grid is not loaded yet in this process.
+test('inside the map region heights are ready with nothing loaded', async () => {
+  const { south, north, west, east } = REGION_BBOX;
+  const corners = [
+    { lat: south, lon: west },
+    { lat: south, lon: east },
+    { lat: north, lon: west },
+    { lat: north, lon: east },
+  ];
+  await ensureGeoidReady(corners);
+  for (const { lat, lon } of corners) {
+    assert.equal(hasGeoidAt(lat, lon), true);
+    assert.ok(Number.isFinite(geoidHeight(lat, lon)));
+  }
+  // Still only the region: the world grid was not loaded.
+  assert.equal(hasGeoidAt(LONDON.lat, LONDON.lon), false);
+  assert.throws(() => geoidHeight(LONDON.lat, LONDON.lon), /ensureGeoidReady/);
+});
+
+test('one point outside the region loads the world grid', async () => {
+  await ensureGeoidReady([{ lat: 32, lon: 35 }, LONDON]);
+  assert.equal(hasGeoidAt(LONDON.lat, LONDON.lon), true);
+});
+
+test('the region grid gives the same height as the world grid', async () => {
+  const { meanSeaLevel } = await import('egm96-universal');
+  const { south, north, west, east } = REGION_BBOX;
+  for (let i = 0; i <= 40; i++)
+    for (let k = 0; k <= 40; k++) {
+      const lat = south + ((north - south) * i) / 40;
+      const lon = west + ((east - west) * k) / 40;
+      assert.ok(
+        Math.abs(geoidHeight(lat, lon) - meanSeaLevel(lat, lon)) < 1e-6,
+        `${lat}, ${lon}`,
+      );
+    }
 });
 
 test('ensureGeoidReady() resolves and is idempotent (safe to call repeatedly)', async () => {

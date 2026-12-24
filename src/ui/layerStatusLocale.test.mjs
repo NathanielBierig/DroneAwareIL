@@ -1,5 +1,5 @@
-// The DATA LAYERS row shows the English status texts that GNSS, Transit,
-// CelesTrak and AQHI produce in the UI language.
+// The DATA LAYERS row shows the English status texts that GNSS
+// produces in the UI language.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setLocale, t as translate } from '../i18n/index.js';
@@ -31,46 +31,6 @@ const cases = [
     },
     'feed unavailable',
   ],
-  [
-    'transit',
-    {
-      count: 0,
-      error: 'GO Transit feed unavailable',
-      source: 'GTFS-RT',
-      lastUpdate: now,
-    },
-    'feed unavailable',
-  ],
-  [
-    'transit',
-    {
-      count: 0,
-      loading: true,
-      loadingLabel: 'Loading GO Transit, Metro Transit',
-      source: 'GTFS-RT',
-    },
-    'Loading',
-  ],
-  [
-    'satellites',
-    {
-      count: 10,
-      error: '1 CelesTrak group unavailable',
-      source: 'CelesTrak',
-      lastUpdate: now,
-    },
-    'group unavailable',
-  ],
-  [
-    'air-quality',
-    {
-      count: 0,
-      error: 'ECCC request timed out',
-      source: 'ECCC',
-      lastUpdate: now,
-    },
-    'request timed out',
-  ],
 ];
 
 for (const locale of ['he']) {
@@ -98,11 +58,13 @@ test('a source a layer marks as data is shown untranslated in the row', () => {
         stats: { count: 1, lastUpdate: Date.now(), ...stats },
       });
     assert.ok(
-      row({ source: 'Local ADS-B' }).includes(translate('Local ADS-B')),
+      row({ source: 'GNSS interference' }).includes(
+        translate('GNSS interference'),
+      ),
     );
-    const verbatim = row({ source: 'Local ADS-B', sourceVerbatim: true });
-    assert.match(verbatim, /Local ADS-B/);
-    assert.ok(!verbatim.includes(translate('Local ADS-B')), verbatim);
+    const verbatim = row({ source: 'GNSS interference', sourceVerbatim: true });
+    assert.match(verbatim, /GNSS interference/);
+    assert.ok(!verbatim.includes(translate('GNSS interference')), verbatim);
   } finally {
     setLocale('en');
   }

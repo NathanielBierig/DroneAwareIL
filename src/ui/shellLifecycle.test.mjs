@@ -185,11 +185,10 @@ test('feedback disposal clears toast and polling work and rejects retained notic
           toasts.push(view);
         },
         publishLoading: (view) => loading.push(view),
-        publishTraffic() {},
       },
     });
     owner.observeVisibility();
-    owner._startTrafficChipTicker();
+    owner._startLoadingStatusTicker();
     owner._showToast('Saved');
     assert.equal(f.timers.size, 2);
     owner._showGlobalStatusNotice('Saving');
@@ -197,7 +196,7 @@ test('feedback disposal clears toast and polling work and rejects retained notic
     owner.destroy();
     owner._showToast('Late');
     owner._showGlobalStatusNotice('Late');
-    owner._startTrafficChipTicker();
+    owner._startLoadingStatusTicker();
     document.dispatchEvent(new Event('visibilitychange'));
     assert.equal(f.timers.size, 0);
     assert.deepEqual(
@@ -259,7 +258,7 @@ test('recording restores the original HUD after repeated entry and revokes retai
   }
 });
 
-test('Context leads the right rail, weather follows CCTV, observes and presents chrome', (t) => {
+test('Context leads the right rail, weather follows Display, observes and presents chrome', (t) => {
   const f = fixture();
   const observed = new Set();
   const previousResizeObserver = globalThis.ResizeObserver;
@@ -286,12 +285,7 @@ test('Context leads the right rail, weather follows CCTV, observes and presents 
       stack.children.splice(index, 0, panel);
     };
     stack.prepend = (panel) => stack.insertBefore(panel, stack.children[0]);
-    for (const id of [
-      'pp-toggles',
-      'cctv-panel',
-      'weather-panel',
-      'global-context-panel',
-    ]) {
+    for (const id of ['pp-toggles', 'weather-panel', 'global-context-panel']) {
       const panel = f.nodes.get(id) || f.element();
       panel.id = id;
       panel.style = {};
@@ -319,7 +313,7 @@ test('Context leads the right rail, weather follows CCTV, observes and presents 
     owner._initRightPanelAdaptiveLayout();
     assert.deepEqual(
       stack.children.map((panel) => panel.id),
-      ['global-context-panel', 'pp-toggles', 'cctv-panel', 'weather-panel'],
+      ['global-context-panel', 'pp-toggles', 'weather-panel'],
     );
     assert.ok(observed.has(weather));
     // Moving a panel into the rail leaves its state as it was.
@@ -333,44 +327,6 @@ test('Context leads the right rail, weather follows CCTV, observes and presents 
     owner.destroy();
     assert.equal(observed.size, 0);
     assert.equal(f.frames.size, 0);
-  } finally {
-    f.restore();
-  }
-});
-
-test('busy traffic completion is polled promptly without accelerating idle or global reads', (t) => {
-  const f = fixture();
-  let now = 500;
-  t.mock.method(performance, 'now', () => now);
-  try {
-    const owner = new ShellFeedback({ readLayers: () => [] });
-    let traffic = 0,
-      global = 0;
-    owner._updateTrafficSyncChip = () => traffic++;
-    owner._updateGlobalLoadingFeedback = () => global++;
-    owner._startTrafficChipTicker();
-    const tick = f.timers.get(owner._trafficChipTicker);
-    tick();
-    assert.equal(traffic, 1);
-    assert.equal(global, 1);
-    now = 600;
-    tick();
-    assert.equal(traffic, 1, 'idle polling remains bounded');
-    owner._trafficSyncFeedbackState.busy = true;
-    now = 700;
-    tick();
-    assert.equal(traffic, 2, 'busy completion is observed on a 100 ms tick');
-    assert.equal(global, 1, 'other loading feedback keeps its prior budget');
-    owner._trafficSyncFeedbackState.busy = false;
-    now = 800;
-    tick();
-    assert.equal(traffic, 2);
-    document.hidden = true;
-    now = 1300;
-    tick();
-    assert.equal(traffic, 2, 'hidden pages do no polling');
-    owner.destroy();
-    assert.equal(f.timers.size, 0);
   } finally {
     f.restore();
   }

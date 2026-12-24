@@ -1,15 +1,9 @@
 // Restore labels are marked with msg(); ui/shareRestoration.js translates them.
 // Local, not i18n/marker.js: the token-ledger tests run this file in isolation.
 const msg = (text) => text;
-import { normalizeIdSwitches, patchRequestedIdSwitches } from './idSwitches.js';
-import { normalizeSatelliteClassMask } from './satelliteClassMask.js';
 import reservationRows from './layerStateTokenReservations.json' with { type: 'json' };
 
-const VALID_DISPOSITIONS = new Set([
-  'enabled-only',
-  'enabled+options',
-  'enabled+mirrored-options',
-]);
+const VALID_DISPOSITIONS = new Set(['enabled-only', 'enabled+options']);
 
 export const LAYER_STATE_VERSION = 2;
 export const LAYER_STATE_TOKEN_ALPHABET =
@@ -40,56 +34,12 @@ export const LAYER_RESTORE_ORIGINS = Object.freeze({
   local: 'local-restore',
 });
 
-const RADIO_FILTER_CODES = Object.freeze({
-  all: 'a',
-  news: 'n',
-  talk: 't',
-  weather: 'w',
-  'public-safety': 'p',
-  'aviation-marine': 'v',
-  'traffic-transit': 'x',
-  music: 'm',
-  other: 'o',
-});
-const RADIO_CODE_FILTERS = Object.freeze(
-  Object.fromEntries(
-    Object.entries(RADIO_FILTER_CODES).map(([key, value]) => [value, key]),
-  ),
-);
-
 function normalizeBoolean(value) {
   return typeof value === 'boolean' ? value : null;
 }
 
 function normalizeEnum(values, value) {
   return values.includes(value) ? value : null;
-}
-
-export function normalizeRadioFilter(value) {
-  const normalized = String(value || '')
-    .trim()
-    .toLowerCase();
-  if (Object.hasOwn(RADIO_FILTER_CODES, normalized)) return normalized;
-  if (/^genre:[a-z0-9][a-z0-9 &-]{0,31}$/.test(normalized)) return normalized;
-  return null;
-}
-
-function encodeRadioFilter(value) {
-  return RADIO_FILTER_CODES[value] || `g-${value.slice('genre:'.length)}`;
-}
-
-function decodeRadioFilter(value) {
-  if (Object.hasOwn(RADIO_CODE_FILTERS, value))
-    return RADIO_CODE_FILTERS[value];
-  if (/^g-[a-z0-9][a-z0-9 &-]{0,31}$/.test(value))
-    return `genre:${value.slice(2)}`;
-  return null;
-}
-
-function normalizeVolume(value) {
-  const numeric = Number(value);
-  if (!Number.isFinite(numeric)) return null;
-  return Math.round(Math.max(0, Math.min(1, numeric)) * 100) / 100;
 }
 
 function booleanOption(
@@ -180,36 +130,6 @@ function enumOption(
   });
 }
 
-function integerOption(key, token, defaultValue) {
-  return Object.freeze({
-    key,
-    token,
-    defaultValue,
-    normalize: (value) => {
-      if (typeof value === 'number' && Number.isInteger(value) && value > 0)
-        return value;
-      const candidate = typeof value === 'string' ? value.trim() : '';
-      const parsed = Number(candidate);
-      if (!candidate || !Number.isInteger(parsed) || parsed <= 0) return null;
-      return parsed;
-    },
-    encode: (value) => String(Math.trunc(value)),
-    decode: (value) => {
-      const candidate = Number(value);
-      if (!Number.isInteger(candidate) || candidate <= 0) return null;
-      return candidate;
-    },
-  });
-}
-
-/**
- * A share-link-only option: the whole-state codec carries it, but the stored
- * local blob always holds its default.
- */
-function shareOnlyOption(spec) {
-  return Object.freeze({ ...spec, shareOnly: true });
-}
-
 /**
  * A signed integer in `[min, max]`, rejected (never clamped) outside it: a
  * clamped box edge would be a different box, not a shorter spelling.
@@ -236,50 +156,6 @@ function boundedIntegerOption(key, token, defaultValue, { min, max }) {
   });
 }
 
-/**
- * Recent Imagery day: runtime key `S30:2026-09-18`, URL form `S20260918`.
- * The calendar is checked both ways, and "today" is never consulted, so a
- * link decodes the same whenever it is opened.
- */
-const IMAGERY_LETTERS = Object.freeze({ S30: 'S', L30: 'L', VIIRS: 'V' });
-const IMAGERY_PRODUCTS = Object.freeze({ S: 'S30', L: 'L30', V: 'VIIRS' });
-
-function imageryKey(product, year, month, day) {
-  const time = Date.UTC(Number(year), Number(month) - 1, Number(day));
-  const iso = Number.isFinite(time)
-    ? new Date(time).toISOString().slice(0, 10)
-    : '';
-  return product && iso === `${year}-${month}-${day}`
-    ? `${product}:${iso}`
-    : null;
-}
-
-function imageryPinOption(key, token) {
-  return Object.freeze({
-    key,
-    token,
-    defaultValue: null,
-    normalize: (value) => {
-      const match = /^(S30|L30|VIIRS):(\d{4})-(\d{2})-(\d{2})$/.exec(
-        typeof value === 'string' ? value.trim() : '',
-      );
-      return match ? imageryKey(match[1], match[2], match[3], match[4]) : null;
-    },
-    encode: (value) => {
-      const [product, day] = value.split(':');
-      return `${IMAGERY_LETTERS[product]}${day.replaceAll('-', '')}`;
-    },
-    decode: (value) => {
-      const match = /^([SLV])(\d{4})(\d{2})(\d{2})$/.exec(
-        typeof value === 'string' ? value : '',
-      );
-      return match
-        ? imageryKey(IMAGERY_PRODUCTS[match[1]], match[2], match[3], match[4])
-        : null;
-    },
-  });
-}
-
 function satelliteFilterOption() {
   const percentage = boundedIntegerOption('infrared', 'i', 100, {
     min: 0,
@@ -299,54 +175,6 @@ function satelliteFilterOption() {
 }
 
 const OPTION_GROUPS = Object.freeze({
-  // Active Fires intensity filter (HAL-676). `minFrp` is whole megawatts on
-  // the codec side; the panel's log slider rounds to it. Both default to
-  // "show everything": many of the strongest fires are rated low confidence.
-  // The bounds and modes mirror MIN_FRP_MW_MAX / FIRMS_CONFIDENCE_MODES in
-  // firmsIntensity.js (pinned by layerState.test); spelled out here because
-  // this file runs in isolation in the token-ledger tests.
-  'local-firms': Object.freeze([
-    boundedIntegerOption('minFrp', 'f', 0, { min: 0, max: 10000 }),
-    enumOption('confidence', 'c', 'all', ['all', 'nominal', 'high'], {
-      all: 'a',
-      nominal: 'n',
-      high: 'h',
-    }),
-  ]),
-  rail: Object.freeze([
-    booleanOption('transit', 't', true),
-    booleanOption('local', 'l', true),
-    booleanOption('regional', 'r', true),
-    booleanOption('national', 'n', true),
-    booleanOption('international', 'i', true),
-  ]),
-  'wildlife-sightings': Object.freeze([
-    booleanOption('confirmed', 'c', false),
-    enumOption(
-      'taxa',
-      't',
-      'all',
-      ['all', 'Aves', 'Mammalia', 'whales', 'Insecta', 'Plantae'],
-      {
-        all: 'a',
-        Aves: 'b',
-        Mammalia: 'm',
-        whales: 'w',
-        Insecta: 'i',
-        Plantae: 'p',
-      },
-    ),
-  ]),
-  traffic: Object.freeze([
-    enumOption('roadMode', 'r', null, ['tomtom', 'osm', 'hybrid'], {
-      tomtom: 't',
-      osm: 'o',
-      hybrid: 'h',
-    }),
-    // Street Traffic row toggles: flow-colored road lines, moving dots.
-    booleanOption('lines', 'l', false),
-    booleanOption('dots', 'd', true),
-  ]),
   'weather-lightning': Object.freeze([
     enumOption('opacity', 'o', 'strong', ['light', 'strong'], {
       light: 'l',
@@ -416,90 +244,7 @@ const OPTION_GROUPS = Object.freeze({
       all: 'a',
     }),
     trackingIdOption('selectedFlightsTrackingId', 't', null),
-    trackingIdOption('selectedMilitaryTrackingId', 'u', null),
-  ]),
-  satellites: Object.freeze([
-    enumOption('catalog', 'c', 'core', ['core', 'dense'], {
-      core: 'c',
-      dense: 'd',
-    }),
-    integerOption('selectedSatTrackingId', 't', null),
-    // Every class but Starlink shows by default (satellites/classes.js).
-    Object.freeze({
-      key: 'classes',
-      token: 'k',
-      defaultValue: 'sitpd',
-      normalize: normalizeSatelliteClassMask,
-      encode: (value) => value,
-      decode: (value) =>
-        typeof value === 'string' ? normalizeSatelliteClassMask(value) : null,
-    }),
-  ]),
-  cctv: Object.freeze([
-    enumOption('coverageMode', 'c', 'on', ['off', 'on', 'viewshed'], {
-      off: '0',
-      on: '1',
-      viewshed: 'v',
-    }),
-    booleanOption('showProjection', 'p', true),
-    booleanOption('autoHop', 'a', false),
-  ]),
-  'recent-imagery': Object.freeze([
-    // Box edges in degrees × 100000; latitudes stop at the Web-Mercator limit.
-    boundedIntegerOption('west', 'w', null, { min: -18000000, max: 18000000 }),
-    boundedIntegerOption('south', 's', null, { min: -8505110, max: 8505110 }),
-    boundedIntegerOption('east', 'e', null, { min: -18000000, max: 18000000 }),
-    boundedIntegerOption('north', 'n', null, { min: -8505110, max: 8505110 }),
-    imageryPinOption('a', 'a'),
-    imageryPinOption('b', 'b'),
-    // 0 one image, 1 image against the basemap, 2 two images A / B.
-    boundedIntegerOption('mode', 'm', 0, { min: 0, max: 2 }),
-    // The swipe position is one comparison's framing, not a preference: a
-    // stored split resurfaced in the next session's first comparison.
-    shareOnlyOption(
-      boundedIntegerOption('split', 'p', 50, { min: 0, max: 100 }),
-    ),
-    booleanOption('viirs', 'v', false),
-  ]),
-  'street-level': Object.freeze([
-    // Preserve the published Mapillary token; custom switches use stable IDs.
-    booleanOption('mapillary', 'm', true),
-    Object.freeze({
-      key: 'providerSwitches',
-      patchRequested: patchRequestedIdSwitches,
-      token: 'r',
-      defaultValue: '',
-      normalize: (value) => normalizeIdSwitches(value, ['mapillary']),
-      encode: normalizeIdSwitches,
-      decode: (value) => normalizeIdSwitches(value, ['mapillary']),
-    }),
-    enumOption('pano', 'p', 'all', ['all', 'pano', 'flat'], {
-      all: 'a',
-      pano: 'p',
-      flat: 'f',
-    }),
-    // Relative days, so a link means the same next year. The max matches
-    // MAX_SINCE_DAYS in streetLevel/policy.js (pinned by layerState.test).
-    boundedIntegerOption('sinceDays', 's', 0, { min: 0, max: 36500 }),
-  ]),
-  radio: Object.freeze([
-    Object.freeze({
-      key: 'filter',
-      token: 'f',
-      defaultValue: 'all',
-      normalize: normalizeRadioFilter,
-      encode: encodeRadioFilter,
-      decode: decodeRadioFilter,
-    }),
-    Object.freeze({
-      key: 'volume',
-      token: 'v',
-      defaultValue: 0.8,
-      normalize: normalizeVolume,
-      encode: (value) => String(Math.round(value * 100)),
-      decode: (value) =>
-        /^\d{1,3}$/.test(value) ? normalizeVolume(Number(value) / 100) : null,
-    }),
+    // Token `u` is retired (a followed military flight): never reuse it here.
   ]),
 });
 
@@ -509,18 +254,6 @@ export const SHARE_TRACKING_RESTORE_POLICIES = Object.freeze({
     optionKey: 'selectedFlightsTrackingId',
     expiryWindowMs: 90_000,
     label: msg('flight'),
-  }),
-  military: Object.freeze({
-    optionOwner: 'flights',
-    optionKey: 'selectedMilitaryTrackingId',
-    expiryWindowMs: 45_000,
-    label: msg('military flight'),
-  }),
-  satellites: Object.freeze({
-    optionOwner: 'satellites',
-    optionKey: 'selectedSatTrackingId',
-    expiryWindowMs: 300_000,
-    label: msg('satellite'),
   }),
 });
 
@@ -618,37 +351,8 @@ export const LAYER_STATE_TOKEN_RESERVATIONS =
  */
 export const LAYER_STATE_REGISTRY = Object.freeze([
   Object.freeze({
-    id: 'air-quality',
-    token: '4',
-    disposition: 'enabled-only',
-  }),
-  Object.freeze({
-    id: 'ais-live-vessels',
-    token: 'a',
-    disposition: 'enabled-only',
-  }),
-  Object.freeze({
-    id: 'alpr-cameras',
-    token: 'p',
-    disposition: 'enabled-only',
-  }),
-  Object.freeze({ id: 'bikeshare', token: 'b', disposition: 'enabled-only' }),
-  Object.freeze({
-    id: 'cctv',
-    token: 'c',
-    disposition: 'enabled+options',
-    optionOwner: 'cctv',
-  }),
-  Object.freeze({ id: 'directions', token: 'n', disposition: 'enabled-only' }),
-  Object.freeze({
     id: 'drone-airspace',
     token: '8',
-    disposition: 'enabled-only',
-  }),
-  Object.freeze({ id: 'earthquakes', token: 'e', disposition: 'enabled-only' }),
-  Object.freeze({
-    id: 'fire-perimeters',
-    token: '2',
     disposition: 'enabled-only',
   }),
   Object.freeze({
@@ -668,82 +372,8 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     token: 'd',
     disposition: 'enabled-only',
   }),
-  Object.freeze({
-    id: 'local-firms',
-    token: 'w',
-    disposition: 'enabled+options',
-    optionOwner: 'local-firms',
-  }),
-  Object.freeze({
-    id: 'military',
-    token: 'm',
-    disposition: 'enabled+mirrored-options',
-    optionOwner: 'flights',
-  }),
-  Object.freeze({
-    id: 'military-awareness',
-    token: 'g',
-    disposition: 'enabled-only',
-  }),
-  Object.freeze({
-    id: 'radio',
-    token: 'r',
-    disposition: 'enabled+options',
-    optionOwner: 'radio',
-  }),
-  Object.freeze({
-    id: 'rail',
-    token: '02',
-    disposition: 'enabled+options',
-    optionOwner: 'rail',
-  }),
-  Object.freeze({
-    id: 'recent-imagery',
-    token: '1',
-    disposition: 'enabled+options',
-    optionOwner: 'recent-imagery',
-  }),
-  Object.freeze({
-    id: 'rocket-launches',
-    token: 'x',
-    disposition: 'enabled-only',
-  }),
-  Object.freeze({
-    id: 's2-ghostmaps',
-    token: '5',
-    disposition: 'enabled-only',
-  }),
-  Object.freeze({
-    id: 'satellites',
-    token: 's',
-    disposition: 'enabled+options',
-    optionOwner: 'satellites',
-  }),
   Object.freeze({ id: 'sea-marks', token: '6', disposition: 'enabled-only' }),
   Object.freeze({ id: 'ski-pistes', token: '7', disposition: 'enabled-only' }),
-  Object.freeze({
-    id: 'street-level',
-    token: '0',
-    disposition: 'enabled+options',
-    optionOwner: 'street-level',
-  }),
-  Object.freeze({
-    id: 'telegeography-submarine-cables',
-    token: 'u',
-    disposition: 'enabled-only',
-  }),
-  Object.freeze({
-    id: 'traffic',
-    token: 't',
-    disposition: 'enabled+options',
-    optionOwner: 'traffic',
-  }),
-  Object.freeze({ id: 'transit', token: 'j', disposition: 'enabled-only' }),
-  Object.freeze({
-    id: 'weather-cyclones',
-    token: 'y',
-    disposition: 'enabled-only',
-  }),
   Object.freeze({
     id: 'weather-lightning',
     token: 'l',
@@ -761,12 +391,6 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
     token: 'o',
     disposition: 'enabled+options',
     optionOwner: 'weather-satellite',
-  }),
-  Object.freeze({
-    id: 'wildlife-sightings',
-    token: '9',
-    disposition: 'enabled+options',
-    optionOwner: 'wildlife-sightings',
   }),
   Object.freeze({
     id: 'wind',
@@ -840,6 +464,15 @@ export const REGISTRY_BY_ID = new Map(
 const REGISTRY_BY_TOKEN = new Map(
   LAYER_STATE_REGISTRY.map((entry) => [entry.token, entry]),
 );
+const RESERVED_TOKENS = new Set(Object.values(LAYER_STATE_TOKEN_RESERVATIONS));
+
+/**
+ * Whether `token` belonged to a layer this map no longer has. An old link that
+ * names one still opens: the layer is left out and the rest is restored.
+ */
+export function isRetiredLayerToken(token) {
+  return RESERVED_TOKENS.has(token) && !REGISTRY_BY_TOKEN.has(token);
+}
 const OPTION_OWNER_IDS = Object.freeze([
   ...new Set(
     LAYER_STATE_REGISTRY.map((entry) => entry.optionOwner).filter(Boolean),
@@ -977,23 +610,6 @@ export function normalizeLayerState(candidate) {
   // Keeping these IDs would resurrect tracking when that layer is enabled
   // later, even though OFF was newer explicit intent.
   if (!enabled.has('flights')) options.flights.selectedFlightsTrackingId = null;
-  if (!enabled.has('military'))
-    options.flights.selectedMilitaryTrackingId = null;
-  if (!enabled.has('satellites'))
-    options.satellites.selectedSatTrackingId = null;
-  // The codec has no cross-family recency field, so multiple tracking IDs are
-  // ambiguous rather than an ordered handoff. Fail closed instead of letting
-  // asynchronous feed arrival decide which tracker and camera owner wins.
-  const trackingSelectionCount = [
-    options.flights.selectedFlightsTrackingId,
-    options.flights.selectedMilitaryTrackingId,
-    options.satellites.selectedSatTrackingId,
-  ].filter((value) => value !== null).length;
-  if (trackingSelectionCount > 1) {
-    options.flights.selectedFlightsTrackingId = null;
-    options.flights.selectedMilitaryTrackingId = null;
-    options.satellites.selectedSatTrackingId = null;
-  }
   return {
     version: LAYER_STATE_VERSION,
     enabledLayerIds,
@@ -1060,15 +676,19 @@ export function decodeLayerStateParams(params) {
   const layerTokens = rawLayers ? rawLayers.split('.') : [];
   // `l=` is the one valid explicit-empty representation. Reject repeated
   // fields, empty members, duplicate members, or unknown members; silently
-  // removing one would turn a malformed share into a different state.
+  // removing one would turn a malformed share into a different state. The token
+  // of a retired layer is known: it is left out and the rest is kept.
   if (
-    layerTokens.some((token) => !token || !REGISTRY_BY_TOKEN.has(token)) ||
+    layerTokens.some(
+      (token) =>
+        !token || !(REGISTRY_BY_TOKEN.has(token) || isRetiredLayerToken(token)),
+    ) ||
     new Set(layerTokens).size !== layerTokens.length
   )
     return null;
-  const enabledLayerIds = layerTokens.map(
-    (token) => REGISTRY_BY_TOKEN.get(token).id,
-  );
+  const enabledLayerIds = layerTokens
+    .filter((token) => REGISTRY_BY_TOKEN.has(token))
+    .map((token) => REGISTRY_BY_TOKEN.get(token).id);
   const rawOptions = {};
   for (const assignment of rawOptionsField.split('_')) {
     if (!assignment) continue;
@@ -1103,28 +723,13 @@ export function decodeLayerStateParams(params) {
   return normalizeLayerState({ enabledLayerIds, options: rawOptions });
 }
 
-/** Options with share-link-only values reset to their defaults. */
-function withoutShareOnlyOptions(options) {
-  const out = {};
-  for (const ownerId of OPTION_OWNER_IDS) {
-    out[ownerId] = { ...(options?.[ownerId] || {}) };
-    for (const spec of optionSpecs(ownerId)) {
-      if (spec.shareOnly) out[ownerId][spec.key] = spec.defaultValue;
-    }
-  }
-  return out;
-}
-
-/**
- * Stable local-storage representation (full IDs for debuggability), with
- * share-link-only options at their defaults.
- */
+/** Stable local-storage representation (full IDs for debuggability). */
 export function serializeStoredLayerState(state) {
   const normalized = normalizeLayerState(state);
   return JSON.stringify({
     v: LAYER_STATE_VERSION,
     l: normalized.enabledLayerIds,
-    o: withoutShareOnlyOptions(normalized.options),
+    o: normalized.options,
   });
 }
 
@@ -1136,7 +741,7 @@ export function parseStoredLayerState(raw) {
       return null;
     return normalizeLayerState({
       enabledLayerIds: parsed.l,
-      options: withoutShareOnlyOptions(parsed.o),
+      options: parsed.o,
     });
   } catch {
     return null;

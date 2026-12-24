@@ -295,14 +295,14 @@ test('one sheet at a time, presented with aria-expanded and a backdrop', () => {
 });
 
 test('sheets borrow panels and put them back exactly as they were', () => {
-  // The user left Data Layers and Presets open on desktop.
-  const kept = ['data-panel', 'control-panel'];
+  // The user left Data Layers and Context open on desktop.
+  const kept = ['data-panel', 'global-context-panel'];
   const { calls, press, collapsed } = fixture({ expanded: kept });
-  press('cameras');
-  assert.equal(collapsed('cctv-panel'), false);
-  assert.equal(collapsed('street-level-panel'), false);
+  press('more');
+  assert.equal(collapsed('control-panel'), false);
+  assert.equal(collapsed('pp-toggles'), false);
   press('search');
-  assert.equal(collapsed('cctv-panel'), true, 'Cameras put back on switch');
+  assert.equal(collapsed('control-panel'), true, 'More put back on switch');
   assert.equal(collapsed('location-bar'), false);
   press('search');
   for (const id of PANEL_IDS)
@@ -320,23 +320,23 @@ test('sheets borrow panels and put them back exactly as they were', () => {
 
 test('a panel the user changes inside a sheet stays as they left it', () => {
   const { press, collapsed, document } = fixture();
-  press('cameras');
-  // The user collapses CCTV inside the sheet (their own, persisted choice).
-  document.getElementById('cctv-panel').classList.add('collapsed');
-  press('cameras');
-  assert.equal(collapsed('cctv-panel'), true, 'their collapse is kept');
+  press('more');
+  // The user collapses Presets inside the sheet (their own, persisted choice).
+  document.getElementById('control-panel').classList.add('collapsed');
+  press('more');
+  assert.equal(collapsed('control-panel'), true, 'their collapse is kept');
   assert.equal(
-    collapsed('street-level-panel'),
+    collapsed('pp-toggles'),
     true,
     'the borrowed one is put back',
   );
 
   // Expanding one in a sheet is kept too, and later sheets respect it.
   press('layers');
-  document.getElementById('cctv-panel').classList.remove('collapsed');
+  document.getElementById('control-panel').classList.remove('collapsed');
   press('more');
   press('more');
-  assert.equal(collapsed('cctv-panel'), false);
+  assert.equal(collapsed('control-panel'), false);
 });
 
 test('focus moves into the sheet and returns to the tab on close', () => {
@@ -359,17 +359,17 @@ test('focus moves into the sheet and returns to the tab on close', () => {
 
 test('the share link keeps the state from before the sheets', () => {
   const { shell, press, document, closedCount } = fixture({
-    expanded: ['street-level-panel'],
+    expanded: ['pp-toggles'],
   });
   assert.equal(shell.sharedCollapsed('data-panel'), undefined);
   press('layers');
   // Data Layers is open only because the sheet borrowed it.
   assert.equal(shell.sharedCollapsed('data-panel'), true);
-  assert.equal(shell.sharedCollapsed('street-level-panel'), false);
+  assert.equal(shell.sharedCollapsed('pp-toggles'), false);
   assert.equal(shell.sharedCollapsed('unrelated-panel'), undefined);
   // A user change inside the sheet is theirs to share.
-  document.getElementById('cctv-panel').classList.remove('collapsed');
-  assert.equal(shell.sharedCollapsed('cctv-panel'), false);
+  document.getElementById('control-panel').classList.remove('collapsed');
+  assert.equal(shell.sharedCollapsed('control-panel'), false);
   press('more');
   assert.equal(closedCount(), 0, 'switching sheets is not closing');
   press('more');
@@ -403,14 +403,14 @@ test('Escape closes the sheet only when nothing else took it', () => {
 
 test('share state and restores follow the preference, not layout collapse', () => {
   const { shell, press, collapsed, document } = fixture();
-  // Layout collapsed Street Level only for space; the user left it open.
-  const street = document.getElementById('street-level-panel');
+  // Layout collapsed Display only for space; the user left it open.
+  const street = document.getElementById('pp-toggles');
   street.classList.add('layout-auto-collapsed');
-  press('cameras');
-  assert.equal(shell.sharedCollapsed('street-level-panel'), false);
-  press('cameras');
+  press('more');
+  assert.equal(shell.sharedCollapsed('pp-toggles'), false);
+  press('more');
   assert.equal(
-    collapsed('street-level-panel'),
+    collapsed('pp-toggles'),
     false,
     'not turned into a real collapse',
   );
@@ -418,14 +418,14 @@ test('share state and restores follow the preference, not layout collapse', () =
 
 test('layout settling after a sheet opens is part of opening', () => {
   const { press, runFrames, collapsed, document } = fixture({
-    expanded: ['street-level-panel'],
+    expanded: ['pp-toggles'],
   });
-  press('cameras');
-  // A rail layout pass on the next frame collapses Street Level.
-  document.getElementById('street-level-panel').classList.add('collapsed');
+  press('more');
+  // A rail layout pass on the next frame collapses Display.
+  document.getElementById('pp-toggles').classList.add('collapsed');
   runFrames();
-  press('cameras');
-  assert.equal(collapsed('street-level-panel'), false, 'put back as it was');
+  press('more');
+  assert.equal(collapsed('pp-toggles'), false, 'put back as it was');
 });
 
 test('only taps on a tab toggle sheets', () => {
@@ -507,14 +507,14 @@ test('desktop widths never see the shell; crossing to desktop restores it', () =
     'width=device-width, initial-scale=1.0',
   );
 
-  const phone = fixture({ expanded: ['street-level-panel'] });
+  const phone = fixture({ expanded: ['pp-toggles'] });
   assert.match(phone.viewport.getAttribute('content'), /viewport-fit=cover$/);
-  phone.press('cameras');
+  phone.press('more');
   phone.resize(false);
   assert.equal(phone.shell.getSheet(), null);
   assert.equal(phone.document.body.classList.contains('mobile-shell'), false);
-  assert.equal(phone.collapsed('cctv-panel'), true);
-  assert.equal(phone.collapsed('street-level-panel'), false);
+  assert.equal(phone.collapsed('control-panel'), true);
+  assert.equal(phone.collapsed('pp-toggles'), false);
   assert.equal(
     phone.viewport.getAttribute('content'),
     'width=device-width, initial-scale=1.0',
@@ -949,7 +949,7 @@ test('on phones the News panel shows in the Context sheet only, like Weather', (
   // the generic `#right-context-rail > *` hiding rule.
   assert.match(
     css,
-    /body\.mobile-shell #right-context-rail > #weather-panel,\n[^{}]*\{\s*display: none;/,
+    /body\.mobile-shell #right-context-rail > #weather-panel \{\s*display: none;/,
   );
   assert.match(
     css,

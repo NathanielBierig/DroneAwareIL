@@ -10,8 +10,7 @@ import {
 } from './cockpitPresentation.js';
 import {
   CYCLE_HELP_KEYS,
-  briefCycleTarget,
-  cockpitBriefPages,
+  COCKPIT_BRIEF_PAGES,
   createBriefState,
   newsWindowFooter,
 } from './cockpitBriefPages.js';
@@ -49,17 +48,11 @@ export function publishBriefView() {
   });
 }
 
-/** The pages on offer now: three, or four with LIVE while a stream is. */
-function briefPages() {
-  return cockpitBriefPages(this.briefLiveOffered === true);
-}
-
 export function showBriefPage(index, { manual = false } = {}) {
   if (this.destroyed) return;
-  const pages = briefPages.call(this);
-  const count = pages.length;
+  const count = COCKPIT_BRIEF_PAGES.length;
   this.briefPageIndex = ((Number(index) % count) + count) % count;
-  const page = pages[this.briefPageIndex];
+  const page = COCKPIT_BRIEF_PAGES[this.briefPageIndex];
   Object.assign(this.brief, {
     pageIndex: this.briefPageIndex,
     pageId: page.id,
@@ -108,20 +101,6 @@ export function relocalizeBrief() {
     this.renderRegionalBriefStatus(this.brief.news.state, this.lastSubjectInfo);
 }
 
-/**
- * Offer or withdraw the LIVE page, as the ridden subject's stream comes and
- * goes. A LIVE page shown as its stream goes falls back to Live Signals;
- * otherwise the shown page stays and its position counts the pages anew.
- */
-export function setBriefLiveOffered(offered) {
-  if (this.destroyed) return;
-  const next = offered === true;
-  if (next === this.briefLiveOffered) return;
-  this.briefLiveOffered = next;
-  const count = cockpitBriefPages(next).length;
-  this.showBriefPage(this.briefPageIndex < count ? this.briefPageIndex : 0);
-}
-
 export function setBriefAutoRotate(enabled) {
   if (this.destroyed) return;
   this.briefAutoRotateEnabled = Boolean(enabled);
@@ -149,15 +128,7 @@ export function startBriefRotation({ reset = false } = {}) {
     const hasFocus =
       this.signalStream?.contains(document.activeElement) === true;
     const isInteracting = hasPointer || hasFocus;
-    if (!isInteracting) {
-      // The cycle never turns to the LIVE page, and waits while it is shown:
-      // video starts and stops on request only.
-      const target = briefCycleTarget(
-        briefPages.call(this),
-        this.briefPageIndex,
-      );
-      if (target !== null) this.showBriefPage(target);
-    }
+    if (!isInteracting) this.showBriefPage(this.briefPageIndex + 1);
     this.startBriefRotation();
   }, COCKPIT_BRIEF_ROTATE_MS);
 }
@@ -191,7 +162,7 @@ export function maybeRefreshRegionalBrief(info) {
     !Number.isFinite(info.longitude)
   )
     return;
-  const subjectId = `${info.layerId || 'aircraft'}:${info.icao24 || (info.kind === 'vessel' || info.generic === true ? info.id : '') || info.noradId || info.registration || info.callsign || 'unknown'}`;
+  const subjectId = `${info.layerId || 'aircraft'}:${info.icao24 || (info.generic === true ? info.id : '') || info.registration || info.callsign || 'unknown'}`;
   if (subjectId !== this.regionalBriefSubjectId) {
     this.regionalBriefAbort?.abort();
     this.regionalBriefAbort = null;

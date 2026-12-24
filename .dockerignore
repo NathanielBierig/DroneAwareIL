@@ -7,8 +7,6 @@ dist
 .env.*
 !.env.example
 **/ENVIRONMENT
-pinokio/ENVIRONMENT
-pinokio/.installed
 .gev-cache
 .gev-logs
 qa-artifacts

@@ -59,12 +59,6 @@ html:lang(he) {
    own font stack. */
 html:is(:lang(ar), :lang(he))
   :is(
-    #military-awareness-panel,
-    .military-awareness-controls button,
-    .military-awareness-standby button,
-    .military-awareness-compass-label,
-    .military-awareness-compass-heading,
-    .military-awareness-direction-label,
     .tr3b-toggle
   ) {
   font-family: var(--font-mono);
@@ -157,19 +151,8 @@ html[dir='rtl']
    reads and aligns left to right instead of moving its punctuation. */
 html[dir='rtl']
   :is(
-    .cockpit-news-list li *,
-    #radio-station-name,
-    #radio-station-tags,
-    .cockpit-radio-station
-  ) {
+    .cockpit-news-list li *) {
   unicode-bidi: plaintext;
-}
-
-/* Physical controls keep their left-to-right sense: FM seek down/up and the
-   radio dial. The worded PREV / PLAY / NEXT row follows the reading
-   direction like any other button row. */
-html[dir='rtl'] :is(.sdr-seek-row, .radio-tuner) {
-  direction: ltr;
 }
 
 /* Canvas labels (installations, map cards, detections) are measured and drawn
@@ -196,17 +179,9 @@ html[dir='rtl'] .gev-anno-text {
    «من» instead. */
 html[dir='rtl']
   :is(
-    #cockpit-brief-position,
-    [data-mission-index]
-  ) {
+    #cockpit-brief-position) {
   direction: ltr;
   unicode-bidi: isolate;
-}
-
-/* The radio tuner header is a left-to-right instrument row; its channel
-   readout («القناة 01 من 750») still reads in its own language. */
-html[dir='rtl'] #radio-tuner-value {
-  unicode-bidi: plaintext;
 }
 
 /* The select chevron sits at the end of the field, where the text stops

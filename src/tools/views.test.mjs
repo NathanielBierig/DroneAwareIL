@@ -76,12 +76,11 @@ test('the brief frames what it describes', async () => {
         getConditions: async () => ({ status: 'ready', weather: {} }),
       },
       aircraft: feed([]),
-      earthquakes: { getSnapshot: async () => [] },
     },
   }).call('situation_brief', {
     area: { lat: 30, lon: -97, radius_km: 50 },
   });
-  assert.deepEqual(brief.data.view.layers, ['earthquakes', 'flights']);
+  assert.deepEqual(brief.data.view.layers, ['flights']);
 });
 
 test('a tilted camera sits behind the point it looks at', () => {

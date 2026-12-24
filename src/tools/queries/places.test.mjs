@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { composeCatalog, coreTools } from '../index.js';
-import { createMcpServer } from '../mcp/index.js';
-import { createPlaceSearchService, createRouteService } from '../places.js';
+import { createPlaceSearchService } from '../places.js';
 
 const place = (id, latitude, longitude, extra = {}) => ({
   id,
@@ -105,73 +104,7 @@ test('nearby places use the given radius', async () => {
   });
 });
 
-test('routes resolve endpoints, map modes and thin long paths', async () => {
-  const requests = [];
-  const geometry = Array.from({ length: 250 }, (_, index) => [
-    -97.74 + index / 1000,
-    30.27,
-  ]);
-  const routing = {
-    async route(points, profile) {
-      requests.push({ points, profile });
-      return {
-        ok: true,
-        profile,
-        distanceM: 312400,
-        durationS: 11220,
-        geometry,
-      };
-    },
-  };
-  const catalog = composeCatalog({
-    tools: coreTools,
-    services: { routing, places },
-  });
-  const result = await catalog.call('plan_route', {
-    from: { place: 'Austin' },
-    to: { lat: 32.78, lon: -96.8 },
-    mode: 'drive',
-  });
-  assert.equal(
-    result.summary,
-    'Drive from Austin, Texas to 32.7800, -96.8000: 312.4 km, about 187 minutes.',
-  );
-  assert.equal(requests[0].profile, 'car');
-  assert.deepEqual(requests[0].points[1], {
-    label: '32.7800, -96.8000',
-    lat: 32.78,
-    lon: -96.8,
-  });
-  assert.equal(result.data.path_points, 250);
-  assert.equal(result.data.path_lon_lat.length, 100);
-  assert.deepEqual(result.data.path_lon_lat.at(-1), [-97.491, 30.27]);
-
-  const failing = composeCatalog({
-    tools: coreTools,
-    services: {
-      routing: {
-        route: async () => ({ ok: false, error: 'route leg too long' }),
-      },
-      places,
-    },
-  });
-  await assert.rejects(
-    failing.call('plan_route', {
-      from: { place: 'Austin' },
-      to: { place: 'Dallas' },
-    }),
-    /No walk route from Austin, Texas to Dallas, Texas: route leg too long/,
-  );
-  await assert.rejects(
-    catalog.call('plan_route', {
-      from: { place: 'Austin', lat: 1 },
-      to: { lat: 1, lon: 2 },
-    }),
-    /either place, or lat and lon/,
-  );
-});
-
-test('the place and route services read the app routes and translate failures', async () => {
+test('the place search service reads the app routes and translates failures', async () => {
   const requested = [];
   const respond = (body, status = 200, headers = {}) =>
     new Response(JSON.stringify(body), {
@@ -211,127 +144,6 @@ test('the place and route services read the app routes and translate failures', 
   await assert.rejects(
     limited.nearby({ latitude: 1, longitude: 2, radiusM: 50 }),
     (error) => error.code === 'retry_later' && error.retryAfterSeconds === 30,
-  );
-
-  const routes = [];
-  const routing = createRouteService({
-    fetchImpl: async (url) => {
-      routes.push(url);
-      if (routes.length === 1)
-        return respond({
-          ok: true,
-          distanceM: 10,
-          durationS: 5,
-          geometry: [[2, 1]],
-        });
-      if (routes.length === 2)
-        return respond({ ok: false, error: 'need 2-12 coordinates' }, 400);
-      return respond({ ok: false, error: 'rate limited' }, 429, {
-        'Retry-After': '5',
-      });
-    },
-  });
-  const points = [
-    { lat: 1, lon: 2 },
-    { lat: 1.5, lon: 2.5 },
-  ];
-  assert.equal((await routing.route(points, 'foot')).distanceM, 10);
-  assert.equal(
-    routes[0],
-    '/api/route?profile=foot&coords=2.000000%2C1.000000%3B2.500000%2C1.500000',
-  );
-  assert.deepEqual(await routing.route(points, 'foot'), {
-    ok: false,
-    error: 'need 2-12 coordinates',
-  });
-  await assert.rejects(
-    routing.route(points, 'foot'),
-    (error) => error.code === 'retry_later' && error.retryAfterSeconds === 5,
-  );
-});
-
-test('a routing outage is reported as unavailable, not as invalid arguments', async () => {
-  for (const fetchImpl of [
-    async () =>
-      Response.json(
-        { ok: false, error: 'routing service unavailable' },
-        { status: 502 },
-      ),
-    async () => {
-      throw new TypeError('fetch failed');
-    },
-  ]) {
-    const catalog = composeCatalog({
-      tools: coreTools,
-      services: { routing: createRouteService({ fetchImpl }), places },
-    });
-    const server = createMcpServer({
-      catalog,
-      name: 'test',
-      version: '1.0.0',
-    });
-    const { result } = await server.handle({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/call',
-      params: {
-        name: 'plan_route',
-        arguments: { from: { place: 'Austin' }, to: { place: 'Dallas' } },
-      },
-    });
-    assert.equal(result.isError, true);
-    assert.equal(result.structuredContent.error, 'unavailable');
-    assert.doesNotMatch(result.content[0].text, /No walk route/);
-  }
-  // Voice receives only the message, so it must name the outage.
-  const outage = createRouteService({
-    fetchImpl: async () =>
-      Response.json(
-        { ok: false, error: 'routing service unavailable' },
-        { status: 502 },
-      ),
-  });
-  await assert.rejects(
-    outage.route(
-      [
-        { lat: 30, lon: -97 },
-        { lat: 30.01, lon: -97.01 },
-      ],
-      'foot',
-    ),
-    { message: 'Routing service unavailable (HTTP 502)' },
-  );
-});
-
-test('an HTML 502 gateway response tells voice the route service is unavailable', async () => {
-  const catalog = composeCatalog({
-    tools: coreTools,
-    services: {
-      routing: createRouteService({
-        fetchImpl: async () =>
-          new Response('<html>Bad Gateway</html>', {
-            status: 502,
-            headers: { 'content-type': 'text/html' },
-          }),
-      }),
-      places,
-    },
-  });
-  const server = createMcpServer({ catalog, name: 'test', version: '1.0.0' });
-  const { result } = await server.handle({
-    jsonrpc: '2.0',
-    id: 1,
-    method: 'tools/call',
-    params: {
-      name: 'plan_route',
-      arguments: { from: { place: 'Austin' }, to: { place: 'Dallas' } },
-    },
-  });
-  assert.equal(result.isError, true);
-  assert.equal(result.structuredContent.error, 'unavailable');
-  assert.equal(
-    result.content[0].text,
-    'Routing service unavailable (HTTP 502)',
   );
 });
 

@@ -1,6 +1,5 @@
 /**
- * The feed-latency checks both aircraft layers run (`flights` and `military`
- * `feedLatency.test.mjs`): a slow feed played through the layer frame by
+ * The feed-latency checks the flights layer runs (`feedLatency.test.mjs`): a slow feed played through the layer frame by
  * frame, and where its contacts and the tracked trail were drawn judged
  * against where they really were.
  */
@@ -50,7 +49,6 @@ function run(
     ...pollOptions,
   }).filter((_, k) => !drop.includes(k));
   return runAircraftFeedSim({
-    layer,
     startMs: T0,
     polls,
     untilMs: polls.at(-1).receiptMs + 10 * SEC,
@@ -179,7 +177,6 @@ export function feedLatencyTests(layer, floorSec) {
   test(`${layer}: following the world clock, contacts draw at the world's time and deliveries leave the delay alone`, () => {
     const polls = slowFeedPolls({ startMs: T0, count: 4, contacts: 2 });
     const sim = runAircraftFeedSim({
-      layer,
       startMs: T0,
       polls,
       untilMs: polls.at(-1).receiptMs + SEC,

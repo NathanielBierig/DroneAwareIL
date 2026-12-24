@@ -209,10 +209,6 @@ export function createFlightState({ source, services }) {
 
   flightState._trackedEntityChangedRemove = null;
 
-  /** @type {(() => void)|null} militaryRegistry active-transition unsubscribe (M2 handoff sweep) */
-
-  flightState._milActiveChangeUnsub = null;
-
   // ---------------------------------------------------------------------------
   // Scratch (reusable) variables — avoid per-frame heap allocation
   // ---------------------------------------------------------------------------

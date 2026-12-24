@@ -1,14 +1,5 @@
 import { onFollowChanged } from '../data/followed.js';
 import { isExplicitLayerStateOrigin } from '../data/layerState.js';
-import {
-  registerCctvFocusRequestListener,
-  routeCctvFocusRequest,
-} from '../cctvFocusRequest.js';
-import {
-  flyToWorldTarget,
-  registerWorldFocusRequestListener,
-  routeWorldFocusRequest,
-} from '../worldFocus.js';
 import { registerNavigationAuthorityListener } from '../navigationPolicy.js';
 /** Own manager subscriptions and the camera-entry events that outlive controls. */
 export class LayerBindings {
@@ -33,12 +24,7 @@ export class LayerBindings {
     );
     this._disposed = false;
     this._dataManager = null;
-    this._directionsShellModule = null;
     this._weatherShellModules = [];
-    this._cctvRequestFocusHandler = null;
-    this._removeCctvRequestFocusListener = null;
-    this._worldRequestFocusHandler = null;
-    this._removeWorldRequestFocusListener = null;
     this._removeNavigationAuthorityListener = null;
     this._navigationOwnerChangedRemover = null;
     this._awarenessSelectedHandler = null;
@@ -47,43 +33,7 @@ export class LayerBindings {
   get hud() {
     return this.readControls().hud;
   }
-  get _contextControls() {
-    return this.readControls()._contextControls;
-  }
-  get _spaceMissionsControls() {
-    return this.readControls()._spaceMissionsControls;
-  }
-  get _cctvControls() {
-    return this.readControls()._cctvControls;
-  }
-  get _radioControls() {
-    return this.readControls()._radioControls;
-  }
-  get _streetLevelControls() {
-    return this.readControls()._streetLevelControls;
-  }
   observeCamera() {
-    this._cctvRequestFocusHandler = (event) =>
-      routeCctvFocusRequest(
-        event,
-        (activate, focus) => this._runExplicitCctvFocus(activate, focus),
-        (cameraId, durationSec) =>
-          this.services.cctvLayer.focusCamera(cameraId, durationSec),
-      );
-    this._removeCctvRequestFocusListener = registerCctvFocusRequestListener(
-      window,
-      this._cctvRequestFocusHandler,
-    );
-    this._worldRequestFocusHandler = (event) =>
-      routeWorldFocusRequest(
-        event,
-        (detail, fly) => this._runExplicitWorldFocus(detail, fly),
-        (detail) => flyToWorldTarget(this.viewer, detail),
-      );
-    this._removeWorldRequestFocusListener = registerWorldFocusRequestListener(
-      window,
-      this._worldRequestFocusHandler,
-    );
     this._navigationOwnerChangedRemover = onFollowChanged(
       this.viewer,
       (followed) => {
@@ -91,8 +41,8 @@ export class LayerBindings {
           this._stampNavigation({ cancelPendingSelection: false });
       },
     );
-    // Vessel/installation focus flies without ever assigning a tracked entity,
-    // so it cannot reach the listener above. It announces instead.
+    // A focus that flies without following anything cannot reach the listener
+    // above. It announces instead.
     this._removeNavigationAuthorityListener =
       registerNavigationAuthorityListener(window, (event) => {
         if (this._disposed) return;
@@ -102,29 +52,6 @@ export class LayerBindings {
         });
       });
   }
-  _connectDirectionsCamera() {
-    if (!this._dataManager) {
-      // Detaching: the layer outlives this shell, so it must not keep calling
-      // a facade whose viewer is going away.
-      this._directionsShellModule?.attachShellServices?.(null);
-      this._directionsShellModule = null;
-      return;
-    }
-    const directions = this._dataManager.layers?.get('directions')?.module;
-    if (this._directionsShellModule !== directions) {
-      this._directionsShellModule?.attachShellServices?.(null);
-      this._directionsShellModule = null;
-    }
-    if (typeof directions?.attachShellServices !== 'function') return;
-    this._directionsShellModule = directions;
-    directions.attachShellServices({
-      runNavigation: (navigate) =>
-        this.runImmediateNavigation('route', navigate),
-      floorFn: (lat, lon) => this.services.cachedGroundFloor(lat, lon),
-      warmFn: (cells) => this.services.warmGroundFloor(cells),
-    });
-  }
-
   _connectWeatherCamera() {
     for (const layer of this._weatherShellModules)
       layer.attachShellServices?.(null);
@@ -134,32 +61,15 @@ export class LayerBindings {
       'weather-radar',
       'weather-satellite',
       'weather-lightning',
-      'weather-cyclones',
     ]) {
       const layer = this._dataManager?.layers?.get(id)?.module;
       if (typeof layer?.attachShellServices !== 'function') continue;
-      const noun = id === 'weather-cyclones' ? 'cyclone' : 'weather';
       layer.attachShellServices({
         runNavigation: (navigate) =>
-          this.runImmediateNavigation(noun, navigate),
+          this.runImmediateNavigation('weather', navigate),
         imageryHost: this.services.imageryHost,
       });
       this._weatherShellModules.push(layer);
-    }
-    // Active Fires drapes its far-zoom heatmap on the same imagery host.
-    const fires = this._dataManager?.layers?.get('local-firms')?.module;
-    if (typeof fires?.attachShellServices === 'function') {
-      fires.attachShellServices({ imageryHost: this.services.imageryHost });
-      this._weatherShellModules.push(fires);
-    }
-    // Bike share flies into a covered city from its marker the same way.
-    const bikeshare = this._dataManager?.layers?.get('bikeshare')?.module;
-    if (typeof bikeshare?.attachShellServices === 'function') {
-      bikeshare.attachShellServices({
-        runNavigation: (navigate) =>
-          this.runImmediateNavigation('bike share', navigate),
-      });
-      this._weatherShellModules.push(bikeshare);
     }
   }
 
@@ -167,73 +77,25 @@ export class LayerBindings {
     if (!this._dataManager) return;
     const origin = String(event?.detail?.origin || 'programmatic');
     if (!isExplicitLayerStateOrigin(origin)) return;
-    const layerId = String(event?.detail?.layerId || '');
-    const config = {
-      flights: {
-        key: 'selectedFlightsTrackingId',
-        normalize: (value) =>
-          String(value ?? '')
-            .trim()
-            .toLowerCase() || null,
-      },
-      military: {
-        key: 'selectedMilitaryTrackingId',
-        normalize: (value) =>
-          String(value ?? '')
-            .trim()
-            .toLowerCase() || null,
-      },
-      satellites: {
-        key: 'selectedSatTrackingId',
-        normalize: (value) => {
-          const candidate = Number(value);
-          return Number.isFinite(candidate) && candidate > 0
-            ? Math.trunc(candidate)
-            : null;
-        },
-      },
-    }[layerId];
-    if (!config) return;
-    const selectedValue = cleared ? null : config.normalize(event?.detail?.id);
-    if (cleared || selectedValue === null) {
-      this._dataManager.adoptLayerParams?.(
-        layerId,
-        {
-          [config.key]: selectedValue,
-        },
-        { origin },
+    if (event?.detail?.layerId !== 'flights') return;
+    const selectedFlightsTrackingId = cleared
+      ? null
+      : String(event?.detail?.id ?? '')
+          .trim()
+          .toLowerCase() || null;
+    if (selectedFlightsTrackingId !== null) {
+      // A direct selection makes the layer durably visible before its selected
+      // ID is stored.
+      const visibilityAdopted = this._dataManager.adoptLayerVisibility?.(
+        'flights',
+        true,
+        { origin, adoptedFromSelection: true },
       );
-      return;
-    }
-    // A direct selection promotes a Context-owned tracker dependency into
-    // durable visibility before its selected ID is normalized. Context exit
-    // also keeps this adopted layer instead of tearing down the user's track.
-    const visibilityAdopted = this._dataManager.adoptLayerVisibility?.(
-      layerId,
-      true,
-      { origin, adoptedFromSelection: true },
-    );
-    if (visibilityAdopted === false) return;
-    // Clear the prior family before publishing the replacement. Otherwise the
-    // coordinator briefly sees two IDs and correctly treats them as an
-    // ambiguous incoming state, which would discard the new durable target.
-    for (const [otherLayerId, otherKey] of [
-      ['flights', 'selectedFlightsTrackingId'],
-      ['military', 'selectedMilitaryTrackingId'],
-      ['satellites', 'selectedSatTrackingId'],
-    ]) {
-      if (otherLayerId === layerId) continue;
-      this._dataManager.setLayerParams(
-        otherLayerId,
-        { [otherKey]: null },
-        { origin },
-      );
+      if (visibilityAdopted === false) return;
     }
     this._dataManager.adoptLayerParams?.(
-      layerId,
-      {
-        [config.key]: selectedValue,
-      },
+      'flights',
+      { selectedFlightsTrackingId },
       { origin },
     );
   }
@@ -242,26 +104,18 @@ export class LayerBindings {
     if (this._disposed) return;
     this._dataManager = dataManager || null;
     this.hud.attachDataManager(this._dataManager);
-    this._updateTrafficSyncChip();
     if (this._dataManagerUnsubscribe) {
       this._dataManagerUnsubscribe();
       this._dataManagerUnsubscribe = null;
     }
-    this._contextControls.connect(this._dataManager);
-    this._spaceMissionsControls?.connect(this._dataManager);
     if (typeof this._dataManager?.subscribe === 'function') {
       this._dataManagerUnsubscribe = this._dataManager.subscribe((change) => {
         this._feedback._loadingFeedbackEvent = change;
         this._updateGlobalLoadingFeedback(performance.now());
+        this.endCockpitWithoutLayer();
       });
     }
     this._updateGlobalLoadingFeedback(performance.now());
-    this._syncContextModeButtons();
-    this._cctvControls.connect();
-    this._radioControls.connect();
-    // Its switch-on requests come from the manager, which arrives after it.
-    this._streetLevelControls?.connect();
-    this._connectDirectionsCamera();
     this._connectWeatherCamera();
     if (!this._awarenessSelectedHandler) {
       this._awarenessSelectedHandler = (event) =>
@@ -297,12 +151,6 @@ export class LayerBindings {
       this._awarenessClearedHandler = null;
     }
 
-    this._removeCctvRequestFocusListener?.();
-    this._removeCctvRequestFocusListener = null;
-    this._cctvRequestFocusHandler = null;
-    this._removeWorldRequestFocusListener?.();
-    this._removeWorldRequestFocusListener = null;
-    this._worldRequestFocusHandler = null;
     this._navigationOwnerChangedRemover?.();
     this._navigationOwnerChangedRemover = null;
     this._removeNavigationAuthorityListener?.();
@@ -311,10 +159,7 @@ export class LayerBindings {
   disconnect() {
     this._dataManagerUnsubscribe?.();
     this._dataManagerUnsubscribe = null;
-    this._directionsShellModule?.attachShellServices?.(null);
-    this._directionsShellModule = null;
     this._dataManager = null;
-    this._spaceMissionsControls?.connect(null);
     this._connectWeatherCamera();
   }
 }

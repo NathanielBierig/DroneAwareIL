@@ -52,7 +52,7 @@ const { entries, errors } = validateLibraryCatalog([
       format: 'geojson',
       url: 'https://keyed.example.org/points.json',
       fetch: 'proxied',
-      key: { id: 'firms', in: 'query', name: 'MAP_KEY' },
+      key: { id: 'google-maps-server', in: 'query', name: 'MAP_KEY' },
     },
   },
   {
@@ -79,16 +79,6 @@ const { entries, errors } = validateLibraryCatalog([
       minZoom: 2,
       maxZoom: 5,
     },
-  },
-  {
-    ...base,
-    id: 'fixture-pack',
-    kind: 'pack',
-    family: 'cameras',
-    title: 'Fixture cameras',
-    source: { format: 'host', url: 'https://cams.example.org/' },
-    pack: { host: 'cctv', env: 'CCTV_FIXTURE_ENABLED' },
-    licence: { ...base.licence, operatorOptIn: true },
   },
 ]);
 assert.deepEqual(errors, []);
@@ -150,17 +140,14 @@ test('availability is decided by the operator environment and names no secret', 
   });
   assert.equal(none.get('keyed-points').reason, 'key-missing');
   assert.equal(none.get('opt-in-points').reason, 'operator-opt-in');
-  assert.equal(none.get('fixture-pack').reason, 'operator-opt-in');
   const configured = libraryAvailability(entries, {
-    FIRMS_MAP_KEY: 'secret',
+    GOOGLE_MAPS_SERVER_API_KEY: 'secret',
     GEV_LIBRARY_ENABLE: 'opt-in-points',
     GEV_LIBRARY_DISABLE: 'proxied-points',
-    CCTV_FIXTURE_ENABLED: '1',
   });
   assert.equal(configured.get('keyed-points').available, true);
   assert.equal(configured.get('opt-in-points').available, true);
   assert.equal(configured.get('proxied-points').reason, 'operator-disabled');
-  assert.equal(configured.get('fixture-pack').available, true);
   assert.doesNotMatch(JSON.stringify([...configured]), /secret/);
 });
 
@@ -220,7 +207,7 @@ test('browser-direct, unknown, opt-in and wrong-kind entries are not proxied', a
 test('a keyed entry gets the operator key server-side and refuses forwarded requests', async () => {
   const calls = [];
   const request = install({
-    env: { FIRMS_MAP_KEY: 'k3y' },
+    env: { GOOGLE_MAPS_SERVER_API_KEY: 'k3y' },
     fetchImpl: async (url) => {
       calls.push(new URL(url));
       return new Response(collection([point('Fire')]));

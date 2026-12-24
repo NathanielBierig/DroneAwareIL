@@ -16,7 +16,6 @@ import {
   STYLES,
   GLOBAL_POST_DEFAULTS,
   STYLE_PRESET_DEFAULTS,
-  MILITARY_DETECTION_PRESET,
 } from './effects.js';
 import { styleParameterRows, withParameterValue } from './styleParameters.js';
 import {
@@ -37,11 +36,6 @@ import {
   captureCockpitVisionBaseline,
   normalizeCockpitVisionMode,
 } from '../cockpitVisionPolicy.js';
-import {
-  applyContactsDetection,
-  shareCacheNeedsHeal,
-  shareableDetectionState,
-} from '../contactsDetectionPolicy.js';
 import {
   applyCyberSonarSettings,
   isCyberSonarEnabled,
@@ -184,8 +178,6 @@ export class VisualSettings {
     readDataManager,
     readShareLinks,
     readCelestialRing,
-    readContextMode,
-    readContextChanging,
     readDisplayPortalActive,
     store = useDisplayStore(applicationPinia()),
   }) {
@@ -199,8 +191,6 @@ export class VisualSettings {
       readDataManager,
       readShareLinks,
       readCelestialRing,
-      readContextMode,
-      readContextChanging,
       readDisplayPortalActive,
     });
     this._lifetime = new UiLifetime();
@@ -252,7 +242,6 @@ export class VisualSettings {
     this._detectionUserOverridden = false;
     this._cockpitVisionMode = 'optical';
     this._cockpitVisionRestore = null;
-    this._contactsDetectionRestore = null;
     let storedDetectionAllocation = 'ELASTIC';
     try {
       storedDetectionAllocation =
@@ -278,12 +267,6 @@ export class VisualSettings {
   }
   get celestialRing() {
     return this.readCelestialRing();
-  }
-  get _contextMode() {
-    return this.readContextMode();
-  }
-  get _contextModeChanging() {
-    return this.readContextChanging();
   }
   get _cockpitDisplayPortalActive() {
     return this.readDisplayPortalActive();
@@ -324,67 +307,6 @@ export class VisualSettings {
 
   _syncStagesEnabledFromIntensity() {
     this._visualEffects.syncStagesEnabledFromIntensity();
-  }
-
-  _syncContactsDetection() {
-    if (this._contextModeChanging) return;
-    const result = applyContactsDetection({
-      active: this._contextMode === 'flights',
-      restore: this._contactsDetectionRestore,
-      // A map style picked DURING the session owns detection on the way out —
-      // its auto-enable preset is younger than the entry snapshot.
-      styleOwnsDetection:
-        !this._detectionUserOverridden &&
-        Boolean(STYLE_PRESET_DEFAULTS[this.activeStyle]?.detection),
-      // The snapshot must cover everything activation mutates — the preset
-      // writes DENSITY as well as mode, so a mode-only snapshot returned
-      // OFF @ 25% as OFF @ 75% and the next manual enable came back Dense.
-      getState: () => {
-        const state = this.getDetectionState();
-        return { mode: state.detectionMode, densityPct: state.densityPct };
-      },
-      // Owner playtest: the force-on lands on the tactical look the military
-      // styles apply — the SAME preset object — not on whatever profile the
-      // operator last happened to leave detection at.
-      applyPreset: () => this._applyDetectionPreset(MILITARY_DETECTION_PRESET),
-      // The preset applier IS the state replayer: same density-then-mode order,
-      // same slider writes, so a restore round-trips exactly.
-      restoreState: (state) => this._applyDetectionPreset(state),
-    });
-    const hadOwnership = Boolean(this._contactsDetectionRestore);
-    this._contactsDetectionRestore = result.restore;
-    // Serialization reads that ownership: while Contacts holds it the link
-    // carries the SAVED snapshot, and once released it carries live state. The
-    // share cache therefore goes stale on any ownership transition, whether or
-    // not the detection engine itself moved — and it does not always move.
-    // Exiting while a military style owns detection returns changed:false (the
-    // style's preset already matches), and returning early there left a copied
-    // link claiming the operator's pre-Contacts values while the map showed
-    // Dense @ 75%.
-    if (
-      !shareCacheNeedsHeal({
-        changed: result.changed,
-        hadOwnership,
-        hasOwnership: Boolean(result.restore),
-      })
-    )
-      return;
-    if (result.changed) this._syncDetectionUiFromEngine();
-    this._syncShareState();
-  }
-
-  /**
-   * While Contacts holds detection, make the detection shown now the state
-   * leaving Contacts puts back (and a share link carries): the user chose it,
-   * as with Reset in Visual. Nothing changes outside Contacts.
-   */
-  adoptDetectionAsRestore() {
-    if (!this._contactsDetectionRestore) return;
-    const state = this.getDetectionState();
-    this._contactsDetectionRestore = {
-      mode: state.detectionMode,
-      densityPct: state.densityPct,
-    };
   }
 
   _setCockpitVision(mode, active, { revealParameters = false } = {}) {
@@ -443,7 +365,6 @@ export class VisualSettings {
       effective === 'thermal' ||
       effective === 'nvg';
     this._dataManager?.setLayerParams('flights', { irBoost });
-    this._dataManager?.setLayerParams('military', { irBoost });
     // Layers whose in-scene sprites restyle for a sensor preset need the
     // EFFECTIVE style — a cockpit vision override sets no map style, so the
     // map's own style event never fires for it.
@@ -489,11 +410,11 @@ export class VisualSettings {
 
   _revealCockpitStyleParameters({ openDisplay = false } = {}) {
     if (!this.cockpitView?.active || !this._parameters) return;
-    if (openDisplay && !this._cockpitDisclosureOpen?.('display')) {
-      this._setCockpitDisclosure?.('display', true);
+    if (openDisplay && !this._cockpitDisplayOpen?.()) {
+      this._setCockpitDisplayOpen?.(true);
       return;
     }
-    if (!this._cockpitDisclosureOpen?.('display')) return;
+    if (!this._cockpitDisplayOpen?.()) return;
     this._presentPanel(this._sliderPanel, { collapsed: false });
     this._lifetime.frame(() =>
       this._lifetime.frame(() => {
@@ -912,15 +833,6 @@ export class VisualSettings {
     }
   }
 
-  _shareableDetectionState() {
-    const { getDetectionMode } = this.services;
-    return shareableDetectionState({
-      owned: this._contactsDetectionRestore,
-      liveMode: getDetectionMode(),
-      liveDensityPct: this._detectionDensityPct,
-    });
-  }
-
   _readShareState() {
     const {
       getDetectionTuning,
@@ -929,7 +841,10 @@ export class VisualSettings {
       getScopeMaskOpacity,
       getScopeTerminusOverride,
     } = this.services;
-    const detection = this._shareableDetectionState();
+    const detection = {
+      mode: this.services.getDetectionMode(),
+      densityPct: this._detectionDensityPct,
+    };
     return {
       bloomEnabled: this.bloomEnabled,
       sharpenEnabled: this.sharpenEnabled,
@@ -1650,7 +1565,6 @@ export class VisualSettings {
     if (this._irFogWasEnabled != null && sky)
       sky.set({ fog: this._irFogWasEnabled });
     this._dataManager?.setLayerParams('flights', { irBoost: false });
-    this._dataManager?.setLayerParams('military', { irBoost: false });
     this._irBoostActive = false;
     this._irFogWasEnabled = null;
   }

@@ -1,8 +1,8 @@
 /**
  * Which layers this fork shows, and which can never be turned on.
  *
- * Upstream layers are hidden, not deleted: the catalog's control services
- * require several of them to exist (CONTROL_LAYER_IDS in src/app/catalog.js).
+ * The catalog still holds a few layers this list leaves out (data centres,
+ * dams, sea marks and the like); they never reach the panel.
  */
 
 /**
@@ -20,7 +20,8 @@ export const VISIBLE_LAYER_IDS = Object.freeze(
 
 /**
  * Hard rule (CLAUDE.md): no military unit positions or force movements.
- * These layers can never be enabled, by the panel, voice, a share link or
+ * The layers are gone from the code; the ids stay blocked so that none added
+ * under them later can ever be enabled, by the panel, voice, a share link or
  * saved state. The enable seam in LayerLifecycle enforces it.
  */
 export const HARD_BLOCKED_LAYER_IDS = Object.freeze(

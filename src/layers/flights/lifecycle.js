@@ -1,6 +1,12 @@
 import { findCamera, findFrame } from '../../render/rendererOf.js';
 import { loadFleetModelSet } from '../../data/fleetModels.js';
 import { forgetPlacedAircraft } from './placed.js';
+import { REGION_BBOX } from '../../config/region.js';
+
+const REGION_CORNERS = [
+  { lat: REGION_BBOX.south, lon: REGION_BBOX.west },
+  { lat: REGION_BBOX.north, lon: REGION_BBOX.east },
+];
 
 export function createLifecycle({
   flightState,
@@ -10,7 +16,6 @@ export function createLifecycle({
   resolveAsset,
 }) {
   const { clearFocusTarget } = services.focus;
-  const { onMilitaryLayerActiveChange } = services.militaryRegistry;
   const { holdContinuousRender, releaseContinuousRender } = services.render;
   const { ensureGeoidReady } = services.geoid;
   const { registerPickOwner, unregisterPickOwner } = services.picking;
@@ -95,14 +100,6 @@ export function createLifecycle({
 
       parts.tracking._installClickHandler(viewer);
 
-      // React to Military-layer toggles IMMEDIATELY (suppress/restore sweep)
-      // instead of waiting out the 30 s poll (M2).
-      if (!flightState._milActiveChangeUnsub) {
-        flightState._milActiveChangeUnsub = onMilitaryLayerActiveChange(
-          parts.tracking._onMilitaryActiveChange,
-        );
-      }
-
       console.log('[Data:Flights] Initialized with GPU icons');
     },
 
@@ -117,12 +114,16 @@ export function createLifecycle({
       parts.tracking._setCockpitContactMode(
         document.body.classList.contains('cockpit-mode'),
       );
+      // With the region filter every drawn aircraft is inside the region, whose
+      // heights need no download; without it an aircraft can be anywhere.
       // Height-datum fix: warm the geoid grid once per layer-enable. The poll loop
       // only reads geoidHeight() synchronously after this resolves (guarded by
       // _geoidReady) — never awaited per-aircraft, never blocking a poll tick.
       if (!flightState.records.geoidReady) {
         const lifetime = flightState.lifetime;
-        ensureGeoidReady()
+        ensureGeoidReady(
+          services.acceptObservation ? REGION_CORNERS : undefined,
+        )
           .then(() => {
             if (!lifetime.signal.aborted) flightState.records.geoidReady = true;
           })
@@ -217,10 +218,6 @@ export function createLifecycle({
       if (flightState._trackedEntityChangedRemove) {
         flightState._trackedEntityChangedRemove();
         flightState._trackedEntityChangedRemove = null;
-      }
-      if (flightState._milActiveChangeUnsub) {
-        flightState._milActiveChangeUnsub();
-        flightState._milActiveChangeUnsub = null;
       }
       document.removeEventListener('keydown', parts.tracking._onKeyDown);
       if (flightState._cockpitModeListener) {

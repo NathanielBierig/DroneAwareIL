@@ -458,20 +458,20 @@ test('the render-governor gate covers the parked case, with teeth on the painter
 // That is a COUPLING, so it deserves a pin. If a later perf pass strips these
 // holds the way it stripped detection's — a reasonable-looking change — bracket
 // promptness goes with them, silently. This test is where that shows up.
-test('aircraft brackets stay prompt because the aircraft layers hold the render loop', async () => {
-  for (const file of ['./flights.js', './militaryFlights.js']) {
+test('aircraft brackets stay prompt because the flights layer holds the render loop', async () => {
+  for (const file of ['./flights.js']) {
     const source = readLayerSource(new URL(file, import.meta.url));
     const enable = /\n([ \t]*)enable\([\s\S]*?\n\1\},/.exec(source)?.[0];
     assert.ok(enable, `${file}: enable() is still identifiable`);
     assert.match(
       enable,
-      /holdContinuousRender\('(flights|military)'\)/,
+      /holdContinuousRender\('flights'\)/,
       `${file}: enabling the layer must hold continuous render — detection no longer ` +
       'holds one, so this is what keeps its AIR brackets repainting on a parked scene',
     );
     assert.match(
       source,
-      /releaseContinuousRender\('(flights|military)'\)/,
+      /releaseContinuousRender\('flights'\)/,
       `${file}: and the hold must be released, or the governor can never idle`,
     );
   }

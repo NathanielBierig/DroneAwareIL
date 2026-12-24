@@ -30,73 +30,17 @@ const AIRCRAFT = {
 };
 const KINDS = Object.freeze({
   flights: AIRCRAFT,
-  military: AIRCRAFT,
-  'local-adsb': AIRCRAFT,
-  'ais-live-vessels': {
-    kind: msg('vessel'),
-    icon: 'directions_boat',
-    moving: true,
-    headline: ['speedKts', 'courseDeg', 'navStatus'],
-  },
-  satellites: {
-    kind: msg('satellite'),
-    icon: 'satellite_alt',
-    moving: true,
-    headline: ['altitudeM', 'speedMps'],
-  },
-  'rocket-launches': { kind: msg('launch'), icon: 'rocket_launch' },
-  'local-firms': {
-    kind: msg('fire'),
-    icon: 'local_fire_department',
-    headline: ['frp', 'confidence'],
-    name: msg('Fire detection'),
-  },
-  'fire-perimeters': {
-    kind: msg('fire perimeter'),
-    icon: 'local_fire_department',
-    headline: ['acres', 'containedPct'],
-  },
-  earthquakes: {
-    kind: msg('earthquake'),
-    icon: 'earthquake',
-    headline: ['magnitude', 'depthKm'],
-  },
-  'weather-cyclones': {
-    kind: msg('storm'),
-    icon: 'cyclone',
-    headline: ['windKt', 'pressureHpa'],
-  },
-  'air-quality': {
-    kind: msg('air quality station'),
-    icon: 'air',
-    headline: ['value', 'band'],
-  },
   'local-dams': { kind: msg('dam'), icon: 'factory', headline: ['capacity'] },
   'local-datacenters': {
     kind: msg('data centre'),
     icon: 'factory',
     headline: ['capacity'],
   },
-  'osm-places': { kind: msg('place'), icon: 'location_on' },
-  transit: {
-    kind: msg('vehicle'),
-    icon: 'train',
-    moving: true,
-    headline: ['speedMps', 'courseDeg'],
-  },
-  bikeshare: {
-    kind: msg('bike station'),
-    icon: 'pedal_bike',
-    headline: ['bikesAvailable', 'docksAvailable'],
-  },
-  'alpr-cameras': { kind: msg('plate reader'), icon: 'videocam' },
-  cctv: { kind: msg('camera'), icon: 'videocam' },
   'drone-airspace': {
     kind: msg('airspace'),
     icon: 'pentagon',
     headline: ['lowerAltitude', 'upperAltitude'],
   },
-  'wildlife-sightings': { kind: msg('sighting'), icon: 'pets' },
 });
 
 /** Fields a record may name itself by, best first. */
@@ -109,16 +53,15 @@ const TITLE_FIELDS = [
   'registration',
 ];
 /** Fields that identify an item, for matching a click or a search. */
-// `key` is a layer's own key where it differs from the record's id (a
-// transit vehicle is keyed by feed and vehicle, and named by its fleet number).
-const KEY_FIELDS = ['icao24', 'mmsi', 'noradId', 'usgsId', 'id', 'key'];
+// `key` is a layer's own key where it differs from the record's id.
+const KEY_FIELDS = ['icao24', 'id', 'key'];
 /**
  * How many records to ask a layer for when all are wanted. Layers read a
  * missing or unbounded count as their own small default, so this is a number
  * above any layer's size.
  */
 const ALL_RECORDS = 100_000;
-/** Fields searched by the omnibar, besides the key fields. */
+/** Fields an item may be named by, besides the key fields. */
 const SEARCH_FIELDS = [
   'callsign',
   'name',
@@ -126,7 +69,6 @@ const SEARCH_FIELDS = [
   'place',
   'operator',
   'icao24',
-  'mmsi',
 ];
 
 /** Never shown as facts: positions and identities already on the card. */
@@ -142,7 +84,6 @@ const HIDDEN_FACTS = new Set([
   'emergencyKind',
   'emergencySource',
   'emergencyBroadcast',
-  'tsunami',
   'warning',
   'alert',
   'advisory',
@@ -161,7 +102,6 @@ const HIDDEN_FACTS = new Set([
   'emergencyKind',
   'military',
   // Repeats of what another fact already says, and feed bookkeeping.
-  'vesselId',
   'typeCode',
   'group',
   'provider',
@@ -182,35 +122,11 @@ const FACT_ORDER = [
   'routeDestination',
   'altitudeM',
   'speedMps',
-  'speedKts',
   'heading',
-  'courseDeg',
   'squawk',
   'emergencyBroadcast',
-  'shipType',
-  'destination',
-  'magnitude',
-  'depthKm',
-  'place',
-  'frp',
-  'confidence',
-  'acres',
-  'containedPct',
-  'windKt',
-  'pressureHpa',
-  'classification',
-  'value',
-  'band',
-  'risk',
-  'bikesAvailable',
-  'docksAvailable',
   'lowerAltitude',
   'upperAltitude',
-  'satellite',
-  'sensor',
-  'noradId',
-  'satelliteClass',
-  'mmsi',
   'icao24',
   'capacity',
   'output',
@@ -230,47 +146,18 @@ const FACT_LABELS = Object.freeze({
   routeDestination: msg('To'),
   altitudeM: msg('Altitude'),
   speedMps: msg('Speed'),
-  speedKts: msg('Speed'),
   heading: msg('Heading'),
-  courseDeg: msg('Course'),
   verticalRateMps: msg('Vertical rate'),
   squawk: msg('Squawk'),
   emergencyBroadcast: msg('Emergency'),
   onGround: msg('On the ground'),
   originCountry: msg('Country'),
   lastContactAtMs: msg('Last contact'),
-  shipType: msg('Ship type'),
-  destination: msg('Destination'),
-  navStatus: msg('Status'),
-  magnitude: msg('Magnitude'),
-  depthKm: msg('Depth'),
   timeMs: msg('Time'),
-  place: msg('Place'),
-  frp: msg('Fire power'),
-  confidence: msg('Confidence'),
-  satellite: msg('Satellite'),
-  sensor: msg('Sensor'),
-  acqTime: msg('Detected'),
-  acres: msg('Area'),
-  containedPct: msg('Contained'),
-  discoveredTime: msg('Discovered'),
   category: msg('Type'),
-  windKt: msg('Wind'),
-  pressureHpa: msg('Pressure'),
-  classification: msg('Class'),
-  basin: msg('Basin'),
-  value: msg('Index'),
-  band: msg('Level'),
-  risk: msg('Health risk'),
-  bikesAvailable: msg('Bikes'),
-  docksAvailable: msg('Docks'),
   lowerAltitude: msg('Floor'),
   upperAltitude: msg('Ceiling'),
   timesOfUse: msg('Active'),
-  mode: msg('Mode'),
-  noradId: msg('NORAD ID'),
-  satelliteClass: msg('Class'),
-  mmsi: msg('MMSI'),
   icao24: msg('ICAO24'),
   capacity: msg('Capacity'),
   output: msg('Output'),
@@ -288,7 +175,6 @@ const FACT_LABELS = Object.freeze({
   'generator:source': msg('Source'),
   'capacity:it_load': msg('IT load'),
   waterway: msg('Waterway'),
-  military: msg('Military'),
   landuse: msg('Land use'),
   power: msg('Power'),
   telecom: msg('Telecom'),
@@ -386,66 +272,10 @@ const isEpochMs = (value) =>
  */
 /** Codes the feeds use, in words. */
 const CODE_WORDS = Object.freeze({
-  motion: {
-    moving: msg('Moving'),
-    stopped: msg('Stopped'),
-    waiting: msg('Waiting for update'),
-    'no-fix': msg('No recent fix'),
-  },
-  // GTFS-RT vehicle states, as the operator last reported them.
-  status: {
-    IN_TRANSIT_TO: msg('Heading to next stop'),
-    INCOMING_AT: msg('Arriving at a stop'),
-    STOPPED_AT: msg('Stopped at a stop'),
-  },
-  occupancy: {
-    EMPTY: msg('Empty'),
-    MANY_SEATS_AVAILABLE: msg('Many seats free'),
-    FEW_SEATS_AVAILABLE: msg('Few seats free'),
-    STANDING_ROOM_ONLY: msg('Standing room only'),
-    CRUSHED_STANDING_ROOM_ONLY: msg('Crowded'),
-    FULL: msg('Full'),
-    NOT_ACCEPTING_PASSENGERS: msg('Not taking passengers'),
-  },
-  classification: {
-    TD: msg('Tropical depression'),
-    TS: msg('Tropical storm'),
-    HU: msg('Hurricane'),
-    MH: msg('Major hurricane'),
-    TY: msg('Typhoon'),
-    STY: msg('Super typhoon'),
-    TC: msg('Tropical cyclone'),
-    SD: msg('Subtropical depression'),
-    SS: msg('Subtropical storm'),
-    PTC: msg('Post-tropical cyclone'),
-  },
-  category: { WF: msg('Wildfire'), RX: msg('Prescribed burn') },
-  basin: {
-    AL: msg('Atlantic'),
-    EP: msg('Eastern Pacific'),
-    CP: msg('Central Pacific'),
-    WP: msg('Western Pacific'),
-    IO: msg('Indian Ocean'),
-    SH: msg('Southern Hemisphere'),
-  },
-  // Transit modes, as plainWord would spell the feed's codes.
-  mode: {
-    bus: msg('Bus'),
-    trolleybus: msg('Trolleybus'),
-    tram: msg('Tram'),
-    cable_tram: msg('Cable tram'),
-    subway: msg('Subway'),
-    monorail: msg('Monorail'),
-    rail: msg('Rail'),
-    funicular: msg('Funicular'),
-    aerial_lift: msg('Aerial lift'),
-    ferry: msg('Ferry'),
-    unknown: msg('Unknown'),
-  },
   aircraftClass: AIRCRAFT_CLASS_LABELS,
 });
 /**
- * A feed code in English words (`classification` `HU` → `Hurricane`), for the
+ * A feed code in English words, for the
  * UI to show through t(); '' when the code has none.
  */
 export function codeWord(field, code) {
@@ -482,34 +312,7 @@ function plainWord(shown) {
   return words[0].toUpperCase() + words.slice(1);
 }
 
-/** An AIS ship type number as the kind of vessel it stands for. */
-function shipTypeName(code) {
-  const n = Number(code);
-  if (!Number.isInteger(n) || n < 1 || n > 99) return '';
-  if (n === 30) return msg('Fishing');
-  if (n === 31 || n === 32 || n === 52) return msg('Tug');
-  if (n === 35) return msg('Military');
-  if (n === 36) return msg('Sailing');
-  if (n === 37) return msg('Pleasure craft');
-  if (n === 50) return msg('Pilot vessel');
-  if (n === 51) return msg('Search and rescue');
-  if (n === 55) return msg('Law enforcement');
-  if (n >= 40 && n <= 49) return msg('High-speed craft');
-  if (n >= 60 && n <= 69) return msg('Passenger');
-  if (n >= 70 && n <= 79) return msg('Cargo');
-  if (n >= 80 && n <= 89) return msg('Tanker');
-  return msg('Other');
-}
-
-export function formatFact(
-  field,
-  value,
-  { nowMs = Date.now(), kind = '' } = {},
-) {
-  if (field === 'shipType' && shipTypeName(value)) {
-    const name = shipTypeName(value);
-    return said(name, name);
-  }
+export function formatFact(field, value, { nowMs = Date.now() } = {}) {
   if (value === true) return said('Yes', msg('Yes'));
   if (value === false || value === null || value === undefined) return null;
   const number = typeof value === 'number' ? value : null;
@@ -523,7 +326,7 @@ export function formatFact(
     });
   if (number !== null) {
     if (
-      /AtMs$|^timeMs$|^acqTime$|^observedMs$|^updatedTime$/.test(field) &&
+      /AtMs$|^timeMs$|^observedMs$|^updatedTime$/.test(field) &&
       isEpochMs(number)
     )
       return { value: '', age: Math.max(0, nowMs - number) };
@@ -538,33 +341,15 @@ export function formatFact(
         }),
         words: { date: number },
       };
-    // Aviation altitudes read in feet; orbits in kilometres.
+    // Aviation altitudes read in feet.
     if (field === 'altitudeM')
-      return number >= 100_000
-        ? figure(number / 1000, 0, msg('{n} km'), '{n} km')
-        : figure(number * 3.28084, 0, msg('{n} ft'), '{n} ft');
-    // Orbital speeds read in km/s, road and rail in km/h, the rest in knots.
-    if (field === 'speedMps' && number >= 2000)
-      return figure(number / 1000, 2, msg('{n} km/s'), '{n} km/s');
-    if (field === 'speedMps' && kind === 'vehicle')
-      return figure(number * 3.6, 0, msg('{n} km/h'), '{n} km/h');
+      return figure(number * 3.28084, 0, msg('{n} ft'), '{n} ft');
     if (field === 'speedMps')
       return figure(number * 1.94384, 0, msg('{n} kt'), '{n} kt');
-    if (field === 'speedKts') return figure(number, 1, msg('{n} kt'), '{n} kt');
     if (field === 'verticalRateMps')
       return figure(number * 196.85, 0, msg('{n} ft/min'), '{n} ft/min');
-    if (/^(heading|courseDeg)$/.test(field))
-      return figure(number, 0, msg('{n}°'), '{n}°');
-    if (field === 'depthKm') return figure(number, 1, msg('{n} km'), '{n} km');
-    if (field === 'magnitude') return figure(number, 1, msg('M {n}'), 'M {n}');
-    if (field === 'frp') return figure(number, 1, msg('{n} MW'), '{n} MW');
-    if (field === 'confidence' && number <= 1)
-      return figure(number * 100, 0, msg('{n}%'), '{n}%');
+    if (field === 'heading') return figure(number, 0, msg('{n}°'), '{n}°');
     if (/Pct$/.test(field)) return figure(number, 0, msg('{n}%'), '{n}%');
-    if (/Kt$/.test(field)) return figure(number, 0, msg('{n} kt'), '{n} kt');
-    if (/Hpa$/.test(field)) return figure(number, 0, msg('{n} hPa'), '{n} hPa');
-    if (field === 'acres')
-      return figure(number, 0, msg('{n} acres'), '{n} acres');
     if (/Km$/.test(field)) return figure(number, 1, msg('{n} km'), '{n} km');
     if (/M$/.test(field)) return figure(number, 0, msg('{n} m'), '{n} m');
     // A bare number: only its digits follow the language.
@@ -587,10 +372,7 @@ export function formatFact(
  * The facts a card lists for a record: known fields first, in a fixed order,
  * then whatever else the record carries, up to a handful.
  */
-export function recordFacts(
-  record,
-  { nowMs = Date.now(), skip = [], kind = '' } = {},
-) {
+export function recordFacts(record, { nowMs = Date.now(), skip = [] } = {}) {
   const facts = [];
   let observedAgeMs = null;
   const seen = new Set(skip);
@@ -601,7 +383,7 @@ export function recordFacts(
   for (const field of fields) {
     if (HIDDEN_FACTS.has(field) || seen.has(field)) continue;
     seen.add(field);
-    const formatted = formatFact(field, record[field], { nowMs, kind });
+    const formatted = formatFact(field, record[field], { nowMs });
     if (!formatted) continue;
     if (formatted.age !== undefined) {
       observedAgeMs ??= formatted.age;
@@ -831,10 +613,6 @@ function warningEntries(record) {
   }
   const squawk = EMERGENCY_SQUAWKS[Number(record.squawk)];
   if (squawk && !found.length) found.push(said(squawk, squawk));
-  if (record.tsunami === true || Number(record.tsunami) === 1)
-    found.push(said('Tsunami warning issued', msg('Tsunami warning issued')));
-  // `alert` is left out: feeds use it for a level (an earthquake's PAGER
-  // colour), not a warning to read out.
   for (const field of ['warning', 'advisory']) {
     const value = text(record[field]);
     if (value && !found.some((entry) => entry.value === value))
@@ -845,7 +623,7 @@ function warningEntries(record) {
 
 /**
  * Warnings a record carries, most serious first: an aircraft emergency or
- * emergency squawk, a tsunami flag, or a layer's own alert text. These lead
+ * emergency squawk, or a layer's own alert text. These lead
  * the card, ahead of any facts.
  * @param {?object} record
  * @returns {string[]} In English; cards and alerts also carry their words.
@@ -950,7 +728,7 @@ export function aircraftInsights(record, { nowMs = Date.now() } = {}) {
 
 /**
  * The item's photo, once its layer has looked one up: the tracked airliner's
- * Planespotters photo, or the selected vessel's Open Vessel Photos photo.
+ * Planespotters photo.
  * @returns {{src: string, link: string, photographer: string,
  *   licence: string}|null}
  */
@@ -958,9 +736,7 @@ function cardPhoto(dataManager, layerId, record) {
   let photo = null;
   try {
     const layer = dataManager?.layers?.get?.(layerId)?.module;
-    if (layerId === 'ais-live-vessels')
-      photo = layer?.getVesselPhoto?.(text(record?.vesselId));
-    else if (layerId === 'flights') {
+    if (layerId === 'flights') {
       // Looked up only for the plane the layer tracks.
       const tracked = layer?.getTrackedSubject?.();
       if (tracked && text(tracked.id) === text(record?.icao24))
@@ -1002,9 +778,7 @@ export function describeEntity(
     recordPosition(record) ||
     recordPosition(stored) ||
     recordPosition(identity);
-  const fromRecord = record
-    ? recordFacts(record, { nowMs, kind: kind.kind })
-    : null;
+  const fromRecord = record ? recordFacts(record, { nowMs }) : null;
   const fromStore = stored ? propertyFacts(stored.properties) : null;
   const facts = [...(fromRecord?.facts || [])];
   for (const fact of fromStore?.facts || []) {
@@ -1172,7 +946,7 @@ export function nearbyEntities(
 
 /**
  * What the loaded layers have within a radius of a point, in the groups every
- * Context card lists: aircraft, vessels, and the closest item of each other
+ * Context card lists: aircraft, and the closest item of each other
  * enabled layer. Each group is nearest first; `count` is how many are inside
  * the radius, of which `items` holds the first few.
  * @param {object} dataManager
@@ -1181,32 +955,23 @@ export function nearbyEntities(
  * @param {number} [options.radiusKm]
  * @param {number} [options.limit] Rows per group.
  * @param {string} [options.excludeKey] A record to leave out (the selected one).
- * @param {string[]} [options.excludeLayers] Layers already presented by another section.
- * @returns {{flights: {count: number, items: Array<object>}, vessels: {count: number, items: Array<object>}, other: Array<object>}}
+ * @returns {{flights: {count: number, items: Array<object>}, other: Array<object>}}
  */
 export function nearbyByKind(
   dataManager,
   here,
-  {
-    radiusKm = 250,
-    limit = 4,
-    excludeKey = '',
-    excludeLayers = [],
-    query = '',
-  } = {},
+  { radiusKm = 250, limit = 4, excludeKey = '', query = '' } = {},
 ) {
   const needle = text(query).toLowerCase();
   const groups = {
     flights: { count: 0, items: [] },
-    vessels: { count: 0, items: [] },
     other: [],
   };
   if (!here || !Number.isFinite(here.lat) || !Number.isFinite(here.lon))
     return groups;
-  const found = { aircraft: [], vessel: [] };
+  const found = { aircraft: [] };
   const other = [];
   for (const layer of enabledLayers(dataManager)) {
-    if (excludeLayers.includes(layer.id)) continue;
     const kind = entityKind(layer.id).kind;
     const group = found[kind];
     let closest = null;
@@ -1246,7 +1011,6 @@ export function nearbyByKind(
       .map(row),
   });
   groups.flights = nearest(found.aircraft);
-  groups.vessels = nearest(found.vessel);
   groups.other = other
     .sort((a, b) => a.km - b.km)
     .slice(0, limit)
@@ -1291,9 +1055,7 @@ const AIRCRAFT_CLASS_NAMES = {
 /**
  * What a layer's items are made of, for Context: one or two ways of splitting
  * them, each a list of labelled counts that add up to `total`. Aircraft split
- * into civilian in the air, military in the air and on the ground, then by
- * type of aircraft; vessels by type of ship; satellites by class; earthquakes
- * by magnitude. Counts cover the records the layer hands out (it may cap
+ * into in the air and on the ground, then by type of aircraft. Counts cover the records the layer hands out (it may cap
  * them), inside `rect` when one is given.
  * @param {object} dataManager
  * @param {string} layerId
@@ -1303,10 +1065,7 @@ const AIRCRAFT_CLASS_NAMES = {
  */
 export function layerBreakdown(dataManager, layerId, { rect = null } = {}) {
   const kind = entityKind(layerId).kind;
-  if (
-    !['aircraft', 'vessel', 'satellite', 'earthquake', 'vehicle'].includes(kind)
-  )
-    return null;
+  if (kind !== 'aircraft') return null;
   let records = layerRecords(dataManager, layerId);
   if (rect) {
     const wraps = rect.west > rect.east;
@@ -1322,24 +1081,19 @@ export function layerBreakdown(dataManager, layerId, { rect = null } = {}) {
     });
   }
   if (!records.length) return null;
-  const splits = [];
-  if (kind === 'aircraft') {
-    const ground = records.filter((record) => record.onGround === true).length;
-    const military = records.filter(
-      (record) => record.onGround !== true && record.military === true,
-    ).length;
-    splits.push({
+  const ground = records.filter((record) => record.onGround === true).length;
+  const splits = [
+    {
       title: msg('Status'),
       parts: [
         {
           label: msg('Civilian, in the air'),
-          count: records.length - ground - military,
+          count: records.length - ground,
         },
-        { label: msg('Military, in the air'), count: military },
         { label: msg('On the ground'), count: ground },
       ].filter((part) => part.count),
-    });
-    splits.push({
+    },
+    {
       title: msg('Type'),
       parts: tallyBy(
         records,
@@ -1347,71 +1101,8 @@ export function layerBreakdown(dataManager, layerId, { rect = null } = {}) {
           AIRCRAFT_CLASS_NAMES[record.aircraftClass] ||
           plainWord(text(record.aircraftClass)),
       ),
-    });
-  } else if (kind === 'vessel') {
-    splits.push({
-      title: msg('Type'),
-      parts: tallyBy(records, (record) => shipTypeName(record.shipType)),
-    });
-  } else if (kind === 'vehicle') {
-    // What the display shows each vehicle doing, then what kind it is, who
-    // runs it, the operator's own report and crowding where the feed has it.
-    // Feeds of vehicle positions carry no timetable, so early or late is not
-    // something these records can say.
-    const word = (field) => (record) => CODE_WORDS[field][record[field]] || '';
-    splits.push({
-      title: msg('Motion'),
-      parts: tallyBy(records, word('motion')),
-    });
-    splits.push({
-      title: msg('Mode'),
-      parts: tallyBy(
-        records,
-        (record) =>
-          CODE_WORDS.mode[record.mode] || plainWord(text(record.mode)),
-      ),
-    });
-    const operators = tallyBy(records, (record) => text(record.operator));
-    if (operators.length > 1)
-      splits.push({ title: msg('Operator'), parts: operators });
-    const reported = records.filter(
-      (record) => CODE_WORDS.status[record.status],
-    );
-    if (reported.length)
-      splits.push({
-        title: msg('Last reported'),
-        parts: tallyBy(reported, word('status')),
-      });
-    const crowded = records.filter(
-      (record) => CODE_WORDS.occupancy[record.occupancy],
-    );
-    if (crowded.length)
-      splits.push({
-        title: msg('Crowding'),
-        parts: tallyBy(crowded, word('occupancy')),
-      });
-  } else if (kind === 'satellite') {
-    splits.push({
-      title: msg('Class'),
-      parts: tallyBy(records, (record) =>
-        plainWord(text(record.satelliteClass || record.group)),
-      ),
-    });
-  } else {
-    const band = (record) => {
-      const m = finite(record.magnitude);
-      return m === null
-        ? ''
-        : m >= 6
-          ? msg('M6 and above')
-          : m >= 5
-            ? msg('M5 to 6')
-            : m >= 4
-              ? msg('M4 to 5')
-              : msg('Below M4');
-    };
-    splits.push({ title: msg('Magnitude'), parts: tallyBy(records, band) });
-  }
+    },
+  ];
   return {
     total: records.length,
     splits: splits.filter((split) => split.parts.length),
@@ -1434,70 +1125,6 @@ export function recordMatches(record, needle, layerLabel = '') {
       return true;
   }
   return false;
-}
-
-/**
- * Items in enabled layers whose name or id starts with the typed text, best
- * first. A whole-word match beats a match inside a word.
- * @param {object} dataManager
- * @param {string} query
- * @param {object} [options]
- * @param {number} [options.limit]
- * @param {{lat: number, lon: number}|null} [options.near] Ties go to the closer item.
- * @returns {Array<object>}
- */
-export function searchEntities(
-  dataManager,
-  query,
-  { limit = 4, near = null } = {},
-) {
-  const needle = text(query).toLowerCase();
-  if (needle.length < 2) return [];
-  const inWord = new RegExp(
-    `(^|[^a-z0-9])${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`,
-  );
-  const found = [];
-  for (const layer of enabledLayers(dataManager)) {
-    for (const record of layerRecords(dataManager, layer.id)) {
-      let score = 0;
-      for (const field of [...SEARCH_FIELDS, ...KEY_FIELDS]) {
-        const value = text(record[field]).toLowerCase();
-        if (!value) continue;
-        const hit =
-          value === needle
-            ? 3
-            : value.startsWith(needle)
-              ? 2
-              : needle.length >= 3 && inWord.test(value)
-                ? 1
-                : 0;
-        score = Math.max(score, hit);
-      }
-      if (!score) continue;
-      const at = recordPosition(record);
-      found.push({
-        score,
-        km: near ? distanceKm(near, at) : 0,
-        key: recordKey(layer.id, record),
-        layerId: layer.id,
-        layerName: layerName(dataManager, layer.id),
-        icon: entityKind(layer.id).icon,
-        title: recordTitle(record) || layer.id,
-        identity: {
-          layerId: layer.id,
-          id: recordKey(layer.id, record).slice(layer.id.length + 1),
-          label: recordTitle(record),
-          ...at,
-          record,
-        },
-      });
-    }
-  }
-  const seen = new Set();
-  return found
-    .sort((a, b) => b.score - a.score || a.km - b.km)
-    .filter((item) => !seen.has(item.key) && seen.add(item.key))
-    .slice(0, limit);
 }
 
 /**
@@ -1617,7 +1244,7 @@ export function layerMatches(
 
 /**
  * Loaded records near a point that carry a warning (an aircraft squawking an
- * emergency, a quake with a tsunami flag, an advisory), nearest first. These
+ * emergency, an advisory), nearest first. These
  * are what each feed broadcasts, not confirmed incidents.
  */
 export function alertsNear(

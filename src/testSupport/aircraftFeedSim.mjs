@@ -18,11 +18,6 @@ import { createIcons as flightsIcons } from '../layers/flights/icons.js';
 import { createMotion as flightsMotion } from '../layers/flights/motion.js';
 import { createTracking as flightsTracking } from '../layers/flights/tracking.js';
 import { createFlightSnapshotRenderer } from '../layers/flights/snapshotRenderer.js';
-import { createFlightState as militaryState } from '../layers/military/state.js';
-import { createIcons as militaryIcons } from '../layers/military/icons.js';
-import { createMotion as militaryMotion } from '../layers/military/motion.js';
-import { createTracking as militaryTracking } from '../layers/military/tracking.js';
-import { createMilitarySnapshotRenderer } from '../layers/military/snapshotRenderer.js';
 
 const flights = {
   createFlightState: flightsState,
@@ -31,14 +26,6 @@ const flights = {
   createTracking: flightsTracking,
   createSnapshotRenderer: createFlightSnapshotRenderer,
 };
-const military = {
-  createFlightState: militaryState,
-  createIcons: militaryIcons,
-  createMotion: militaryMotion,
-  createTracking: militaryTracking,
-  createSnapshotRenderer: createMilitarySnapshotRenderer,
-};
-
 const SEC = 1000;
 const DEG = Math.PI / 180;
 const EARTH_M = 6_371_008.8;
@@ -185,7 +172,6 @@ function services(trails) {
     }),
     militaryRegistry: stub({
       isMilitaryIcao: () => false,
-      isMilitaryLayerActive: () => false,
     }),
     groundSnap: { createGroundSnap: () => stub() },
     trails,
@@ -206,7 +192,6 @@ function services(trails) {
 /**
  * Play `polls` through a layer and draw `frames` at `frameMs`.
  * @param {object} options
- * @param {'flights'|'military'} options.layer
  * @param {number} options.startMs When every contact starts its path.
  * @param {Array} options.polls From `slowFeedPolls`.
  * @param {number} options.untilMs When the run stops.
@@ -218,7 +203,6 @@ function services(trails) {
  *   body: () => object[][], head: () => object[], truth: Function, layer: object}}
  */
 export function runAircraftFeedSim({
-  layer = 'flights',
   startMs,
   polls,
   untilMs,
@@ -229,7 +213,7 @@ export function runAircraftFeedSim({
   onFrame = null,
   reportedSpeedMps = null,
 }) {
-  const mod = layer === 'flights' ? flights : military;
+  const mod = flights;
   const truth = arrivalPath();
   // Each contact flies the same path from its own start: contact c starts
   // c km further south, so they never meet.
@@ -301,12 +285,7 @@ export function runAircraftFeedSim({
     layer: {},
   });
   const tracking = new Proxy(parts.tracking, {
-    get: (target, key) =>
-      key === '_militaryLayerSuppresses'
-        ? () => false
-        : key in target
-          ? target[key]
-          : () => undefined,
+    get: (target, key) => (key in target ? target[key] : () => undefined),
   });
   const apply = mod.createSnapshotRenderer({
     flightState,

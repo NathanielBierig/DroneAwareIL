@@ -145,18 +145,6 @@
     width: min(820px, calc(100vw - 44rem));
   }
 
-  /* The raised dock is 74px - 2vh higher than the bottom-edge dock these
-     height budgets were written for. Toasts keep 12px above the 62px dock. */
-  #gev-voice-control .gev-voice-panel {
-    max-height: min(
-      28rem,
-      max(
-        7.5rem,
-        calc(100dvh - 12rem - 74px + 2vh - var(--gev-provider-lift, 0px))
-      )
-    );
-  }
-
   body:not(.ui-clean-view):not(.recording-mode):not(.cockpit-mode) #toast {
     bottom: calc(148px + var(--world-timeline-lift, 0px));
   }

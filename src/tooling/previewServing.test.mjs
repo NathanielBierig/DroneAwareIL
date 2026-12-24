@@ -12,12 +12,8 @@ test.after(() => rm(nominatimStorageDir, { recursive: true, force: true }));
 
 test('data providers have both hooks; credential editing stays development-only', () => {
   const plugins = localProviderPlugins({ nominatimStorageDir });
-  assert.ok(plugins.some(({ name }) => name === 'fire-perimeters'));
   assert.ok(plugins.some(({ name }) => name === 'gnss-integrity'));
-  assert.ok(plugins.some(({ name }) => name === 'ghostmaps'));
   assert.ok(plugins.some(({ name }) => name === 'drone-airspace'));
-  assert.ok(plugins.some(({ name }) => name === 'inaturalist'));
-  assert.ok(plugins.some(({ name }) => name === 'acartia'));
   for (const plugin of plugins) {
     if (plugin.name === 'gev-key-setup') {
       assert.equal(plugin.configurePreviewServer, undefined);
@@ -47,21 +43,11 @@ test('real dev and built-preview servers serve provider JSON and terminate unkno
   );
   for (const [name, value] of Object.entries({
     AISSTREAM_API_KEY: '',
-    FIRMS_MAP_KEY: '',
-    FIRMS_API_KEY: '',
-    TOMTOM_API_KEY: '',
     GOOGLE_MAPS_API_KEY: '',
     GOOGLE_MAPS_SERVER_API_KEY: '',
-    MAPILLARY_CLIENT_TOKEN: '',
-    OPENAI_API_KEY: '',
     OPENSKY_AUTH_MODE: 'anon',
     OPENSKY_CLIENT_ID: '',
     OPENSKY_CLIENT_SECRET: '',
-    CCTV_FORCE_AUSTIN: '0',
-    CCTV_SOURCES_FILE: path.join(root, 'absent.json'),
-    CCTV_SOURCES_JSON: JSON.stringify([
-      { id: 'fixture', lat: 30.27, lon: -97.74 },
-    ]),
   })) {
     const before = process.env[name];
     process.env[name] = value;
@@ -112,22 +98,11 @@ test('real dev and built-preview servers serve provider JSON and terminate unkno
         ['/api/flights', 200],
         ['/api/military', 200],
         ['/api/adsbdb/type/invalid', 400],
-        ['/api/firms/status', 200],
-        ['/api/fire-perimeters/inciweb/publication/invalid', 400],
         ['/api/gnss-integrity?lat=invalid', 400],
-        ['/api/ghostmaps/unknown', 404],
-        ['/api/inaturalist/unknown', 404],
-        ['/api/acartia/unknown', 404],
         ['/api/terrain/heights?points=invalid', 400],
         ['/api/overpass', 405],
         ['/api/overpass/status', 200],
-        ['/api/cctv/sources', 200],
-        ['/api/gbfs/', 400],
-        ['/api/tomtom/status', 200],
-        // The Street Level QA gate intercepts these in the browser; this is
-        // the check that the real servers register them.
-        ['/api/mapillary/status', 200],
-        ['/api/mapillary/tiles/coverage/14/1/2', 503],
+        ['/api/cctv/sources', 404],
         ['/api/radio/unknown', 404],
         ['/api/library/catalog', 200],
         ['/api/library/tile/nasa-black-marble/0/0/0', 404],
@@ -149,12 +124,6 @@ test('real dev and built-preview servers serve provider JSON and terminate unkno
           route,
         );
         const body = await response.json();
-        if (route === '/api/cctv/sources')
-          assert.equal(body.sources[0].id, 'fixture');
-        if (route === '/api/mapillary/status')
-          assert.deepEqual(body, { configured: false }, route);
-        if (route.startsWith('/api/mapillary/tiles'))
-          assert.deepEqual(body, { error: 'no_key', keyRequired: true }, route);
         if (
           route === '/api/does-not-exist' ||
           (isPreview && route.startsWith('/api/setup'))
@@ -163,9 +132,6 @@ test('real dev and built-preview servers serve provider JSON and terminate unkno
           assert.equal(response.headers.get('cache-control'), 'no-store');
         }
       }
-      const tle = await fetch(origin + '/api/celestrak/invalid!');
-      assert.equal(tle.status, 400);
-      assert.equal(await tle.text(), 'invalid group');
       if (isPreview) {
         const write = await fetch(origin + '/api/setup/keys', {
           method: 'POST',

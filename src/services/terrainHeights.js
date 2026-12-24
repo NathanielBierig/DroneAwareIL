@@ -340,7 +340,7 @@ export function createTerrainHeights({
           cacheStore(item.key, entry);
         });
         if (fallback.length === 0) continue;
-        await ensureGeoidReady();
+        await ensureGeoidReady(fallback);
         requestSignal?.throwIfAborted();
         for (const item of fallback) {
           const ellipsoid = geoidFallback(

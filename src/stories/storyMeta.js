@@ -24,26 +24,6 @@ export const META = {
     region: 'Global',
     place: 'Atlantic Europe Japan San Francisco',
   },
-  'gev:orbital-watch': {
-    topics: ['Space'],
-    region: 'Global',
-    place: 'Florida Africa Tokyo Paris Atlantic',
-  },
-  'gev:thermal-threats': {
-    topics: ['Earthquakes'],
-    region: 'Global',
-    place: 'California Japan New Zealand Portugal',
-  },
-  'gev:city-overload': {
-    topics: ['Flights', 'Space', 'Infrastructure'],
-    region: 'Global',
-    place: 'New York Los Angeles London',
-  },
-  'gev:omniscience-pullback': {
-    topics: ['Flights', 'Space', 'Earthquakes', 'Infrastructure'],
-    region: 'Global',
-    place: 'Tokyo Japan East Asia South China Sea',
-  },
 };
 
 export const FILTERS = [

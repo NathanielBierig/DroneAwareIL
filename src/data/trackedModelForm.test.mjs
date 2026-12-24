@@ -24,19 +24,6 @@ import flightsLayer, {
   _iconForTest as flightsIcon,
   _setIconForTest as flightsSetIcon,
 } from './flights.js';
-import militaryFlightsLayer, {
-  _setTrackedMilitaryRefreshStateForTest,
-  _trackedModelRegimeActiveForTest as militaryRegimeActive,
-  _updateTrackedModelForTest as militaryDriveTrackedModel,
-  _trackedBillboardColorForTest as militaryTrackedBillboardColor,
-  _driveFleetModelHandoffForTest as militaryDriveFleetModel,
-  _ensureFleetModelForTest as militaryEnsureFleetModel,
-  _trackedModelForTest as militaryTrackedModel,
-  _trackedIconLookForTest as militaryTrackedIconLook,
-  _modelSetIdsForTest as militaryModelSetIds,
-  _iconForTest as militaryIcon,
-  _setIconForTest as militarySetIcon,
-} from './militaryFlights.js';
 import { clearTr3bRegistry, setTr3b } from './tr3bRegistry.js';
 import {
   reportMeshFloorCell,
@@ -54,7 +41,6 @@ console.info = () => {};
 await loadFleetModelSet({ fetchImpl: fetchPublicFile });
 console.info = _silentInfo;
 const FLIGHTS_META = Object.freeze({ typeCode: 'A320', klass: 'airliner' });
-const MILITARY_META = Object.freeze({ typeCode: 'F16', klass: 'fastjet' });
 
 // ---------------------------------------------------------------------------
 // Both flight layers
@@ -195,47 +181,6 @@ const LAYERS = [
         },
       });
       return iconView(icao24, flightsIcon, flightsSetIcon);
-    },
-  },
-  {
-    name: 'militaryFlights',
-    layer: militaryFlightsLayer,
-    regimeActive: militaryRegimeActive,
-    driveTrackedModel: militaryDriveTrackedModel,
-    driveFleetModel: militaryDriveFleetModel,
-    ensureFleetModel: militaryEnsureFleetModel,
-    trackedModel: militaryTrackedModel,
-    modelSetIds: militaryModelSetIds,
-    trackedBillboardColor: militaryTrackedBillboardColor,
-    trackedIconLook: militaryTrackedIconLook,
-    bellyM: aircraftLayerModelSpec(MILITARY_META).bellyM,
-    seed({
-      viewer,
-      tracked = true,
-      icao24 = ICAO,
-      onGround = false,
-      models = [],
-      trackedModelEligible = true,
-    }) {
-      const billboard = contactBillboard();
-      _setTrackedMilitaryRefreshStateForTest({
-        icao24,
-        entity: null,
-        icon: billboard,
-        iconLayer: { show: true, remove() {} },
-        viewer,
-        tracked,
-        models,
-        draw: viewer.draw,
-        trackedModelEligible,
-        meta: {
-          callsign: 'TEST123 ',
-          altitudeFt: 35_000,
-          ...MILITARY_META,
-          onGround,
-        },
-      });
-      return iconView(icao24, militaryIcon, militarySetIcon);
     },
   },
 ];
@@ -1422,8 +1367,8 @@ for (const fixture of LAYERS) {
   });
 }
 
-test('both layers reset the per-selection tracked-model state', async () => {
-  for (const name of ['flights.js', 'militaryFlights.js']) {
+test('the layer resets the per-selection tracked-model state', async () => {
+  for (const name of ['flights.js']) {
     const source = readLayerSource(new URL(`./${name}`, import.meta.url));
     // The reset must be reachable from the real teardown, not only a test seam.
     assert.match(
@@ -1440,7 +1385,7 @@ test('both layers reset the per-selection tracked-model state', async () => {
 });
 
 test('the tracked model follows the fleet model rule, and the fleet the 3D toggle', async () => {
-  for (const name of ['flights.js', 'militaryFlights.js']) {
+  for (const name of ['flights.js']) {
     const source = readLayerSource(new URL(`./${name}`, import.meta.url));
     const regime =
       /^([ \t]*)function _trackedModelRegimeActive\b[\s\S]*?\n\1\}/m.exec(

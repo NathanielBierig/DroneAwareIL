@@ -33,46 +33,6 @@ export class ShellFacade {
     this._layerBindings._dataManager = value;
   }
 
-  get _directionsShellModule() {
-    return this._layerBindings?._directionsShellModule;
-  }
-
-  set _directionsShellModule(value) {
-    this._layerBindings._directionsShellModule = value;
-  }
-
-  get _cctvRequestFocusHandler() {
-    return this._layerBindings?._cctvRequestFocusHandler;
-  }
-
-  set _cctvRequestFocusHandler(value) {
-    this._layerBindings._cctvRequestFocusHandler = value;
-  }
-
-  get _removeCctvRequestFocusListener() {
-    return this._layerBindings?._removeCctvRequestFocusListener;
-  }
-
-  set _removeCctvRequestFocusListener(value) {
-    this._layerBindings._removeCctvRequestFocusListener = value;
-  }
-
-  get _worldRequestFocusHandler() {
-    return this._layerBindings?._worldRequestFocusHandler;
-  }
-
-  set _worldRequestFocusHandler(value) {
-    this._layerBindings._worldRequestFocusHandler = value;
-  }
-
-  get _removeWorldRequestFocusListener() {
-    return this._layerBindings?._removeWorldRequestFocusListener;
-  }
-
-  set _removeWorldRequestFocusListener(value) {
-    this._layerBindings._removeWorldRequestFocusListener = value;
-  }
-
   get _removeNavigationAuthorityListener() {
     return this._layerBindings?._removeNavigationAuthorityListener;
   }
@@ -397,14 +357,6 @@ export class ShellFacade {
     this._visualSettings._cockpitVisionRestore = value;
   }
 
-  get _contactsDetectionRestore() {
-    return this._visualSettings._contactsDetectionRestore;
-  }
-
-  set _contactsDetectionRestore(value) {
-    this._visualSettings._contactsDetectionRestore = value;
-  }
-
   get _detectionAllocationPreference() {
     return this._visualSettings._detectionAllocationPreference;
   }
@@ -451,14 +403,6 @@ export class ShellFacade {
 
   set _cancelMapSourceFocus(value) {
     this._panelChrome._cancelMapSourceFocus = value;
-  }
-
-  get _cockpitContextCollapsedForDataPanel() {
-    return this._panelChrome._cockpitContextCollapsedForDataPanel;
-  }
-
-  set _cockpitContextCollapsedForDataPanel(value) {
-    this._panelChrome._cockpitContextCollapsedForDataPanel = value;
   }
 
   get _cockpitPanelRestore() {
@@ -517,18 +461,6 @@ export class ShellFacade {
   }
 
   /**
-   * Hand the Directions layer the camera seams its FLY chip needs: the same
-   * immediate-navigation facade voice route flights go through, so there is
-   * one camera owner rather than a second one inside a data layer, the shared
-   * ground-floor read/warm the route dolly flies over, and the app's own toast
-   * so the layer can speak where the rest of the UI speaks.
-   * @returns {void}
-   */
-  _connectDirectionsCamera(...args) {
-    return this._layerBindings._connectDirectionsCamera(...args);
-  }
-
-  /**
    * Creates one CesiumJS PostProcessStage per visual style and registers
    * it with the scene. Each stage starts with intensity 0 (invisible)
    * so crossfade transitions can animate it in later.
@@ -565,26 +497,6 @@ export class ShellFacade {
    */
   _syncStagesEnabledFromIntensity() {
     return this._visualSettings._syncStagesEnabledFromIntensity(...arguments);
-  }
-
-  /**
-   * Contacts-scoped detection (owner playtest 2026-08-18: "when you click on
-   * Contacts, detections should just turn on, and they should stay on in
-   * Cockpit or in third-person tracking inside Contacts").
-   *
-   * The scope is the CONTACTS SESSION, not Cockpit. Cockpit enter/exit and
-   * third-person tracking are moves WITHIN that session and deliberately do not
-   * touch detection — an earlier build hooked this to cockpit enter/exit, which
-   * is exactly what turned detections off when the owner left the cockpit.
-   *
-   * Called from `_syncContextModeButtons`, the single funnel every
-   * `_contextMode` mutation routes through, and gated on the transaction having
-   * SETTLED (`!_contextModeChanging`) so a failed activation can never strand
-   * detection on.
-   * @returns {void}
-   */
-  _syncContactsDetection() {
-    return this._visualSettings._syncContactsDetection(...arguments);
   }
 
   /** IR hot-target boost (owner playtest 2026-08-16): under the luminance-
@@ -765,23 +677,6 @@ export class ShellFacade {
     return this._visualSettings._applyGlobalPostDefaults(...arguments);
   }
 
-  /**
-   * Detection as a DURABLE preference, for serialization into a share link.
-   *
-   * While Contacts is active it OWNS detection and forces Dense @ 75%. That is
-   * a session-scoped override, not something the operator chose: it is undone
-   * verbatim on deactivation. Serializing the forced values shipped a link that
-   * pinned Dense @ 75% on the recipient — as a durable preference, with no
-   * Contacts mode present to explain or undo it — even though the author's own
-   * setting was (say) OFF @ 50%. Publish what deactivation would restore.
-   *
-   * `_contactsDetectionRestore` is exactly that snapshot and is null whenever
-   * Contacts does not own detection, so the live values are used normally.
-   */
-  _shareableDetectionState() {
-    return this._visualSettings._shareableDetectionState(...arguments);
-  }
-
   /** Current shareable visual preferences; subscriptions include an initial snapshot. */
   subscribeShareState(listener, options) {
     return this._shareState.subscribe(listener, options);
@@ -789,16 +684,6 @@ export class ShellFacade {
 
   _readShareState() {
     return this._visualSettings._readShareState(...arguments);
-  }
-
-  /**
-   * Updates the traffic sync status chip with loading phase label and progress.
-   * Auto-hides after 1.5s when loading completes; stays visible while busy.
-   * @param {boolean} [forceShow=false] - Force the chip visible regardless of busy state.
-   * @returns {void}
-   */
-  _updateTrafficSyncChip(forceShow, now) {
-    return this._feedback._updateTrafficSyncChip(forceShow, now);
   }
 
   /**
@@ -856,7 +741,7 @@ export class ShellFacade {
   }
 
   /**
-   * Connects the layer data manager for traffic sync, CCTV state subscription,
+   * Connects the layer data manager for layer state subscription,
    * and layer enable/disable operations.
    * @param {object|null} dataManager - The DataManager instance, or null to detach.
    * @returns {void}
@@ -871,44 +756,12 @@ export class ShellFacade {
     );
   }
 
-  get _contextMode() {
-    return this._contextControls?._contextMode ?? null;
+  _setCockpitDisplayOpen(...args) {
+    return this._cockpitDisplay?.setOpen(...args);
   }
 
-  get _contextModeChanging() {
-    return this._contextControls?._contextModeChanging ?? false;
-  }
-
-  get _preservePanelStateDuringLayerClear() {
-    return this._contextControls?._preservePanelStateDuringLayerClear ?? false;
-  }
-
-  _contextSuspendsLayer(layerId) {
-    return this._contextControls?.suspendsLayer(layerId) ?? false;
-  }
-
-  _runUserFacingContextAction(...args) {
-    return this._contextControls?._runUserFacingContextAction(...args);
-  }
-
-  _waitForContextLayerSettlement(...args) {
-    return this._contextControls?._waitForContextLayerSettlement(...args);
-  }
-
-  _syncContextModeButtons(...args) {
-    return this._contextControls?._syncContextModeButtons(...args);
-  }
-
-  _setCockpitDisclosure(...args) {
-    return this._radioControls?._setCockpitDisclosure?.(...args);
-  }
-
-  _cockpitDisclosureOpen(kind) {
-    return Boolean(this._radioControls?._cockpitDisclosureOpen?.(kind));
-  }
-
-  _renderRadioState(...args) {
-    return this._radioControls?._renderRadioState?.(...args);
+  _cockpitDisplayOpen() {
+    return Boolean(this._cockpitDisplay?.open);
   }
 
   /**
@@ -941,8 +794,8 @@ export class ShellFacade {
   }
 
   /**
-   * Builds one fixed right-side rail from Display, CCTV, its parameter
-   * controls, and Global Context (which owns the nested Radio companion).
+   * Builds one fixed right-side rail from Display, its parameter controls
+   * and Global Context.
    * The rail then measures the live HUD chrome at runtime so it can stay
    * aligned and within the available vertical corridor.
    * @returns {void}
@@ -1037,67 +890,20 @@ export class ShellFacade {
   }
 
   /**
-   * Reads global context mode state for voice/state-sync consumers.
-   * @returns {{mode: 'flights'|null, active: boolean, changing: boolean, entering: 'flights'|null, snapshotCaptured: boolean}}
-   */
-  getContextModeState(...args) {
-    return this._contextControls?.getContextModeState(...args);
-  }
-
-  /**
-   * Sets global context mode (Contacts / off) for voice. Space Missions is
-   * an ordinary layer, not a Context mode.
-   * @param {'contacts'|'off'|null} mode - Requested context target.
-   * @param {object} [options]
-   * @param {string|Symbol|null} [options.notificationToken]
-   * @param {AbortSignal|null} [options.signal]
-   * @param {Function|null} [options.isCurrent]
-   * @param {boolean} [options.claimVisualAuthority] Whether this request is a
-   *   genuine operator/voice Context intent that should take the visual restore
-   *   lane. Cockpit choreography calls this facade INTERNALLY for its own
-   *   enter/rollback steps; those transitions are not a Context request by the
-   *   operator and must stay inert, so they pass `false`.
-   * @returns {Promise<{ok:boolean, mode:'flights'|null, active:boolean, action:string, error?:string}>}
-   */
-  setContextMode(...args) {
-    return this._contextControls?.setContextMode(...args);
-  }
-
-  /**
    * Returns cockpit status for voice/state sync and navigation operations.
-   * @returns {{active:boolean, entryAllowed:boolean, visionMode:string, subject:{id:string,layerId:string}|null, navigation:{canPrevious:boolean,canNext:boolean,canFocus:boolean}|null, awareness?: object}|null}
+   * @returns {{active:boolean, entryAllowed:boolean, visionMode:string, subject:{id:string,layerId:string}|null}|null}
    */
   getCockpitState(...args) {
     return this._cockpitCoordinator.getCockpitState(...args);
   }
 
   /**
-   * Point Cockpit entry at a requested contact layer before it enters.
-   *
-   * Reuses the filtered Context navigation NEXT already uses, so "cockpit in
-   * that military helicopter" lands on the same contact "next military
-   * helicopter" would. Cockpit flies aircraft only; vessel and installation
-   * layers are refused by name rather than silently ignored.
-   * @param {object} options Retarget request.
-   * @param {string} options.targetLayer Requested contact layer.
-   * @param {string|null} options.aircraftClass Optional class filter.
-   * @param {{layerId: string}|null} options.currentTarget Current tracker.
-   * @param {{layerId: string}|null} options.selectedTarget Pending selection.
-   * @returns {{ok: boolean, retargeted?: boolean, error?: string}} Outcome.
-   */
-  _retargetCockpitEntryLayer(...args) {
-    return this._cockpitCoordinator._retargetCockpitEntryLayer(...args);
-  }
-
-  /**
-   * Controls cockpit entry/exit and context navigation.
-   * @param {'enter'|'exit'|'next'|'previous'|'status'} action - Cockpit action.
+   * Controls cockpit entry and exit.
+   * @param {'enter'|'exit'|'status'} action - Cockpit action.
    * @param {object} [options]
    * @param {string|Symbol|null} [options.notificationToken]
-   * @param {'flights'|'military'|'ais-live-vessels'|null} [options.targetLayer]
-   * @param {string|null} [options.aircraftClass]
-   * @param {{layerId:'flights'|'military',id:string}|null} [options.selectedTarget]
-   * @param {{layerId:'flights'|'military',id:string}|null} [options.rollbackTarget]
+   * @param {{layerId:'flights',id:string}|null} [options.selectedTarget]
+   * @param {{layerId:'flights',id:string}|null} [options.rollbackTarget]
    * @returns {{ok:boolean, action:string, error?:string, state?:object}}
    */
   controlCockpit(...args) {
@@ -1172,13 +978,12 @@ export class ShellFacade {
   }
 
   /**
-   * 500 ms DOM ticker for the traffic sync chip (was per-frame). It also
-   * polls the loading chip as a safety net: a camera-driven layer can flip
-   * its own `stats.loading` without emitting a manager event, and that is
-   * the one loading start the event path cannot see.
+   * 500 ms poll of the loading chip, as a safety net: a camera-driven layer
+   * can flip its own `stats.loading` without emitting a manager event, and
+   * that is the one loading start the event path cannot see.
    */
-  _startTrafficChipTicker() {
-    return this._feedback._startTrafficChipTicker();
+  _startLoadingStatusTicker() {
+    return this._feedback._startLoadingStatusTicker();
   }
 
   /**
@@ -1287,8 +1092,8 @@ export class ShellFacade {
    * established disable lifecycle.
    * @returns {Promise<object>} Aggregate manager lifecycle truth for the batch.
    */
-  clearSelectedLayers(...args) {
-    return this._contextControls?.clearSelectedLayers(...args);
+  clearSelectedLayers() {
+    return this._layerClearing.clear();
   }
 
   resetToGlobeView(...args) {
@@ -1309,7 +1114,7 @@ export class ShellFacade {
     return this._feedback._showToast(message);
   }
 
-  /** One 3D toggle drives BOTH aircraft layers (commercial + military) so all planes flip together. */
+  /** The 3D toggle drives the flights layer. */
   _setModels3dParams(...args) {
     return this._aircraftDisplay._setModels3dParams(...args);
   }

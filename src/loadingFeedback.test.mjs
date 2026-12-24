@@ -13,15 +13,12 @@ import {
   canPresentDeferredStatusNotice,
   createGlobalStatusNotice,
   createLoadingFeedbackState,
-  createTrafficSyncFeedbackState,
   LOADING_FAILURE_DWELL_MS,
   normalizeLayerLoading,
   presentGlobalLoadingStatus,
   presentGlobalStatusNotice,
   presentLoadingFeedback,
   reduceLoadingFeedback,
-  reduceTrafficSyncFeedback,
-  TRAFFIC_SYNC_CONFIRM_MS,
 } from './loadingFeedback.js';
 
 test('universal status notices reuse the standard failure dwell', () => {
@@ -824,199 +821,6 @@ test('a flow failure landing after the roads settle still ends the batch as LOAD
   );
 });
 
-test('keeps cold idle traffic hidden even with a truthful zero-coverage label', () => {
-  let state = createTrafficSyncFeedbackState();
-  const sample = {
-    enabled: true,
-    stats: {
-      loading: false,
-      loadingLabel: 'LIVE · TomTom flow · 0% cov',
-      flowCoveragePct: 0,
-    },
-  };
-  for (const now of [0, 220, 440, 2200])
-    state = reduceTrafficSyncFeedback(state, sample, now);
-  assert.equal(state.visible, false);
-  assert.equal(state.busy, false);
-});
-
-test('shows traffic busy work and one fixed busy-to-idle confirmation', () => {
-  const busySample = {
-    enabled: true,
-    stats: { loading: true, loadingLabel: 'syncing LIVE traffic flow' },
-  };
-  const idleSample = {
-    enabled: true,
-    stats: { loading: false, loadingLabel: 'LIVE · TomTom flow · 0% cov' },
-  };
-  let state = reduceTrafficSyncFeedback(
-    createTrafficSyncFeedbackState(),
-    busySample,
-    100,
-  );
-  assert.deepEqual(
-    { visible: state.visible, progress: state.progressText },
-    { visible: true, progress: '...' },
-  );
-  state = reduceTrafficSyncFeedback(state, busySample, 320);
-  state = reduceTrafficSyncFeedback(state, idleSample, 500);
-  const fixedDeadline = state.confirmationUntil;
-  assert.equal(fixedDeadline, 500 + TRAFFIC_SYNC_CONFIRM_MS);
-  assert.equal(state.progressText, '');
-  state = reduceTrafficSyncFeedback(state, idleSample, 900);
-  assert.equal(state.confirmationUntil, fixedDeadline);
-  state = reduceTrafficSyncFeedback(state, idleSample, fixedDeadline + 1);
-  assert.equal(state.visible, false);
-});
-
-test('the settled traffic chip shows exactly one percentage — the coverage it measured', () => {
-  // "LIVE · TomTom flow · 0% cov" beside a hard-coded "100%" read as a chip
-  // arguing with itself. The 100% was never a measurement: a settled chip is
-  // complete by definition, so the progress slot goes quiet and the label's
-  // coverage figure is the only number left.
-  const idleSample = {
-    enabled: true,
-    stats: { loading: false, loadingLabel: 'LIVE · TomTom flow · 0% cov' },
-  };
-  let state = reduceTrafficSyncFeedback(
-    createTrafficSyncFeedbackState(),
-    {
-      enabled: true,
-      stats: { loading: true, loadingLabel: 'syncing LIVE traffic flow' },
-    },
-    0,
-  );
-  state = reduceTrafficSyncFeedback(state, idleSample, 100);
-  assert.equal(state.visible, true);
-  assert.equal(state.label, 'LIVE · TomTom flow · 0% cov');
-  assert.equal(state.progressText, '');
-  const rendered = `${state.label} ${state.progressText}`.trim();
-  assert.equal(
-    rendered.match(/\d+%/g).length,
-    1,
-    'the settled chip must carry one percentage',
-  );
-  assert.doesNotMatch(rendered, /100%/);
-});
-
-test('an emptied progress slot collapses rather than leaving a min-width stub', () => {
-  // ShellFeedback publishes the empty settled progress
-  // (src/ui/statusChipOwners.test.mjs); the slot must then take no room.
-  const css = readStylesheet(new URL('../style.css', import.meta.url));
-  assert.match(css, /#traffic-sync-progress:empty \{\s*display: none;\s*\}/);
-});
-
-test('work still in flight keeps its progress number beside a label that has none', () => {
-  const state = reduceTrafficSyncFeedback(
-    createTrafficSyncFeedbackState(),
-    {
-      enabled: true,
-      stats: { phaseLabel: 'warming roads', phaseProgressPct: 42 },
-    },
-    0,
-  );
-  assert.deepEqual(
-    { busy: state.busy, label: state.label, progress: state.progressText },
-    { busy: true, label: 'warming roads', progress: '42%' },
-  );
-  assert.doesNotMatch(
-    state.label,
-    /%/,
-    'a busy label must not carry its own percentage',
-  );
-});
-
-test('resets traffic feedback on disable and permits a later fresh cycle', () => {
-  const busy = { enabled: true, stats: { loading: true } };
-  const idle = {
-    enabled: true,
-    stats: { loading: false, loadingLabel: 'simulated traffic' },
-  };
-  let state = reduceTrafficSyncFeedback(
-    createTrafficSyncFeedbackState(),
-    busy,
-    0,
-  );
-  state = reduceTrafficSyncFeedback(state, idle, 100);
-  state = reduceTrafficSyncFeedback(
-    state,
-    { enabled: false, stats: {}, forceShow: true },
-    200,
-  );
-  assert.deepEqual(state, createTrafficSyncFeedbackState());
-  state = reduceTrafficSyncFeedback(state, idle, 300);
-  assert.equal(state.visible, false);
-  state = reduceTrafficSyncFeedback(state, busy, 400);
-  state = reduceTrafficSyncFeedback(state, idle, 500);
-  assert.equal(state.visible, true);
-});
-
-test('new busy work replaces confirmation and force-show remains bounded', () => {
-  const idle = { enabled: true, stats: { loadingLabel: 'simulated traffic' } };
-  const busy = {
-    enabled: true,
-    stats: {
-      phaseProgressPct: -20,
-      prewarmQueueDepth: 1,
-      phaseLabel: 'warming roads',
-    },
-  };
-  let state = reduceTrafficSyncFeedback(
-    createTrafficSyncFeedbackState(),
-    idle,
-    0,
-  );
-  state = reduceTrafficSyncFeedback(state, { ...idle, forceShow: true }, 100);
-  const forcedDeadline = state.confirmationUntil;
-  state = reduceTrafficSyncFeedback(state, { ...idle, forceShow: true }, 300);
-  assert.equal(state.confirmationUntil, forcedDeadline);
-  state = reduceTrafficSyncFeedback(state, busy, 400);
-  assert.deepEqual(
-    { busy: state.busy, progress: state.progressText },
-    { busy: true, progress: '0%' },
-  );
-  state = reduceTrafficSyncFeedback(state, idle, 500);
-  assert.equal(state.confirmationUntil, 500 + TRAFFIC_SYNC_CONFIRM_MS);
-  state = reduceTrafficSyncFeedback(
-    state,
-    idle,
-    500 + TRAFFIC_SYNC_CONFIRM_MS + 1,
-  );
-  assert.equal(state.visible, false);
-});
-
-test('aggregates Street Traffic refresh beside CCTV without changing either owner', () => {
-  const summary = aggregateLayerLoading([
-    {
-      id: 'cctv',
-      name: 'CCTV',
-      enabled: true,
-      lifecycleState: 'enabled',
-      stats: { count: 500, lastUpdate: 10, loading: true },
-    },
-    {
-      id: 'traffic',
-      name: 'Street Traffic',
-      enabled: true,
-      lifecycleState: 'enabled',
-      stats: { count: 4, lastUpdate: 20, loading: true },
-    },
-  ]);
-  assert.deepEqual(summary.activeIds, ['cctv', 'traffic']);
-  assert.equal(summary.refresh, true);
-  const pending = reduceLoadingFeedback(
-    createLoadingFeedbackState(),
-    summary,
-    0,
-  );
-  const visible = reduceLoadingFeedback(pending, summary, 200);
-  assert.deepEqual(presentLoadingFeedback(visible, summary, 200), {
-    state: 'refresh',
-    label: 'REFRESHING LIVE DATA',
-    detail: 'CCTV · Street Traffic',
-  });
-});
-
 // The reducer above is pure and fully covered; its DRIVER lives inside the
 // StyleManager class (a full viewer to instantiate), so — as with the panel
 // stack layout contract — the ticker's lifecycle is pinned against ui.js
@@ -1027,7 +831,7 @@ test('the loading ticker never runs hidden and stops after loading and notices s
     'utf8',
   );
   // Scope every assertion to _armLoadingFeedbackTicker's own body. The
-  // neighbouring _startTrafficChipTicker is a deliberately PERMANENT 500ms
+  // neighbouring _startLoadingStatusTicker is a deliberately PERMANENT 500ms
   // safety-net poll, so its `if (document.hidden) return;` is correct there
   // and must not be confused with this self-stopping ticker's leak.
   const armBody = ui.slice(ui.indexOf('_armLoadingFeedbackTicker() {'));
@@ -1141,72 +945,3 @@ test('guidance does not suppress independent manager and feed failures', () => {
   }
 });
 
-test('ALPR retries show a countdown, preserve other failures, and clear when disabled', () => {
-  const camera = {
-    id: 'alpr-cameras',
-    name: 'ALPR cameras',
-    enabled: true,
-    stats: {
-      status: 'unavailable',
-      error: 'Overpass rate-limited',
-      retryAt: Date.now() + 30000,
-    },
-  };
-  const summary = aggregateLayerLoading([camera]);
-  const view = presentLoadingFeedback(createLoadingFeedbackState(), summary, 0);
-  assert.equal(view.state, 'retry');
-  assert.equal(view.label, 'OVERPASS RATE-LIMITED');
-  assert.match(view.detail, /ALPR cameras · retrying in 30s/);
-  const failed = {
-    visible: true,
-    phase: 'terminal',
-    terminal: 'error',
-    activeIds: ['alpr-cameras', 'flights'],
-  };
-  const otherFailure = aggregateLayerLoading([
-    camera,
-    { id: 'flights', enabled: true, stats: { error: 'Failed' } },
-  ]);
-  assert.equal(
-    presentLoadingFeedback(failed, otherFailure, 0).label,
-    'LOAD FAILED',
-  );
-  assert.equal(
-    presentLoadingFeedback(
-      { ...failed, failedEventIds: ['flights'] },
-      summary,
-      0,
-    ).label,
-    'LOAD FAILED',
-  );
-  assert.equal(
-    presentLoadingFeedback(
-      createLoadingFeedbackState(),
-      aggregateLayerLoading([{ ...camera, enabled: false }]),
-      0,
-    ),
-    null,
-  );
-});
-
-test('ALPR retry success does not inherit its prior error, including turning the layer off', () => {
-  const camera = (stats) => ({ id: 'alpr-cameras', enabled: true, stats });
-  const loading = aggregateLayerLoading([
-    camera({ status: 'loading', loading: true, retrying: true }),
-  ]);
-  let state = reduceLoadingFeedback(createLoadingFeedbackState(), loading, 0);
-  state = reduceLoadingFeedback(state, loading, 200);
-  assert.equal(
-    presentLoadingFeedback(state, loading, 200).label,
-    'RETRYING ALPR CAMERAS',
-  );
-  const done = aggregateLayerLoading([camera({ status: 'ready', count: 3 })]);
-  state = reduceLoadingFeedback(state, done, 300);
-  assert.equal(presentLoadingFeedback(state, done, 300).label, 'LOAD COMPLETE');
-  const stopping = normalizeLayerLoading({
-    ...camera({ status: 'unavailable', error: 'Old failure' }),
-    lifecycleState: 'disabling',
-  });
-  assert.equal(stopping.error, null);
-  assert.equal(stopping.unavailable, false);
-});

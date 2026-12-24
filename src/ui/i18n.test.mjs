@@ -2,6 +2,8 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installVueDom } from '../testSupport/vueDom.mjs';
 
+import he from '../i18n/locales/he.json' with { type: 'json' };
+
 let vue;
 let i18n;
 let applicationI18n;
@@ -22,13 +24,13 @@ test('vue-i18n takes the locale set before it and holds the catalogs', () => {
   const { global } = applicationI18n();
   assert.equal(applicationI18n(), applicationI18n());
   assert.equal(global.locale.value, 'he');
-  assert.equal(global.te('Settings'), true);
-  assert.equal(global.tm('Settings'), 'הגדרות');
+  assert.equal(global.te('Layers'), true);
+  assert.equal(global.tm('Layers'), he['Layers']);
   global.locale.value = 'en';
   assert.equal(i18n.getLocale(), 'en');
   global.locale.value = 'he_IL';
   assert.equal(i18n.getLocale(), 'he');
-  assert.equal(i18n.t('Settings'), 'הגדרות');
+  assert.equal(i18n.t('Layers'), he['Layers']);
   assert.equal(i18n.formatNumber(1234.5), '1,234.5');
   global.locale.value = 'xx';
   assert.equal(i18n.getLocale(), 'en');
@@ -43,7 +45,7 @@ test('a view that translates re-renders when the locale changes', async () => {
   const app = createApp({
     render: () =>
       h('p', [
-        i18n.t('Settings'),
+        i18n.t('Layers'),
         ' / ',
         i18n.tn(
           3,
@@ -53,16 +55,16 @@ test('a view that translates re-renders when the locale changes', async () => {
       ]),
   }).use(applicationI18n());
   app.mount(host);
-  assert.equal(host.textContent, 'Settings / POWER UP · 3 KEYS WAITING');
+  assert.equal(host.textContent, 'Layers / POWER UP · 3 KEYS WAITING');
   i18n.setLocale('he');
   await nextTick();
   assert.equal(
     host.textContent,
-    'הגדרות / שדרוג · \u20683\u2069 מפתחות בהמתנה',
+    `${he['Layers']} / שדרוג · \u20683\u2069 מפתחות בהמתנה`,
   );
   i18n.setLocale('en');
   await nextTick();
-  assert.equal(host.textContent, 'Settings / POWER UP · 3 KEYS WAITING');
+  assert.equal(host.textContent, 'Layers / POWER UP · 3 KEYS WAITING');
   app.unmount();
   host.remove();
 });
@@ -79,7 +81,7 @@ test('unmounting one view keeps the page instance for the others', async () => {
   const mountView = () => {
     const host = document.createElement('div');
     document.body.append(host);
-    const app = createApp({ render: () => h('p', i18n.t('Settings')) });
+    const app = createApp({ render: () => h('p', i18n.t('Layers')) });
     app.use(page).mount(host);
     return { app, host };
   };
@@ -89,9 +91,9 @@ test('unmounting one view keeps the page instance for the others', async () => {
   assert.equal(disposed, 0);
   i18n.setLocale('he');
   await nextTick();
-  assert.equal(second.host.textContent, 'הגדרות');
+  assert.equal(second.host.textContent, he['Layers']);
   const third = mountView();
-  assert.equal(third.host.textContent, 'הגדרות');
+  assert.equal(third.host.textContent, he['Layers']);
   i18n.setLocale('en');
   second.app.unmount();
   third.app.unmount();
