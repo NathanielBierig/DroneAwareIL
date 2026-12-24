@@ -47,6 +47,8 @@ export function createFlightSnapshotRenderer({
   // dropped like a suppressed duplicate. The region fork uses it to keep only
   // low-altitude civil aircraft inside its coverage region.
   acceptObservation = null,
+  // Called once a military lookup a snapshot asked for has loaded.
+  onClassified = () => {},
   groundFloor,
   rendering,
   tracking,
@@ -64,11 +66,15 @@ export function createFlightSnapshotRenderer({
    * stands in for every contact too, and those it has keep their icon and
    * model and ease on from where they are drawn; of those it lacks, only
    * those absence keeps (judged by their newest fix) stay.
+   * `recheck`: the snapshot applied last, judged again now that the military
+   * lookup has loaded. Only what the filter now decides otherwise changes: a
+   * contact already drawn takes no fix twice and none is counted as missed,
+   * and the display delay does not hear of the delivery again.
    */
   return function applySnapshot(
     snapshot,
     viewer,
-    { replace = false, handover = false } = {},
+    { replace = false, handover = false, recheck = false } = {},
   ) {
     // Before init (or after destroy) there is no icon set to draw into.
     if (!flightState._icons) return { count: 0, ids: new Set() };
@@ -85,21 +91,31 @@ export function createFlightSnapshotRenderer({
     const floorWarmPoints = [];
     records.beginSnapshot(snapshot.observedAtMs);
     // Live, the display delay follows how late this delivery's reports are.
-    if (!replace && !followsClock(flightState))
+    if (!replace && !recheck && !followsClock(flightState))
       noteDelivery(flightState, snapshot);
 
     // Classification and display policy consume source-independent observations.
-    refreshMilitaryRegistryIfStale();
+    // The lookup is not waited for: until it has loaded the filter hides every
+    // aircraft, and once it has, `onClassified` has the snapshot judged again.
+    if (!recheck)
+      void refreshMilitaryRegistryIfStale()?.then((loaded) => {
+        if (loaded) onClassified();
+      });
     for (const observation of snapshot.records) {
       const icao24 = observation.id;
       acceptedSnapshotIcaos.add(icao24);
 
       if (acceptObservation && !acceptObservation(observation)) {
+        // A followed aircraft is let go first: its icon, model, label and
+        // trail are drawn apart from the fleet's and would stay behind.
+        if (icao24 === flightState._trackedIcao)
+          tracking._clearTracking(false, { evicted: true });
         if (flightState._icons.has(icao24)) icons._forgetContact(icao24);
         continue;
       }
 
       currentIcaos.add(icao24);
+      if (recheck && flightState._icons.has(icao24)) continue;
       const { prevMeta, meta, groundFlipped, fixEpochMs } = records.receive(
         observation,
         {
@@ -319,9 +335,10 @@ export function createFlightSnapshotRenderer({
         : judged;
     };
     const absentIds = [];
-    for (const icao24 of flightState._icons.ids()) {
-      if (!currentIcaos.has(icao24)) absentIds.push(icao24);
-    }
+    if (!recheck)
+      for (const icao24 of flightState._icons.ids()) {
+        if (!currentIcaos.has(icao24)) absentIds.push(icao24);
+      }
     for (const icao24 of absentIds) {
       const absence = replace
         ? 'remove'
