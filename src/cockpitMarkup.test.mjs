@@ -905,21 +905,6 @@ test('mobile Cockpit prioritizes flight instruments and collision-safe controls'
   );
 });
 
-test('the unread Stories announcement waits until Cockpit closes', () => {
-  assert.match(
-    css,
-    /body\.cockpit-mode #gev-stories #hPop \{\s*display:\s*none;\s*\}/,
-  );
-  const storiesView = fs.readFileSync(
-    path.join(ROOT, 'src', 'ui', 'views', 'StoriesView.vue'),
-    'utf8',
-  );
-  assert.match(
-    storiesView,
-    /async function openExplore\(\) \{[^}]*?if \(await store\.controller\.open\(\)\) markPopSeen\(\);/,
-  );
-});
-
 test('cockpit route direction uses self-contained vector artwork, not a font ligature', () => {
   const match = html.match(/<div id="cockpit-route-direction"[\s\S]*?<\/div>/);
   assert.ok(match, 'cockpit route-direction markup is missing');

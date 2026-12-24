@@ -67,7 +67,7 @@ Feature gates and a few supporting modules live under the same filename pattern:
 
 ```bash
 ls scripts/qa-*.mjs            # gates and their supporting modules
-head -40 scripts/qa-stories.mjs  # what this runnable gate proves and how to run it
+head -40 scripts/qa-gnss.mjs  # what this runnable gate proves and how to run it
 ```
 
 Runnable gate entrypoints document what they assert and how to invoke them.

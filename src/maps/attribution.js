@@ -5,7 +5,7 @@
  */
 
 // Attribution and service rights are documented in DATA_SOURCES.md.
-/** Esri World Imagery's tiles; Stories' card images draw from the same. */
+/** Esri World Imagery's tiles. */
 export const ESRI_TILES =
   'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 /** Esri World Imagery's credit line, as plain text. */

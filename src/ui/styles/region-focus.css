@@ -1,11 +1,10 @@
 /*
  * This fork is a drone airspace map, not the upstream sandbox. Hide the
- * upstream entry points that do not serve it: the Stories promo and button,
- * the API-key prompt chip, and the empty Context panel with its target button
+ * upstream entry points that do not serve it: the API-key
+ * prompt chip, and the empty Context panel with its target button
  * (#right-context-rail). They are hidden, not removed: the app's control
  * services still expect them to exist.
  */
-#gev-stories-host,
 #key-setup-chip,
 #right-context-rail {
   display: none !important;

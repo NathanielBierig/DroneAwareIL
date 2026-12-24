@@ -1622,11 +1622,6 @@ body.cockpit-mode
   ) {
   display: none !important;
 }
-/* The first-visit Stories announcement waits, unread, until Cockpit closes:
-   on a phone it would cover the Display/Radio row. */
-body.cockpit-mode #gev-stories #hPop {
-  display: none;
-}
 body.cockpit-mode #left-panel-stack {
   z-index: 147;
   display: flex;
