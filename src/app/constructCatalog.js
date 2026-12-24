@@ -12,9 +12,6 @@ import { createCivilRegionPolicy } from '../layers/flights/regionFilter.js';
 import { REGION_BBOX } from '../config/region.js';
 import { createApplicationGnssIntegrity } from './layers/gnss.js';
 import { createApplicationDroneAirspace } from './layers/droneAirspace.js';
-import { createOsmOverlayLayers } from '../data/osmOverlays.js';
-import { createInfrastructureLayers } from '../data/infrastructure.js';
-import { localGeoJsonServices } from './localGeojsonServices.js';
 
 /** Serialization metadata for every layer the application catalog constructs. */
 export const APPLICATION_LAYER_METADATA = LAYER_STATE_REGISTRY;
@@ -91,8 +88,6 @@ export function createApplicationCatalog({
           id: 'weather-lightning',
           clock: weatherClock,
         }),
-        ...createOsmOverlayLayers(),
-        ...createInfrastructureLayers(localGeoJsonServices),
       ],
       metadata,
     );

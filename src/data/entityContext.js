@@ -30,12 +30,6 @@ const AIRCRAFT = {
 };
 const KINDS = Object.freeze({
   flights: AIRCRAFT,
-  'local-dams': { kind: msg('dam'), icon: 'factory', headline: ['capacity'] },
-  'local-datacenters': {
-    kind: msg('data centre'),
-    icon: 'factory',
-    headline: ['capacity'],
-  },
   'drone-airspace': {
     kind: msg('airspace'),
     icon: 'pentagon',

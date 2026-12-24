@@ -14,7 +14,7 @@ const { registerEntityContext } = await import('./contextStore.js');
 const { registerPickOwner, unregisterPickOwner, findPickOwner } = await import('./pickRegistry.js');
 const { resolvePickedContext, pickedKindForLayer } = await import('./pickedContext.js');
 
-function manager({ enabled = new Set(['flights', 'local-datacenters']), modules = {} } = {}) {
+function manager({ enabled = new Set(['flights', 'drone-airspace']), modules = {} } = {}) {
   return {
     isEnabled: (id) => enabled.has(id),
     layers: new Map(Object.entries(modules).map(([id, module]) => [id, { name: id, module }])),
@@ -47,17 +47,17 @@ test('an aircraft billboard resolves through its pick owner to a live label', ()
 test('a draw-set item resolves through the context record its meta carries', () => {
   const carrier = { show: true };
   registerEntityContext(carrier, {
-    id: 'local-datacenters:8',
-    layerId: 'local-datacenters',
+    id: 'drone-airspace:8',
+    layerId: 'drone-airspace',
     label: 'Data Center 8',
     latitude: 30.3,
     longitude: -97.5,
   });
   // A draw-set item's hit carries the item's meta as it was given.
-  const picked = { set: 'local-datacenters#1:fills', id: '8', meta: carrier, surface: false };
+  const picked = { set: 'drone-airspace#1:fills', id: '8', meta: carrier, surface: false };
   assert.deepEqual(resolvePickedContext(picked, { dataManager: manager() }), {
-    layerId: 'local-datacenters',
-    id: 'local-datacenters:8',
+    layerId: 'drone-airspace',
+    id: 'drone-airspace:8',
     label: 'Data Center 8',
     kind: 'feature',
     lat: 30.3,

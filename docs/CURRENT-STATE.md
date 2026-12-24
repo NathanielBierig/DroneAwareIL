@@ -2186,40 +2186,6 @@ provider returns an uncached `204 No Content` for `GET /api/google/tiles-token`
 real token providers and before the unknown-API handler, so existing Google
 browser keys, provider-issued tokens, and unrelated API routes remain unchanged.
 
-## Infrastructure marker visibility
-
-Datacenter/dam registration uses fresh reusable factories with the application's
-existing context, overlay and render functions. The scoped package exports do
-not import standalone application globals; see
-[the infrastructure interface](INFRASTRUCTURE-LAYERS.md) for lifecycle and asset
-requirements.
-
-Local GeoJSON layers coalesce concurrent enables into one load. Disabling while
-loading keeps the result hidden; destruction aborts the fetch and rejects late
-parse/add results. Destruction and failed setup remove owned context records,
-so replacing a layer cannot retain stale entities or listeners.
-
-Datacenters and dams retain their full datasets while limiting active marker
-stems per layer: 80 at camera heights of 3,000 km or above, 200 from 200 km,
-and 420 below 200 km. Selection favors existing label priority and nearby
-features, retains stable choices across small camera movements, and refreshes
-during continuous motion. Disable/re-enable resets selection cleanly.
-Close-up stem sizing uses camera-to-feature distance without a 5 km minimum.
-Unchanged overlay entries do not request another frame; moved positions,
-changed membership and re-enabling still publish. Ground sampling waits for
-visible globe tiles to settle, and skips markers whose ground the camera
-cannot see (unseen ground reads through the Earth and would retry every 2 s).
-Ground is tested at loaded globe terrain, or across -9,000 to 9,000 m when the
-globe is hidden, so photoreal views skip only ground well out of view. Until it is
-seen, a stem keeps its unsampled height, which can show for a stem whose base
-is just off screen. Sampling uses valid loaded terrain as a floor while
-retaining rooftop and below-sea-level elevations. A hidden globe does not
-constrain photoreal geometry, and retry work remains bounded. Already sampled
-nearby markers follow higher settled terrain on existing bounded walks, without
-additional GPU samples or timers, when close-up tile detail refines the floor.
-The submarine-cable renderer is unchanged. These limits bound active stem work;
-they do not reduce the materialized entity count or establish an FPS gain.
-
 ## Keyboard interaction and focus
 
 - Enter on the map-source disclosure opens immediately. A short Space press
@@ -3484,13 +3450,9 @@ Historical planning documents may not match runtime behavior.
 | Rail 🚆                              | Live operator train positions (GPS, or station reports for Irish Rail) and trip updates, trains only, with opt-in route packs built from static GTFS (30 keyless feeds, all on, 28 out of the box; `src/data/railFeeds.js`)                                                                                                                                                                                                                                                                                                                                                                                | `src/layers/rail/` via `src/app/layers/rail.js`                                                                                                           | `/api/rail`                                                                                                                  | 15s (poll + delayed playback)                                                                                               |
 | Bikeshare 🚲                         | GBFS (Lyft + BCycle + Social Bicycles + PBSC incl. Bike Share Toronto, Bike Itaú (Brazil), Bicing (Barcelona) and seven other Spanish cities + Urban Sharing, Entur, JCDecaux (Lillestrøm, Valencia, Seville) + nextbike (AMBici))                                                                                                                                                                                                                                                                                                                                                                         | `src/data/bikeshare.js`                                                                                                                                   | `/api/gbfs`                                                                                                                  | 60s                                                                                                                         |
 | Directions 🧭                        | OSRM on FOSSGIS servers (OpenStreetMap)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `src/data/directions.js`                                                                                                                                  | `/api/route` (`steps=1`)                                                                                                     | on placement / mode change                                                                                                  |
-| Datacenters ▣                        | OSM extract (bundled)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `src/data/infrastructure.js`                                                                                                                              | —                                                                                                                            | static                                                                                                                      |
-| Dams ▰                               | OpenInfraMap/OSM extract (bundled)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `src/data/infrastructure.js`                                                                                                                              | —                                                                                                                            | static                                                                                                                      |
 | Submarine Cables ◠                   | TeleGeography public map (bundled)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `src/data/telegeographySubmarineCables.js`                                                                                                                | —                                                                                                                            | static                                                                                                                      |
 | Wind 🌬                               | NOAA GFS 10 m wind (keyless, 0.25°→1° grid; animated particles)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `src/data/wind.js`                                                                                                                                        | `/api/wind`                                                                                                                  | 1 h (forecast cycle)                                                                                                        |
 | GNSS Integrity 📡 (`gnss-integrity`) | adsb.lol point snapshot, low navigation accuracy binned per H3 res-4 hexagon (GEV NIC/NACp threshold + gpsjam.org grid, formula and bands, keyless, ODbL)                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `src/layers/gnss/` via `src/app/layers/gnss.js`                                                                                                           | `/api/gnss-integrity`                                                                                                        | camera-driven (600 ms debounce, minimum 2.5 s between reads) + 60s poll (server cache 60 s; 30 min rolling window)          |
-| Sea Marks ⚓ (`sea-marks`)           | OpenSeaMap seamark raster tiles (keyless; CC BY-SA 2.0 tiles, OSM data ODbL)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `src/data/osmOverlays.js`                                                                                                                                 | — (browser-direct tiles)                                                                                                     | on view (Cesium tile requests; no polling)                                                                                  |
-| Ski Pistes ⛷ (`ski-pistes`)          | OpenSnowMap piste raster tiles (keyless; CC BY-SA tiles, OSM data ODbL; no bulk download)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `src/data/osmOverlays.js`                                                                                                                                 | — (browser-direct tiles)                                                                                                     | on view (Cesium tile requests; no polling)                                                                                  |
 | Fire Perimeters 🔥                   | NIFC WFIGS current interagency perimeters (keyless, paged past the 2000-record cap); InciWeb catalog + incident page origin and update time checks for verified incident-page links                                                                                                                                                                                                                                                                                                                                                                                                                        | `src/layers/perimeters/` via `src/app/layers/perimeters.js`                                                                                               | `/api/fire-perimeters` + `/api/fire-perimeters/inciweb/*`                                                                    | 5 min (server caches: catalog 1 h; publication 30 min)                                                                      |
 | Prohibited & Restricted Airspace 🚫  | FAA Special Use Airspace prohibited (P) and restricted (R) zones (keyless FeatureServer, simplified geometry)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `src/layers/droneAirspace/` via `src/app/layers/droneAirspace.js`                                                                                         | `/api/drone-airspace`                                                                                                        | 1 h (server cache 1 h; stale-on-error)                                                                                      |
 
@@ -4490,13 +4452,10 @@ identity instead of falling through to a historical minority. Disjoint clusters
 also receive fresh identity; sequential fresh IDs are allocated in canonical
 membership/station order so input permutations do not rename them.
 
-Bundled datasets live in `src/data/local_data/` with per-folder provenance READMEs; they are lazily loaded via `src/data/localGeojsonCore.js` (Vite `?url` assets) when toggled on.
+Bundled datasets live in `src/data/local_data/` with per-folder provenance READMEs.
 
 A bundled dataset that fails to load is a broken install, not a blip, so it is
-never swallowed: `localGeojson.js` guards `response.ok`, reports `error` +
-`lastUpdate` through `getStats()` (UNAVAILABLE chip, not a green ON over an
-empty globe), and commits its Cesium data source only after setup completes so
-a partial failure retries on the next enable. The two non-layer packs
+never swallowed. The two non-layer packs
 (`naturalEarthRegions.js`, `neighborhoodPolygons.js`) have no stats contract to
 report into, so they instead refuse to memoize a failure —
 `src/data/retryableLoad.js` caches success permanently and retries a failed
@@ -5734,7 +5693,7 @@ through explicit aliases. Geometry-union evidence stays zoom-scoped. Parent name
 remain available across same-zoom pans. Wide views use a viewport-culled, area-ranked grid of at most 512
 point primitives and 24 decluttered titles. Wide-point and polygon titles share
 one world-overlay source using the same ambient-card entries, paint lane and persistent
-label arbitration as datacenters and dams, with a 24-title source ceiling.
+label arbitration, with a 24-title source ceiling.
 Camera changes reproject existing markers and titles without source loads or
 per-frame allocation. Selection promotes the record’s own entry to a selected card;
 clicking empty ground restores its ambient title without a second readout. Selected
@@ -5746,8 +5705,8 @@ polygons remain “Military area”.
 
 OSM-derived layers share one OpenStreetMap data attribution entry. Displayed
 OSM data retains a short inline OpenStreetMap credit, plus OpenMapTiles while
-OpenFreeMap tiles are used; its display follows the existing map-credit rules. Routing, Warendorf cameras,
-datacenters and dams retain that shared credit while displayed.
+OpenFreeMap tiles are used; its display follows the existing map-credit rules. Routing and Warendorf cameras
+retain that shared credit while displayed.
 
 Military fragments stitch by source identity. Different mapped parcels merge only
 when their footprints touch or contain one another, never across a seam tolerance gap.

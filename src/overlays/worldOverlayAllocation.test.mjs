@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { LOCAL_OVERLAY_COHORT_LIMIT } from '../data/localGeojsonCore.js';
 import { isCalibratedAllocationRuntime } from '../../scripts/run-unit-tests.mjs';
+
+/** Two card sources of 160 entries each, as the budgets were calibrated. */
+const AMBIENT_CARDS = 320;
 
 /**
  * Phase-2 entry gate: a steady moving-source frame must not allocate in
@@ -69,18 +71,18 @@ const WORKLOADS = [
     saturated: true,
   },
   {
-    name: 'with both local infrastructure sources live',
-    profile: 'local-infrastructure',
-    entries: LOCAL_OVERLAY_COHORT_LIMIT * 2,
-    candidates: LOCAL_OVERLAY_COHORT_LIMIT * 2,
+    name: 'with two ambient card sources live',
+    profile: 'ambient-cards',
+    entries: AMBIENT_CARDS,
+    candidates: AMBIENT_CARDS,
     maxBytesPerFrame: 49_000,
     saturated: true,
   },
   {
-    name: 'with infrastructure and a tracked readout live',
+    name: 'with ambient cards and a tracked readout live',
     profile: 'tracked',
-    entries: LOCAL_OVERLAY_COHORT_LIMIT * 2,
-    candidates: LOCAL_OVERLAY_COHORT_LIMIT * 2,
+    entries: AMBIENT_CARDS,
+    candidates: AMBIENT_CARDS,
     maxBytesPerFrame: 55_000,
     saturated: true,
   },

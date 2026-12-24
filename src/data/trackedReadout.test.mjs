@@ -208,7 +208,7 @@ test('a selected static context publishes no tracked card, and destroy clears th
     initTrackedReadout(viewer);
     const setsBefore = recorder.calls.filter(({ op }) => op === 'set').length;
     fakeWindow.dispatchEvent(new CustomEvent('gev:entity-selected', {
-      detail: { layerId: 'local-dams', entity: site },
+      detail: { layerId: 'drone-airspace', entity: site },
     }));
     assert.equal(recorder.calls.filter(({ op }) => op === 'set').length, setsBefore);
 

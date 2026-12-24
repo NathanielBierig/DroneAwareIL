@@ -196,8 +196,8 @@ function encode(state) {
 
 test('production registry is exact, canonical, and rejects incomplete contracts', async () => {
   assert.equal(validateLayerStateRegistry(), true);
-  assert.equal(REGISTERED_LAYER_IDS.length, 11);
-  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 11);
+  assert.equal(REGISTERED_LAYER_IDS.length, 7);
+  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 7);
   assert.deepEqual(REGISTERED_LAYER_IDS, [...REGISTERED_LAYER_IDS].sort());
   assert.deepEqual(LEGACY_LAYER_STATE_TOKENS, {
     'ais-live-vessels': 'a',
@@ -389,26 +389,26 @@ test('production registry is exact, canonical, and rejects incomplete contracts'
   );
 
   const manager = new DataLayerManager({});
-  manager.register(fakeLayer('local-dams'));
+  manager.register(fakeLayer('drone-airspace'));
   assert.throws(
-    () => manager.register(fakeLayer('local-dams')),
+    () => manager.register(fakeLayer('drone-airspace')),
     /Duplicate data-layer id/,
   );
   await assert.rejects(
-    manager.restoreLayerState('local-dams', { enabled: true }),
+    manager.restoreLayerState('drone-airspace', { enabled: true }),
     /finalized/,
   );
   assert.throws(() => manager.finalizeRegistrations([]), /registry mismatch/);
   assert.throws(
     () =>
       manager.finalizeRegistrations([
-        { id: 'local-dams', disposition: 'default' },
+        { id: 'drone-airspace', disposition: 'default' },
       ]),
     /Invalid layer serialization disposition/,
   );
   assert.equal(
     manager.finalizeRegistrations([
-      { id: 'local-dams', disposition: 'enabled-only' },
+      { id: 'drone-airspace', disposition: 'enabled-only' },
     ]),
     true,
   );
@@ -418,9 +418,9 @@ test('production registry is exact, canonical, and rejects incomplete contracts'
     /not authorized/,
   );
   const qaManager = new DataLayerManager({}, { allowQaRegistration: true });
-  qaManager.register(fakeLayer('local-dams'));
+  qaManager.register(fakeLayer('drone-airspace'));
   qaManager.finalizeRegistrations([
-    { id: 'local-dams', disposition: 'enabled-only' },
+    { id: 'drone-airspace', disposition: 'enabled-only' },
   ]);
   qaManager.registerForQa(fakeLayer('wind'));
   assert.equal(qaManager.layers.has('wind'), true);
@@ -446,7 +446,7 @@ test('v2 codec distinguishes absent from empty and keeps canonical deterministic
   });
 
   const first = normalizeLayerState({
-    enabledLayerIds: ['sea-marks', 'wind', 'local-dams', 'wind'],
+    enabledLayerIds: ['gnss-integrity', 'wind', 'drone-airspace', 'wind'],
     options: {
       'weather-satellite': { infrared: 37, opacity: 'light' },
       wind: { paused: true, overlay: 'temperature', model: 'ifs' },
@@ -454,7 +454,7 @@ test('v2 codec distinguishes absent from empty and keeps canonical deterministic
     },
   });
   const second = normalizeLayerState({
-    enabledLayerIds: ['local-dams', 'wind', 'sea-marks'],
+    enabledLayerIds: ['drone-airspace', 'wind', 'gnss-integrity'],
     options: {
       flights: { models3d: true, models3dMode: 'all' },
       wind: { model: 'ifs', overlay: 'temperature', paused: true },
@@ -507,8 +507,8 @@ test('malformed enabled-layer lists reject the entire payload', () => {
     );
   }
   assert.deepEqual(
-    decodeLayerStateParams(new URLSearchParams('v=2&l=k.q')).enabledLayerIds,
-    ['local-dams', 'wind'],
+    decodeLayerStateParams(new URLSearchParams('v=2&l=k.8')).enabledLayerIds,
+    ['drone-airspace', 'wind'],
   );
   for (const fields of ['l=f&l=f', 'l=f&l=unknown', 'l=&l=f']) {
     assert.equal(
@@ -524,7 +524,7 @@ test('an old share link naming removed layers opens with the layers that remain'
   const retired = Object.entries(LAYER_STATE_TOKEN_RESERVATIONS).filter(
     ([, token]) => !registered.has(token),
   );
-  assert.ok(retired.length >= 21, 'the removed layers stay reserved');
+  assert.ok(retired.length >= 32, 'the removed layers stay reserved');
   for (const [id, token] of retired) {
     // On its own, beside a kept layer, and with options nobody reads any more.
     for (const [fields, expected] of [
@@ -552,10 +552,10 @@ test('an old share link naming removed layers opens with the layers that remain'
 test('unknown and forbidden option fields are ignored while missing options use codec defaults', () => {
   const decoded = decodeLayerStateParams(
     new URLSearchParams(
-      'v=2&l=k.q&lo=k.o.t_k.z.1_z.c.1_f.e.1_f.m.a_o.i.35_r.f.n',
+      'v=2&l=k.8&lo=k.o.t_k.z.1_z.c.1_f.e.1_f.m.a_o.i.35_r.f.n',
     ),
   );
-  assert.deepEqual(decoded.enabledLayerIds, ['local-dams', 'wind']);
+  assert.deepEqual(decoded.enabledLayerIds, ['drone-airspace', 'wind']);
   assert.deepEqual(decoded.options.wind, {
     model: 'gfs',
     overlay: 'temperature',
@@ -1102,7 +1102,7 @@ test('explicit manager params and visibility revoke module-owned pending trackin
 
 test('share payload wins over local, passive restore writes nothing, and explicit success persists', async () => {
   const local = createDefaultLayerState();
-  local.enabledLayerIds = ['sea-marks'];
+  local.enabledLayerIds = ['gnss-integrity'];
   const storage = memoryStorage(serializeStoredLayerState(local));
   const manager = productionManager();
   const share = shareSink();
@@ -1115,23 +1115,23 @@ test('share payload wins over local, passive restore writes nothing, and explici
   assert.deepEqual(storage.writes, []);
   assert.equal(share.provider().enabledLayerIds.length, 0);
 
-  await manager.setEnabled('local-dams', true, { origin: 'user' });
+  await manager.setEnabled('drone-airspace', true, { origin: 'user' });
   assert.deepEqual(coordinator.getDurableState().enabledLayerIds, [
-    'local-dams',
+    'drone-airspace',
   ]);
   assert.equal(storage.writes.length, 1);
 
-  await manager.setEnabled('sea-marks', true, { origin: 'scene' });
+  await manager.setEnabled('gnss-integrity', true, { origin: 'scene' });
   assert.equal(storage.writes.length, 1);
   assert.deepEqual(coordinator.getDurableState().enabledLayerIds, [
-    'local-dams',
+    'drone-airspace',
   ]);
 
-  await manager.setEnabled('sea-marks', true, { origin: 'tool' });
+  await manager.setEnabled('gnss-integrity', true, { origin: 'tool' });
   assert.equal(storage.writes.length, 2);
   assert.deepEqual(coordinator.getDurableState().enabledLayerIds, [
-    'local-dams',
-    'sea-marks',
+    'drone-airspace',
+    'gnss-integrity',
   ]);
 
   manager.setLayerParams(
@@ -1166,7 +1166,7 @@ test('share payload wins over local, passive restore writes nothing, and explici
 
 test('absent share payload restores local state without rewriting it', async () => {
   const local = createDefaultLayerState();
-  local.enabledLayerIds = ['local-dams', 'wind'];
+  local.enabledLayerIds = ['drone-airspace', 'wind'];
   local.options.wind = { model: 'ifs', overlay: 'speed' };
   const storage = memoryStorage(serializeStoredLayerState(local));
   const manager = productionManager();
@@ -1175,7 +1175,7 @@ test('absent share payload restores local state without rewriting it', async () 
   });
   const results = await coordinator.start();
   assert.equal(coordinator.source, 'local');
-  assert.equal(manager.isEnabled('local-dams'), true);
+  assert.equal(manager.isEnabled('drone-airspace'), true);
   assert.equal(manager.isEnabled('wind'), true);
   assert.deepEqual(manager.getLayerParams('wind'), {
     model: 'ifs',
@@ -1194,7 +1194,7 @@ test('absent share payload restores local state without rewriting it', async () 
 
 test('historical share payload suppresses unrelated local layer preferences', async () => {
   const local = createDefaultLayerState();
-  local.enabledLayerIds = ['sea-marks', 'wind'];
+  local.enabledLayerIds = ['gnss-integrity', 'wind'];
   const storage = memoryStorage(serializeStoredLayerState(local));
   const manager = productionManager();
   const coordinator = new LayerStateCoordinator(manager, shareSink(), {
@@ -1217,20 +1217,20 @@ test('one layer failure is isolated from sibling restoration', async () => {
     },
   });
   const state = createDefaultLayerState();
-  state.enabledLayerIds = ['wind', 'local-dams'];
+  state.enabledLayerIds = ['wind', 'drone-airspace'];
   const coordinator = new LayerStateCoordinator(manager, shareSink(), {
     storage: memoryStorage(),
   });
   const results = await coordinator.start({ shareLayerState: state });
   assert.equal(manager.isEnabled('wind'), false);
-  assert.equal(manager.isEnabled('local-dams'), true);
+  assert.equal(manager.isEnabled('drone-airspace'), true);
   const failed = results.find((result) => result.layerId === 'wind');
   assert.equal(failed.succeeded, false);
   assert.equal(failed.phase, 'init');
   assert.equal(failed.errorClass, 'Error');
   assert.equal(failed.error, 'missing key');
   assert.equal(
-    results.find((result) => result.layerId === 'local-dams').succeeded,
+    results.find((result) => result.layerId === 'drone-airspace').succeeded,
     true,
   );
   coordinator.destroy();
@@ -1241,7 +1241,7 @@ test('later explicit visibility during delayed restore wins for that layer only'
   const manager = productionManager();
   const storage = memoryStorage();
   const state = createDefaultLayerState();
-  state.enabledLayerIds = ['wind', 'local-dams'];
+  state.enabledLayerIds = ['wind', 'drone-airspace'];
   const coordinator = new LayerStateCoordinator(manager, shareSink(), {
     storage,
     restoreGate: gate.promise,
@@ -1251,7 +1251,7 @@ test('later explicit visibility during delayed restore wins for that layer only'
   gate.resolve();
   const results = await restore;
   assert.equal(manager.isEnabled('wind'), false);
-  assert.equal(manager.isEnabled('local-dams'), true);
+  assert.equal(manager.isEnabled('drone-airspace'), true);
   assert.equal(
     results.find((result) => result.layerId === 'wind').cancellationReason,
     'superseded',
@@ -2440,17 +2440,17 @@ test('Clear All drops a saved layer a context mode had already switched off', as
   const sink = shareSink();
   const coordinator = new LayerStateCoordinator(manager, sink, { storage });
   await coordinator.start();
-  await manager.setEnabled('local-dams', true, { origin: 'user' });
+  await manager.setEnabled('drone-airspace', true, { origin: 'user' });
   await manager.setEnabled('flights', true, { origin: 'user' });
   assert.deepEqual(coordinator.getDurableState().enabledLayerIds, [
+    'drone-airspace',
     'flights',
-    'local-dams',
   ]);
   // Context isolation is a temporary, passive takeover: the saved choice stays.
-  await manager.setEnabled('local-dams', false, { origin: 'programmatic' });
+  await manager.setEnabled('drone-airspace', false, { origin: 'programmatic' });
   assert.deepEqual(coordinator.getDurableState().enabledLayerIds, [
+    'drone-airspace',
     'flights',
-    'local-dams',
   ]);
 
   const updatesBefore = sink.updates;
@@ -2485,7 +2485,7 @@ test('Clear All drops a saved layer a dependency release superseded mid-batch', 
   const sink = shareSink();
   const coordinator = new LayerStateCoordinator(manager, sink, { storage });
   await coordinator.start();
-  await manager.setEnabled('local-dams', true, { origin: 'user' });
+  await manager.setEnabled('drone-airspace', true, { origin: 'user' });
   await manager.setEnabled('flights', true, { origin: 'user' });
   await manager.setEnabled('wind', true, { origin: 'user' });
 
@@ -2508,17 +2508,19 @@ test('Clear All keeps a layer a newer explicit request turned back on', async ()
     storage: memoryStorage(),
   });
   await coordinator.start();
-  await manager.setEnabled('local-dams', true, { origin: 'user' });
+  await manager.setEnabled('drone-airspace', true, { origin: 'user' });
   await manager.setEnabled('flights', true, { origin: 'user' });
   const clearing = manager.clearSelectedLayers({ origin: 'user' });
   // A direct request issued during the batch owns its layer.
-  const reenable = manager.setEnabled('local-dams', true, { origin: 'user' });
+  const reenable = manager.setEnabled('drone-airspace', true, {
+    origin: 'user',
+  });
   await Promise.all([clearing, reenable]);
-  assert.deepEqual([...manager.getEnabledLayerIds()], ['local-dams']);
+  assert.deepEqual([...manager.getEnabledLayerIds()], ['drone-airspace']);
   assert.deepEqual(coordinator.getDurableState().enabledLayerIds, [
-    'local-dams',
+    'drone-airspace',
   ]);
-  assert.equal(enabledLayerParam(sink), 'q');
+  assert.equal(enabledLayerParam(sink), '8');
   coordinator.destroy();
 });
 
@@ -2546,7 +2548,7 @@ test('Clear All cancels a saved restore still waiting to start', async () => {
     storage: memoryStorage(),
     restoreGate: gate.promise,
   });
-  const params = new URLSearchParams('v=2&l=f.q');
+  const params = new URLSearchParams('v=2&l=f.8');
   const restore = coordinator.start({
     shareLayerState: decodeLayerStateParams(params),
   });
@@ -2554,7 +2556,7 @@ test('Clear All cancels a saved restore still waiting to start', async () => {
   assert.deepEqual(coordinator.getDurableState().enabledLayerIds, []);
   gate.resolve();
   const results = await restore;
-  for (const id of ['local-dams', 'flights']) {
+  for (const id of ['drone-airspace', 'flights']) {
     assert.equal(
       results.find((result) => result.layerId === id).succeeded,
       false,
@@ -2579,44 +2581,47 @@ function managerWithout(withheld) {
 }
 
 test('layers the application did not register are never restored, stored or shared', async () => {
-  const manager = managerWithout(['local-dams']);
+  const manager = managerWithout(['drone-airspace']);
   const storage = memoryStorage();
   const share = shareSink();
   const coordinator = new LayerStateCoordinator(manager, share, { storage });
   const incoming = createDefaultLayerState();
-  incoming.enabledLayerIds = ['local-dams', 'sea-marks'];
+  incoming.enabledLayerIds = ['drone-airspace', 'gnss-integrity'];
   await coordinator.start({ shareLayerState: incoming });
 
   assert.deepEqual(coordinator.getDurableState().enabledLayerIds, [
-    'sea-marks',
+    'gnss-integrity',
   ]);
-  assert.deepEqual(share.provider().enabledLayerIds, ['sea-marks']);
-  assert.equal(manager.layers.has('local-dams'), false);
+  assert.deepEqual(share.provider().enabledLayerIds, ['gnss-integrity']);
+  assert.equal(manager.layers.has('drone-airspace'), false);
 
   await manager.setEnabled('wind', true, { origin: 'user' });
   const [[, written]] = storage.writes;
   assert.deepEqual(parseStoredLayerState(written).enabledLayerIds, [
-    'sea-marks',
+    'gnss-integrity',
     'wind',
   ]);
-  assert.deepEqual(share.provider().enabledLayerIds, ['sea-marks', 'wind']);
+  assert.deepEqual(share.provider().enabledLayerIds, [
+    'gnss-integrity',
+    'wind',
+  ]);
 
   await coordinator.applyShareLayerState({ shareLayerState: incoming });
   assert.deepEqual(coordinator.getDurableState().enabledLayerIds, [
-    'sea-marks',
+    'gnss-integrity',
   ]);
   coordinator.destroy();
 
   const saved = createDefaultLayerState();
-  saved.enabledLayerIds = ['local-dams', 'sea-marks'];
+  saved.enabledLayerIds = ['drone-airspace', 'gnss-integrity'];
   const local = new LayerStateCoordinator(
-    managerWithout(['local-dams']),
+    managerWithout(['drone-airspace']),
     shareSink(),
     { storage: memoryStorage(serializeStoredLayerState(saved)) },
   );
   await local.start();
   assert.equal(local.source, 'local');
-  assert.deepEqual(local.getDurableState().enabledLayerIds, ['sea-marks']);
+  assert.deepEqual(local.getDurableState().enabledLayerIds, ['gnss-integrity']);
   local.destroy();
 });
 
@@ -2627,11 +2632,11 @@ test('an application with every layer registered keeps every requested layer', a
     { storage: memoryStorage() },
   );
   const incoming = createDefaultLayerState();
-  incoming.enabledLayerIds = ['local-dams', 'sea-marks'];
+  incoming.enabledLayerIds = ['drone-airspace', 'gnss-integrity'];
   await coordinator.start({ shareLayerState: incoming });
   assert.deepEqual(coordinator.getDurableState().enabledLayerIds, [
-    'local-dams',
-    'sea-marks',
+    'drone-airspace',
+    'gnss-integrity',
   ]);
   coordinator.destroy();
 });
@@ -2644,15 +2649,15 @@ test('start layers turn on when nothing names any, and are never written as the 
   });
   const results = await coordinator.start({
     allowLocalState: false,
-    startLayerIds: ['local-dams', 'sea-marks', 'not-a-layer'],
+    startLayerIds: ['drone-airspace', 'gnss-integrity', 'not-a-layer'],
   });
   assert.equal(coordinator.source, 'start');
   assert.deepEqual(coordinator.getDurableState().enabledLayerIds, [
-    'local-dams',
-    'sea-marks',
+    'drone-airspace',
+    'gnss-integrity',
   ]);
-  assert.equal(manager.isEnabled('local-dams'), true);
-  assert.equal(manager.isEnabled('sea-marks'), true);
+  assert.equal(manager.isEnabled('drone-airspace'), true);
+  assert.equal(manager.isEnabled('gnss-integrity'), true);
   assert.equal(
     results.every((result) => result.persistenceWrite === false),
     true,
@@ -2671,10 +2676,10 @@ test('a shared layer payload wins over start layers', async () => {
   await coordinator.start({
     shareLayerState: shared,
     allowLocalState: false,
-    startLayerIds: ['local-dams'],
+    startLayerIds: ['drone-airspace'],
   });
   assert.equal(coordinator.source, 'share');
   assert.deepEqual(coordinator.getDurableState().enabledLayerIds, ['wind']);
-  assert.equal(manager.isEnabled('local-dams'), false);
+  assert.equal(manager.isEnabled('drone-airspace'), false);
   coordinator.destroy();
 });

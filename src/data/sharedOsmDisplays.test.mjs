@@ -1,19 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from 'cesium';
-import { showOsmCredit, hideOsmCredit } from './dataCredits.js';
 import { bindFakeCesiumCredits, fakeCesiumCredits } from '../testSupport/fakeCreditsPort.mjs';
 import { fakeDrawPort } from '../testSupport/fakeDrawPort.mjs';
-import { bindFakeGroundRenderer } from '../testSupport/fakeGroundRenderer.mjs';
 import { bindRenderer } from '../render/rendererOf.js';
-import { createInfrastructureLayers } from './infrastructure.js';
 import { createWorldAnnotationRenderer } from '../annotations/worldAnnotationRenderer.js';
-// The infrastructure layers take clicks through the input port, which their
-// fake renderer leaves to the Cesium adapter's factories.
-import '../render/cesium/camera.js';
 
 const noop = () => {};
-const overlayHost = { setEntries: noop, setVisible: noop, clearSource: noop };
 function viewer(t, ports = null) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   for (const name of ['HTMLCanvasElement', 'HTMLImageElement', 'ImageBitmap', 'OffscreenCanvas']) {
@@ -37,21 +30,6 @@ function viewer(t, ports = null) {
 function assertCredit(v) {
   assert.ok(v.credits.some((credit) => credit.showOnScreen && credit.html.includes('>© OpenStreetMap<')));
 }
-for (const index of [0, 1]) test(`${index ? 'dams' : 'datacenters'} introduce the shared OSM credit when data displays`, async (t) => {
-  // They draw through the renderer's ports: a fake one, with the credits.
-  const ground = bindFakeGroundRenderer({});
-  t.after(ground.unbind);
-  const { capabilities, canvas, draw, frame, camera, query, globe } = ground.renderer;
-  const v = viewer(t, { capabilities, canvas, draw, frame, camera, query, globe });
-  t.mock.method(globalThis, 'fetch', async () => ({ ok: true, text: async () => JSON.stringify({ type: 'Feature', id: 'test', properties: { name: 'Site' }, geometry: { type: 'Polygon', coordinates: [[[0, 0], [0.01, 0], [0, 0.01], [0, 0]]] } }) }));
-  const layer = createInfrastructureLayers({ overlayHost, registerEntityContext: noop, selectEntityContext: noop, clearSelectedEntityContextForLayer: noop, removeEntityContextsForLayer: noop, governorRequestRender: noop, showOsmCredit, hideOsmCredit })[index];
-  await layer.enable(v);
-  assert.equal(layer.getStats().count, 1);
-  assertCredit(v);
-  layer.destroy(v);
-  assert.equal(v.credits.filter(c => c.showOnScreen).length, 0);
-});
-
 test('voice route geometry introduces the shared OSM credit', (t) => {
   const v = viewer(t, { draw: fakeDrawPort() }), renderer = createWorldAnnotationRenderer(v);
   renderer.add({ id: 'route', type: 'route', color: 'primary', anchor: { lat: 0, lon: 0 }, path: [{ lat: 0, lon: 0 }, { lat: 0.01, lon: 0.01 }] });

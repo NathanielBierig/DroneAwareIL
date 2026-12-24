@@ -1705,11 +1705,11 @@ test('FIRMS and vessels enlarge the ambient-card lane under an explicit aggregat
       collisionGroup: 'ambient-card',
     };
   });
-  setOverlayEntries('local-datacenters', makeEntries('dc'), {
+  setOverlayEntries('cards-a', makeEntries('dc'), {
     cohortLimit: 160,
     collisionCapacity: 96,
   });
-  setOverlayEntries('local-dams', makeEntries('dam'), {
+  setOverlayEntries('cards-b', makeEntries('dam'), {
     cohortLimit: 160,
     collisionCapacity: 96,
   });
@@ -2354,12 +2354,12 @@ test('promoting an ambient entry to selected paints it once with no fading dupli
     initWorldOverlay(env.viewer);
     const entry = { id: 'site', position: position(), title: 'One site', variant: 'card', collisionGroup: 'ambient-card', horizonCull: false, edgeFade: false };
     const paint = () => { env.ctx.calls.length = 0; env.postRender.raise(); return env.ctx.calls.filter(([op, text]) => op === 'fillText' && text === 'One site').length; };
-    setOverlayEntries('local-dams', [entry]); paint(); env.advanceTime(200);
+    setOverlayEntries('cards-b', [entry]); paint(); env.advanceTime(200);
     assert.equal(paint(), 1);
-    setOverlayEntries('local-dams', [{ ...entry, variant: 'selected', selected: true }]);
+    setOverlayEntries('cards-b', [{ ...entry, variant: 'selected', selected: true }]);
     assert.equal(paint(), 1, 'no ambient exit tail in the selected paint lane');
     env.advanceTime(100); assert.equal(paint(), 1);
-    setOverlayEntries('local-dams', [entry]); paint(); env.advanceTime(200);
+    setOverlayEntries('cards-b', [entry]); paint(); env.advanceTime(200);
     assert.equal(paint(), 1, 'deselect restores the ambient card without re-entry cooldown');
   } finally { env.cleanup(); }
 });

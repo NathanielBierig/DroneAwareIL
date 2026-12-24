@@ -12,7 +12,7 @@
  * `scene.sampleHeight` / `pickFromRay` render into keeps its last list the
  * same way, until the next height sample.
  *
- * Measured (production build, heap after GC, Data Centers on → off): 116 MiB
+ * Measured (production build, heap after GC, a dense marker layer on → off): 116 MiB
  * kept on main, 13 MiB with this module; heap snapshots traced the entities
  * through `View.frustumCommandsList` and `Picking._pickOffscreenView`.
  *

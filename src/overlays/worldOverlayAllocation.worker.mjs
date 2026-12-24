@@ -7,10 +7,6 @@ import {
   setOverlayEntries,
 } from './worldOverlay.js';
 import {
-  LOCAL_OVERLAY_COHORT_LIMIT,
-  createLocalInfrastructureOverlayEntry,
-} from '../data/localGeojsonCore.js';
-import {
   createTrackedOverlayEntry,
   TRACKED_OVERLAY_SOURCE_ID,
   TRACKED_OVERLAY_SOURCE_OPTIONS,
@@ -310,68 +306,82 @@ function buildWorkload(count) {
   return { entries, positions, drifts };
 }
 
-function buildLocalInfrastructureWorkload(count) {
-  const workload = buildWorkload(count);
-  const split = Math.ceil(count / 2);
-  const datacenters = [];
-  const dams = [];
-  for (let index = 0; index < workload.entries.length; index++) {
-    const sourceId = index < split ? 'local-datacenters' : 'local-dams';
-    const isDatacenter = sourceId === 'local-datacenters';
-    const entry = createLocalInfrastructureOverlayEntry({
-      id: `${isDatacenter ? 'dc' : 'dam'}-${index}`,
-      layerId: sourceId,
-      position: workload.entries[index].position,
-      properties: isDatacenter
-        ? {
-            tags: {
-              name: `DC ${1000 + index}`,
-              operator: `Operator ${index % 17}`,
-              'capacity:it_load': `${20 + (index % 40)} MW`,
-            },
-          }
-        : {
-            name: `Dam ${1000 + index}`,
-            tags: { associated_river: `River ${index % 23}` },
-          },
-      priority: index % 7,
-      accent: isDatacenter ? '#00ffff' : '#0088ff',
-    });
+/** One ambient card, with every field a card source sets on it. */
+function createAmbientCardEntry({
+  id,
+  source,
+  position,
+  title,
+  details,
+  accent,
+  priority,
+}) {
+  return {
+    id,
+    source,
+    position,
+    variant: 'card',
+    title,
+    details,
+    accent,
+    priority,
+    collisionGroup: 'ambient-card',
+    zIndex: 30,
+    interactive: false,
+    minDistance: 0,
+    maxDistance: 14_000_000,
+    distanceFadeStartRatio: 250_000 / 14_000_000,
+    distanceScale: {
+      near: 250_000,
+      nearValue: 1,
+      far: 9_000_000,
+      farValue: 0.62,
+    },
+    edgeFade: 'keyhole',
     // The allocation harness uses identity view/projection matrices, so its
     // positions are normalized screen coordinates rather than WGS84 points.
-    // Only horizon culling is disabled; every allocation-relevant production
-    // field and the two real source registrations stay intact.
-    entry.horizonCull = false;
-    (isDatacenter ? datacenters : dams).push(entry);
-  }
-  return {
-    ...workload,
-    registrations: [
-      {
-        sourceId: 'local-datacenters',
-        entries: datacenters,
-        options: {
-          collisionCapacity: 96,
-          cohortLimit: LOCAL_OVERLAY_COHORT_LIMIT,
-        },
-      },
-      {
-        sourceId: 'local-dams',
-        entries: dams,
-        options: {
-          collisionCapacity: 96,
-          cohortLimit: LOCAL_OVERLAY_COHORT_LIMIT,
-        },
-      },
-    ],
+    // Only horizon culling is disabled.
+    horizonCull: false,
+    terrainOcclusion: false,
+    gapPx: 15,
+    placement: 'above',
   };
 }
 
-/** The followed aircraft's readout, protected, beside the infrastructure. */
+/** Two ambient card sources, half of the entries each. */
+function buildAmbientCardsWorkload(count) {
+  const workload = buildWorkload(count);
+  const split = Math.ceil(count / 2);
+  const sources = ['cards-a', 'cards-b'].map((sourceId) => ({
+    sourceId,
+    entries: [],
+    options: { collisionCapacity: 96, cohortLimit: split },
+  }));
+  for (let index = 0; index < workload.entries.length; index++) {
+    const first = index < split;
+    const { sourceId, entries } = sources[first ? 0 : 1];
+    entries.push(
+      createAmbientCardEntry({
+        id: `${sourceId}-${index}`,
+        source: sourceId,
+        position: workload.entries[index].position,
+        // i18n-ignore: benchmark fixture
+        title: `Card ${1000 + index}`,
+        details: first
+          ? [`Operator ${index % 17}`, `${20 + (index % 40)} MW`]
+          : [`River ${index % 23}`],
+        priority: index % 7,
+        accent: first ? '#00ffff' : '#0088ff',
+      }),
+    );
+  }
+  return { ...workload, registrations: sources };
+}
+
+/** The followed aircraft's readout, protected, beside the ambient cards. */
 function buildTrackedWorkload(count) {
-  const workload = buildLocalInfrastructureWorkload(count);
-  const dams = workload.registrations.at(-1).entries;
-  const selected = dams.pop();
+  const workload = buildAmbientCardsWorkload(count);
+  const selected = workload.registrations.at(-1).entries.pop();
   const trackedEntity = withEntityRecord(
     {},
     {
@@ -475,8 +485,8 @@ function main() {
   const workload =
     PROFILE === 'phase6-detection'
       ? buildPhase6DetectionWorkload(ENTRY_COUNT)
-      : PROFILE === 'local-infrastructure'
-        ? buildLocalInfrastructureWorkload(ENTRY_COUNT)
+      : PROFILE === 'ambient-cards'
+        ? buildAmbientCardsWorkload(ENTRY_COUNT)
         : PROFILE === 'tracked'
           ? buildTrackedWorkload(ENTRY_COUNT)
           : buildWorkload(ENTRY_COUNT);

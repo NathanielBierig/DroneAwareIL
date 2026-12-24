@@ -4,11 +4,7 @@ import { layerFeedState } from '../data/feedState.js';
 export { layerFeedState } from '../data/feedState.js';
 import { GUIDANCE_STATUSES } from '../loadingFeedback.js';
 import { keyRequirementText } from './keyGuidance.js';
-import {
-  LAYER_NAME_KEYS,
-  PANEL_LABEL_KEYS as PANEL_LABELS,
-  sourceLabel,
-} from './layerNames.js';
+import { LAYER_NAME_KEYS, sourceLabel } from './layerNames.js';
 export { localizeLayerName } from './layerNames.js';
 import { createWeatherPanel } from './weatherPanel.js';
 import {
@@ -46,13 +42,7 @@ function lifecycleStateLabel(lifecycleState) {
 const PANEL_GROUPS = [
   {
     label: msg('Airspace'),
-    ids: [
-      'drone-airspace',
-      'local-datacenters',
-      'local-dams',
-      'sea-marks',
-      'ski-pistes',
-    ],
+    ids: ['drone-airspace'],
   },
   {
     label: msg('Navigation signals'),
@@ -79,12 +69,10 @@ const panelGroup = (layer) =>
   PANEL_ORDER[PANEL_POSITIONS.get(layer.id)]?.label ?? msg('Other layers');
 
 function englishPanelLabel(layer) {
-  return PANEL_LABELS[layer.id] || LAYER_NAME_KEYS[layer.id] || layer.name;
+  return LAYER_NAME_KEYS[layer.id] || layer.name;
 }
 
-// PANEL_LABELS win over layer-name keys; otherwise the module's own name.
 function panelLabel(layer) {
-  if (PANEL_LABELS[layer.id]) return t(PANEL_LABELS[layer.id]);
   const key = LAYER_NAME_KEYS[layer.id];
   return key ? t(key) : layer.name;
 }

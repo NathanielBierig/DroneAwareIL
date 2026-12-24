@@ -4,7 +4,6 @@ import { APPLICATION_LAYER_METADATA } from '../app/constructCatalog.js';
 import { setLocale, t } from '../i18n/index.js';
 import {
   LAYER_NAME_KEYS,
-  PANEL_LABEL_KEYS,
   sourceLabel,
   sourceStatusLabel,
 } from './layerNames.js';
@@ -19,8 +18,7 @@ test('every catalog layer has a translatable name', () => {
   const missing = catalogIds.filter(
     (id) =>
       !UNTRANSLATED_NAMES.has(id) &&
-      !Object.hasOwn(LAYER_NAME_KEYS, id) &&
-      !Object.hasOwn(PANEL_LABEL_KEYS, id),
+      !Object.hasOwn(LAYER_NAME_KEYS, id),
   );
   assert.deepEqual(
     missing,
@@ -32,7 +30,6 @@ test('every catalog layer has a translatable name', () => {
 test('the name tables list only catalog layers', () => {
   const unknown = [
     ...Object.keys(LAYER_NAME_KEYS),
-    ...Object.keys(PANEL_LABEL_KEYS),
     ...UNTRANSLATED_NAMES,
   ].filter((id) => !catalogIds.includes(id));
   assert.deepEqual(unknown, []);

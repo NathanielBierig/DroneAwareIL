@@ -80,9 +80,6 @@
     "vite-plugin-cesium": "^1.2.23"
   },
   "exports": {
-    "./infrastructure": "./src/data/infrastructure.js",
-    "./infrastructure/geojson": "./src/data/localGeojsonCore.js",
-    "./infrastructure/lod": "./src/data/localGeojsonLod.js",
     "./application": "./src/app/application.js",
     "./application/viewer": "./src/render/cesium/applicationViewer.js",
     "./time": "./src/time/worldClock.js",

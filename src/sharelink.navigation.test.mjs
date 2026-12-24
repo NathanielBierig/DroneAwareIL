@@ -12,7 +12,7 @@ import {
 import { LayerStateCoordinator } from './data/layerStateCoordinator.js';
 import { bindFakeCesiumCamera } from './testSupport/fakeCameraPort.mjs';
 
-const SHARE_A = 'v=2&lat=10.0000&lon=20.0000&alt=800&style=nvg&l=q';
+const SHARE_A = 'v=2&lat=10.0000&lon=20.0000&alt=800&style=nvg&l=8';
 const SHARE_B = 'v=2&lat=48.8584&lon=2.2945&alt=500&style=normal&l=f';
 
 /**
@@ -352,7 +352,7 @@ test('a second navigation during a restore supersedes it end to end', async (t) 
   assert.equal(restores.length, 2);
   assert.equal(layerCalls.length, 2);
   assert.deepEqual(layerCalls[1].shareLayerState.enabledLayerIds, [
-    'local-dams',
+    'drone-airspace',
   ]);
 
   // The newer restore finishes first; the older one settling late must not
@@ -392,8 +392,8 @@ test('the layer coordinator replaces in-flight share layers with the navigated s
     });
   }
   manager.finalizeRegistrations(LAYER_STATE_REGISTRY);
-  const quakeGate = deferred();
-  enableGates.set('local-dams', quakeGate);
+  const zonesGate = deferred();
+  enableGates.set('drone-airspace', zonesGate);
   const writes = [];
   const storage = {
     getItem: () => null,
@@ -414,10 +414,10 @@ test('the layer coordinator replaces in-flight share layers with the navigated s
   const second = coordinator.applyShareLayerState({
     shareLayerState: decodeLayerStateParams(new URLSearchParams(SHARE_B)),
   });
-  quakeGate.resolve();
+  zonesGate.resolve();
   await Promise.all([first, second]);
   const enabled = (id) => manager.getLayerLifecycleState(id)?.enabled === true;
-  assert.equal(enabled('local-dams'), false);
+  assert.equal(enabled('drone-airspace'), false);
   assert.equal(enabled('flights'), true);
   assert.deepEqual(sink.provider().enabledLayerIds, ['flights']);
   assert.equal(coordinator.source, 'share');

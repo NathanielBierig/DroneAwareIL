@@ -45,7 +45,7 @@ test('catalogs construct distinct layers and classification from their supplied 
     signal: b.signal,
     surface: fixtureSurface(b.signal),
   });
-  assert.equal(first.layers.length, 11);
+  assert.equal(first.layers.length, 7);
   assert.notEqual(first.weatherClock, second.weatherClock);
   // Time moves on the world clock, which the catalog's weather clock follows.
   assert.equal(first.weatherClock.world, worldClock);

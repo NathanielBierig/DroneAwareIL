@@ -234,7 +234,6 @@ and the development server's internal routes. See SECURITY.md.
 | `get_weather` | `weather` | Current conditions at a place or point |
 | `get_weather_map` | `weatherMaps` | The latest NOAA radar, satellite or lightning map image over an area |
 | `get_wind` | `wind` | GFS or IFS model wind 10 m above ground at a location |
-| `find_infrastructure` | `infrastructure` | OpenStreetMap datacenters or dams in an area, nearest first (ODbL) |
 | `get_regional_brief` | `regional` | What and where a location is, its weather and recent headlines |
 | `get_terrain_height` | `terrain` | Ground, geoid and ellipsoid heights at up to 20 points |
 | `get_map_features` | `features` | Administrative areas, named places or monuments at a location (needs Overpass) |
