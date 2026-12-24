@@ -109,21 +109,13 @@
   body.cockpit-mode:not(.mobile-shell)
   #left-panel-stack
   > .gev-panel-rail--left
-  :is(
-    [data-rail-item='scene-panel'],
-    [data-rail-item='utilities-panel'],
-    [data-rail-item='pp-toggles']
-  ),
+  :is([data-rail-item='utilities-panel'], [data-rail-item='pp-toggles']),
 :root
   body.cockpit-mode:not(.mobile-shell)
   #left-panel-stack
   > .gev-panel-rail--left
   .ui-tooltip:has(
-    > :is(
-      [data-rail-item='scene-panel'],
-      [data-rail-item='utilities-panel'],
-      [data-rail-item='pp-toggles']
-    )
+    > :is([data-rail-item='utilities-panel'], [data-rail-item='pp-toggles'])
   ) {
   display: none;
 }
@@ -149,7 +141,6 @@
   > .gev-panel-rail--left
   .ui-rail:has(
     :is(
-      [data-rail-item='scene-panel'],
       [data-rail-item='utilities-panel'],
       [data-rail-item='pp-toggles']
     )[aria-pressed='true']
@@ -161,7 +152,6 @@
   > .gev-panel-rail--left
   .ui-rail:has(
     :is(
-      [data-rail-item='scene-panel'],
       [data-rail-item='utilities-panel'],
       [data-rail-item='pp-toggles']
     )[aria-pressed='true']
@@ -176,7 +166,6 @@
   > .gev-panel-rail--left
   .ui-rail:has(
     :is(
-      [data-rail-item='scene-panel'],
       [data-rail-item='utilities-panel'],
       [data-rail-item='pp-toggles']
     )[aria-pressed='true']
@@ -195,11 +184,7 @@
 :root
   body.cockpit-mode:not(.mobile-shell)
   #left-panel-stack
-  > :is(
-    [data-panel-id='scene-panel'],
-    [data-panel-id='utilities-panel'],
-    [data-panel-id='pp-toggles']
-  ) {
+  > :is([data-panel-id='utilities-panel'], [data-panel-id='pp-toggles']) {
   display: none;
 }
 

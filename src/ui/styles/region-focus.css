@@ -22,12 +22,10 @@
  */
 #command-dock,
 #utilities-panel,
-#scene-panel,
 #reset-globe-view,
 #style-indicator,
 #top-center-actions,
 .ui-rail__item[data-rail-item='utilities-panel'],
-.ui-rail__item[data-rail-item='scene-panel'],
 .ui-rail__item[data-rail-item='pp-toggles'],
 #data-library-browse,
 .data-library-footer,

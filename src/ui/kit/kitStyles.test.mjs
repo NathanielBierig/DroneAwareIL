@@ -60,10 +60,6 @@ test('UiButton variants wear Core’s action and icon skins', () => {
     '.gev-action-button--danger:hover:not(:disabled)',
   );
   shares(
-    '.ui-button--primary:where(:not(:disabled))',
-    '#scene-panel .scene-btn-primary:not(:disabled)',
-  );
-  shares(
     '.ui-button--compact:where(.ui-button--action)',
     '.gev-action-button--compact',
   );

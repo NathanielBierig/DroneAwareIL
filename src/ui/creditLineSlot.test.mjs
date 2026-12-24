@@ -71,15 +71,16 @@ test('on a phone the line stops short of the language button', () => {
   );
 });
 
-test('the leftover Utilities and Authoring panels are never drawn', () => {
+test('the leftover Utilities panel is never drawn', () => {
   const hidden = /([^{}]*#command-dock,[^{}]*)\{\s*display: none !important;/.exec(
     sheet('region-focus.css'),
   );
   assert.ok(hidden, 'the hiding rule exists');
-  for (const id of ['#utilities-panel', '#scene-panel'])
-    assert.ok(hidden[1].split(',').some((s) => s.trim() === id), id);
+  assert.ok(
+    hidden[1].split(',').some((s) => s.trim() === '#utilities-panel'),
+  );
   // The phone Layers sheet shows the layer list alone.
   const phone = flat(sheet('mobile-shell.css'));
   assert.match(phone, /\[data-mobile-sheet='layers'\] #left-panel-stack > #data-panel/);
-  assert.doesNotMatch(phone, /#utilities-panel|#scene-panel/);
+  assert.doesNotMatch(phone, /#utilities-panel/);
 });

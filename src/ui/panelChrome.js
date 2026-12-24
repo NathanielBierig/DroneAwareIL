@@ -15,7 +15,6 @@ const SHARE_PANEL_STATE_SPECS = Object.freeze([
   { id: 'location-bar', pinnable: true },
   { id: 'data-panel' },
   { id: 'weather-panel' },
-  { id: 'scene-panel' },
   { id: 'global-context-panel' },
   { id: 'pp-toggles' },
   { id: 'param-slider-panel' },
@@ -30,7 +29,6 @@ const PINNABLE_PANEL_IDS = new Set(
 const COCKPIT_ENTRY_COLLAPSE_PANEL_IDS = Object.freeze([
   'data-panel',
   'weather-panel',
-  'scene-panel',
   'utilities-panel',
   'pp-toggles',
   'global-context-panel',

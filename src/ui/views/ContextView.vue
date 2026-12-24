@@ -6,7 +6,6 @@ import RailPanel from '../rail/RailPanel.vue';
 import { useCockpitStore } from '../stores/cockpit.js';
 import { usePanelChromeStore } from '../stores/panelChrome.js';
 import { useEntityCardStore } from '../stores/entityCard.js';
-import { useSceneStore } from '../stores/scenes.js';
 import EntityCard from './panels/EntityCard.vue';
 import ViewContext from './panels/ViewContext.vue';
 import UiButton from '../kit/UiButton.vue';
@@ -22,9 +21,6 @@ const { presence: cockpit } = storeToRefs(useCockpitStore());
 const entry = computed(() =>
   cockpitEntryFace(cockpit.value?.entryFace),
 );
-// The Scene runtime chip SceneControls presents while a scene plays.
-const { panel: scenePanel } = storeToRefs(useSceneStore());
-const sceneRuntime = computed(() => scenePanel.value?.runtime ?? '');
 // Context is one card for whatever was picked; until something is, it says how.
 const entityCards = useEntityCardStore();
 const { card: entityCard } = storeToRefs(entityCards);
@@ -180,5 +176,4 @@ watch(
     </RailPanel>
   </aside>
 
-  <div id="scene-runtime" :class="{ active: !!sceneRuntime }">{{ sceneRuntime }}</div>
 </template>

@@ -37,7 +37,6 @@ const portableExport = (key) =>
     key,
   ) ||
   [
-    './director',
     './tools',
     './tools/mcp',
     './tools/services',

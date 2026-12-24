@@ -237,8 +237,7 @@
 /* The surfaces that hide the rest of the chrome hide the corner too. The
    cockpit keeps the language picker (provider-settings.css hides the chip). */
 body.ui-clean-view #corner-actions,
-body.recording-mode #corner-actions,
-body.scene-playback-mode #corner-actions {
+body.recording-mode #corner-actions {
   display: none;
 }
 

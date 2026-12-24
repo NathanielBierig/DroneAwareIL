@@ -511,8 +511,7 @@ body.mobile-shell #corner-actions {
   z-index: 173;
 }
 
-/* Full-screen modes hide the phone chrome like the desktop chrome. Scene
-   playback keeps it: the Scenes panel (Layers tab) holds its STOP control. */
+/* Full-screen modes hide the phone chrome like the desktop chrome. */
 body.mobile-shell.ui-clean-view #mobile-tab-bar,
 body.mobile-shell.recording-mode #mobile-tab-bar,
 body.mobile-shell.cockpit-mode #mobile-tab-bar {

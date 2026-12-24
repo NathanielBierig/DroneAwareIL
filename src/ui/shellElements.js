@@ -9,7 +9,6 @@ export function readShellElements(document = globalThis.document) {
     _hudBtn: document.getElementById('hud-toggle'),
     _cleanViewBtn: document.getElementById('clean-view-toggle'),
     _dataPanel: document.getElementById('data-panel'),
-    _scenePanel: document.getElementById('scene-panel'),
     _cockpitUtilityControls: document.getElementById(
       'cockpit-utility-controls',
     ),

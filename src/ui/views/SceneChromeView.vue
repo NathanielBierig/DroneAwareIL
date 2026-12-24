@@ -7,8 +7,6 @@ import { useRecordingStore } from '../stores/recording.js';
 import { useStatusStore } from '../stores/status.js';
 import { useWorldOverlayActionsStore } from '../stores/worldOverlayActions.js';
 import { vClassToggle } from '../rail/classToggle.js';
-import DataPacks from './panels/DataPacks.vue';
-import SceneInteractions from './panels/SceneInteractions.vue';
 import SplitFlapText from './panels/SplitFlapText.vue';
 import WindInspectionMarker from './panels/WindInspectionMarker.vue';
 import CelestialRing from './panels/CelestialRing.vue';
@@ -104,9 +102,7 @@ const vToastText = {
     <div v-if="location?.orbit" id="orbit-indicator" v-class-toggle="{ active: location.orbit.active }"><span class="orbit-icon">↻</span> {{ t('ORBIT') }}</div>
   </Teleport>
 
-  <DataPacks />
   <CelestialRing />
-  <SceneInteractions />
   <WindInspectionMarker />
   <ScreenAnnotations />
   <WorldTimeline />

@@ -13,7 +13,6 @@ export const PANEL_RAIL_FALLBACK_ICON = 'more_horiz';
 export const PANEL_RAIL_ITEMS = Object.freeze({
   'data-panel': { icon: 'layers', label: msg('DATA LAYERS') },
   'utilities-panel': { icon: 'handyman', label: msg('UTILITIES') },
-  'scene-panel': { icon: 'movie', label: msg('AUTHORING') },
   'pp-toggles': { icon: 'palette', label: msg('VISUAL'), context: 'panel' },
   'weather-panel': { icon: 'partly_cloudy_day', label: msg('WEATHER') },
   'global-context-panel': { icon: 'radar', label: msg('CONTEXT') },

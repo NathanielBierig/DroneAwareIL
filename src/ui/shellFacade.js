@@ -1,5 +1,5 @@
 /**
- * Compatibility API for layers, scene playback and voice commands.
+ * Compatibility API for layers and view actions.
  * State and behavior live in the named owners; this class only delegates.
  * New logic belongs with an owner, not in this forwarding surface.
  */

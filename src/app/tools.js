@@ -1,5 +1,4 @@
 import { onFollowChanged } from '../data/followed.js';
-import { SceneDirector } from '../scenes/director.js';
 import { initAnnotations } from '../annotations/index.js';
 import { initDrawTool } from '../annotations/drawTool.js';
 import {
@@ -33,7 +32,6 @@ import {
   releaseContinuousRender,
 } from '../renderGovernor.js';
 import { entityRecord, readEntityRecord } from '../data/entityRecords.js';
-import { overlayHost } from './layers/overlayHost.js';
 
 /**
  * Attach scene tools, rendering listeners and the application debug handle.
@@ -54,8 +52,6 @@ export function createApplicationTools({
   loadingScreen,
   placeSearch,
   startChrome,
-  onSceneDirector,
-  sceneDataPacks,
   drawMarkActions = [],
   library = {},
   signal,
@@ -64,21 +60,12 @@ export function createApplicationTools({
   const { viewer, renderer, tileset, mapStackController, operations } = scene;
   const { styleManager } = controls;
   const { dataManager } = data;
-  const sceneDirector = new SceneDirector(viewer, styleManager, dataManager, {
-    dataPacks: { overlayHost, ...sceneDataPacks },
-    isMapStackAvailable: (id) =>
-      mapStackController?.isStackAvailable(id) === true,
-  });
-  defer(() => sceneDirector.destroy());
   defer(
     installGlobeInViewRecovery(viewer, {
       // The scope mask hides everything outside its keyhole.
       keyholeRadius: () => (isScopeMaskEnabled() ? KEYHOLE_OUTER_RADIUS : 0),
-      // An authored scene frames its own shots, holds included.
-      paused: () => sceneDirector.running,
     }),
   );
-  onSceneDirector?.(sceneDirector);
   const annotations = initAnnotations({
     viewer,
     tileset,
@@ -239,7 +226,6 @@ export function createApplicationTools({
       styleManager,
       tileset,
       dataManager,
-      sceneDirector,
       mapStackController,
       annotations,
       getRenderGovernorDiagnostics,
@@ -281,7 +267,6 @@ export function createApplicationTools({
   // and its own click handlers yield while a tool holds it, as the layers' do
   // (data/inputOwnership.js).
   return {
-    sceneDirector,
     annotations,
     pointer: {
       claim: claimPointer,

@@ -1143,7 +1143,6 @@ export class LayerLifecycle {
 
   /**
    * Ensure a layer is in the requested enabled/disabled state.
-   * Deterministic helper for scripted scene playback.
    */
   setEnabled(
     layerId,

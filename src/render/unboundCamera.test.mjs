@@ -139,7 +139,7 @@ const DRAW_FROM_CALLER = new Set([
   // eye and shade the globe through the ports alone.
   './application/layers',
   './standalone/catalog',
-  // The application's tools (scene director, annotations, embed views,
+  // The application's tools (annotations, embed views,
   // Import): they draw, fly and take clicks through the ports.
   './application/tools',
 ]);

@@ -12,7 +12,6 @@ import { settleSideAccordion } from './panelAccordion.js';
 const OWN_LAYOUT = [
   'mobile-shell',
   'cockpit-mode',
-  'scene-playback-mode',
   'ui-clean-view',
   'recording-mode',
 ];
@@ -206,7 +205,7 @@ export function layoutLeftPanelRail({
   // Auto-collapse is a presentation fallback, not permission to undo the
   // user's newest disclosure. Measure and allocate that explicitly opened
   // panel first so an older expanded sibling yields when the corridor cannot
-  // usefully present both (for example Map Stack followed by Scenes).
+  // usefully present both.
   const expandedPanels = preferredExpandedPanel
     ? [
         preferredExpandedPanel,
