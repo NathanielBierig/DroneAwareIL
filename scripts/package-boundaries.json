@@ -75,6 +75,7 @@
   "application": {
     "exports": ["./application"],
     "modules": [
+      "src/ui/mobileShell.js",
       "src/app/application.js",
       "src/ui/vueRuntime.js",
       "src/ui/views/index.js",
@@ -288,6 +289,7 @@
       "src/exclusiveSurfaces.js",
       "src/geoDistance.js",
       "src/ui/omnibarGuide.js",
+      "src/ui/mobileSheets.js",
       "src/ui/views/panels/OmnibarGuide.vue",
       "src/cityPois.js",
       "src/search/photonSetting.js",
@@ -1141,6 +1143,7 @@
   "ui-shell": {
     "exports": ["./ui/shell"],
     "modules": [
+      "src/maps/streetDetail.js",
       "src/data/headingDegrees.js",
       "src/data/distanceFormat.js",
       "src/i18n/marker.js",
@@ -2253,6 +2256,7 @@
   "render-cesium-unbound": {
     "exports": ["./render/cesium/unbound"],
     "modules": [
+      "src/maps/streetDetail.js",
       "src/i18n/index.js",
       "src/i18n/locale.js",
       "src/i18n/locales/he.json",
@@ -2374,6 +2378,7 @@
   "recent-imagery": {
     "exports": ["./layers/recent-imagery"],
     "modules": [
+      "src/maps/streetDetail.js",
       "src/i18n/marker.js",
       "src/layers/recentImagery/index.js",
       "src/render/rendererOf.js",
@@ -3436,6 +3441,7 @@
       "./maps/defaults"
     ],
     "modules": [
+      "src/maps/streetDetail.js",
       "src/i18n/marker.js",
       "src/maps/availability.js",
       "src/geo/index.js",

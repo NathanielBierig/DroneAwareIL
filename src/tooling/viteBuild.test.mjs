@@ -149,8 +149,10 @@ test('root config retains existing named exports and standalone provider order',
   // Then the /api limit and static caching (issue 60), still before providers.
   assert.equal(config.plugins[5].name, 'api-rate-limit');
   assert.equal(config.plugins[6].name, 'static-cache');
+  // Then the page-load counter, the last one before the providers.
+  assert.equal(config.plugins[7].name, 'visitor-stats');
   const standaloneProviders = config.plugins
-    .slice(7, -7)
+    .slice(8, -7)
     .map((plugin) => plugin.name);
   assert.equal(
     standaloneProviders.filter((name) => name === 'gemini-live-proxy').length,

@@ -180,7 +180,8 @@ test('on a phone, a step for a bar tab that is gone (Briefing) is skipped; Layer
   assert.match(openContext.text(), /Context/);
   assert.equal(openContext.skip(), true, 'no Briefing tab on the phone bar');
   const layers = layerGuide('flights')[0];
-  if (layers?.skip) assert.equal(layers.skip(), false, 'Layers is still in the bar');
+  if (layers?.skip)
+    assert.equal(layers.skip(), false, 'Layers is still in the bar');
   document.body.classList.remove('mobile-shell');
   assert.equal(openContext.skip(), false, 'desktop still opens Context');
 });
