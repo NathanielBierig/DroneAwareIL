@@ -18,18 +18,18 @@ afterEach(() => {
 
 test('a host shows its own text for a Core message, in English and each locale', () => {
   setMessageOverrides({
-    en: { 'Download scene JSON': 'Download scene file' },
-    he: { 'Download scene JSON': 'הורדת קובץ סצנה' },
+    en: { 'Board cleared.': 'Board wiped.' },
+    he: { 'Board cleared.': 'הלוח נמחק' },
   });
-  assert.equal(t('Download scene JSON'), 'Download scene file');
+  assert.equal(t('Board cleared.'), 'Board wiped.');
   setLocale('he');
-  assert.equal(t('Download scene JSON'), 'הורדת קובץ סצנה');
+  assert.equal(t('Board cleared.'), 'הלוח נמחק');
   // A locale the host did not word shows the host's English, not Core's text.
-  setMessageOverrides({ en: { 'Download scene JSON': 'Download scene file' } });
-  assert.equal(t('Download scene JSON'), 'Download scene file');
+  setMessageOverrides({ en: { 'Board cleared.': 'Board wiped.' } });
+  assert.equal(t('Board cleared.'), 'Board wiped.');
   // Messages it does not name stay Core's.
-  assert.equal(t('Share selected scene'), translateKnown('Share selected scene'));
-  assert.notEqual(t('Share selected scene'), 'Share selected scene');
+  assert.equal(t('That shape could not be placed.'), translateKnown('That shape could not be placed.'));
+  assert.notEqual(t('That shape could not be placed.'), 'That shape could not be placed.');
 });
 
 test('overrides interpolate, take contexts and plurals, and reach translateKnown', () => {
@@ -60,13 +60,13 @@ test('overrides interpolate, take contexts and plurals, and reach translateKnown
 test('an entry of the wrong kind is ignored, and Core translates', () => {
   setLocale('he');
   const core = {
-    t: t('Share selected scene'),
+    t: t('That shape could not be placed.'),
     tn: tn(3, '{count} camera', '{count} cameras'),
   };
   setMessageOverrides({
-    en: { 'Share selected scene': {}, '{count} cameras': 'cams' },
+    en: { 'That shape could not be placed.': {}, '{count} cameras': 'cams' },
   });
-  assert.equal(t('Share selected scene'), core.t);
+  assert.equal(t('That shape could not be placed.'), core.t);
   assert.equal(tn(3, '{count} camera', '{count} cameras'), core.tn);
 });
 

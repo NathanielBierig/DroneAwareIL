@@ -181,24 +181,11 @@ test('UiCheckbox owns the centred row the checkbox-only labels drew', () => {
       rule.selectors.some((s) => s.startsWith('.ui-checkbox__input')),
     ),
   );
-  // Labels that hold only a checkbox leave the row to the kit; the Visual
-  // and voice rows share their classes with buttons and other labels, so
-  // theirs stay.
-  for (const selector of ['.data-library-check']) {
-    const feature = ruleWith(selector);
-    for (const property of ['display', 'align-items'])
-      assert.doesNotMatch(
-        feature.body,
-        new RegExp(`(^|[\\s;])${property}:`),
-        `${selector} leaves ${property} to the kit`,
-      );
-  }
 });
 
 test('the kit’s skins load before the feature stylesheets that restyle them', () => {
   const at = (selector) => css.indexOf(selector);
   for (const [kit, feature] of [
-    ['.ui-empty {', '.scene-shot-empty {'],
     ['.ui-button--icon,', '#command-dock .panel-collapse-btn'],
     ['.ui-close-button {', '.data-toggle-chip {'],
     ['.ui-close-button {', '.geo-import-action {'],
@@ -212,23 +199,10 @@ test('the kit’s skins load before the feature stylesheets that restyle them', 
     ['.ui-search-field__input {', '.context-search__input {'],
     ['.ui-search-field__input {', '.layer-finder__field input {'],
     ['.ui-checkbox {', '.pp-toggle-btn {'],
-    ['.ui-checkbox {', '.data-library-check {'],
   ]) {
     assert.ok(
       at(kit) >= 0 && at(feature) > at(kit),
       `${kit} loads before ${feature}`,
     );
   }
-});
-
-test('feature rules over a kit skin keep the type they inherit', () => {
-  // The chip and empty skins set a font and colour; these feature surfaces
-  // inherit theirs from the card or strip around them.
-  for (const [selector, property] of [['.scene-shot-empty', /font:\s*inherit/]])
-    assert.ok(
-      all.some(
-        (rule) => rule.selectors.includes(selector) && property.test(rule.body),
-      ),
-      `${selector} keeps ${property}`,
-    );
 });

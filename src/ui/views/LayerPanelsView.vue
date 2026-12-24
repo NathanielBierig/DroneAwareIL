@@ -5,7 +5,6 @@ import DrawControls from './panels/DrawControls.vue';
 import GeoImport from './panels/GeoImport.vue';
 import LayerSectionIndex from './panels/LayerSectionIndex.vue';
 import LayerFinder from './panels/LayerFinder.vue';
-import DataLibraryBrowse from './panels/DataLibraryBrowse.vue';
 </script>
 
 <template>
@@ -16,8 +15,6 @@ import DataLibraryBrowse from './panels/DataLibraryBrowse.vue';
     <LayerFinder part="bar" />
     <div id="data-toggles" class="data-toggle-list ui-scroll"></div>
     <LayerSectionIndex />
-    <!-- Data Library: Browse and its dialog (src/ui/libraryBrowser.js). -->
-    <DataLibraryBrowse />
   </RailPanel>
 
   <!-- Utilities: Draw, Import -->

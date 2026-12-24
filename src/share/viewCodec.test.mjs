@@ -56,7 +56,6 @@ import {
   followOffsetToEnu,
   layerTokenFromNumber,
   layerTokenNumber,
-  normalizeLibraryTokens,
   normalizeShareViewState,
 } from './viewCodec.js';
 
@@ -1485,17 +1484,19 @@ test('the retired kinds keep their codes', () => {
   assert.equal(SHARE_VIEW_THING_FIELDS.vesselUuid, 13);
 });
 
-test('Data Library tokens round-trip and malformed ones are skipped', () => {
-  const state = { lat: 1, lon: 2, library: ['00', '1z', '0a'] };
-  const decoded = decodeShareView(encodeShareView(state));
+test('an old link that carries Data Library tokens still opens', () => {
+  // Made by the app before the library was removed: 1.0 N 2.0 E, `lib=00.1z`.
+  const code = 'ARCgnAEYwLgC6gEEMDAxer8';
+  const decoded = decodeShareView(code);
   assert.equal(decoded.ok, true);
-  assert.deepEqual(decoded.state.library, ['00', '1z', '0a']);
-  // None on: no field, and the decoder reads no tokens.
-  const none = decodeShareView(encodeShareView({ lat: 1, lon: 2 }));
-  assert.equal(none.state.library, null);
-  assert.deepEqual(normalizeLibraryTokens('01.!!.01.zz'), ['01', 'zz']);
-  assert.equal(normalizeLibraryTokens(null), null);
-  assert.deepEqual(normalizeLibraryTokens('x'.repeat(500)), []);
+  assert.equal(decoded.state.lat, 1);
+  assert.equal(decoded.state.lon, 2);
+  assert.equal('library' in decoded.state, false);
+  assert.equal(
+    SHARE_VIEW_FIELDS.find(({ number }) => number === 29).retired,
+    true,
+    'a retired number is never reused',
+  );
 });
 
 test('scope opacity is field 30; a link made before it opens at full opacity', () => {

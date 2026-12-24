@@ -10,11 +10,6 @@ import { initGeoFileImport } from '../ui/geoFileImport.js';
 import { useDisplayStore } from '../ui/stores/display.js';
 import { applicationPinia } from '../ui/vueRuntime.js';
 import { useShellActionsStore } from '../ui/stores/shellActions.js';
-import { createDataLibrary } from '../library/controller.js';
-import { flyToLibraryExtent } from '../library/camera.js';
-import { createLibraryBrowser } from '../ui/libraryBrowser.js';
-import { useDataLibraryStore } from '../ui/stores/dataLibrary.js';
-import { localGeoJsonServices } from './localGeojsonServices.js';
 import { createViewActions } from './viewActions.js';
 import { installViews, isEmbeddedInline } from './embed.js';
 import {
@@ -37,13 +32,6 @@ import { entityRecord, readEntityRecord } from '../data/entityRecords.js';
  * Attach scene tools, rendering listeners and the application debug handle.
  * `scene` is what `createApplicationScene` returns; its `trimStaleCommands`
  * runs after each layer disable (a scene without one keeps that memory).
- * `library.fetchTile` and `library.fetchData` fetch the Data Library's tiles
- * and proxied datasets in place of the defaults (`createLibrarySource`).
- * `library.fetchImpl` asks the library server (its catalog) in place of the
- * page's fetch, for a server that wants the application's own credentials.
- * `library.requireCatalog` offers only what the server's library catalog
- * names, and nothing while it does not answer. `library: false` leaves the
- * Data Library out: no catalog is asked, and no Browse button is drawn.
  */
 export function createApplicationTools({
   scene,
@@ -53,7 +41,6 @@ export function createApplicationTools({
   placeSearch,
   startChrome,
   drawMarkActions = [],
-  library = {},
   signal,
   defer,
 }) {
@@ -110,60 +97,6 @@ export function createApplicationTools({
     connect: connectDisplay,
   });
   defer(() => geoFileImport?.destroy());
-  if (library !== false) {
-    // DATA ▸ Library: entries register their layers only when a viewer adds
-    // them, after the core catalog is sealed. The browser dialog and the
-    // controller share the application lifetime.
-    const dataLibrary = createDataLibrary({
-      dataManager,
-      services: localGeoJsonServices,
-      getTileset: () => tileset,
-      mapStackController,
-      shareLink: styleManager.shareLinkManager,
-      requestRender: governorRequestRender,
-      // An application's own tile and dataset fetches, when it keeps them in
-      // its own cache.
-      fetchImpl: library.fetchImpl ?? undefined,
-      fetchTile: library.fetchTile ?? null,
-      fetchData: library.fetchData ?? null,
-      requireCatalog: library.requireCatalog === true,
-      // Zoom to layer: an immediate navigation, so Cockpit can refuse it and
-      // the current follow owner is released first (as for imported files).
-      zoomTo: (extent) =>
-        styleManager.runImmediateNavigation('layer', () =>
-          flyToLibraryExtent(viewer, extent),
-        ) !== false,
-    });
-    defer(() => dataLibrary.destroy());
-    // Browse: the owner presents the dialog through the store; LayerPanelsView
-    // draws the Browse button and the dialog from it.
-    const libraryStore = useDataLibraryStore(applicationPinia());
-    const libraryBrowser = createLibraryBrowser({
-      library: dataLibrary,
-      publish: (view) => libraryStore.publish(view),
-    });
-    libraryStore.connect(libraryBrowser.controls);
-    defer(() => {
-      libraryBrowser.destroy();
-      libraryStore.connect(null);
-    });
-    dataLibrary.start({ signal }).catch((error) => {
-      if (!signal?.aborted) console.warn('[Library] start failed:', error);
-    });
-    // The live gate's handle (scripts/qa-data-library.mjs).
-    const libraryHandle = {
-      library: dataLibrary,
-      browser: libraryBrowser,
-      // What Copy Link would copy.
-      buildShareLink: () =>
-        styleManager.shareLinkManager?.buildLink?.() ?? null,
-    };
-    window.__gevDataLibrary = libraryHandle;
-    defer(() => {
-      if (window.__gevDataLibrary === libraryHandle)
-        delete window.__gevDataLibrary;
-    });
-  }
   if (startChrome) defer(startChrome({ loadingScreen, styleManager, signal }));
   // Idle render governor: the loop draws on demand whenever nothing animates
   // per frame. It goes idle only now, after every module above has had its

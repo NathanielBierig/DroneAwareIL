@@ -67,7 +67,6 @@ test('focusable controls do not animate the global outline', () => {
     '.panel-collapse-btn {',
     '#top-center-actions button {',
     '.data-toggle-chip {',
-    '.scene-btn {',
     '.gev-action-button--compact {',
   ]) {
     assert.doesNotMatch(

@@ -125,12 +125,19 @@ test('a share link or saved view naming Cyber opens Tactical with Sonar on', asy
   assert.equal(hud.getVariant(), 'minimal');
   assert.equal(isCyberSonarEnabled(root), true);
   // A restored state is authoritative: one that does not name Cyber turns
-  // Sonar off.
+  // Sonar off, whether from a link or a saved view.
   await owner.restoreShareState({ hudVariant: 'tactical' });
   assert.equal(isCyberSonarEnabled(root), false);
+  setCyberSonarEnabled(true, root);
+  await owner.applyVisualState({ hud: { variant: 'minimal' } });
+  assert.equal(hud.getVariant(), 'minimal');
+  assert.equal(isCyberSonarEnabled(root), false);
+  await owner.applyVisualState({ hud: { variant: 'cyber' } });
+  assert.equal(hud.getVariant(), 'tactical');
+  assert.equal(isCyberSonarEnabled(root), true);
 });
 
-/** A styleOwner that can also read its share state. */
+/** A styleOwner that can also read its share state and saved view. */
 function sharingOwner(t, initialVariant) {
   const fixture = styleOwner(t, initialVariant);
   Object.assign(fixture.owner.services, {
@@ -145,30 +152,36 @@ function sharingOwner(t, initialVariant) {
   return fixture;
 }
 
-test('links record Tactical with Sonar as the Cyber code, and only that', (t) => {
+test('links and saved views record Tactical with Sonar as the Cyber code, and only that', (t) => {
   const { owner, root } = sharingOwner(t, 'tactical');
   const shared = () => {
     const { hudVariant, hudSonar } = owner._readShareState().options;
     return [hudVariant, hudSonar];
   };
+  const shot = () => owner.getVisualState().hud;
   assert.deepEqual(shared(), ['tactical', false]);
+  assert.deepEqual(shot(), { visible: true, variant: 'tactical' });
   owner._setCyberSonarEnabled(true);
   // Tactical with Sonar is the Cyber code alone, as older readers expect.
   assert.deepEqual(shared(), ['cyber', false]);
+  assert.deepEqual(shot(), { visible: true, variant: 'cyber' });
   // Minimal has no such code, so Sonar is carried beside it.
   owner._setHudVariant('minimal');
   assert.deepEqual(shared(), ['minimal', true]);
+  assert.deepEqual(shot(), { visible: true, variant: 'minimal', sonar: true });
   owner._setCyberSonarEnabled(false);
   assert.deepEqual(shared(), ['minimal', false]);
+  assert.deepEqual(shot(), { visible: true, variant: 'minimal' });
   owner._setHudVariant('tactical');
   assert.deepEqual(shared(), ['tactical', false]);
   assert.equal(isCyberSonarEnabled(root), false);
 });
 
-test('Minimal with Sonar round-trips through a compact link', async (t) => {
+test('Minimal with Sonar round-trips through a compact link and a saved view', async (t) => {
   const { owner, hud, root } = sharingOwner(t, 'minimal');
   owner._setCyberSonarEnabled(true);
   const options = owner._readShareState().options;
+  const saved = JSON.parse(JSON.stringify(owner.getVisualState()));
   const code = encodeShareView({
     hudVariant: options.hudVariant,
     hudSonar: options.hudSonar,
@@ -184,17 +197,34 @@ test('Minimal with Sonar round-trips through a compact link', async (t) => {
   await owner.restoreShareState({ hudVariant, hudSonar });
   assert.equal(hud.getVariant(), 'minimal');
   assert.equal(isCyberSonarEnabled(root), true);
+
+  owner._setHudVariant('tactical');
+  owner._setCyberSonarEnabled(false);
+  assert.deepEqual(saved.hud, {
+    visible: true,
+    variant: 'minimal',
+    sonar: true,
+  });
+  await owner.applyVisualState({ hud: saved.hud });
+  assert.equal(hud.getVariant(), 'minimal');
+  assert.equal(isCyberSonarEnabled(root), true);
 });
 
-test('a link that does not mention Sonar restores as before', async (t) => {
+test('a link or saved view that does not mention Sonar restores as before', async (t) => {
   const { owner, hud, root } = sharingOwner(t, 'minimal');
   // Made before Sonar was carried: Minimal turns the viewer's Sonar off...
   setCyberSonarEnabled(true, root);
   await owner.restoreShareState({ hudVariant: 'minimal' });
   assert.equal(isCyberSonarEnabled(root), false);
+  setCyberSonarEnabled(true, root);
+  await owner.applyVisualState({ hud: { variant: 'minimal' } });
+  assert.equal(isCyberSonarEnabled(root), false);
   // ...and Cyber still opens Tactical with Sonar on.
   await owner.restoreShareState({ hudVariant: 'cyber', hudSonar: false });
   assert.equal(hud.getVariant(), 'tactical');
+  assert.equal(isCyberSonarEnabled(root), true);
+  owner._setCyberSonarEnabled(false);
+  await owner.applyVisualState({ hud: { variant: 'cyber' } });
   assert.equal(isCyberSonarEnabled(root), true);
   // Sonar beside a layout counts only in a restore, not a layout choice.
   owner._setCyberSonarEnabled(false);
@@ -446,7 +476,7 @@ test('the desktop bottom row: credits on the Power Up baseline, the dock lifted,
       );
       assert.match(
         trays,
-        /:not\(\.recording-mode\)\s*#cesium-credits\s*\.cesium-widget-credits \{\s*width: max-content;\s*max-width: calc\(100vw - 1\.5rem - 26rem\);/,
+        /:not\(\s*\.recording-mode\s*\)\s*#cesium-credits\s*\.cesium-widget-credits \{\s*width: max-content;\s*max-width: calc\(100vw - 1\.5rem - 26rem\);/,
       );
       return anchor && box && [null, anchor[1], box[1]];
     })(),
@@ -559,7 +589,7 @@ test('the desktop bottom row: credits on the Power Up baseline, the dock lifted,
   assert.equal(omnibarReadout * rem, POWER_UP.bottom + POWER_UP.height + 8);
 });
 
-test('scope choice and expanded feather survive every HUD layout and a restore', async (t) => {
+test('scope choice and expanded feather survive every HUD layout and both restore paths', async (t) => {
   const { owner } = styleOwner(t, 'tactical');
   const previous = {
     enabled: isScopeMaskEnabled(),
@@ -580,11 +610,11 @@ test('scope choice and expanded feather survive every HUD layout and a restore',
     assert.equal(getScopeMaskFeather(), 2, layout);
     assert.equal(shown.enabled, false, layout);
   }
-  await owner.restoreShareState({ scopeEnabled: true, scopeFeatherPct: 175 });
+  await owner.applyVisualState({ scope: { enabled: true, featherPct: 175 } });
   assert.equal(isScopeMaskEnabled(), true);
   assert.equal(getScopeMaskFeather(), 1.75);
   assert.deepEqual(shown, { enabled: true, featherPct: 175, opacityPct: 100 });
-  await owner.restoreShareState({ scopeFeatherPct: 500 });
+  await owner.applyVisualState({ scope: { featherPct: 500 } });
   assert.equal(getScopeMaskFeather(), 2);
   assert.deepEqual(shown, { enabled: true, featherPct: 200, opacityPct: 100 });
 });
@@ -623,10 +653,10 @@ test('a shared scope opacity is restored and rides in the next share state', asy
   assert.equal(owner._readShareState().options.scopeOpacityPct, 50);
 });
 
-test('a link saved with the retired Snow style opens on Normal', async (t) => {
+test('a saved view in the retired Snow style opens on Normal', async (t) => {
   const { owner } = styleOwner(t, 'tactical');
   owner.setStyle('noir');
-  await owner.restoreShareState({ style: 'snow' });
+  await owner.applyVisualState({ style: 'snow' });
   assert.equal(owner.activeStyle, 'normal');
 });
 
