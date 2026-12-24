@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-page-language>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>How well the GNSS indicator is tested</title>
+    <title data-i18n>How well the GNSS indicator is tested</title>
     <meta
       name="description"
       content="How well the GNSS interference indicator has been tested, and the limits of those tests."
@@ -11,21 +11,22 @@
     <link rel="icon" href="data:," />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Noto+Sans+Hebrew:wght@400;500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/src/briefing/briefing.css" />
     <link rel="stylesheet" href="/src/briefing/results.css" />
+    <script type="module" src="/src/briefing/pageLanguage.js"></script>
   </head>
   <body>
     <header class="page-head">
       <div>
-        <p class="eyebrow">Drone airspace awareness</p>
-        <h1>How well the GNSS indicator is tested</h1>
+        <p class="eyebrow" data-i18n>Drone airspace awareness</p>
+        <h1 data-i18n>How well the GNSS indicator is tested</h1>
       </div>
-      <a class="back" href="/#v=2&lat=31.400&lon=34.900&alt=440000&pitch=-90&heading=0&sc=0&map=outline&l=8.f.3.k.v&lo=f.e.1_k.o.n&ui=d.c.0">Open the map</a>
+      <a class="back" href="/#v=2&lat=31.400&lon=34.900&alt=440000&pitch=-90&heading=0&sc=0&map=outline&l=8.f.3.k.v&lo=f.e.1_k.o.n&ui=d.c.0" data-i18n>Open the map</a>
     </header>
 
     <main class="results">
-      <p class="lead">
+      <p class="lead" data-i18n>
         The map flags a small hex when aircraft near it report low navigation
         accuracy. We ran recorded flight data from September and October 2023
         through the map's own code, the way the live map reads it, and counted
@@ -33,7 +34,7 @@
         and what it does not show.
       </p>
 
-      <p class="notice">
+      <p class="notice" data-i18n>
         These numbers measure the map's current small hexes and last-3-hour
         rule. The lowest violet tier (a share up to 10%) is less specific: it
         also showed on one hex-day in five in the control region.
@@ -41,13 +42,13 @@
 
       <section class="figure">
         <p class="big">47.1%</p>
-        <h2>Medium or high on days with a documented event</h2>
-        <p>
+        <h2 data-i18n>Medium or high on days with a documented event</h2>
+        <p data-i18n>
           240 of 510 hex-days reached medium or high on two days with published
           reports of GNSS problems over Israel (16 and 25 October 2023).
           95% CI 42.8% to 51.4%.
         </p>
-        <p class="limit">
+        <p class="limit" data-i18n>
           Limit: the reports cover a whole flight region on a whole day, so this
           checks the method at that level. It is not validation of any single
           hex on the map.
@@ -55,13 +56,13 @@
       </section>
 
       <section class="figure">
-        <p class="big">52 of 14,170</p>
-        <h2>Medium or high in a control region far from Israel</h2>
-        <p>
+        <p class="big" data-i18n>52 of 14,170</p>
+        <h2 data-i18n>Medium or high in a control region far from Israel</h2>
+        <p data-i18n>
           Central Europe, on the same days.
           Rate 0.4%, 95% CI 0.3% to 0.5%.
         </p>
-        <p class="limit">
+        <p class="limit" data-i18n>
           Limit: old transponders and faulty avionics also report low accuracy.
           This measures that background in Europe, not over Israel.
         </p>
@@ -69,12 +70,12 @@
 
       <section class="figure">
         <p class="big">29.5%</p>
-        <h2>Medium or high over Israel on days with no documented event</h2>
-        <p>
+        <h2 data-i18n>Medium or high over Israel on days with no documented event</h2>
+        <p data-i18n>
           1,088 of 3,687 hex-days across 11 days in September 2023.
           95% CI 28.1% to 31.0%.
         </p>
-        <p class="limit">
+        <p class="limit" data-i18n>
           Limit: this is not a negative control. Interference over the region
           was reported before October 2023, so no day is assumed clean. These
           flags may be real ongoing interference or false alarms; the test
@@ -84,20 +85,20 @@
       </section>
 
       <section class="limits">
-        <h2>Other limits</h2>
+        <h2 data-i18n>Other limits</h2>
         <ul>
-          <li>
+          <li data-i18n>
             Neighbouring hexes share aircraft, and hexes on neighbouring days
             are not independent, so the intervals are optimistic.
           </li>
-          <li>
+          <li data-i18n>
             Only two documented days, both in October 2023.
           </li>
-          <li>
+          <li data-i18n>
             The indicator shows low reported accuracy, not its cause. It does
             not prove jamming or spoofing.
           </li>
-          <li>
+          <li data-i18n>
             Other maps built on the same aircraft data agreeing with it is not
             extra evidence.
           </li>
@@ -105,8 +106,8 @@
       </section>
 
       <section class="limits">
-        <h2>Previous method</h2>
-        <p>
+        <h2 data-i18n>Previous method</h2>
+        <p data-i18n>
           The first test (2026-11-22) used the older daily rule: big areas, one
           whole day. It flagged 92 of 124 area-days on the documented days
           (74.2%, 95% CI 65.8% to 81.1%), 1 of 2,368 in the control region, and
@@ -115,21 +116,21 @@
           because the method changed.
         </p>
         <p>
-          Full write-up: <code>docs/VALIDATION.md</code> in the repository,
-          re-measured 2026-12-21.
+          <span data-i18n>Full write-up:</span> <code dir="ltr">docs/VALIDATION.md</code>
+          <span data-i18n>in the repository, re-measured 2026-12-21.</span>
         </p>
       </section>
     </main>
 
     <footer class="page-foot">
       <p class="source-credits">
-        Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL).
-        Zones: AIP Israel (Civil Aviation Authority) and <a href="https://www.openaip.net" target="_blank" rel="noopener">openaip.net</a>
-        (<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>, modified).
-        Aircraft and GNSS: <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> (ODbL).
-        <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0).
+        <span data-i18n>Map data</span> <bdi translate="no"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL)</bdi>.
+        <span data-i18n>Zones: AIP Israel (Civil Aviation Authority) and</span> <a href="https://www.openaip.net" target="_blank" rel="noopener" translate="no">openaip.net</a>
+        (<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener" translate="no">CC BY-NC 4.0</a>, <span data-i18n data-i18n-context="licence">modified</span>).
+        <span data-i18n>Aircraft and GNSS:</span> <bdi translate="no"><a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> (ODbL)</bdi>.
+        <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener" data-i18n>Weather data by Open-Meteo.com</a> <span translate="no">(CC BY 4.0)</span>.
       </p>
-      <p>Awareness only, not for flight decisions.</p>
+      <p data-i18n>Awareness only, not for flight decisions.</p>
     </footer>
   </body>
 </html>

@@ -8,7 +8,7 @@
 // lists it.
 //
 // Messages are the English literals passed to t(), tn() and msg() in src/,
-// plus the markup opted in with data-i18n* in index.html and the Vue views.
+// plus the markup opted in with data-i18n* in the HTML pages and the Vue views.
 // It also lists UI text that is not marked at all (see findUnmarked).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -457,9 +457,14 @@ export function markedTemplate(file, source) {
   return found;
 }
 
-/** Markup checked for unmarked text: the page and its views. */
+/** Markup checked for unmarked text: the pages and the map's views. */
 function markupFiles() {
-  return trackedFiles('index.html', 'src/ui/views/*.vue');
+  return trackedFiles(
+    'index.html',
+    'briefing.html',
+    'results.html',
+    'src/ui/views/*.vue',
+  );
 }
 
 /**

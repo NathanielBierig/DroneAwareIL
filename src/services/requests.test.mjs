@@ -147,3 +147,16 @@ test('the summary capability probe is asked once and unknown when unanswered', a
     assert.deepEqual(seen, ['GET /api/openai/hud-summary/status']);
   }
 });
+
+test('a switched-off summary says so without asking the server', async () => {
+  const seen = [];
+  const services = createApplicationRequestServices({
+    endpoints: { summary: null },
+    fetchImpl: async (url) => {
+      seen.push(url);
+      return Response.json({ configured: true });
+    },
+  });
+  assert.equal(await services.summary.configured(), false);
+  assert.deepEqual(seen, []);
+});

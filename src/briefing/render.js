@@ -241,7 +241,7 @@ function aircraftSection(brief) {
 function classMatrix(selectedId) {
   const rows = AIRCRAFT_PROFILES.map(
     (c) =>
-      `<tr${c.id === selectedId ? ' aria-current="true"' : ''}><th scope="row">${escapeHtml(t(c.name))}</th><td dir="ltr">${c.windCautionKt} / ${c.windNoGoKt} kt</td><td dir="ltr">${c.gustCautionKt} / ${c.gustNoGoKt} kt</td><td>${escapeHtml(verdictLabel(c.gnssHigh === 'no-go' ? 'NO-GO' : 'CAUTION'))}</td></tr>`,
+      `<tr${c.id === selectedId ? ' aria-current="true"' : ''}><th scope="row">${escapeHtml(t(c.name))}${c.id === selectedId ? `<span class="selected-mark"> ${escapeHtml(t('(selected)'))}</span>` : ''}</th><td dir="ltr">${c.windCautionKt} / ${c.windNoGoKt} kt</td><td dir="ltr">${c.gustCautionKt} / ${c.gustNoGoKt} kt</td><td>${escapeHtml(verdictLabel(c.gnssHigh === 'no-go' ? 'NO-GO' : 'CAUTION'))}</td></tr>`,
   ).join('');
   return `<table class="classes"><caption>${escapeHtml(t('Limits by aircraft class (caution / no-go)'))}</caption><thead><tr><th>${escapeHtml(t('Class'))}</th><th>${escapeHtml(t('Wind'))}</th><th>${escapeHtml(t('Gusts'))}</th><th>${escapeHtml(t('High GNSS interference'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
 }

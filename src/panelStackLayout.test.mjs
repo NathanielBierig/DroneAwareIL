@@ -308,7 +308,8 @@ test('Utilities sits between Data Layers and Scenes and follows the left panels 
   // Directions stays reachable in Cockpit; only Draw and Import step aside.
   assert.match(css, /body\.cockpit-mode #utilities-panel \.utilities-tools \{\s*display: none !important;/);
   assert.doesNotMatch(css, /body\.cockpit-mode #left-panel-stack > #utilities-panel[,\s{]/);
-  assert.match(css, /body\.mobile-shell\[data-mobile-sheet='layers'\]\s+#left-panel-stack\s+> #utilities-panel,/);
+  // Issue 67: the phone Layers sheet shows the layer list alone.
+  assert.doesNotMatch(css, /body\.mobile-shell\[data-mobile-sheet='layers'\]\s+#left-panel-stack\s+> #utilities-panel/);
 });
 
 test('every left panel has its rail item, Utilities with its own icon', async () => {

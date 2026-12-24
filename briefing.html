@@ -1,56 +1,57 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-page-language>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Go/No-Go Briefing</title>
+    <title data-i18n>Go/No-Go Briefing</title>
     <meta
       name="description"
       content="Drone airspace awareness for Israel and the surrounding region: GNSS interference indicators and weather in one briefing."
     />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/briefing/briefing.css" />
+    <script type="module" src="/src/briefing/pageLanguage.js"></script>
   </head>
   <body>
     <header class="page-head">
       <div>
-        <p class="eyebrow">Drone airspace awareness</p>
-        <h1>Go/No-Go briefing</h1>
+        <p class="eyebrow" data-i18n>Drone airspace awareness</p>
+        <h1 data-i18n>Go/No-Go briefing</h1>
       </div>
-      <a class="back" href="/#v=2&lat=31.400&lon=34.900&alt=440000&pitch=-90&heading=0&sc=0&map=outline&l=8.f.3.k.v&lo=f.e.1_k.o.n&ui=d.c.0">Open the map</a>
+      <a class="back" href="/#v=2&lat=31.400&lon=34.900&alt=440000&pitch=-90&heading=0&sc=0&map=outline&l=8.f.3.k.v&lo=f.e.1_k.o.n&ui=d.c.0" data-i18n>Open the map</a>
     </header>
 
     <main>
       <form id="controls" class="controls" novalidate>
         <label>
-          <span>Place</span>
+          <span data-i18n>Place</span>
           <select id="place"></select>
         </label>
         <label class="custom" hidden>
-          <span>Latitude</span>
+          <span data-i18n>Latitude</span>
           <input id="lat" inputmode="decimal" autocomplete="off" />
         </label>
         <label class="custom" hidden>
-          <span>Longitude</span>
+          <span data-i18n>Longitude</span>
           <input id="lon" inputmode="decimal" autocomplete="off" />
         </label>
         <label>
-          <span>Planned altitude</span>
+          <span data-i18n>Planned altitude</span>
           <select id="altitude">
             <option value="120" selected>120 m</option>
           </select>
         </label>
         <fieldset id="aircraft" class="aircraft-picker">
-          <legend>Aircraft</legend>
-          <div class="chip-row" role="radiogroup" aria-label="Aircraft class">
-            <label class="chip"><input type="radio" name="aircraft" value="fpv" /><span>FPV</span></label>
-            <label class="chip"><input type="radio" name="aircraft" value="small-quad" checked /><span>Small quad</span></label>
-            <label class="chip"><input type="radio" name="aircraft" value="large-multirotor" /><span>Large multirotor</span></label>
-            <label class="chip"><input type="radio" name="aircraft" value="small-fixed-wing" /><span>Small fixed-wing</span></label>
-            <label class="chip"><input type="radio" name="aircraft" value="large-uav" /><span>Large UAV</span></label>
+          <legend data-i18n>Aircraft</legend>
+          <div class="chip-row" role="radiogroup" aria-label="Aircraft class" data-i18n-aria-label>
+            <label class="chip"><input type="radio" name="aircraft" value="fpv" /><span translate="no">FPV</span></label>
+            <label class="chip"><input type="radio" name="aircraft" value="small-quad" checked /><span data-i18n>Small quad</span></label>
+            <label class="chip"><input type="radio" name="aircraft" value="large-multirotor" /><span data-i18n>Large multirotor</span></label>
+            <label class="chip"><input type="radio" name="aircraft" value="small-fixed-wing" /><span data-i18n>Small fixed-wing</span></label>
+            <label class="chip"><input type="radio" name="aircraft" value="large-uav" /><span data-i18n>Large UAV</span></label>
           </div>
         </fieldset>
-        <button type="submit" id="go">Brief this place</button>
+        <button type="submit" id="go" data-i18n>Brief this place</button>
       </form>
 
       <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -59,28 +60,28 @@
 
     <footer class="page-foot">
       <p>
-        GNSS interference indicators come from the accuracy that aircraft
+        <span data-i18n>GNSS interference indicators come from the accuracy that aircraft
         report over ADS-B (adsb.lol, ODbL). Current weather is METAR
         observations from AviationWeather.gov. Reasons tagged FORECAST are
         predictions for the next 6 hours, from TAFs (AviationWeather.gov) and
-        model wind from
-        <a href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0). They
-        can be wrong. The GNSS indicators do not show the cause of a problem.
+        model wind from</span>
+        <bdi translate="no"><a href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0)</bdi>.
+        <span data-i18n>They can be wrong. The GNSS indicators do not show the cause of a problem.</span>
       </p>
       <p>
-        Zones and limits here are indicative. Check the official sources:
-        <a href="https://www.gov.il/he/pages/aip">Israeli AIP</a>,
-        <a href="https://www.icd.org.il/noflyzones">ICD no-fly map</a> and
-        <a href="https://fly-safe.dji.com/nfz/nfz-query">DJI FlySafe</a>.
+        <span data-i18n>Zones and limits here are indicative. Check the official sources:</span>
+        <a href="https://www.gov.il/he/pages/aip" data-i18n>Israeli AIP</a>,
+        <a href="https://www.icd.org.il/noflyzones" data-i18n>ICD no-fly map</a>,
+        <a href="https://fly-safe.dji.com/nfz/nfz-query" translate="no">DJI FlySafe</a>.
       </p>
       <p class="source-credits">
-        Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL).
-        Zones: AIP Israel (Civil Aviation Authority) and <a href="https://www.openaip.net" target="_blank" rel="noopener">openaip.net</a>
-        (<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>, modified).
-        Aircraft and GNSS: <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> (ODbL).
-        <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0).
+        <span data-i18n>Map data</span> <bdi translate="no"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL)</bdi>.
+        <span data-i18n>Zones: AIP Israel (Civil Aviation Authority) and</span> <a href="https://www.openaip.net" target="_blank" rel="noopener" translate="no">openaip.net</a>
+        (<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener" translate="no">CC BY-NC 4.0</a>, <span data-i18n data-i18n-context="licence">modified</span>).
+        <span data-i18n>Aircraft and GNSS:</span> <bdi translate="no"><a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> (ODbL)</bdi>.
+        <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener" data-i18n>Weather data by Open-Meteo.com</a> <span translate="no">(CC BY 4.0)</span>.
       </p>
-      <p>Awareness only, not for flight decisions.</p>
+      <p data-i18n>Awareness only, not for flight decisions.</p>
     </footer>
 
     <script type="module" src="/src/briefing/page.js"></script>

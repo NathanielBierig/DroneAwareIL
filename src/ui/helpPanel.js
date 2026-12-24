@@ -169,7 +169,8 @@ export function renderHelpContent(doc) {
   }
 
   const link = el(doc, 'a', 'help-link', t('How we tested the GNSS warning'));
-  link.href = '/results.html';
+  // The page opens in the map's language, also when only this address set it.
+  link.href = `/results.html?lang=${getLocale?.() || 'en'}`;
   link.target = '_blank';
   link.rel = 'noopener';
 

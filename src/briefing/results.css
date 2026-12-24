@@ -17,6 +17,10 @@
   font: 500 clamp(1.9rem, 5vw, 2.4rem) / 1.1 var(--mono);
   letter-spacing: -0.03em;
 }
+/* Geist Mono has no Hebrew letters: "52 מתוך 14,170" in one face. */
+.results .big:dir(rtl) {
+  font-family: var(--font);
+}
 .results .figure h2 {
   margin: 6px 0 10px;
 }
@@ -34,7 +38,7 @@
 }
 .results .limits ul {
   margin: 0;
-  padding-left: 1.1em;
+  padding-inline-start: 1.1em;
   color: var(--muted);
 }
 .results .limits li + li {

@@ -87,7 +87,8 @@ test('the disclaimer is first and says all three things', () => {
 
 test('it links to the page on how we tested the GNSS warning', () => {
   const link = renderHelpContent(document).querySelector('a.help-link');
-  assert.equal(link.getAttribute('href'), '/results.html');
+  // In the map's language (issue 67).
+  assert.equal(link.getAttribute('href'), '/results.html?lang=en');
   assert.equal(link.textContent, 'How we tested the GNSS warning');
 });
 

@@ -20,8 +20,12 @@
  * dock, the reset-to-globe button, the Utilities, Authoring and Visual rail
  * items, and the data library, finder and edge buttons in the layer panel.
  * Hidden, not removed: the control services still expect them to exist.
+ * The Utilities and Authoring panels go with their rail items (issue 67): the
+ * phone Layers sheet stacked both on top of the layer list.
  */
 #command-dock,
+#utilities-panel,
+#scene-panel,
 .omnibar-field,
 #reset-globe-view,
 #style-indicator,

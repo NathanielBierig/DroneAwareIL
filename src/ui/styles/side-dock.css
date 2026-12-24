@@ -134,6 +134,63 @@ body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
 }
 
 /*
+ * The credit line's slot (issue 67; OpenStreetMap's licence needs the line
+ * visible). The anchor spans the map between the panels, in both languages,
+ * and Cesium's box inside it hangs from its left edge, stops short of the
+ * language button in the bottom right corner, and wraps. Where the map is too
+ * narrow for the two side by side, the line sits above the button instead.
+ */
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
+    .recording-mode
+  )
+  #cesium-credits {
+  right: 12px !important;
+  width: auto !important;
+  max-width: none !important;
+  overflow: visible;
+  text-align: left;
+  container: map-credits / inline-size;
+}
+body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
+    .recording-mode
+  )
+  #cesium-credits
+  .cesium-widget-credits {
+  right: auto !important;
+  left: 0 !important;
+  width: max-content !important;
+  max-width: calc(100% - 6.5rem) !important;
+  white-space: normal !important;
+}
+body:not(.mobile-shell):not(.cockpit-mode)
+  #cesium-credits
+  .cesium-widget-credits
+  a {
+  white-space: nowrap;
+}
+@container map-credits (max-width: 540px) {
+  body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(
+      .recording-mode
+    )
+    #cesium-credits
+    .cesium-widget-credits {
+    bottom: 2.4rem;
+    max-width: 100% !important;
+  }
+}
+
+/* The panels keep their sides in Hebrew, so the language button keeps the
+   map's bottom right corner too: on the left it sat on the layers dock. */
+body:not(.mobile-shell):not(.cockpit-mode) #corner-actions,
+body:not(.mobile-shell):not(.cockpit-mode) .locale-picker-popup {
+  right: 0;
+  left: auto;
+}
+body:not(.mobile-shell):not(.cockpit-mode) #corner-actions {
+  right: 0.9rem;
+}
+
+/*
  * Popups attached to the dock: the zone card and the GNSS hex card show here,
  * side by side along the top edge of the map between the side panels, and
  * stacked at its top left when the map is too narrow for two (issue 43). The

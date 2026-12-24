@@ -7,6 +7,15 @@ Last updated: 2026-12-23. One page on purpose: keep it short and move old detail
 - **Ways of working:** the owner approves every change, commit and push. The main session pushes; automatic pushing is off. Plain summaries, no em dashes.
 - **Older handoffs** (2026-11-22 to 2026-12-02 sessions, owner questions, gotchas in full): `docs/archive/STATUS-HISTORY-2026-11.md`. Older to-do lists and the first roadmap are in `docs/archive/` too.
 
+## Pre-launch fixes, issue 67 (branch ticket/t67-prelaunch-fixes, 2026-12-24, not merged)
+- `/results.html` and `/briefing.html` follow the map's language (`?lang=`, then the stored choice), full Hebrew, right to left: `src/briefing/pageLanguage.js` plus `data-i18n` in the markup. `npm run i18n` now checks both pages. The Help link passes the language on. Names, licences and EASA/CAA titles stay as written.
+- Utilities and Authoring panels are hidden everywhere (`region-focus.css`), so the phone Layers sheet shows the layer list alone. Hidden, not deleted: upstream code still looks for them (issue 68).
+- Credit line (`side-dock.css`): has its own slot between the panels, wraps, and moves above the language button when the map is narrow. In Hebrew on a desktop the language button now sits at the bottom right of the map, as in English; it used to cover the layers dock.
+- No more calls to `/api/openai/hud-summary/status` and `/api/realtime/debug-log` (403), or `/api/setup/status` from a built site (the 404). The server still blocks them. Provider Settings still works under `npm run dev`.
+- The planned-altitude menu reads "120 m" in Hebrew, not "m 120" (isolate marks in `src/briefing/chips.js`).
+- `npm audit --omit=dev`: 0 (vue-i18n 11.6.0, dompurify 3.5.2, lockfile only).
+- Checked on a production build behind a local proxy that adds Railway-like headers: 375x812, 846x1004, 1440x900 (also 320, 780, 1024), English and Hebrew, panels open and closed. Not checked: the live site, a real phone, live feeds (blocked here). Owner should read the new Hebrew.
+
 ## Intro card width (merged 2026-12-24)
 - In a mid-size window (about 846 px wide) the layers dock and sidebar squeezed the intro card to about 220 px, so it wrapped and scrolled. Now the card slides left over the dimmed layers dock just enough to stay 360 px wide; with room to spare it still sits right of the dock. One CSS rule in `src/ui/styles/intro-card.css` (`.intro-layer` padding-left), guarded by a test.
 - Measured in the local preview (card width): 846x1004 and 846x700 went from 222 px (Hebrew 206) to 360 px, and 846x700 no longer scrolls; 1024x768 350 to 360; 1440x900 and phones unchanged (380 and 351). English and Hebrew. 375x667 still scrolls by about 10 px, as before.

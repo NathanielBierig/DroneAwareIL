@@ -21,6 +21,9 @@ export function createStandaloneTools(options) {
       supportedProviders: ['openai', 'gemini'],
       panel: true,
       toolCatalog: loadToolCatalog,
+      // Voice is switched off in this app, and the hosted server refuses its
+      // debug log route, so the page never posts to it (issue 67).
+      debugSink: null,
       ...options?.voice,
     },
   });

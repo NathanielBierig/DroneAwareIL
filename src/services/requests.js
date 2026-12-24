@@ -191,7 +191,9 @@ export function createApplicationRequestServices({
     summary: {
       // The capability probe, asked once per page: true or false from a
       // server that answers it, null (unknown) from one that does not.
+      // `endpoints.summary: null` switches the feature off: nothing is asked.
       configured() {
+        if (!urls.summary) return Promise.resolve(false);
         summaryCapability ??= request(`${urls.summary}/status`, {
           signal: AbortSignal.timeout(3000),
         }).then(

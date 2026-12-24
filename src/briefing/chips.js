@@ -11,13 +11,16 @@ export function normalizeAircraftId(value) {
 /**
  * The `<option>` markup for the planned-altitude list of an aircraft class,
  * with the class default selected. Unknown classes get the default class.
+ * The invisible isolate marks keep "120 m" in order on a Hebrew page: Chrome
+ * ignores unicode-bidi on a closed select. Always there, so a language switch
+ * needs no rebuild.
  */
 export function altitudeOptionsHtml(aircraftId) {
   const profile = profileById(aircraftId) ?? profileById(DEFAULT_AIRCRAFT_ID);
   return profile.altitudesM
     .map(
       (m) =>
-        `<option value="${m}"${m === profile.defaultAltitudeM ? ' selected' : ''}>${m} m</option>`,
+        `<option value="${m}"${m === profile.defaultAltitudeM ? ' selected' : ''}>\u2068${m} m\u2069</option>`,
     )
     .join('');
 }
