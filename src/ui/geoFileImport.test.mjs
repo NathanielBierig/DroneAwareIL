@@ -576,7 +576,7 @@ test('the camera settling and the terrain queue running dry refresh the ground, 
   assert.equal(listeners.progress.size, 0);
 });
 
-test('Fly to is an immediate navigation that Cockpit can refuse', async () => {
+test('Fly to is an immediate navigation that can be refused', async () => {
   const flown = [];
   const nav = navigationDouble({ immediate: false });
   const t = setup({ navigation: nav, flyToSource: (v, ds) => flown.push(ds) });
@@ -663,7 +663,7 @@ test('a queued import cannot fly over navigation that happened while it waited',
   assert.equal(flown.length, 0);
 });
 
-test('a refused deferred stamp (Cockpit) imports without flying', async () => {
+test('a refused deferred stamp imports without flying', async () => {
   const flown = [];
   const nav = navigationDouble();
   nav.beginDeferredLocationNavigation = () => false;

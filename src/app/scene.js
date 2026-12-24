@@ -273,7 +273,6 @@ export async function createApplicationScene({
     // the renderer's own, and what QA scripts read
     // (render/applicationHooks.js).
     trimStaleCommands: hooks.trimStaleCommands,
-    viewerDrawsEntity: hooks.viewerDrawsEntity,
     qaHandles: hooks.qaHandles,
   };
 }

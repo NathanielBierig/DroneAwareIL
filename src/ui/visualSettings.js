@@ -32,11 +32,6 @@ import {
   profileForDensity,
 } from '../data/detectionPolicy.js';
 import {
-  applyCockpitVisionStageIntensities,
-  captureCockpitVisionBaseline,
-  normalizeCockpitVisionMode,
-} from '../cockpitVisionPolicy.js';
-import {
   applyCyberSonarSettings,
   isCyberSonarEnabled,
   readCyberSonarSettings,
@@ -174,11 +169,9 @@ export class VisualSettings {
     operations,
     mapStackController,
     readHud,
-    readCockpit,
     readDataManager,
     readShareLinks,
     readCelestialRing,
-    readDisplayPortalActive,
     store = useDisplayStore(applicationPinia()),
   }) {
     this.store = store;
@@ -187,11 +180,9 @@ export class VisualSettings {
       services,
       mapStackController,
       readHud,
-      readCockpit,
       readDataManager,
       readShareLinks,
       readCelestialRing,
-      readDisplayPortalActive,
     });
     this._lifetime = new UiLifetime();
     // The display, the active style and the style sliders carry translated
@@ -240,8 +231,6 @@ export class VisualSettings {
     this.activeStyle = 'normal';
     document.documentElement.dataset.gevStyle = this.activeStyle;
     this._detectionUserOverridden = false;
-    this._cockpitVisionMode = 'optical';
-    this._cockpitVisionRestore = null;
     let storedDetectionAllocation = 'ELASTIC';
     try {
       storedDetectionAllocation =
@@ -256,9 +245,6 @@ export class VisualSettings {
   get hud() {
     return this.readHud();
   }
-  get cockpitView() {
-    return this.readCockpit();
-  }
   get _dataManager() {
     return this.readDataManager();
   }
@@ -267,9 +253,6 @@ export class VisualSettings {
   }
   get celestialRing() {
     return this.readCelestialRing();
-  }
-  get _cockpitDisplayPortalActive() {
-    return this.readDisplayPortalActive();
   }
   get stages() {
     return this._visualEffects.stages;
@@ -305,81 +288,14 @@ export class VisualSettings {
     this._visualEffects.setStageIntensity(stage, value);
   }
 
-  _syncStagesEnabledFromIntensity() {
-    this._visualEffects.syncStagesEnabledFromIntensity();
-  }
-
-  _setCockpitVision(mode, active, { revealParameters = false } = {}) {
-    const next = active ? normalizeCockpitVisionMode(mode) : 'optical';
-    if (!this.stages) return;
-    if (!active) {
-      if (this._cockpitVisionRestore) {
-        for (const [name, intensity] of Object.entries(
-          this._cockpitVisionRestore,
-        )) {
-          if (this.stages[name])
-            this._setStageIntensity(this.stages[name], intensity);
-        }
-      }
-      this._cockpitVisionRestore = null;
-      this._cockpitVisionMode = 'optical';
-      this._syncIrBoost(); // Cockpit exit: fall back to the map preset's IR state
-      this._updateSliderPanel(this.activeStyle, { reveal: false });
-      this._revealCockpitStyleParameters({ openDisplay: revealParameters });
-      return;
-    }
-    if (!this._cockpitVisionRestore) {
-      this._cockpitVisionRestore = captureCockpitVisionBaseline(
-        this.stages,
-        this.transitions,
-      );
-    }
-    if (next === 'optical') {
-      applyCockpitVisionStageIntensities(this.stages, next);
-      this._syncStagesEnabledFromIntensity();
-      this._cockpitVisionMode = next;
-      this._syncIrBoost();
-      this._updateSliderPanel(null, { reveal: false });
-      this._revealCockpitStyleParameters({ openDisplay: revealParameters });
-      return;
-    }
-    const target = applyCockpitVisionStageIntensities(this.stages, next);
-    this._syncStagesEnabledFromIntensity();
-    this._cockpitVisionMode = next;
-    this._syncIrBoost(); // Cockpit vision override ('nvg'/'thermal' boost; CRT/NOIR clear)
-    this._updateSliderPanel(target || null, { reveal: false });
-    this._revealCockpitStyleParameters({ openDisplay: revealParameters });
-  }
-
   _syncIrBoost() {
-    const cockpitMode = this.cockpitView?.active
-      ? this._cockpitVisionMode
-      : null;
-    const effective = cockpitMode
-      ? cockpitMode === 'optical'
-        ? 'normal'
-        : cockpitMode
-      : this.activeStyle;
     const irBoost =
-      effective === 'surveillance' ||
-      effective === 'thermal' ||
-      effective === 'nvg';
+      this.activeStyle === 'surveillance' || this.activeStyle === 'thermal';
     this._dataManager?.setLayerParams('flights', { irBoost });
-    // Layers whose in-scene sprites restyle for a sensor preset need the
-    // EFFECTIVE style — a cockpit vision override sets no map style, so the
-    // map's own style event never fires for it.
-    window.dispatchEvent(
-      new CustomEvent('gev:vision-change', {
-        detail: {
-          style: effective,
-          cockpit: Boolean(cockpitMode),
-        },
-      }),
-    );
     // Fog blends distant geometry toward an effectively-BLACK color in this
     // app (the Cesium globe is hidden), so beyond ~100 km every 3D aircraft
     // fogs to a black silhouette — lighting and shaders can't reach past it
-    // (owner cockpit-FLIR field rounds, 2026-08-16). IR sensors see through
+    // (owner FLIR field rounds, 2026-08-16). IR sensors see through
     // haze, so the boost styles simply turn fog off; the prior state restores
     // on exit. Transition-guarded so repeated syncs don't clobber the saved value.
     // The globe's sky draws the fog; setting it asks for a frame.
@@ -394,33 +310,6 @@ export class VisualSettings {
         this._irFogWasEnabled = null;
       }
     }
-  }
-
-  _syncCockpitInheritedStyle() {
-    if (!this.cockpitView?.active || !this.stages) return;
-    this._cockpitVisionRestore = Object.fromEntries(
-      Object.keys(this.stages).map((name) => [
-        name,
-        name === this.activeStyle ? 1 : 0,
-      ]),
-    );
-    for (const name of Object.keys(this.stages)) this.transitions.delete(name);
-    this.cockpitView.setVisionMode(this.cockpitView.visionMode);
-  }
-
-  _revealCockpitStyleParameters({ openDisplay = false } = {}) {
-    if (!this.cockpitView?.active || !this._parameters) return;
-    if (openDisplay && !this._cockpitDisplayOpen?.()) {
-      this._setCockpitDisplayOpen?.(true);
-      return;
-    }
-    if (!this._cockpitDisplayOpen?.()) return;
-    this._presentPanel(this._sliderPanel, { collapsed: false });
-    this._lifetime.frame(() =>
-      this._lifetime.frame(() => {
-        this._sliderPanel?.scrollIntoView?.({ block: 'nearest' });
-      }),
-    );
   }
 
   _initBloomSharpen() {
@@ -1423,7 +1312,6 @@ export class VisualSettings {
 
   _revealStyleParameters() {
     if (!this._parameters) return;
-    if (this._cockpitDisplayPortalActive) return;
     this._presentPanel(this._sliderPanel, { collapsed: false });
     this.setPanelCollapsed('pp-toggles', false, { explicit: true });
     this._lifetime.frame(() =>
@@ -1506,8 +1394,6 @@ export class VisualSettings {
         detail: { style: styleName },
       }),
     );
-
-    this._syncCockpitInheritedStyle();
 
     // Notify share link manager
     this.shareLinkManager.onStyleChange(styleName);

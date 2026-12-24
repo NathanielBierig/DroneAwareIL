@@ -1,10 +1,9 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { formatNumber, t } from '../../../i18n/index.js';
 import { factFigure, factLabel, factValue, sayWords, useEntityCardStore } from '../../stores/entityCard.js';
 import AircraftModelHero from './AircraftModelHero.vue';
-import FlightCockpitView from './FlightCockpitView.vue';
 import AltitudeGraph from './AltitudeGraph.vue';
 import { contextNeedle, contextSearchText, matchesContextSearch } from '../../contextSearch.js';
 import RouteGlobe from './RouteGlobe.vue';
@@ -195,17 +194,14 @@ watch(
 );
 
 // The hero tile at the top of every card. A flight shows its photo, its route
-// on a small globe, its 3D model and the view from its cockpit.
-// The globe, model and cockpit view are the renderer's (`store.previews()`).
+// on a small globe and its 3D model.
+// The globe and model are the renderer's (`store.previews()`).
 // Anything else gets a quiet placeholder with its icon and its headline
 // figures until it has imagery of its own. Previews stay mounted so switching
 // shows the next one at once.
 const routeFailed = ref(false);
 const routeKnown = computed(() => Boolean(card.value?.route?.fromAt && card.value?.route?.toAt) && !routeFailed.value);
 const modelFailed = ref(false);
-const cockpitFailed = ref(false);
-const hasPosition = computed(() => Number.isFinite(card.value?.lat) && Number.isFinite(card.value?.lon));
-const cockpitKnown = computed(() => card.value?.kind === 'aircraft' && hasPosition.value && !cockpitFailed.value);
 const modelKnown = computed(() => Boolean(card.value?.aircraftModel) && !modelFailed.value);
 const preview = ref(null);
 // The photo the item's layer looked up (Planespotters for a tracked
@@ -226,66 +222,18 @@ const photo = computed(() => {
 });
 const photoAvailable = computed(() => Boolean(photo.value));
 const onPhotoError = (event) => (failedPhoto.value = event.currentTarget.getAttribute('src'));
-// The model and the cockpit view take turns: after each of the model's
-// cycles, the view ahead from the cockpit shows for as long as that cycle
-// took. It is made only once it is first needed. A manual selection holds the
-// preview until another view or another item is selected.
-const modelTurn = ref('model');
-const cockpitMade = ref(false);
+// A manual selection holds the preview until another view or another item is
+// selected.
 const activeFlightPreview = computed(() => {
   const chosen = preview.value;
   if (photoAvailable.value && (chosen === null || chosen === 'photo')) return 'photo';
-  if (cockpitKnown.value && (chosen === 'cockpit' || modelTurn.value === 'other')) return 'cockpit';
   if (routeKnown.value && (chosen !== 'model' || !modelKnown.value)) return 'route';
   if (modelKnown.value) return 'model';
   return photoAvailable.value ? 'photo' : null;
 });
-let turnTimer = 0;
-function onCockpitFailed() {
-  cockpitFailed.value = true;
-  if (preview.value === 'cockpit') preview.value = null;
-  clearTimeout(turnTimer);
-  modelTurn.value = 'model';
-}
-function showOtherView(ms) {
-  if (preview.value !== null || !hasPosition.value) return;
-  if (!cockpitKnown.value || activeFlightPreview.value === 'photo') return;
-  clearTimeout(turnTimer);
-  modelTurn.value = 'other';
-  cockpitMade.value = true;
-  turnTimer = setTimeout(() => (modelTurn.value = 'model'), Math.min(Math.max(ms, 4000), 30000));
-}
-
 const heroKind = computed(() => {
   if (card.value?.kind === 'aircraft' && (photoAvailable.value || routeKnown.value || modelKnown.value)) return 'flight';
   return 'none';
-});
-// The route globe has no cycle of its own: it shows for ROUTE_TURN_MS,
-// then the cockpit view shows for as long, and round again.
-const ROUTE_TURN_MS = 20_000;
-let routeTimer = 0;
-watch(
-  [heroKind, activeFlightPreview, preview, cockpitKnown, () => card.value?.key],
-  () => {
-    clearTimeout(routeTimer);
-    // Under reduced motion the views do not swap by themselves (the model
-    // shows no scan there either, so it never hands over).
-    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
-    if (preview.value === null && cockpitKnown.value && heroKind.value === 'flight' && activeFlightPreview.value === 'route')
-      routeTimer = setTimeout(() => showOtherView(ROUTE_TURN_MS), ROUTE_TURN_MS);
-  },
-  { immediate: true },
-);
-// Picking a preview shows it at once, ending the cockpit view's turn.
-function choosePreview(which) {
-  clearTimeout(turnTimer);
-  modelTurn.value = 'model';
-  preview.value = which;
-  if (which === 'cockpit') cockpitMade.value = true;
-}
-onBeforeUnmount(() => {
-  clearTimeout(turnTimer);
-  clearTimeout(routeTimer);
 });
 watch(
   () => card.value?.key,
@@ -293,10 +241,6 @@ watch(
     preview.value = null;
     routeFailed.value = false;
     modelFailed.value = false;
-    cockpitFailed.value = false;
-    clearTimeout(turnTimer);
-    modelTurn.value = 'model';
-    cockpitMade.value = false;
   },
 );
 
@@ -349,13 +293,11 @@ watch(
             <small v-if="photo.credit">{{ photo.credit }}</small>
           </a>
           <RouteGlobe v-if="routeKnown" :key="`route-${card.key}`" class="entity-hero__layer" :class="{ 'is-shown': activeFlightPreview === 'route' }" :active="activeFlightPreview === 'route'" :from="card.route.fromAt" :to="card.route.toAt" :at="{ lat: card.lat, lon: card.lon }" @failed="routeFailed = true" />
-          <AircraftModelHero v-if="modelKnown" :key="card.key" class="entity-hero__layer" :class="{ 'is-shown': activeFlightPreview === 'model' }" :active="activeFlightPreview === 'model'" :aircraft="card.aircraftModel" :heading="card.heading || 0" :callouts="callouts" @failed="modelFailed = true" @cycle="showOtherView" />
-          <FlightCockpitView v-if="cockpitMade && cockpitKnown" :key="`cockpit-${card.key}`" class="entity-hero__layer" :class="{ 'is-shown': activeFlightPreview === 'cockpit' }" :active="activeFlightPreview === 'cockpit'" :lat="card.lat" :lon="card.lon" :altitude-m="card.altitudeM" :heading="card.heading" :speed-mps="card.speedMps" @failed="onCockpitFailed" />
-          <div v-if="cockpitKnown || (routeKnown && modelKnown) || (photoAvailable && (routeKnown || modelKnown))" class="entity-card__preview-switch" role="group" :aria-label="t('Preview')">
-            <UiButton v-if="photoAvailable" :pressed="activeFlightPreview === 'photo'" pressed-class="active" :label="t('Photos')" @click="choosePreview('photo')"><UiIcon name="photo_camera" :size="null" /></UiButton>
-            <UiButton v-if="routeKnown" :pressed="activeFlightPreview === 'route'" pressed-class="active" :label="t('Route')" @click="choosePreview('route')"><UiIcon name="timeline" :size="null" /></UiButton>
-            <UiButton v-if="modelKnown" :pressed="activeFlightPreview === 'model'" pressed-class="active" :title="t('3D model')" @click="choosePreview('model')">{{ t('3D') }}</UiButton>
-            <UiButton v-if="cockpitKnown" :pressed="activeFlightPreview === 'cockpit'" pressed-class="active" :label="t('Cockpit view')" @click="choosePreview('cockpit')"><UiIcon name="visibility" :size="null" /></UiButton>
+          <AircraftModelHero v-if="modelKnown" :key="card.key" class="entity-hero__layer" :class="{ 'is-shown': activeFlightPreview === 'model' }" :active="activeFlightPreview === 'model'" :aircraft="card.aircraftModel" :heading="card.heading || 0" :callouts="callouts" @failed="modelFailed = true" />
+          <div v-if="(routeKnown && modelKnown) || (photoAvailable && (routeKnown || modelKnown))" class="entity-card__preview-switch" role="group" :aria-label="t('Preview')">
+            <UiButton v-if="photoAvailable" :pressed="activeFlightPreview === 'photo'" pressed-class="active" :label="t('Photos')" @click="preview = 'photo'"><UiIcon name="photo_camera" :size="null" /></UiButton>
+            <UiButton v-if="routeKnown" :pressed="activeFlightPreview === 'route'" pressed-class="active" :label="t('Route')" @click="preview = 'route'"><UiIcon name="timeline" :size="null" /></UiButton>
+            <UiButton v-if="modelKnown" :pressed="activeFlightPreview === 'model'" pressed-class="active" :title="t('3D model')" @click="preview = 'model'">{{ t('3D') }}</UiButton>
           </div>
         </template>
         <!-- No imagery for it yet: its icon, with its headline figures beside it. -->
@@ -439,10 +381,6 @@ watch(
       </div>
 
       <div class="entity-card__actions">
-        <!-- On an aircraft, Cockpit leads: it is the action people come for. -->
-        <UiButton v-if="store.canCockpit()" class="entity-card__action entity-card__action--primary" data-entity-cockpit-entry @click="store.cockpit()">
-          <UiIcon name="flight" :size="null" />{{ t('Enter Cockpit') }}
-        </UiButton>
         <div class="entity-card__action-row">
           <UiButton class="entity-card__action" @click="store.flyTo()">
             <UiIcon name="my_location" :size="null" />{{ t('Fly to') }}

@@ -272,7 +272,7 @@ const DOCKED_RAIL = 'body.context-docked #right-context-rail';
 // It applies on the desktop shell (above the 720px phone breakpoint); outside
 // it the legacy layout below governs.
 const DESKTOP_SCOPE =
-  'body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view)';
+  'body:not(.mobile-shell):not(.ui-clean-view)';
 const DESKTOP = Object.freeze({
   dock: `${DESKTOP_SCOPE} #command-dock`,
   credit: `${DESKTOP_SCOPE} :is(#cesium-credits, #gev-credits)`,

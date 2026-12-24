@@ -31,7 +31,6 @@ function services(trail, ground) {
   const names = [
     'picking',
     'sprites',
-    'aircraftPresentation',
     'camera',
     'militaryRegistry',
     'labels',
@@ -44,10 +43,6 @@ function services(trail, ground) {
   ];
   return {
     ...Object.fromEntries(names.map((name) => [name, {}])),
-    aircraftPresentation: {
-      isTr3b: () => false,
-      tr3bTypeLabel: (id, label) => label,
-    },
     focus: {
       nearFarScalarValueAtDistance: () => 1,
       clearFocusTarget() {},
@@ -407,7 +402,7 @@ test('with the head hidden the body moves on as the display passes reports, and 
       Cesium.Cartesian3.distance(h.bodyPoints().at(-1), fixes[1].position) <
         0.01,
     );
-    // Cockpit view: the head is hidden, the body still moves on.
+    // The head is hidden, the body still moves on.
     h.run(start + 61 * SEC, { readHead: false });
     assert.ok(
       Cesium.Cartesian3.distance(h.bodyPoints().at(-1), fixes[3].position) <

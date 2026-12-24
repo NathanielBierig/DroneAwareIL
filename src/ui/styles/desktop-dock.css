@@ -1,5 +1,5 @@
 /* Shared desktop command surface. Mobile and exclusive owners keep their layout. */
-body:not(.mobile-shell):not(.cockpit-mode):not(
+body:not(.mobile-shell):not(
     .ui-clean-view
   ) {
   --desktop-dock-width: clamp(400px, 32vw, 460px);

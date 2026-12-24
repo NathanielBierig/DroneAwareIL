@@ -571,7 +571,6 @@ export function isCyberSonarActive({
   return !!(
     isCyberSonarEnabled(root) &&
     (hudActive ?? hud?.classList?.contains?.('active')) &&
-    !body?.classList?.contains?.('cockpit-mode') &&
     !reducedMotion
   );
 }
@@ -586,8 +585,7 @@ export function isCyberMapThemeActive({
     hud = globalThis.document?.getElementById?.('intel-hud');
   return !!(
     isCyberSonarEnabled(root) &&
-    (hudActive ?? hud?.classList?.contains?.('active')) &&
-    !body?.classList?.contains?.('cockpit-mode')
+    (hudActive ?? hud?.classList?.contains?.('active'))
   );
 }
 

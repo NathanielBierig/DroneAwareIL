@@ -147,7 +147,6 @@ test('panel layout coalesces each rail and cannot rearm after destruction', () =
     let layouts = 0;
     const owner = new PanelLayoutController({
       readHud: () => ({}),
-      scheduleCockpitLayout() {},
       presentPanel() {},
       readDisplayScrollTop: () => 0,
     });
@@ -257,7 +256,6 @@ test('Context leads the right rail, weather follows Display, observes and presen
     const presented = [];
     const owner = new PanelLayoutController({
       readHud: () => ({}),
-      scheduleCockpitLayout() {},
       readDisplayScrollTop: () => 0,
       presentPanel(panel, patch) {
         presented.push(panel.id);

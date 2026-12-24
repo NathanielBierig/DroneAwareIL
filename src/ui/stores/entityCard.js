@@ -151,10 +151,6 @@ export const useEntityCardStore = defineStore('gev-entity-card', () => {
         : sourceLabel(stats.source || layer?.source);
     return raw || '';
   }
-  const canCockpit = () => Boolean(shell.value?.canCockpit?.(card.value));
-  function cockpit() {
-    if (card.value) shell.value?.cockpit?.(card.value);
-  }
 
   function setView(next) {
     view.value = next ? markRaw(next) : null;
@@ -459,8 +455,6 @@ export const useEntityCardStore = defineStore('gev-entity-card', () => {
     setView,
     matchesIn,
     sourceOf,
-    canCockpit,
-    cockpit,
     inView,
   };
 });

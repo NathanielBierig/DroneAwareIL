@@ -7,7 +7,7 @@ import { REGIONAL_NEWS_WINDOW_HOURS } from '../../../src/data/regionalModel.js';
 import { coalesceProxyRequest } from '../common/http.js';
 
 // ---------------------------------------------------------------------------
-// Regional cockpit briefing proxy
+// Regional briefing proxy
 // ---------------------------------------------------------------------------
 const REGIONAL_BRIEF_CACHE_MS = 5 * 60_000;
 

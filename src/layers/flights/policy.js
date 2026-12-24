@@ -74,21 +74,6 @@ export const MODEL_MAX = 150;
 export const MODEL_MAX_ALL = 350;
 // 'all' cap (every plane in range)
 
-export const COCKPIT_MODEL_MAX = 60;
-// max concurrent GLBs in cockpit (never raises the map cap)
-
-// Cockpit's AIR band: contacts within it draw as aircraft silhouettes, beyond
-// it as compact dots. Independent of the 3D model radius; per 3D mode, each
-// with its keep hysteresis.
-
-export const COCKPIT_AIR_PROX_ADD_M = 150000;
-
-export const COCKPIT_AIR_PROX_KEEP_M = 185000;
-
-export const COCKPIT_AIR_ALL_ADD_M = 400000;
-
-export const COCKPIT_AIR_ALL_KEEP_M = 450000;
-
 export const MODEL_HEADING_OFFSET_DEG = 180;
 // every fleet model is nose -X: opposite the renderer's heading 0
 
@@ -102,10 +87,6 @@ export const MODEL_WHITE = rgba('#FFFFFF');
  * is the fill colour; the dark outline comes from the sprite stroke.
  */
 export const FLEET_TINT = rgba('#FFD60A');
-
-export const COCKPIT_CONTACT_SIZE_PX = 6;
-
-export const COCKPIT_CIVILIAN_COLOR = rgba('#DCEEFF');
 
 /** The tracked billboard's size by eye distance (the renderer's `NearFar`). */
 export const TRACKED_BILLBOARD_SCALE_BY_DISTANCE = Object.freeze({

@@ -104,12 +104,12 @@ test('a view that only follows an aircraft is framed where the aircraft is', asy
     }),
   };
   const { view, label } = await resolveViewArguments(
-    { follow: { kind: 'aircraft', id: 'ae1234', cockpit: true } },
+    { follow: { kind: 'aircraft', id: 'ae1234' } },
     { services: {}, tools },
   );
   assert.deepEqual(
-    [view.camera.lat, view.camera.lon, view.follow.cockpit],
-    [32.7, -117.2, true],
+    [view.camera.lat, view.camera.lon, view.follow.id],
+    [32.7, -117.2, 'ae1234'],
   );
   assert.equal(label, 'aircraft ae1234');
   await assert.rejects(

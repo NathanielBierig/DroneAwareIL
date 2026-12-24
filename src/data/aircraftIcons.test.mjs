@@ -18,8 +18,6 @@ const KINDS = [
   'helicopter',
   'vehicle',
   'station',
-  'tr3b',
-  'tr3bHot',
 ];
 const PX = 480;
 

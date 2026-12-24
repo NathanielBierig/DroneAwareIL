@@ -3139,8 +3139,6 @@ test('an aircraft layer draws its contacts as one GPU icon set moving on the del
     _groundSnap: { forget() {} },
     _models: new Map(),
     _trackedIcao: null,
-    _cockpitContactMode: false,
-    _cockpitNearContacts: new Set(),
     records: {
       data: new Map([['abc123', { klass: 'airliner', velocity: 250 }]]),
       missingPolls: new Map(),
@@ -3161,10 +3159,8 @@ test('an aircraft layer draws its contacts as one GPU icon set moving on the del
       _fixEpochMs: fixEpochMs,
     },
     rendering: {
-      _iconKind: (id, klass) => klass,
       _fleetBillboardScale: () => 1.25,
       _fleetBillboardColor: () => Cesium.Color.WHITE,
-      _cockpitContactColor: () => Cesium.Color.CYAN,
       _releaseModel() {},
     },
   };
@@ -3175,7 +3171,6 @@ test('an aircraft layer draws its contacts as one GPU icon set moving on the del
     layerId: 'flights',
     renderDelaySec: delayMs / 1000,
     courseMaxDps: 3,
-    cockpitContactSizePx: 6,
   });
   try {
     const setId = icons._createIcons(viewer);

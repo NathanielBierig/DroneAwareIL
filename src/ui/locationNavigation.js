@@ -13,13 +13,12 @@ export class LocationNavigation {
     services,
     elements,
     navigation,
-    readCockpit,
     operations,
     homeView = null,
   }) {
     Object.assign(
       this,
-      { viewer, placeSearch, services, navigation, readCockpit, homeView },
+      { viewer, placeSearch, services, navigation, homeView },
       elements,
       operations,
     );
@@ -42,9 +41,6 @@ export class LocationNavigation {
       ({ state, change }) => this._handleLocationSearchState(state, change),
       { emitCurrent: false },
     );
-  }
-  get cockpitView() {
-    return this.readCockpit();
   }
   get _navigationGeneration() {
     return this.navigation._navigationGeneration;
@@ -344,7 +340,6 @@ export class LocationNavigation {
     this._stampNavigation();
     interruptCameraMotion('reset-globe');
     this._stopOrbit();
-    this.cockpitView?.exit({ restoreTracking: false });
     try {
       flightsLayer.stopTracking?.({ origin: 'tool' });
     } catch {

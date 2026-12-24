@@ -3,8 +3,7 @@ import { computed, ref, shallowReactive } from 'vue';
 import { createOwners } from './owners.js';
 
 /**
- * The top-center globe actions as their view renders them, and the cockpit's
- * reset. The shell publishes whether a clear of the selected data layers or a
+ * The top-center globe actions as their view renders them. The shell publishes whether a clear of the selected data layers or a
  * reset to the full globe view is under way and the camera's tilt and
  * heading, and answers the buttons through act().
  */

@@ -19,7 +19,6 @@ function services({ trails, floor = () => null } = {}) {
   const names = [
     'picking',
     'sprites',
-    'aircraftPresentation',
     'camera',
     'militaryRegistry',
     'labels',

@@ -377,11 +377,9 @@ body.mobile-shell[data-mobile-sheet='search'] #location-bar .location-pills {
    taps. The dock's placements (including the Minimal HUD's :has() variant)
    outrank any phone selector, so the placement must win. Clean view keeps
    its own corner. */
-body.mobile-shell:not(.cockpit-mode):not(.ui-clean-view)
+body.mobile-shell:not(.ui-clean-view)
   #cesium-credits,
-body.mobile-shell[data-mobile-sheet]:not(
-    .cockpit-mode
-  ):not(.ui-clean-view)
+body.mobile-shell[data-mobile-sheet]:not(.ui-clean-view)
   #cesium-credits {
   top: calc(var(--mobile-top-inset) + 6px) !important;
   right: auto;
@@ -401,11 +399,9 @@ body.mobile-shell[data-mobile-sheet]:not(
   scale: 0.72;
 }
 
-body.mobile-shell:not(.cockpit-mode):not(.ui-clean-view)
+body.mobile-shell:not(.ui-clean-view)
   #gev-credits,
-body.mobile-shell[data-mobile-sheet]:not(
-    .cockpit-mode
-  ):not(.ui-clean-view)
+body.mobile-shell[data-mobile-sheet]:not(.ui-clean-view)
   #gev-credits {
   top: calc(var(--mobile-top-inset) + 6px) !important;
   right: auto;
@@ -432,7 +428,7 @@ body.mobile-shell #cesium-credits .cesium-widget-credits {
 /* Hebrew mirrors the row: the credit line at the top right, the toggle at
    the top left. */
 html[dir='rtl']
-  body.mobile-shell:not(.cockpit-mode):not(.ui-clean-view)
+  body.mobile-shell:not(.ui-clean-view)
   :is(#cesium-credits, #gev-credits) {
   right: 8px;
   left: auto;
@@ -452,7 +448,7 @@ body.mobile-shell #gev-credits button {
 }
 
 /* The view switcher clears the tab bar. */
-body.mobile-shell:not(.cockpit-mode) #view-switcher {
+body.mobile-shell #view-switcher {
   right: 12px;
   bottom: calc(var(--mobile-tab-space) + 106px + var(--world-timeline-lift, 0px));
 }
@@ -512,12 +508,10 @@ body.mobile-shell #corner-actions {
 }
 
 /* Full-screen modes hide the phone chrome like the desktop chrome. */
-body.mobile-shell.ui-clean-view #mobile-tab-bar,
-body.mobile-shell.cockpit-mode #mobile-tab-bar {
+body.mobile-shell.ui-clean-view #mobile-tab-bar {
   display: none;
 }
 
-body.mobile-shell.ui-clean-view #command-dock,
-body.mobile-shell.cockpit-mode #command-dock {
+body.mobile-shell.ui-clean-view #command-dock {
   bottom: calc(var(--mobile-bottom-inset) + 10px);
 }

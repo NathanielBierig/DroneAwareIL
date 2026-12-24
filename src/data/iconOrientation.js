@@ -64,7 +64,7 @@ const _wgs84OneOverRadii = WGS84.oneOverRadii;
  * CROSSES the ellipsoid on the way there, and the answer is still sky. That is
  * deliberate. A sub-ellipsoid camera is an artifact of the geoid/ellipsoid
  * split, not of being underground: the geoid runs ~34 m below the ellipsoid at
- * JFK, so a cockpit parked on the ramp there sits at −18 m of ellipsoid height
+ * JFK, so a camera on the ramp there sits at −18 m of ellipsoid height
  * with the whole rendered world still above it. The ellipsoid that ray crosses
  * is not a surface anyone can see, so intersecting it would answer a question
  * nobody asked; what a label is read against is decided instead by whether it

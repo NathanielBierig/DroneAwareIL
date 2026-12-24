@@ -211,7 +211,6 @@ function handoffFixture(t) {
     getDataManager() {},
     interruptCameraMotion() {},
     stopOrbit() {},
-    isCockpitActive: () => false,
     showToast() {},
   });
   guardCameraAboveGround(viewer, { lat: 30.3, lon: -97.7 });
@@ -289,7 +288,7 @@ test('the guard yields to a camera moved without any camera method', async () =>
     { lat: 30.3125, lon: -97.765 },
     { intervalMs: 5 },
   );
-  // A cockpit or follow frame writes the pose directly.
+  // A follow frame writes the pose directly.
   viewer.camera.directionWC = new Cesium.Cartesian3(1, 0, 0);
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(viewer.flights.length, 0, 'the moved view is not corrected');

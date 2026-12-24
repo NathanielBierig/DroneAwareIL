@@ -919,7 +919,7 @@ test('detection cannot resurrect a private canvas, listener, matrix, resize, cle
   assert.match(source, /target: 'detection'/);
   assert.match(source, /shouldPaint: _shouldPaintDetectionLane/);
   // The three military styles used to carry three copies of these numbers.
-  // They now share ONE frozen object, which Cockpit's force-on reuses too, so
+  // They now share ONE frozen object, so
   // the pin moved from "three identical literals" to "one preset, referenced
   // three times" — same guarantee, and the copies can no longer drift.
   assert.match(
@@ -938,8 +938,7 @@ test('detection cannot resurrect a private canvas, listener, matrix, resize, cle
 // ── Developer telemetry gate (2026-08-20 QA hunt) ───────────────────────────
 // The orange mode banner ("DENSE  VIS:15  SRC:1036  DENS:100%  ELASTIC  0.4ms")
 // painted for every user: CRT/NVG/FLIR auto-enable detection, so engine
-// telemetry was the first thing a visitor saw, overlapping the cockpit callsign
-// block. It is kept as a debug affordance, but must default OFF.
+// telemetry was the first thing a visitor saw, over the map. It is kept as a debug affordance, but must default OFF.
 test('detectionDebugRequested parses the query-string gate and nothing else', () => {
   assert.equal(detectionDebugRequested('?detectDebug=1'), true);
   assert.equal(detectionDebugRequested('?foo=bar&detectDebug=1'), true);

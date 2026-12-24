@@ -87,7 +87,6 @@ function styleOwner(t, initialVariant = 'tactical') {
     '_updateSliderPanel',
     '_updateHudButtonState',
     '_syncIrBoost',
-    '_syncCockpitInheritedStyle',
     '_syncCyberSonarControl',
     '_scheduleAdaptivePanelLayout',
     '_setDetectionFade',
@@ -236,7 +235,7 @@ test('a link or saved view that does not mention Sonar restores as before', asyn
   assert.equal(isCyberSonarEnabled(root), false);
 });
 
-test('Sonar is opt-in and gated on its toggle, the HUD, Cockpit and motion, not a theme', () => {
+test('Sonar is opt-in and gated on its toggle, the HUD and motion, not a theme', () => {
   const classes = new Set();
   const root = { dataset: {} };
   const body = { classList: { contains: (name) => classes.has(name) } };
@@ -264,10 +263,6 @@ test('Sonar is opt-in and gated on its toggle, the HUD, Cockpit and motion, not 
   // Reduced motion keeps the static treatment and stops the sweep.
   assert.equal(isCyberSonarActive(gate({ reducedMotion: true })), false);
   assert.equal(isCyberMapThemeActive(gate({ reducedMotion: true })), true);
-  classes.add('cockpit-mode');
-  assert.equal(isCyberSonarActive(gate()), false);
-  assert.equal(isCyberMapThemeActive(gate()), false);
-  classes.delete('cockpit-mode');
 
   assert.equal(setCyberSonarEnabled(false, root), false);
   assert.equal(root.dataset.cyberSonar, 'off');
@@ -386,11 +381,11 @@ test('stylesheets carry no Cyber theme and show the sweep only while Sonar is on
     ),
     /display: block;/,
   );
-  // Cockpit and a hidden HUD keep no sweep, not even an invisible one.
+  // A hidden HUD keeps no sweep, not even an invisible one.
   assert.match(
     cssRuleBody(
       sonar,
-      /:root\[data-cyber-sonar='on'\] body\.cockpit-mode #intel-hud \.hud-sonar,\s*:root\[data-cyber-sonar='on'\] #intel-hud:not\(\.active\) \.hud-sonar/,
+      /:root\[data-cyber-sonar='on'\] #intel-hud:not\(\.active\) \.hud-sonar/,
     ),
     /display: none;/,
   );

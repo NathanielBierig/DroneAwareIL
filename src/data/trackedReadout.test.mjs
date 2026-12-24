@@ -176,7 +176,6 @@ test('tracked entity publishes a protected host entry backed by the frame cache'
     assert.equal(entry.collisionGroup, 'ambient-card');
     assert.equal(entry.position(), display);
     assert.equal(publication.options.collisionCapacity, 0);
-    assert.equal(publication.options.hideInCockpit, true);
     assert.equal(getActiveTrackedReadoutId(), 'flights:abc123');
 
     entityRecord(entity).labelModel = { ...readEntityRecord(entity)?.labelModel, details: ['FL360 · 455 kts'] };

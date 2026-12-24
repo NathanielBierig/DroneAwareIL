@@ -122,18 +122,6 @@ export class MapSourceController {
       if (shown(tileset)) return tileset;
     return null;
   }
-  /**
-   * What draped imagery lands on now: `'globe'` while the globe is shown
-   * (a globe stack), `'tileset'` for a shown 3D stack, `'none'` when
-   * neither is drawn; null once destroyed, when it knows nothing.
-   * @returns {'globe' | 'tileset' | 'none' | null}
-   */
-  getDrapeSurface() {
-    if (this._destroyed) return null;
-    if (this._engine.globeShown(this.viewer)) return 'globe';
-    const tileset = this.getImageryHostTileset();
-    return tileset && !this._engine.isDestroyed(tileset) ? 'tileset' : 'none';
-  }
   getActiveId() {
     return this._activeId;
   }

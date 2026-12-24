@@ -112,7 +112,6 @@ export class LayerBindings {
       this._dataManagerUnsubscribe = this._dataManager.subscribe((change) => {
         this._feedback._loadingFeedbackEvent = change;
         this._updateGlobalLoadingFeedback(performance.now());
-        this.endCockpitWithoutLayer();
       });
     }
     this._updateGlobalLoadingFeedback(performance.now());

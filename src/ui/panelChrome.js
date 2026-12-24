@@ -25,36 +25,21 @@ const PINNABLE_PANEL_IDS = new Set(
     (spec) => spec.id,
   ),
 );
-/** Standard map-view panels cleared out of the way on a fresh Cockpit entry. */
-const COCKPIT_ENTRY_COLLAPSE_PANEL_IDS = Object.freeze([
-  'data-panel',
-  'weather-panel',
-  'utilities-panel',
-  'pp-toggles',
-  'global-context-panel',
-]);
-
-/** Own panel disclosure, docking, persistence and Cockpit rail restoration. */
+/** Own panel disclosure, docking and persistence. */
 export class PanelChrome {
   constructor({
     elements,
     operations,
     readHud,
-    readCockpit,
     readShareLinks,
     readInitialShare,
-    readScrollRestoreOwner,
-    readDisplayScrollTop,
     readSharedCollapsed = () => undefined,
     store = usePanelChromeStore(applicationPinia()),
   }) {
     Object.assign(this, elements, operations, {
       readHud,
-      readCockpit,
       readShareLinks,
       readInitialShare,
-      readScrollRestoreOwner,
-      readDisplayScrollTop,
       readSharedCollapsed,
     });
     this._disposed = false;
@@ -69,7 +54,6 @@ export class PanelChrome {
           this._setCommandDockPanelPinState(panelId);
       },
     });
-    this._cockpitPanelRestore = null;
     this._panelPosition = new PanelPositionControls({
       presentPanel: (panel, patch) => this._presentPanel(panel, patch),
       shownPanel: (panel) => this._shownPanel(panel),
@@ -80,31 +64,18 @@ export class PanelChrome {
         visible: this.hud.visible,
         variant: this.hud.getVariant(),
       }),
-      scheduleCockpitLayout: () => this.cockpitView?.scheduleContextLayout(),
       presentPanel: (panel, patch) => this._presentPanel(panel, patch),
-      readDisplayScrollTop: () =>
-        this._displayPortalScrollRestoreOwner === 'standard'
-          ? this._standardDisplayScrollTop
-          : this._ppToggles?.scrollTop || 0,
+      readDisplayScrollTop: () => this._ppToggles?.scrollTop || 0,
     });
   }
   get hud() {
     return this.readHud();
-  }
-  get cockpitView() {
-    return this.readCockpit();
   }
   get shareLinkManager() {
     return this.readShareLinks();
   }
   get _initialShareState() {
     return this.readInitialShare();
-  }
-  get _displayPortalScrollRestoreOwner() {
-    return this.readScrollRestoreOwner();
-  }
-  get _standardDisplayScrollTop() {
-    return this.readDisplayScrollTop();
   }
 
   _initPanelChrome() {
@@ -518,42 +489,8 @@ export class PanelChrome {
   _layoutRightPanels() {
     this._scheduleRightPanelLayout();
   }
-  enterCockpit() {
-    // A new Cockpit session owns both side rails. Clear standard map-view
-    // panels once on entry; NEXT/PREVIOUS never reaches this callback, so
-    // panels the operator opens while already inside remain untouched.
-    this._cockpitPanelRestore = new Map();
-    for (const panelId of COCKPIT_ENTRY_COLLAPSE_PANEL_IDS) {
-      const panel = document.getElementById(panelId);
-      if (panel) {
-        this._cockpitPanelRestore.set(
-          panelId,
-          this._shownPanel(panel).collapsed,
-        );
-      }
-      this.setPanelCollapsed(panelId, true, {
-        persist: false,
-        syncShare: false,
-      });
-    }
-    this.cockpitView?.setSignalCollapsed(false, { user: true });
-  }
-  exitCockpit() {
-    const restore = this._cockpitPanelRestore;
-    this._cockpitPanelRestore = null;
-    if (!restore) return;
-    for (const [panelId, wasCollapsed] of restore) {
-      this.setPanelCollapsed(panelId, wasCollapsed, {
-        persist: false,
-        syncShare: false,
-      });
-    }
-  }
   destroy() {
     if (this._disposed) return;
-    // Cockpit's own teardown follows the chrome's: put back the panels its
-    // entry closed while this owner can still present them.
-    this.exitCockpit();
     this._disposed = true;
     this._lifetime.destroy();
     this._chromeStore.detach(this._chromeToken);

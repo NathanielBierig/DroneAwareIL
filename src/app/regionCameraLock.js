@@ -9,7 +9,7 @@ import {
  * zoom in and out and pan inside the box, but never tilt, never reach a globe
  * view, never leave the box. Renderer-neutral: it speaks only the camera
  * port. A camera command in flight, a followed contact and a moved reference
- * frame (the cockpit view) are left alone, so the flight tracker keeps working.
+ * frame are left alone, so the flight tracker keeps working.
  *
  * @param {import('../render/contract/camera').CameraPort} camera
  * @returns {() => void} Undo the lock.

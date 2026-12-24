@@ -46,7 +46,6 @@ import {
   setDetectionStyle,
   setDetectionTuning,
 } from '../data/detection.js';
-import { isTr3b, toggleTr3b } from '../data/tr3bRegistry.js';
 import {
   holdContinuousRender,
   releaseContinuousRender,
@@ -63,11 +62,7 @@ import {
   getScopeTerminusOverride,
   clampScopeTerminusPct,
 } from '../scopeMask.js';
-import {
-  fetchRegionalBrief,
-  regionalDistanceM,
-  weatherCodeLabel,
-} from '../data/regionalBrief.js';
+import { fetchRegionalBrief } from '../data/regionalBrief.js';
 
 export class StyleManager extends ApplicationShell {
   constructor(viewer, options = {}) {
@@ -107,8 +102,6 @@ export class StyleManager extends ApplicationShell {
         resumeDetection,
         setDetectionStyle,
         setDetectionTuning,
-        isTr3b,
-        toggleTr3b,
         holdContinuousRender,
         releaseContinuousRender,
         governorRequestRender,
@@ -122,8 +115,6 @@ export class StyleManager extends ApplicationShell {
         getScopeTerminusOverride,
         clampScopeTerminusPct,
         fetchRegionalBrief,
-        regionalDistanceM,
-        weatherCodeLabel,
         LocationSearch,
         ...options.services,
       },

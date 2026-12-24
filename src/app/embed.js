@@ -170,8 +170,6 @@ export async function applyView(
     }
   }
   steps.push({ step: 'follow', ok: followed });
-  if (followed && view.follow.cockpit)
-    await act('control_cockpit', { action: 'enter', targetLayer: layerId });
   return steps;
 }
 

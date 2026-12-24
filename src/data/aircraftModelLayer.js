@@ -113,7 +113,6 @@ export function createAircraftModels({
   onModelEligible = () => {},
   afterReplan = () => {},
 }) {
-  const { isTr3b } = services.aircraftPresentation;
   const { focusNowMs, getFocusTarget } = services.focus;
   const writeEpsilon = DEFAULT_AIRCRAFT_RECESSION_PARAMS.writeEpsilon;
   let instances = 0;
@@ -245,14 +244,9 @@ export function createAircraftModels({
    *  at the lower MODEL_MAX, silently degrading 'all' to 'proximity'. */
 
   function _modelCap() {
-    const mapCap =
-      state._models3dMode === 'all' ? policy.MODEL_MAX_ALL : policy.MODEL_MAX;
-    // `Math.min` on purpose: cockpit may only ever LOWER the GLB budget. Cockpit is
-    // already the heaviest mode (20 Hz camera setView ahead of scene update, photoreal
-    // retraversal, the cloud pass) and every model is its own draw call.
-    return state._cockpitContactMode
-      ? Math.min(policy.COCKPIT_MODEL_MAX, mapCap)
-      : mapCap;
+    return state._models3dMode === 'all'
+      ? policy.MODEL_MAX_ALL
+      : policy.MODEL_MAX;
   }
 
   /** ADD radius (m) — new planes inside this range get a model. Both modes
@@ -494,8 +488,8 @@ export function createAircraftModels({
    * Model EXISTENCE is not ownership. A fleet model that is still loading, or has
    * no resolved ground to stand on, stays hidden while the icon stays shown
    * (the gap-proof handoff: "hand off ONLY once the model renders"), and a tracked model
-   * is retained but hidden whenever the model regime is off — 3D disabled, camera
-   * zoomed past the ceiling, or cockpit mode. Gating on `has()`/existence therefore
+   * is retained but hidden whenever the model regime is off — 3D disabled, or the
+   * camera zoomed past the ceiling. Gating on `has()`/existence therefore
    * suppressed the clamp in exactly the states where the BILLBOARD is the visual,
    * putting the burial straight back.
    *
@@ -723,7 +717,7 @@ export function createAircraftModels({
   }
 
   /** The tracked contact's fleet model lets go once the contact is no
-   *  longer drawn as a model at all (out of range, 3D off, cockpit). */
+   *  longer drawn as a model at all (out of range, 3D off). */
   function _releaseTrackedFleetModel() {
     if (state._trackedIcao && state._models.has(state._trackedIcao))
       _releaseModel(state._trackedIcao);
@@ -778,7 +772,7 @@ export function createAircraftModels({
       return;
     }
     const pose = _pose();
-    if (!pose || !_modelRegimeActive(pose) || isTr3b(icao24)) {
+    if (!pose || !_modelRegimeActive(pose)) {
       _releaseModel(icao24); // the icon takes it back
       return;
     }
@@ -968,7 +962,6 @@ export function createAircraftModels({
     // Every contact in this pass shares the same delayed display instant.
     const t = parts.icons._displayMs();
 
-    if (state._cockpitContactMode) parts.tracking._refreshCockpitNearContacts();
     parts.icons._syncImageSwitch();
     parts.icons._replanExpired(t);
     const renderTime = parts.motion._displayTimeAt(
@@ -1014,14 +1007,7 @@ export function createAircraftModels({
     const cand = [];
     for (const icao of icons.ids()) {
       // The tracked contact competes like any other (its model is drawn by
-      // `_updateTrackedModel`), so selecting it never changes its form; in
-      // cockpit it is the airframe you sit in, and takes no slot.
-      if (icao === state._trackedIcao && state._cockpitContactMode) continue;
-      // A converted TR-3B renders as an icon and can never take a model, so
-      // it must not occupy a CAP SLOT either — excluded here at selection time,
-      // not just at the handoff below, or accumulated conversions would starve
-      // ordinary contacts of 3D models. (The handoff guard stays as defence.)
-      if (isTr3b(icao)) continue;
+      // `_updateTrackedModel`), so selecting it never changes its form.
       // Ground planes compete for model slots like everyone else (owner decision
       // 2026-07-03: "3D mode is respected regardless of whether a plane is on the
       // ground or in the air — no distinction"). The cap + nearest-first ordering
@@ -1058,12 +1044,10 @@ export function createAircraftModels({
     // 3D model takes over from the icon for eligible planes. GAP-PROOF: the icon stays shown
     // until the model is actually READY to render, so a plane is never both iconless AND
     // modelless (the "planes vanish when 3D turns on" bug). Position the model every tick
-    // regardless so it's framed the instant it becomes ready. Converted TR-3Bs stay 2D on
-    // purpose: the Easter egg IS the triangle, and there is no GLB for it.
+    // regardless so it's framed the instant it becomes ready.
     const occluder = parts.icons._occluder();
     const items = pendingItems;
     for (const icao24 of modelEligible) {
-      if (isTr3b(icao24)) continue;
       if (!icons.has(icao24)) continue;
       const position = icons.position(icao24, t);
       if (

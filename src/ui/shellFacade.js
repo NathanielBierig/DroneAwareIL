@@ -193,18 +193,6 @@ export class ShellFacade {
     this._locationNavigation.orbitController = value;
   }
 
-  get cockpitView() {
-    return this._cockpitCoordinator?.cockpitView;
-  }
-
-  get _cockpitDisplayPortal() {
-    return this._cockpitCoordinator?._cockpitDisplayPortal;
-  }
-
-  set _cockpitDisplayPortal(value) {
-    this._cockpitCoordinator._cockpitDisplayPortal = value;
-  }
-
   get _navigationGeneration() {
     return this._navigation._navigationGeneration;
   }
@@ -341,22 +329,6 @@ export class ShellFacade {
     this._visualSettings._detectionUserOverridden = value;
   }
 
-  get _cockpitVisionMode() {
-    return this._visualSettings._cockpitVisionMode;
-  }
-
-  set _cockpitVisionMode(value) {
-    this._visualSettings._cockpitVisionMode = value;
-  }
-
-  get _cockpitVisionRestore() {
-    return this._visualSettings._cockpitVisionRestore;
-  }
-
-  set _cockpitVisionRestore(value) {
-    this._visualSettings._cockpitVisionRestore = value;
-  }
-
   get _detectionAllocationPreference() {
     return this._visualSettings._detectionAllocationPreference;
   }
@@ -403,14 +375,6 @@ export class ShellFacade {
 
   set _cancelMapSourceFocus(value) {
     this._panelChrome._cancelMapSourceFocus = value;
-  }
-
-  get _cockpitPanelRestore() {
-    return this._panelChrome._cockpitPanelRestore;
-  }
-
-  set _cockpitPanelRestore(value) {
-    this._panelChrome._cockpitPanelRestore = value;
   }
 
   get _panelPosition() {
@@ -483,35 +447,12 @@ export class ShellFacade {
     return this._visualSettings._setStageIntensity(...arguments);
   }
 
-  /**
-   * Re-sync every stage's `enabled` flag from its CURRENT intensity.
-   *
-   * The cockpit-vision policy helpers (src/cockpitVisionPolicy.js) are pure
-   * intensity math — they write `uniforms.intensity` directly and know
-   * nothing about the enabled/intensity lockstep _setStageIntensity owns.
-   * Without this sweep a stage the policy raised to 1 would stay DISABLED
-   * and cockpit NVG/FLIR/CRT would render nothing at all. (Inert while the
-   * chain is permanently enabled; load-bearing again once the explicit
-   * scope frees the zero-intensity stages — see _initStages.)
-   * @returns {void}
-   */
-  _syncStagesEnabledFromIntensity() {
-    return this._visualSettings._syncStagesEnabledFromIntensity(...arguments);
-  }
-
   /** IR hot-target boost (owner playtest 2026-08-16): under the luminance-
    *  mapped NVG/FLIR looks the 3D fleets flip to flat white so contacts read
    *  HOT instead of vanishing mid-gray; restored when the look exits. The
-   *  EFFECTIVE look is Cockpit's vision override while Cockpit is active
-   *  ('nvg'/'thermal', which can differ from the map preset in BOTH
-   *  directions), otherwise the map preset ('surveillance'/'thermal'). */
+   *  look is the map preset ('surveillance'/'thermal'). */
   _syncIrBoost() {
     return this._visualSettings._syncIrBoost(...arguments);
-  }
-
-  /** Keep Cockpit's exit restore target aligned with the active map preset. */
-  _syncCockpitInheritedStyle() {
-    return this._visualSettings._syncCockpitInheritedStyle(...arguments);
   }
 
   /**
@@ -632,8 +573,7 @@ export class ShellFacade {
   }
 
   /**
-   * Keeps both responsive panel lanes and Cockpit's utility strip on the same
-   * measured layout commit. HUD visibility transitions can outlive the first
+   * Keeps both responsive panel lanes on the same measured layout commit. HUD visibility transitions can outlive the first
    * animation frame, so variant changes receive one bounded settling pass.
    * @param {{settle?: boolean}} [options] Whether to remeasure after transitions.
    * @returns {void}
@@ -658,8 +598,7 @@ export class ShellFacade {
    *
    * Deliberately does NOT consult `_detectionUserOverridden` — the CALLER owns
    * that decision. The style path checks it (an explicit Sparse/Off must
-   * survive a style switch); Cockpit entry does not (owner: detection is on in
-   * the cockpit "regardless").
+   * survive a style switch).
    * @param {{mode?: string, densityPct?: number}} det Preset detection config.
    * @returns {void}
    */
@@ -754,14 +693,6 @@ export class ShellFacade {
     return this._shareRestoration._handleShareTrackingRestoreStatus(
       ...arguments,
     );
-  }
-
-  _setCockpitDisplayOpen(...args) {
-    return this._cockpitDisplay?.setOpen(...args);
-  }
-
-  _cockpitDisplayOpen() {
-    return Boolean(this._cockpitDisplay?.open);
   }
 
   /**
@@ -887,27 +818,6 @@ export class ShellFacade {
 
   setOrbit(...args) {
     return this._locationNavigation.setOrbit(...args);
-  }
-
-  /**
-   * Returns cockpit status for voice/state sync and navigation operations.
-   * @returns {{active:boolean, entryAllowed:boolean, visionMode:string, subject:{id:string,layerId:string}|null}|null}
-   */
-  getCockpitState(...args) {
-    return this._cockpitCoordinator.getCockpitState(...args);
-  }
-
-  /**
-   * Controls cockpit entry and exit.
-   * @param {'enter'|'exit'|'status'} action - Cockpit action.
-   * @param {object} [options]
-   * @param {string|Symbol|null} [options.notificationToken]
-   * @param {{layerId:'flights',id:string}|null} [options.selectedTarget]
-   * @param {{layerId:'flights',id:string}|null} [options.rollbackTarget]
-   * @returns {{ok:boolean, action:string, error?:string, state?:object}}
-   */
-  controlCockpit(...args) {
-    return this._cockpitCoordinator.controlCockpit(...args);
   }
 
   /**
@@ -1117,38 +1027,6 @@ export class ShellFacade {
 
   _syncModels3dButtonState(...args) {
     return this._aircraftDisplay._syncModels3dButtonState(...args);
-  }
-
-  /**
-   * Reuses the production Display controls inside Cockpit without cloning
-   * stateful inputs or event listeners. Comment anchors preserve each group's
-   * exact home in the standard Display panel for exit and teardown.
-   * @returns {void}
-   */
-  _initCockpitDisplayPortal(...args) {
-    return this._cockpitCoordinator._initCockpitDisplayPortal(...args);
-  }
-
-  /**
-   * Moves the shared HUD, Detection, Parameters, and 3D controls into or out
-   * of Cockpit.
-   * @param {boolean} active Whether Cockpit owns the Display control groups.
-   * @returns {void}
-   */
-  _setCockpitDisplayPortalActive(...args) {
-    return this._cockpitCoordinator._setCockpitDisplayPortalActive(...args);
-  }
-
-  get _cockpitDisplayPortalActive() {
-    return this._cockpitCoordinator._cockpitDisplayPortalActive;
-  }
-
-  get _displayPortalScrollRestoreOwner() {
-    return this._cockpitCoordinator._displayPortalScrollRestoreOwner;
-  }
-
-  get _standardDisplayScrollTop() {
-    return this._cockpitCoordinator._standardDisplayScrollTop;
   }
 
   /**

@@ -99,14 +99,14 @@ function fixture({ modulation = true, lists = true } = {}) {
   };
   const root = { dataset: { cyberSonar: 'on' } };
   const status = { textContent: '' };
-  const state = { cockpit: false, reducedMotion: false };
+  const state = { hud: true, reducedMotion: false };
   globalThis.document = {
     documentElement: root,
-    body: { classList: { contains: () => state.cockpit } },
+    body: { classList: { contains: () => false } },
     getElementById: (id) =>
       id === 'cyber-sonar-status'
         ? status
-        : { classList: { contains: () => true } },
+        : { classList: { contains: () => state.hud } },
   };
   globalThis.matchMedia = () => ({ matches: state.reducedMotion });
   const ticks = new Set();
@@ -249,12 +249,12 @@ test('the sweep sets its sector on drawing ticks and at the cadence, and changes
     f.tick(false);
     assert.equal(f.sets.length, 6, 'at rest only changes set it');
     f.state.reducedMotion = false;
-    f.state.cockpit = true;
+    f.state.hud = false;
     f.tick(false);
     assert.equal(f.sets[6], null, 'out of the map it clears');
     f.tick(true);
     assert.equal(f.sets.length, 7, 'cleared once');
-    f.state.cockpit = false;
+    f.state.hud = true;
     f.root.dataset.cyberSonar = 'off';
     f.tick(false);
     assert.equal(f.sets.length, 7, 'Sonar OFF leaves contacts untreated');

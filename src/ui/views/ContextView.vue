@@ -3,7 +3,6 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia';
 import { t } from '../../i18n/index.js';
 import RailPanel from '../rail/RailPanel.vue';
-import { useCockpitStore } from '../stores/cockpit.js';
 import { usePanelChromeStore } from '../stores/panelChrome.js';
 import { useEntityCardStore } from '../stores/entityCard.js';
 import EntityCard from './panels/EntityCard.vue';
@@ -11,16 +10,10 @@ import ViewContext from './panels/ViewContext.vue';
 import UiButton from '../kit/UiButton.vue';
 import UiIcon from '../kit/UiIcon.vue';
 import UiSearchField from '../kit/UiSearchField.vue';
-import { cockpitEntryFace } from '../cockpitPresentation.js';
 import { LAYER_TABS, TAB_AFFECTS, activeTab, availableTabs, contextReady, enabledLayerIds, setEnabledLayers, tabTarget } from '../contextLayerTabs.js';
 import { shownLayerName } from '../layerNames.js';
 import { closeContextSearch, contextSearchOpen, contextSearchText } from '../contextSearch.js';
 
-const { presence: cockpit } = storeToRefs(useCockpitStore());
-// The entry names the subject it would ride (cockpitEntryFace).
-const entry = computed(() =>
-  cockpitEntryFace(cockpit.value?.entryFace),
-);
 // Context is one card for whatever was picked; until something is, it says how.
 const entityCards = useEntityCardStore();
 const { card: entityCard } = storeToRefs(entityCards);
@@ -99,8 +92,7 @@ const searchHint = computed(() =>
 // panel closes.
 const docked = ref(false);
 const { panels: chromePanels } = storeToRefs(usePanelChromeStore());
-// The phone layout and Cockpit have no room for the column: either one
-// arriving lets it go.
+// The phone layout has no room for the column: it arriving lets it go.
 let bodyWatch = null;
 function setDocked(next) {
   docked.value = next;
@@ -110,7 +102,7 @@ function setDocked(next) {
   bodyWatch = null;
   if (next && body && globalThis.MutationObserver) {
     bodyWatch = new MutationObserver(() => {
-      if (body.classList.contains('mobile-shell') || body.classList.contains('cockpit-mode')) setDocked(false);
+      if (body.classList.contains('mobile-shell')) setDocked(false);
     });
     bodyWatch.observe(body, { attributes: true, attributeFilter: ['class'] });
   }
@@ -160,13 +152,6 @@ watch(
             </ul>
             <div :id="`context-tab-${tab.id}`" :ref="setPane(tab.id)" class="context-tab-pane"></div>
           </section>
-        </div>
-        <div class="global-context-actions" :aria-label="t('Contact Context actions')" :hidden="!cockpit?.entryAvailable && !cockpit?.tr3b">
-          <UiButton id="cockpit-entry" :hidden="!cockpit?.entryAvailable">
-            <UiIcon :name="entry.icon" :size="null" />
-            <span>{{ entry.label }}</span>
-          </UiButton>
-          <UiButton id="tr3b-toggle" class="tr3b-toggle" :pressed="!!cockpit?.tr3b?.converted" :hidden="!cockpit?.tr3b" :aria-label="t('Reclassify tracked contact as TR-3B')" :title="cockpit?.tr3b?.converted ? t('Restore real aircraft') : t('Reclassify as TR-3B')">🛸</UiButton>
         </div>
         <div v-if="contextOpen" v-show="activeTab === 'view'" id="context-tab-view" role="tabpanel" aria-labelledby="context-tab-btn-view" :class="{ 'context-searching': contextSearchOpen && contextSearchText.trim() }">
           <EntityCard />

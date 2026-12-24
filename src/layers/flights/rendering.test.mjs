@@ -15,7 +15,6 @@ function rendering(create) {
     flightState: { records: { data } },
     services: {
       militaryRegistry: { isMilitaryIcao: () => false },
-      aircraftPresentation: { tr3bIconKind: () => null },
       focus: { focusNowMs: () => 0, getFocusTarget: () => null },
     },
     parts: {},

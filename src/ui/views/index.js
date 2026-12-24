@@ -5,7 +5,6 @@ import ContextView from './ContextView.vue';
 import LayerPanelsView from './LayerPanelsView.vue';
 import CommandDockView from './CommandDockView.vue';
 import DisplayControlsView from './DisplayControlsView.vue';
-import CockpitView from './CockpitView.vue';
 import SceneChromeView from './SceneChromeView.vue';
 import ProviderSettingsView from './ProviderSettingsView.vue';
 import IntelHudView from './IntelHudView.vue';
@@ -18,7 +17,6 @@ import IntelHudView from './IntelHudView.vue';
 export const APPLICATION_VIEWS = Object.freeze({
   'provider-settings': ProviderSettingsView,
   'scene-chrome': SceneChromeView,
-  cockpit: CockpitView,
   'display-controls': DisplayControlsView,
   'command-dock': CommandDockView,
   'layer-panels': LayerPanelsView,

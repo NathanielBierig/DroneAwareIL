@@ -38,7 +38,6 @@ test('flights make their icon set at their draw order', (t) => {
       layerId,
       renderDelaySec: 0,
       courseMaxDps: 1,
-      cockpitContactSizePx: 4,
     });
     const id = icons._createIcons(viewer);
     assert.equal(draw.set(id).spec.drawOrder, spriteDrawOrder(layerId));

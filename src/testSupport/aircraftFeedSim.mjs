@@ -161,11 +161,6 @@ function services(trails) {
     recession: stub(),
     readout: stub(),
     camera: stub(),
-    aircraftPresentation: stub({
-      isTr3b: () => false,
-      tr3bTypeLabel: (id, label) => label,
-      tr3bConvertedIds: new Set(),
-    }),
     focus: stub({
       focusPassIsNeeded: () => false,
       nearFarScalarValueAtDistance: () => 1,
@@ -260,7 +255,6 @@ export function runAircraftFeedSim({
     rendering: stub({
       _modelOwnsVisual: () => false,
       _modelSpec: () => ({}),
-      _iconKind: () => 'jet',
       _fleetBillboardScale: () => 1,
       _fleetBillboardColor: () => [1, 1, 1, 1],
       _modelRegimeActive: () => false,

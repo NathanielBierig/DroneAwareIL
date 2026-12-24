@@ -287,10 +287,6 @@ for (const [name, create, record, queriesOf] of [
       return queriesOf({
         flightState,
         services: {
-          aircraftPresentation: {
-            tr3bTypeLabel: (_, label) => label,
-            tr3bAircraftClass: () => null,
-          },
           labels: { formatFlightLevel: String },
           militaryRegistry: {},
           focus: {},

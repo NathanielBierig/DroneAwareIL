@@ -59,7 +59,7 @@ export function installPanelScaleKeeper({
     if (!from || Date.now() > armedUntil) return;
     if (camera.flying || camera.followed) return;
     const pose = camera.pose();
-    // a moved reference frame (the cockpit view) is left alone
+    // a moved reference frame is left alone
     if (!pose || pose.frameIsIdentity === false) return;
     const height = heightKeepingScale(pose.height, from, size);
     if (height === null || Math.abs(height - pose.height) < 1) return;

@@ -25,7 +25,6 @@ export function createEnrichment({
   resolveAsset,
 }) {
   const { isMilitaryIcao } = services.militaryRegistry;
-  const { isTr3b } = services.aircraftPresentation;
   /**
    * Whether `key` is answered, queued, or cooling down after a failure. A
    * key past its cool-down is released here so it can be asked again.
@@ -214,15 +213,15 @@ export function createEnrichment({
 
   /** The tracked plane's photo from Planespotters, asked once per hex at the
    *  front of the queue like its route. A miss is final; a temporary failure
-   *  is asked again after the cool-down. A military aircraft or a converted
-   *  TR-3B is never looked up. The answer is read with
+   *  is asked again after the cool-down. A military aircraft is
+   *  never looked up. The answer is read with
    *  `parsePlanespottersPhoto` whatever shape the source returns (the upstream
    *  answer, a server's cached shape, or an already-read photo), so only a
    *  checked photo is ever stored. */
   function _requestPhotoEnrichment(icao24) {
     if (!/^[0-9a-f]{6}$/i.test(icao24)) return;
     const id = icao24.toLowerCase();
-    if (isMilitaryIcao(id) || isTr3b(id)) return;
+    if (isMilitaryIcao(id)) return;
     _enqueueEnrich(
       `p:${id}`,
       { kind: 'photo', id },

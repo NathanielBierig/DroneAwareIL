@@ -22,11 +22,9 @@ export { START_VIEW };
  * across a rebuild.
  * `startLayers` are the layer ids a bare address (one that carries no link)
  * starts with: none by default; a host may pass `['flights', 'wind']`.
- * `services.cockpitSubjects` adds the application's own first-person subjects
- * to the Cockpit (src/cockpitSubjectProviders.js).
  */
 export function createApplicationControls({
-  scene: { viewer, mapStackController, operations, viewerDrawsEntity },
+  scene: { viewer, mapStackController, operations },
   loaderStatus,
   Controls = StyleManager,
   services,
@@ -51,8 +49,6 @@ export function createApplicationControls({
       fetchRegionalBrief: (...args) =>
         operations.requests.regional.getBrief(...args),
       ...catalogControlServices(catalog),
-      // Whether an entity is one of the viewer's own; the scene answers it.
-      viewerDrawsEntity: viewerDrawsEntity ?? services?.viewerDrawsEntity,
     },
     requestServices: operations.requests,
     mapStackController,

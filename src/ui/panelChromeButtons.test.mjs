@@ -298,7 +298,6 @@ function panelChrome(store) {
     elements: {},
     operations: { _showToast() {}, _syncCctvPanelViewport() {} },
     readHud: () => ({ visible: false, getVariant: () => null }),
-    readCockpit: () => null,
     readShareLinks: () => null,
     readInitialShare: () => null,
     readScrollRestoreOwner: () => null,
@@ -413,22 +412,6 @@ test('a panel root draws its state at once, keeping classes others own', async (
   assert.ok(panel.classList.contains('dock-pinned-top'));
 });
 
-test('destroying the chrome inside Cockpit puts back the panels its entry closed', () => {
-  document.body.innerHTML = `
-    <div id="data-panel"></div>
-    <div id="cctv-panel" class="collapsed"></div>`;
-  const store = usePanelChromeStore(createPinia());
-  const chrome = panelChrome(store);
-  const data = document.getElementById('data-panel');
-  followPanelState(store, 'data-panel', data);
-  chrome.enterCockpit();
-  assert.equal(data.classList.contains('collapsed'), true);
-  chrome.destroy();
-  assert.equal(data.classList.contains('collapsed'), false);
-  chrome.exitCockpit();
-  assert.equal(data.classList.contains('collapsed'), false);
-});
-
 test('the accordion closes peers through the real store, and opens them again', () => {
   document.body.innerHTML = `
     <div id="data-panel" data-panel-id="data-panel"></div>
@@ -531,7 +514,6 @@ test('F that folds a focused peer hands the focus to a rail entry', (t) => {
     elements: { _leftPanelStack: stack },
     operations: { _showToast() {}, _syncCctvPanelViewport() {} },
     readHud: () => ({ visible: false, getVariant: () => null }),
-    readCockpit: () => null,
     readShareLinks: () => null,
     readInitialShare: () => null,
     readScrollRestoreOwner: () => null,

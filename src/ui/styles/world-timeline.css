@@ -10,14 +10,12 @@ body:has(#world-timeline) {
   --world-timeline-lift: 66px;
 }
 
-/* Clean view and the cockpit put the dock away; the bar goes too. */
-body.ui-clean-view,
-body.cockpit-mode {
+/* Clean view puts the dock away; the bar goes too. */
+body.ui-clean-view {
   --world-timeline-lift: 0px !important;
 }
 
-body.ui-clean-view #world-timeline,
-body.cockpit-mode #world-timeline {
+body.ui-clean-view #world-timeline {
   display: none;
 }
 

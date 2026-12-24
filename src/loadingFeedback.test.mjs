@@ -93,7 +93,6 @@ test('share-follow failures use the universal top-center status instead of the b
   assert.match(present, /canPresentDeferredStatusNotice\(/);
   for (const source of [handler, present]) {
     assert.doesNotMatch(source, /this\._showToast\(/);
-    assert.doesNotMatch(source, /pushCockpitSignal/);
   }
   assert.match(handler, /result\.classification === 'pending'/);
   assert.match(handler, /state: 'acquiring'/);

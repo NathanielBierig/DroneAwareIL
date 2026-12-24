@@ -32,7 +32,7 @@
  *
  * Camera input is suspended through the input port's counted holds
  * (`suspendCameraControls`), so a camera flight that ends cannot re-enable
- * input under a drag or the cockpit.
+ * input under a drag.
  *
  * Positions are plain `{x, y}` CSS pixels. What the renderer's picks cannot
  * name, something still drawn outside the draw port, comes from the

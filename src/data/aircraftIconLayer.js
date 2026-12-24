@@ -31,13 +31,10 @@ import {
   FLEET_ICON_PX,
   TRACKED_ICON_PX,
 } from './aircraftIcons.js';
-import { cockpitContactDotImage } from './cockpitContactDot.js';
 import { rotorFrame, rotorTurns } from './rotorFrames.js';
 import { aircraftRecedeSpec } from './aircraftRecession.js';
 import { TIMELINE_UNSEEN_MS } from '../time/timelineFixes.js';
 
-/** Raster size of the cockpit contact pip (cockpitContactDot.js draws 16 px). */
-const COCKPIT_DOT_PX = 16;
 /** Fleet glyphs keep the established close-range 3× scale. */
 /** A contact icon's size before its scale, CSS px. */
 export const FLEET_ICON_SIZE_PX = 20;
@@ -53,29 +50,6 @@ export const NORMAL_SCALE_BY_DISTANCE = Object.freeze({
   far: 300000,
   farValue: 0.45,
 });
-const COCKPIT_SCALE_BY_DISTANCE = Object.freeze({
-  near: 1000,
-  nearValue: 1.15,
-  far: 8000000,
-  farValue: 0.65,
-});
-
-let cockpitDot = null;
-/**
- * The cockpit pip as an SVG of its own 16 px size around its PNG, so the
- * draw port rasterises it at 16 px (as the icon set did) rather than at its
- * few-pixel drawn size.
- */
-function cockpitDotImage() {
-  if (cockpitDot) return cockpitDot;
-  const png = cockpitContactDotImage();
-  const px = COCKPIT_DOT_PX;
-  cockpitDot = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${px} ${px}"><image width="${px}" height="${px}" href="${png}"/></svg>`,
-  )}`;
-  return cockpitDot;
-}
-
 /** A colour as the draw contract's `[r, g, b, a]`, from `{red, green, blue, alpha}`. */
 function rgba(color) {
   if (!color || typeof color === 'string' || Array.isArray(color)) return color;
@@ -409,8 +383,7 @@ function fixedDelay(ms) {
  *
  * The layer's state supplies `_icons`, `_iconFocusActive`,
  * `_positionHistory`, `_displayCourse`, `_groundSnap`, `_models`,
- * `_trackedIcao`, `_viewer`, `_cockpitContactMode`, `_cockpitNearContacts`
- * and `records` (`data`, `missingPolls`, `forget`). `parts.motion` supplies
+ * `_trackedIcao`, `_viewer` and `records` (`data`, `missingPolls`, `forget`). `parts.motion` supplies
  * `_motionRegime`, `_displayTimeAt` and `_fixEpochMs`; `parts.rendering`
  * the icon kind, scale, colours, and `_releaseModel`.
  *
@@ -428,7 +401,6 @@ function fixedDelay(ms) {
  *   scene's time) with no delay.
  * @param {number} [options.staleAlpha] A contact's alpha after a missed update.
  * @param {number} options.courseMaxDps The fleet's course slew cap.
- * @param {number} options.cockpitContactSizePx Cockpit far-contact pip size.
  * @param {(icao24: string) => boolean} [options.holdsPlan] True while something
  *   else writes this row's segment (it is not planned).
  * @param {(icao24: string) => void} [options.beforeSettle] Runs before a row is
@@ -453,7 +425,6 @@ export function createAircraftIcons({
   followsClock = () => false,
   staleAlpha = 0.45,
   courseMaxDps,
-  cockpitContactSizePx,
   holdsPlan = () => false,
   beforeSettle = () => {},
   afterSettle = () => {},
@@ -965,7 +936,7 @@ export function createAircraftIcons({
   }
 
   /**
-   * How a contact's icon is drawn outside Cockpit: its image (and the sharper
+   * How a contact's icon is drawn: its image (and the sharper
    * one it switches to up close), size, scale and scale by distance. The
    * tracked contact's own icon is drawn with this too, so selecting a contact
    * changes its colour and nothing else.
@@ -981,17 +952,9 @@ export function createAircraftIcons({
   ) {
     const rendering = parts.rendering;
     return {
-      image: aircraftIcon(
-        rendering._iconKind(icao24, info?.klass),
-        FLEET_ICON_PX,
-        frame,
-      ),
+      image: aircraftIcon(info?.klass, FLEET_ICON_PX, frame),
       imageLod: {
-        near: aircraftIcon(
-          rendering._iconKind(icao24, info?.klass),
-          TRACKED_ICON_PX,
-          frame,
-        ),
+        near: aircraftIcon(info?.klass, TRACKED_ICON_PX, frame),
         switchPx,
       },
       size: [FLEET_ICON_SIZE_PX, FLEET_ICON_SIZE_PX],
@@ -1006,8 +969,7 @@ export function createAircraftIcons({
    * for every other kind.
    */
   function _rotorFrameOf(icao24, info, nowMs) {
-    if (parts.rendering._iconKind(icao24, info?.klass) !== 'helicopter')
-      return undefined;
+    if (info?.klass !== 'helicopter') return undefined;
     return rotorFrame(icao24, nowMs, _rotorState(info));
   }
 
@@ -1062,44 +1024,27 @@ export function createAircraftIcons({
     }
   }
 
-  /** Image, size, scale, tint and freshness for one row under the current
-   *  normal/cockpit contract. Motion and course stay with `_planIcon`. */
+  /** Image, size, scale, tint and freshness for one row. Motion and course stay with `_planIcon`. */
   function _applyIconPresentation(icao24) {
     const icons = state._icons;
     if (!icons?.has(icao24)) return;
     const rendering = parts.rendering;
     const info = state.records.data.get(icao24);
     const tracked = icao24 === state._trackedIcao;
-    const cockpitDot =
-      state._cockpitContactMode &&
-      !tracked &&
-      !state._cockpitNearContacts.has(icao24);
-    const look = cockpitDot
-      ? {
-          image: cockpitDotImage(),
-          imageLod: undefined,
-          size: [cockpitContactSizePx, cockpitContactSizePx],
-          scale: 1,
-          scaleByDistance: COCKPIT_SCALE_BY_DISTANCE,
-          color: rgba(rendering._cockpitContactColor(icao24, info)),
-          rotationMode: 'screen',
-        }
-      : {
-          ..._fleetLook(icao24, info),
-          color: rgba(rendering._fleetBillboardColor(icao24, info)),
-          rotationMode: 'course',
-        };
+    const look = {
+      ..._fleetLook(icao24, info),
+      color: rgba(rendering._fleetBillboardColor(icao24, info)),
+      rotationMode: 'course',
+    };
     // A ground station's mast stands upright.
-    if (!cockpitDot && info?.klass === 'station') {
+    if (info?.klass === 'station') {
       look.rotationMode = 'screen';
       look.rotation = 0;
     }
     look.alpha = state.records.missingPolls.get(icao24) ? staleAlpha : 1;
     icons.update(icao24, look);
     // An airborne helicopter drawn as its glyph turns its rotor.
-    const frame = cockpitDot
-      ? undefined
-      : _rotorFrameOf(icao24, info, Date.now());
+    const frame = _rotorFrameOf(icao24, info, Date.now());
     if (frame === undefined || !rotorTurns(_rotorState(info))) {
       // A tracked helicopter that lands shows the still frame at once.
       if (rotors.delete(icao24) && tracked)

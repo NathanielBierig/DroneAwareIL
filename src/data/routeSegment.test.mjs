@@ -138,7 +138,6 @@ test('the actual native tracked label hides the wrong leg and keeps a healthy ro
       'picking',
     ].map((name) => [name, {}]),
   );
-  services.aircraftPresentation = { isTr3b: () => false };
   const parts = {
     queries: { _contactLabel: (_, info) => info.callsign },
     icons: { _iconPosition: (id) => drawn.get(id) ?? null },

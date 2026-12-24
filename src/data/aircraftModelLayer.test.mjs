@@ -102,7 +102,6 @@ function fleetFixture(positions, { eyeM = EYE_M } = {}) {
     _trackedModel: null,
     _models3dEnabled: true,
     _models3dMode: 'proximity',
-    _cockpitContactMode: false,
     _irBoost: false,
     _lastFleetTickMs: 0,
     _lastModelCapWarnMs: 0,
@@ -128,14 +127,12 @@ function fleetFixture(positions, { eyeM = EYE_M } = {}) {
     },
     motion: { _displayTimeAt: () => null },
     tracking: {
-      _refreshCockpitNearContacts() {},
       _trackedModelRegimeActive: () => false,
     },
   };
   const models = createAircraftModels({
     state,
     services: {
-      aircraftPresentation: { isTr3b: () => false },
       camera: { trackedModelScaleForPixelCap: ({ baseScale }) => baseScale },
       focus: { focusNowMs: () => now, getFocusTarget: () => null },
     },

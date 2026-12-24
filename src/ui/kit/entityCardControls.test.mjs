@@ -2,7 +2,7 @@
 // template nor the nearby lists it renders hand-writes a
 // <button> or a Material Symbols span. The Ask GEV button's chat bubble is
 // not a Material symbol the page loads, so it stays drawn as inline SVG; the
-// hero views (model, route globe, cockpit view, ground view, graphs) draw
+// hero views (model, route globe, ground view, graphs) draw
 // their own pictures and have no controls.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +21,6 @@ const nearby = template('SpotConditions.vue');
 const heroViews = [
   'AircraftModelHero.vue',
   'RouteGlobe.vue',
-  'FlightCockpitView.vue',
   'PreviewHud.vue',
   'AltitudeGraph.vue',
 ].map(template);
@@ -29,9 +28,8 @@ const heroViews = [
 test('the entity card hand-writes no button; each is a UiButton', () => {
   for (const markup of [card, nearby, ...heroViews])
     assert.deepEqual(markup.match(/<button\b/gi) ?? [], []);
-  // Photos, Route, 3D, Cockpit view, Find it, the cockpit entry, Fly to
-  // and Follow.
-  assert.equal(card.match(/<UiButton\b/g)?.length, 8);
+  // Photos, Route, 3D, Find it, Fly to and Follow.
+  assert.equal(card.match(/<UiButton\b/g)?.length, 6);
   assert.equal(card.match(/<UiCloseButton\b/g)?.length, 1);
   // The hazard, alert and other nearby rows.
   assert.equal(nearby.match(/<UiButton\b/g)?.length, 3);
@@ -39,7 +37,7 @@ test('the entity card hand-writes no button; each is a UiButton', () => {
 
 test('the preview switch and Follow are pressed toggles with their classes', () => {
   const previews = card.match(/<UiButton v-if="\w+" :pressed[^>]*>/g) ?? [];
-  assert.equal(previews.length, 4);
+  assert.equal(previews.length, 3);
   for (const button of previews) {
     assert.match(button, /pressed-class="active"/);
     assert.doesNotMatch(button, /aria-pressed|:class=/);
@@ -54,10 +52,10 @@ test('the entity card hand-writes no Material glyph; each is a UiIcon', () => {
   for (const markup of [card, nearby, ...heroViews])
     assert.deepEqual(markup.match(/material-symbols-outlined/g) ?? [], []);
   const counts = [
-    // The preview switch's three, the hero glyph, the header icon, Find
-    // it, the warning, the route's plane, the route note and the three
+    // The preview switch's two, the hero glyph, the header icon, Find
+    // it, the warning, the route's plane, the route note and the two
     // actions.
-    [card, 12],
+    [card, 10],
     // The two weather glyphs, the headings and the row glyphs.
     [nearby, 8],
   ];

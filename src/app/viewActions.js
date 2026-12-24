@@ -75,10 +75,6 @@ export function createViewActions({
         : { ok: true };
     },
 
-    /** Enter the cockpit of the aircraft being followed. */
-    control_cockpit: ({ action, targetLayer }) =>
-      styleManager.controlCockpit(action, { targetLayer }),
-
     clear_annotations() {
       annotations.clear();
       return { ok: true };

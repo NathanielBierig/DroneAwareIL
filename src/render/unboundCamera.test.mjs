@@ -154,10 +154,6 @@ const CAMERA_FROM_CALLER = new Set([
   // The click dispatcher: it takes input, picks and grounds through
   // `findInput`, `findQuery` and the adapter's native clicks.
   './input',
-  // It loads no factory: Cockpit moves the camera on the frame port's
-  // preUpdate, and
-  // `frameOf` throws, naming the export, until the caller has loaded it.
-  './ui/cockpit',
   './ui/navigation',
   // Its Quebec camera overlay reads the eye, projects and redraws through
   // `findCamera`, `findQuery` and `findFrame`, and shows nothing without them.

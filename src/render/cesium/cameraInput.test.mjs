@@ -27,9 +27,9 @@ test('releasing a user gives back its holds, and the property with the last', ()
   const a = acquireCameraInput(scene);
   const b = acquireCameraInput(scene);
   a.suspend('drag');
-  b.suspend('cockpit');
+  b.suspend('tour');
   a.release();
-  assert.deepEqual(b.reasons(), ['cockpit']);
+  assert.deepEqual(b.reasons(), ['tour']);
   assert.equal(
     typeof Object.getOwnPropertyDescriptor(controller, 'enableInputs').get,
     'function',

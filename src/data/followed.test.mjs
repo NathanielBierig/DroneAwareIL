@@ -8,7 +8,6 @@ import {
   followedPosition,
   isFollowing,
   onFollowChanged,
-  resumeFollowing,
   stopFollowing,
 } from './followed.js';
 import { bindRenderer } from '../render/rendererOf.js';
@@ -86,19 +85,6 @@ test('an entity follow target reads its entity record live', () => {
   const keyed = entityFollowTarget(entity, { key: 'flights:given' });
   assert.equal(keyed.key, 'flights:given', 'a camera field takes the place');
   assert.equal(keyed.labelModel.title, 'N2');
-});
-
-test('resumeFollowing follows a port target again', (t) => {
-  const viewer = {};
-  const camera = followingPort();
-  t.after(bindRenderer(viewer, { camera }));
-  const target = entityFollowTarget(new Cesium.Entity({ id: 'p' }), {});
-  camera.follow(target);
-  stopFollowing(viewer);
-  resumeFollowing(viewer, target);
-  assert.equal(camera.followed, target);
-  resumeFollowing(viewer, null);
-  assert.equal(camera.followed, target);
 });
 
 test('followedPosition reads the display cache', () => {

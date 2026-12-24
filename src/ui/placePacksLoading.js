@@ -1,6 +1,6 @@
 /**
  * The place packs in the top-centre loading status: they load lazily, on the
- * Cockpit's first place lookup (`src/data/placeBelow.js`), so while one is on
+ * first place lookup (`src/data/placeBelow.js`), so while one is on
  * its way the status names them beside the layers, and a pack that would not
  * load makes the batch end LOAD FAILED.
  */

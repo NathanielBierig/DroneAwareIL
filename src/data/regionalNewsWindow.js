@@ -1,12 +1,11 @@
-/** The regional-news freshness window, shared by the servers and the Cockpit. */
+/** The regional-news freshness window, shared by the servers. */
 
 /** At most this many articles answer a regional brief. */
 export const REGIONAL_NEWS_ROWS = 5;
 
 /**
  * The regional-news freshness window, in hours. The servers ask upstream for
- * this window, drop anything older and report it as `newsWindowHours`; the
- * Cockpit labels its list with it.
+ * this window, drop anything older and report it as `newsWindowHours`.
  */
 export const REGIONAL_NEWS_WINDOW_HOURS = 24;
 

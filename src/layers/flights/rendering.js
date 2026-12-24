@@ -9,7 +9,6 @@ import {
   VEHICLE_TINT,
   FLEET_TINT,
   GROUND_SCALE,
-  COCKPIT_CIVILIAN_COLOR,
 } from './policy.js';
 import * as policy from './policy.js';
 import { createAircraftModels } from '../../data/aircraftModelLayer.js';
@@ -22,7 +21,6 @@ export function createRendering({
   resolveAsset,
 }) {
   const { isMilitaryIcao } = services.militaryRegistry;
-  const { tr3bIconKind } = services.aircraftPresentation;
 
   /** True while this contact's latest poll broadcast an emergency code. */
 
@@ -44,16 +42,6 @@ export function createRendering({
     return isMilitaryIcao(icao24) ? MIL_TINT : FLEET_TINT;
   }
 
-  /** Cockpit far-contact dot tint: the emergency red outranks the category tint. */
-
-  function _cockpitContactColor(
-    icao24,
-    info = flightState.records.data.get(icao24),
-  ) {
-    if (_isEmergency(icao24, info)) return EMERGENCY_TINT;
-    return isMilitaryIcao(icao24) ? MIL_TINT : COCKPIT_CIVILIAN_COLOR;
-  }
-
   /** Fleet billboard scale: one size for every class, ×GROUND_SCALE while grounded. */
 
   function _fleetBillboardScale(icao24) {
@@ -70,15 +58,6 @@ export function createRendering({
     if (spec.model) flightState._specCache.set(key, spec);
     return spec;
   }
-
-  /** Sprite kind for one contact's billboard. Identity for every aircraft except
-   *  the ones the operator converted into a TR-3B (Easter egg), which draw the
-   *  black-triangle glyph — its thermal-reactive variant while an IR style owns
-   *  the scene. Routing EVERY `aircraftIcon()` call through this is what makes a
-   *  conversion survive the poll reconciler and the two-tier raster swap. */
-
-  const _iconKind = (icao24, klass) =>
-    tr3bIconKind(icao24, klass, { hot: flightState._irBoost });
 
   /** Model colour: the mesh's own (white), tinted red while broadcasting an
    *  emergency. Tracking never recolours it. */
@@ -121,9 +100,7 @@ export function createRendering({
     _sampleMeshFloor,
     _fleetBillboardColor,
     _fleetBillboardScale,
-    _cockpitContactColor,
     _modelSpec,
-    _iconKind,
     _modelColor,
     ...models,
   };

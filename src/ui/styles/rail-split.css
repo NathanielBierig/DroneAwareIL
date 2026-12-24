@@ -145,7 +145,7 @@
     width: min(820px, calc(100vw - 44rem));
   }
 
-  body:not(.ui-clean-view):not(.cockpit-mode) #toast {
+  body:not(.ui-clean-view) #toast {
     bottom: calc(148px + var(--world-timeline-lift, 0px));
   }
 }

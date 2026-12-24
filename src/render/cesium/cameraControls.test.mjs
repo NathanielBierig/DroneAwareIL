@@ -183,7 +183,7 @@ test('suspend shares the scene’s holds with other users', () => {
   assert.equal(controls.enabled, true);
   const drag = other.suspend('drag');
   assert.equal(controls.enabled, false, 'another user’s hold counts');
-  const mine = controls.suspend('cockpit');
+  const mine = controls.suspend('tour');
   drag();
   assert.equal(controls.enabled, false);
   assert.equal(c.enableInputs, false);

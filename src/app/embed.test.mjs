@@ -310,7 +310,7 @@ test('annotations in a link are drawn after it restores, embedded or not', async
   ]);
 });
 
-test('a followed aircraft owns the camera, and cockpit view is entered after it', async () => {
+test('a followed aircraft owns the camera, and an old view that asked for the cockpit still follows it', async () => {
   const viewer = fakeViewer();
   const { calls, run } = recorder();
   const steps = await applyView(
@@ -322,9 +322,8 @@ test('a followed aircraft owns the camera, and cockpit view is entered after it'
   );
   // Following worked at once, so no camera flight ended it.
   assert.equal(viewer.flights.length, 0);
-  assert.deepEqual(calls.slice(-2), [
+  assert.deepEqual(calls.slice(-1), [
     ['track_entity', { query: 'ae1234', layerId: 'flights' }],
-    ['control_cockpit', { action: 'enter', targetLayer: 'flights' }],
   ]);
   assert.ok(steps.every((step) => step.ok));
 });

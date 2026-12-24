@@ -13,8 +13,7 @@
  * The set is made on the first `show` and kept for the layer's lifetime;
  * `hide` empties it and stops the frame work, `dispose` lets it go. Its
  * pick names the set and the contact's id, as the fleet icons' do.
- * `visible` hides the icon while it stays shown (Cockpit flies the
- * aircraft from its own seat).
+ * `visible` hides the icon while it stays shown.
  */
 import { findDraw, findFrame } from '../render/rendererOf.js';
 
@@ -83,7 +82,7 @@ export function createTrackedAircraftIcon({ viewer, setPrefix }) {
   let shown = null;
   /** The item last written, to skip a frame that changes nothing. */
   let written = null;
-  /** Whether the shown icon draws (false while Cockpit hides it). */
+  /** Whether the shown icon draws (false while hidden). */
   let visible = true;
 
   /** Ask for a frame, whose `preRender` draws the icon. */
@@ -209,11 +208,9 @@ export function createTrackedAircraftIcon({ viewer, setPrefix }) {
 }
 
 /**
- * The tracked contact as its readers see it (the tracked card, Cockpit,
+ * The tracked contact as its readers see it (the tracked card,
  * share links): a plain holder that the layer keeps its entity record on.
- * Cockpit reads `position` for whether there is a contact to fly and sets
- * `show` to hide the icon while it flies it; the record's `drawn` says
- * whether the layer still tracks it.
+ * Setting `show` hides or shows the icon.
  * @param {string} id e.g. `flights:a1b2c3`.
  * @param {ReturnType<typeof createTrackedAircraftIcon>} icon
  * @param {() => object|null} position The contact's display position.

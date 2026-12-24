@@ -8,8 +8,6 @@ import {
   regionalNewsWindowHours,
   normalizeRegionalPlace,
   normalizeRegionalWeather,
-  regionalDistanceM,
-  weatherCodeLabel,
 } from './regionalBrief.js';
 
 test('normalizes a regional place with stable locality fallback', () => {
@@ -34,7 +32,7 @@ test('normalizes, deduplicates, and rejects unsafe regional-news rows', () => {
   assert.equal(articles[1].domain, 'other.example');
 });
 
-test('normalizes weather values and labels WMO conditions', () => {
+test('normalizes weather values and keeps the WMO code', () => {
   const weather = normalizeRegionalWeather({ current: {
     time: '2026-07-22T08:15:00Z', temperature_2m: 21.4, apparent_temperature: 20.8,
     precipitation: 0, cloud_cover: 42, wind_speed_10m: 18.2, wind_direction_10m: 270,
@@ -42,7 +40,7 @@ test('normalizes weather values and labels WMO conditions', () => {
   } });
   assert.equal(weather.temperatureC, 21.4);
   assert.equal(weather.visibilityM, 18000);
-  assert.equal(weatherCodeLabel(weather.weatherCode), 'PARTLY CLOUDY');
+  assert.equal(weather.weatherCode, 2);
   assert.equal(normalizeRegionalWeather({ current: {} }), null);
 });
 
@@ -55,15 +53,6 @@ test('zone-naive Open-Meteo timestamps are pinned to UTC, zoned ones pass throug
   assert.equal(zoned.observedAt, '2026-08-16T22:15:00.000Z');
   const invalid = normalizeRegionalWeather({ current: { time: 'not-a-time', temperature_2m: 20 } });
   assert.equal(invalid.observedAt, null);
-});
-
-test('regional distance handles nearby movement and missing positions', () => {
-  const distance = regionalDistanceM(
-    { latitude: 38.5, longitude: -121.7 },
-    { latitude: 38.6, longitude: -121.7 },
-  );
-  assert.ok(distance > 11000 && distance < 11200);
-  assert.equal(regionalDistanceM(null, null), Infinity);
 });
 
 test('regional news is held to one 24-hour window, newest first, undated dropped', () => {

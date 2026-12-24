@@ -326,12 +326,9 @@
   line-height: 1.35;
 }
 
-/* The same exclusive surfaces that hide the launcher hide this surface —
-   nothing about key setup belongs in a cockpit. */
+/* Clean view hides the launcher, and this surface with it. */
 body.ui-clean-view #key-setup-chip,
-body.cockpit-mode #key-setup-chip,
-body.ui-clean-view #key-setup,
-body.cockpit-mode #key-setup {
+body.ui-clean-view #key-setup {
   display: none;
 }
 

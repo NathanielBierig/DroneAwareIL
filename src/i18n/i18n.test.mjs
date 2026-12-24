@@ -153,9 +153,9 @@ test('tn() picks English and Hebrew plural forms', () => {
 });
 
 test('t() context separates identical English with different meanings', () => {
-  assert.equal(t('CLEAR', { context: 'action' }), 'CLEAR');
+  assert.equal(t('VISUAL', { context: 'panel' }), 'VISUAL');
   setLocale('he');
-  assert.notEqual(t('CLEAR', { context: 'action' }), t('CLEAR'));
+  assert.notEqual(t('VISUAL', { context: 'panel' }), t('VISUAL'));
 });
 
 test('msg() returns its text unchanged', () => {
@@ -244,8 +244,8 @@ test('onLocaleChange listeners hear each change until removed', () => {
 
 test('applyDocumentTranslations reads data-i18n-context for element text', () => {
   const option = fakeElement({
-    text: 'CLEAR',
-    attributes: { 'data-i18n-context': 'action' },
+    text: 'VISUAL',
+    attributes: { 'data-i18n-context': 'panel' },
   });
   const doc = {
     querySelectorAll: (selector) =>
@@ -253,8 +253,8 @@ test('applyDocumentTranslations reads data-i18n-context for element text', () =>
   };
   setLocale('he');
   applyDocumentTranslations(doc);
-  assert.equal(option.textContent, t('CLEAR', { context: 'action' }));
-  assert.notEqual(option.textContent, t('CLEAR'));
+  assert.equal(option.textContent, t('VISUAL', { context: 'panel' }));
+  assert.notEqual(option.textContent, t('VISUAL'));
 });
 
 test('persistLocale keeps the choice in ?lang when storage is blocked', () => {

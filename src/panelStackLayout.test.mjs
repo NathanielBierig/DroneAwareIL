@@ -14,34 +14,27 @@ import {
   resolvePanelStackCorridor,
 } from './panelStackLayout.js';
 
-// Measured in Cockpit at 1512x790: CONTACT card at y541, HUD corner at y659,
+// Measured at 1512x790: a card at y541, HUD corner at y659,
 // Cesium credits at y758, viewport inset boundary at y758.4. Every surface is
-// a hard boundary even when a standard map panel is reopened in Cockpit.
-const cockpitLane = {
+// a hard boundary.
+const crowdedLane = {
   baseBottom: 758.4,
   safeGap: 9.5,
   obstacles: [
-    { top: 541.2, cockpitOverlay: true },
-    { top: 659, cockpitOverlay: true },
-    { top: 758, cockpitOverlay: false },
+    { top: 541.2 },
+    { top: 659 },
+    { top: 758 },
   ],
 };
 
 test('every left-lane obstacle shortens the corridor', () => {
   assert.equal(
-    resolveLeftStackBottomBoundary(cockpitLane),
+    resolveLeftStackBottomBoundary(crowdedLane),
     531.7,
   );
 });
 
-test('an expanded Cockpit panel remains above the Contact and HUD surfaces', () => {
-  assert.equal(
-    resolveLeftStackBottomBoundary(cockpitLane),
-    531.7,
-  );
-});
-
-test('the Cesium credit line limits the corridor even in Cockpit', () => {
+test('the Cesium credit line limits the corridor', () => {
   const boundary = resolveLeftStackBottomBoundary({
     baseBottom: 900,
     safeGap: 9.5,
@@ -110,7 +103,7 @@ test('Tactical focus preserves the primary panel and collapses later competitors
   }), [1, 2]);
 });
 
-test('viewport growth retains the aligned corridor when midpoint centering would cross Cockpit panels', () => {
+test('viewport growth retains the aligned corridor when midpoint centering would cross the panels below', () => {
   assert.deepEqual(resolvePanelStackCorridor({
     viewportHeight: 1026,
     safeTop: 266.76,
@@ -221,7 +214,7 @@ test('parameterized Display presets keep one stable scroll owner', () => {
   const css = readStylesheet(new URL('../style.css', import.meta.url));
 
   assert.match(css, /#pp-toggles:not\(\.collapsed\) > \.pp-panel-body > #param-slider-panel\.active\s*\{[\s\S]*?flex:\s*0 0 auto;[\s\S]*?max-height:\s*none;[\s\S]*?overflow-y:\s*visible;/);
-  assert.match(ui, /readDisplayScrollTop: \(\) =>\s*this\._displayPortalScrollRestoreOwner === 'standard'[\s\S]*?this\._standardDisplayScrollTop[\s\S]*?this\._ppToggles\?\.scrollTop \|\| 0/);
+  assert.match(ui, /readDisplayScrollTop: \(\) =>\s*this\._ppToggles\?\.scrollTop \|\| 0/);
   assert.match(rightRail, /scroller\.scrollTop = Math\.min\(displayScrollTop, maxScrollTop\);/);
   // The panel's parameters change, and the rail lays out again.
   assert.match(
@@ -302,9 +295,6 @@ test('Utilities sits after Data Layers and follows the left panels through every
   const order = (id) => Number(new RegExp(`#left-panel-stack > #${id} \\{\\s*order: (\\d+);`).exec(css)?.[1]);
   assert.ok(order('data-panel') < order('utilities-panel'));
   assert.match(css, /body\.ui-clean-view #utilities-panel \{/);
-  // Directions stays reachable in Cockpit; only Draw and Import step aside.
-  assert.match(css, /body\.cockpit-mode #utilities-panel \.utilities-tools \{\s*display: none !important;/);
-  assert.doesNotMatch(css, /body\.cockpit-mode #left-panel-stack > #utilities-panel[,\s{]/);
   // Issue 67: the phone Layers sheet shows the layer list alone.
   assert.doesNotMatch(css, /body\.mobile-shell\[data-mobile-sheet='layers'\]\s+#left-panel-stack\s+> #utilities-panel/);
 });

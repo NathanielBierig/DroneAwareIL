@@ -28,7 +28,7 @@ const props = defineProps({
   /** Whether the tile is the one showing; a hidden one stops drawing. */
   active: { type: Boolean, default: true },
 });
-const emit = defineEmits(['failed', 'cycle']);
+const emit = defineEmits(['failed']);
 const store = useEntityCardStore();
 
 const host = ref(null);
@@ -80,7 +80,6 @@ async function show() {
     { ...model, heading: props.heading },
     {
       onPhase: (next) => (phase.value = next),
-      onCycle: (ms) => emit('cycle', ms),
       onFailed: () => (failed.value = true),
     },
   );

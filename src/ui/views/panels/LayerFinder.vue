@@ -156,7 +156,7 @@ async function toggleSearch() {
   if (searching.value) document.getElementById('layer-finder-input')?.focus();
 }
 // Escape in the field closes the search and stays there: it must not also
-// fold the panel or leave the cockpit.
+// fold the panel.
 async function closeSearch() {
   searching.value = false;
   query.value = '';
