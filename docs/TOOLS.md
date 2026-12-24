@@ -82,8 +82,7 @@ pitch), data layers, visual style, map imagery, and an aircraft to follow. `crea
 `viewToParams` and `viewFromParams` write and read it in the share-link
 format the app restores, and `viewUrl` gives the address that opens it. The
 style names are the ones share links use; a retired style (`snow`) is read
-as `normal`. An aircraft's `follow` may ask for its cockpit view
-(`cockpit: true`); links cannot carry that and open the app following it.
+as `normal`.
 
 A view can also carry `annotations`, the marks the app's `annotate_map`
 action draws (pins, highlights, areas, arrows, routes and labels at a place
@@ -157,7 +156,7 @@ changes the view by posting `{ type: 'gev:view', id, view }` to the frame.
 The app applies it through its own actions (style, map, exactly the view's
 layers, annotations, then the followed entity, retried until its layer has
 it, or the camera when nothing is followed or the entity is not there yet,
-since a camera flight would end the follow; then cockpit view when asked) and
+since a camera flight would end the follow) and
 answers `{ type: 'gev:view-applied', id, ok, steps }` to the origin that
 sent the view. It posts `{ type: 'gev:ready' }` once it can take views, and
 only its parent page can send them. See `src/app/embed.js`.

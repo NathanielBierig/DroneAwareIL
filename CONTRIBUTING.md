@@ -171,7 +171,7 @@ are existing ones when a change converts them:
 - **Reuse the kit first.** `src/ui/kit/` has one component per control:
   `UiButton` (including pressed toggles and pressable chips), `UiSelect`,
   `UiSlider`, `UiSegmented`, `UiChip` (a label, not a control), `UiBadge`,
-  `UiEmpty`, `UiIcon`, `UiTooltip`, `UiPanel` and `UiRail`. Use these before
+  `UiIcon`, `UiTooltip`, `UiPanel` and `UiRail`. Use these before
   writing a control. When the kit lacks something, extend a kit component or
   add one that follows the kit's names, props, events and class names (see
   [Component kit](docs/VUE-MIGRATION.md#component-kit)), rather than
@@ -183,7 +183,7 @@ are existing ones when a change converts them:
   globe container, or a slot another surface opens), use `<Teleport>` to
   `body`, a fixed id or a container the owner publishes; don't move nodes by
   hand. What stays imperative: classes on `<body>` and `<head>`, which sit
-  outside Vue (`cockpit-mode`, `ui-clean-view`); focus moves; positions a
+  outside Vue (`mobile-shell`, `ui-clean-view`); focus moves; positions a
   layout pass measures in the same task that writes them; and surfaces an
   owner paints or plays, such as the Cesium canvas, overlay canvases and live
   video. A few existing surfaces keep listeners or bindings that

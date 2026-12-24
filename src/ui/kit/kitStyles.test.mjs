@@ -108,8 +108,7 @@ test('a ghost button, the tones and the size alone carry no style', () => {
       );
 });
 
-test('UiChip, UiEmpty, UiBadge and UiSegmented wear Core’s skins', () => {
-  assert.match(ruleWith('.ui-empty__hint').body, /display:\s*block/);
+test('UiChip, UiBadge and UiSegmented wear Core’s skins', () => {
   shares('.ui-badge', '.gev-status-badge');
   shares('.ui-badge[hidden]', '.gev-status-badge[hidden]');
   shares('.ui-segmented', '.gev-segmented');

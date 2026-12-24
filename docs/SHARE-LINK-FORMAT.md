@@ -50,8 +50,8 @@ aircraft. A followed entity the format cannot name makes a place view.
 
 ## Retired parts
 
-This map removed the upstream layers it never showed (issue 68). Links that
-name them still open; what they name is retired, never reused.
+This map removed the upstream layers and screens it does not use (issues 68
+and 69). Links that name them still open; what they name is retired, never reused.
 
 - **Layers.** The tokens of removed layers stay reserved in
   `src/data/layerStateTokenReservations.json` (long form) and as bits in field
@@ -61,10 +61,13 @@ name them still open; what they name is retired, never reused.
 - **Entity kinds.** 2 military, 3 vessel and 4 satellite, and thing field 13
   (a vessel id that is a UUID), are `retired: true`. The link opens as a place
   at its camera and reports `retired-entity-kind`. Nothing is followed.
-- **Panels.** Numbers 3 (`cctv-panel`), 5 (`street-level-panel`) and 6
-  (`radio-panel`) keep their numbers and do nothing.
+- **Panels.** Numbers 3 (`cctv-panel`), 5 (`street-level-panel`), 6
+  (`radio-panel`) and 7 (`scene-panel`) keep their numbers and do nothing.
 - **Street-level photos.** The long form's `sl=<source>,<lat>,<lon>` is
   ignored.
+- **Data Library.** Field 29 and the long form's `lib=<token>.<token>` are
+  ignored.
+- **Stories.** `?story=` and `?stories=` addresses open the map as usual.
 
 ## Payload
 
@@ -105,38 +108,38 @@ probability of about 255 in 256 (many of them already fail as base64url).
 
 ## Field registry (top level)
 
-| #   | State key                    | Type  | Default     | Encoding                                                              |
-| --- | ---------------------------- | ----- | ----------- | --------------------------------------------------------------------- |
-| 1   | `view.kind`                  | enum  | see below   | 0 place, 1 thing                                                      |
-| 2   | `lat`                        | coord | 0           | zigzag of degrees × 10⁴                                               |
-| 3   | `lon`                        | coord | 0           | zigzag of degrees × 10⁴                                               |
-| 4   | `alt`                        | sint  | 800         | whole metres                                                          |
-| 5   | `heading`                    | angle | 0           | whole degrees, see angles                                             |
-| 6   | `pitch`                      | sint  | −35         | whole degrees                                                         |
-| 7   | `roll`                       | angle | 0           | whole degrees                                                         |
-| 8   | `sharedAtMs`                 | epoch | none        | zigzag seconds since 2026-01-01T00:00:00Z                             |
-| 9   | booleans                     | flags | 0           | bit set when the value differs from default                           |
-| 10  | `layerState.enabledLayerIds` | LEN   | none        | layer bitset, see layers                                              |
-| 11  | `layerState.options`         | LEN   | none        | packed option triples, see layers                                     |
-| 12  | `panelState`                 | LEN   | none        | packed panel entries, see panels                                      |
-| 13  | thing                        | LEN   | none        | sub-message, see thing views                                          |
-| 14  | `style`                      | enum  | `normal`    | normal, retro, surveillance, thermal, anime, noir, snow (retired)     |
-| 15  | `mapStack`                   | enum  | `photoreal` | photoreal, bing-aerial, bing-labels, esri-imagery, osm                |
-| 16  | `hudVariant`                 | enum  | style       | tactical, operator (retired), minimal, cyber (Tactical + Sonar)       |
-| 17  | `bloomIntensity`             | uint  | style       |                                                                       |
-| 18  | `bloomVersion`               | uint  | 2           |                                                                       |
-| 19  | `sharpenIntensity`           | uint  | style       |                                                                       |
-| 20  | `detectionMode`              | enum  | style       | OFF, SPARSE, BALANCED, DENSE                                          |
-| 21  | `detectionDensity`           | uint  | style       | one of 0, 25, 50, 75, 100                                             |
-| 22  | `detectionAllocation`        | enum  | style       | ELASTIC, WEIGHTED                                                     |
-| 23  | `detectionFadePct`           | uint  | style       | 0–40                                                                  |
-| 24  | `detectionOutsideOpacityPct` | uint  | style       | 0–100                                                                 |
-| 25  | `scopeFeatherPct`            | uint  | 100         | 0–200                                                                 |
-| 26  | `scopeTerminusPct`           | uint  | none        | 94–100; absent is the adaptive terminus                               |
-| 27  | `styleParams`                | LEN   | style       | packed `(token, value × 100)` pairs                                   |
-| 28  | `worldTime`                  | epoch | none (live) | zigzag seconds since 2026-01-01T00:00:00Z                             |
-| 29  | `library`                    | LEN   | none        | Data Library ledger tokens, two base-36 characters each, concatenated |
-| 30  | `scopeOpacityPct`            | uint  | 100         | 0–100, how strongly the scope mask shows                              |
+| #   | State key                    | Type  | Default     | Encoding                                                          |
+| --- | ---------------------------- | ----- | ----------- | ----------------------------------------------------------------- |
+| 1   | `view.kind`                  | enum  | see below   | 0 place, 1 thing                                                  |
+| 2   | `lat`                        | coord | 0           | zigzag of degrees × 10⁴                                           |
+| 3   | `lon`                        | coord | 0           | zigzag of degrees × 10⁴                                           |
+| 4   | `alt`                        | sint  | 800         | whole metres                                                      |
+| 5   | `heading`                    | angle | 0           | whole degrees, see angles                                         |
+| 6   | `pitch`                      | sint  | −35         | whole degrees                                                     |
+| 7   | `roll`                       | angle | 0           | whole degrees                                                     |
+| 8   | `sharedAtMs`                 | epoch | none        | zigzag seconds since 2026-01-01T00:00:00Z                         |
+| 9   | booleans                     | flags | 0           | bit set when the value differs from default                       |
+| 10  | `layerState.enabledLayerIds` | LEN   | none        | layer bitset, see layers                                          |
+| 11  | `layerState.options`         | LEN   | none        | packed option triples, see layers                                 |
+| 12  | `panelState`                 | LEN   | none        | packed panel entries, see panels                                  |
+| 13  | thing                        | LEN   | none        | sub-message, see thing views                                      |
+| 14  | `style`                      | enum  | `normal`    | normal, retro, surveillance, thermal, anime, noir, snow (retired) |
+| 15  | `mapStack`                   | enum  | `photoreal` | photoreal, bing-aerial, bing-labels, esri-imagery, osm            |
+| 16  | `hudVariant`                 | enum  | style       | tactical, operator (retired), minimal, cyber (Tactical + Sonar)   |
+| 17  | `bloomIntensity`             | uint  | style       |                                                                   |
+| 18  | `bloomVersion`               | uint  | 2           |                                                                   |
+| 19  | `sharpenIntensity`           | uint  | style       |                                                                   |
+| 20  | `detectionMode`              | enum  | style       | OFF, SPARSE, BALANCED, DENSE                                      |
+| 21  | `detectionDensity`           | uint  | style       | one of 0, 25, 50, 75, 100                                         |
+| 22  | `detectionAllocation`        | enum  | style       | ELASTIC, WEIGHTED                                                 |
+| 23  | `detectionFadePct`           | uint  | style       | 0–40                                                              |
+| 24  | `detectionOutsideOpacityPct` | uint  | style       | 0–100                                                             |
+| 25  | `scopeFeatherPct`            | uint  | 100         | 0–200                                                             |
+| 26  | `scopeTerminusPct`           | uint  | none        | 94–100; absent is the adaptive terminus                           |
+| 27  | `styleParams`                | LEN   | style       | packed `(token, value × 100)` pairs                               |
+| 28  | `worldTime`                  | epoch | none (live) | zigzag seconds since 2026-01-01T00:00:00Z                         |
+| 29  | `library`                    | LEN   | none        | retired: Data Library tokens; never written, ignored when read    |
+| 30  | `scopeOpacityPct`            | uint  | 100         | 0–100, how strongly the scope mask shows                          |
 
 Field 1 absent means `thing` when field 13 is present and `place` otherwise,
 so v1 never writes it; a later view kind writes its code.
@@ -153,11 +156,6 @@ layout and restores it as `tactical`. The code stays reserved.
 Field 28 is the world time the link was made at, written only when it was away
 from live. A link without it opens live. Unlike field 8 it may lie ahead of the
 link's creation (a forecast moment), and it opens paused at that time.
-
-Field 29 lists the Data Library entries switched on, by their permanent
-tokens in `src/library/ledger.json` (the long form's `lib=ab.cd`). A share
-without it switches no library entry on; the recipient's added entries stay
-in their panel, off. Tokens this build does not know are skipped.
 
 Field 30 is how strongly the scope mask shows, from the Visual panel's
 Opacity slider (the long form's `sco`). It is written only below 100, so a

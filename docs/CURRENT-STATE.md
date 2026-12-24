@@ -8,6 +8,11 @@
 > still names one of them, it describes upstream history, not this app. The
 > military classification stays: it keeps military aircraft off the flights
 > layer.
+>
+> **Also removed (December 2026, issue 69).** Data centers, dams, sea marks, ski
+> pistes, Stories, the scene director (scenes, recording mode, camera export),
+> the Data Library and the cockpit view, with their sections here. Older
+> passages that still name them are history too.
 
 An aircraft (civil or military) faces its reported ground track, else its
 true heading (readsb `true_heading`). With neither, it faces the way its own
@@ -132,16 +137,14 @@ camera last moved. Limb glow, and a surface sliver up to about one grid cell
 thick (some 50 px on a 900 px tall frame), can count as out of view. The
 zoom-out guard above keeps wheel and pinch zoom-outs in view; this catches the
 other ways a move can end looking away, such as a saved or shared view that did.
-Views with more surface than that, such as the oblique orbital Director shots,
-are left as they are, and so are tracked or locked cameras, a camera flight in
-progress, a Director scene while it plays (holds included), a pointer held
+Views with more surface than that are left as they are, and so are tracked or
+locked cameras, a camera flight in progress, a pointer held
 down on the globe (a drag held still; with several fingers down, until the
-last is released); a check a flight, scene or
+last is released); a check a flight or
 held pointer defers runs once it ends. A release outside the window that the
 page never sees counts as given once the window loses focus, the page is
 hidden, the canvas loses the pointer's capture, or the pointer moves with no
-button down. A Director
-shot loaded or replayed outside a run is not a playing scene. A view that loses
+button down. A view that loses
 its surface without a camera move (a resize, or turning the scope on) is left as
 it is until the next move. A voice turn requested while the camera is tracked is
 judged by the pose voice's release of the follow camera will leave, before that
@@ -228,362 +231,6 @@ additional policy, never in place of it. The app document's policy is unchanged.
 The GBFS proxy relays only bodies that parse as JSON, re-serialized as
 `application/json; charset=utf-8`; anything else answers 502.
 
-## Data Library — October 21, 2026
-
-DATA LAYERS keeps its curated core layers; everything else lives in the Data
-Library, opened from **Browse data library** at the foot of the panel. An entry
-is a manifest in `src/library/entries/` that points at a live upstream its
-provider hosts — a query API, a provider-hosted static file or a tile endpoint.
-Nothing an entry describes is bundled, so a self-hosted instance serves every
-entry without hosting data. Manifests are validated strictly when
-`src/library/catalog.js` loads (unknown fields are errors), so an invalid entry
-fails the unit suite. Authoring guide: [DATA-LIBRARY.md](DATA-LIBRARY.md).
-
-Three kinds ship. A `dataset` (GeoJSON, GeoJSON Lines, CSV with lat/lon
-columns, a JSON record list read from `source.records` with named or guessed
-lat/lon fields, or a paged ArcGIS FeatureServer query) renders through the same
-GeoJSON layer as Datacenters and Dams, with the manifest's label, up to two
-card fields and an optional `rank` field that orders a capped set and feeds the
-layer's level-of-detail priority (0–600, below the named/unnamed gap). A capped
-dataset reads PARTIAL. A dataset with `source.view` is view-bounded,
-for layers too large to load whole (FEMA USA Structures: ~135 million
-footprints): below `view.maxAltitudeM` it queries ArcGIS for what intersects a
-window around the point the camera looks at (half the camera height each way,
-330 m – 5.5 km, clipped to the visible rectangle), one page per view after the
-camera settles, replacing the previous set only when the new one is ready and
-aborting a superseded request; above it the row reads "zoom in to load this
-layer" and nothing is fetched. Footprints are ground-clamped polygons (draped on
-Google 3D tiles too), without outlines. Zoom to layer lands straight above the
-manifest's `view.sample` area at 60 % of the altitude limit. View-bounded
-entries are ArcGIS or GeoParquet, and browser-direct, in this build.
-
-`geoparquet` datasets are read in the browser with `hyparquet` (with `fzstd`
-for ZSTD), imported lazily on first use; only the columns an entry uses are
-decoded, and WKB geometry arrives as GeoJSON. A partitioned set
-(`source.partitions`: an S3 ListObjectsV2 `listUrl` and a `keyBase`, both on the
-source host) must be view-bounded. Its index — each file's GeoParquet footer
-bbox, read with one range request per file — comes from `/api/library/index/<id>`
-(built once per `cacheSeconds` and shared), or is built in the browser and kept
-in `gev:library:index:<id>` on a static build. Footer bboxes can be stretched
-by stray geocodes, so candidates are ranked by how much of each file's bbox
-the view covers, read in parallel batches of four (up to eight per view)
-until a batch has features in view, and each file read once teaches its real
-extent (the box holding 98 % of its points, `gev:library:extent:<id>`), so
-later views skip files that do not cover them. The last four decoded files
-stay in memory. `display.colorBy` colours each feature by a field's value (a
-dotted path such as `categories.0.title` is flattened into the feature's
-`__gevColorKey`): view-bounded layers draw 6 px dots or filled polygons, other
-datasets keep the GeoJSON layer's stems, cards and level of detail with a
-per-feature colour (`featureColor` in `localGeojsonCore.js`). Values sharing a
-`colorBy.labels` label form one legend group (coal, gas and oil are "Fossil");
-values the manifest does not colour draw in `display.color` and count as
-Other. The row legend lists each group with its count (in view, or in the
-loaded set), one item per line as Fire Perimeters' does. Status-like fields
-(GDACS and PortWatch alert levels, NWS severity, bridge condition) use the
-fixed status palette (good #0ca30c, warning #fab219, serious #ec835a,
-critical #d03b3b); categorical ones (fuel, EONET category, building
-occupancy) use at most four hues that pass all-pairs colour-vision checks on
-the dark globe, plus a neutral Other. Tile layers carry a static
-`display.legend` copied from the provider's own scale (GBIF classic.poly,
-JRC occurrence, Macrostrat's ICS period colours). Aerial photo layers (IGN, GSI
-photos, swisstopo SWISSIMAGE) set `display.outline`: their covered countries'
-borders draw as a thin white ground-clamped line, so the imagery's edge is
-plain, with a "Coverage outline" legend item. Borders come from Natural
-Earth's 1:50m admin-0 countries (public domain, fetched live once per page and
-credited); `countries` draws every part (Japan's islands, Liechtenstein beside
-Switzerland), `coverage` only the parts inside `coverage.bbox` (metropolitan
-France). A failed border fetch costs only the
-outline. The same layers set `display.aerial`: they drape above every other
-imagery layer and raise themselves again whenever another drape is added, so a
-basemap or weather overlay switched on later goes underneath. Each is
-`source.bounded` (tiles requested inside `coverage.bbox` only) and names its
-provider's no-imagery fill in `display.noDataColor`, drawn transparent through
-Cesium's colour-to-alpha (max channel distance 0.02): measured fills are
-swisstopo white, IGN's flat ocean blue (#0a3b59) and GSI's ocean grey
-(#343434). Without both, a white fill covered the whole globe. A 4xx tile
-answer counts as "no imagery here", never as a tile error. IGN's overseas
-departments are outside its single bbox and are not shown. The aerial set now holds 60
-entries: 57 imported from the Open Imagery Register (national programmes in
-Belgium (Wallonia), Germany, Estonia, Spain, Poland, Portugal, Australia's
-NSW, and 49 US services: NAIP plus state, county and city programmes) plus
-IGN, GSI and SWISSIMAGE, each with an `imagery`
-block (type, published resolution, true ortho, years flown, refresh) that
-Browse shows as a spec list. Tiles take `xyz` (with `{reverseY}` for TMS) or
-`bbox` templates (`{bbox-epsg-3857}`: WMS GetMap and ArcGIS export, filled
-by Cesium in the browser and by the proxy from z/x/y). Sub-national entries
-draw a `bbox` rectangle outline without fetching the country borders. 35
-entries whose licence the register gives only as "see publisher terms" are
-operator opt-in. Norway comes from Kartverket's open
-services (CC BY 4.0, "© Kartverket"; its zoom 12–20 Geovekst data may be shown
-in live services but not copied): the topographic, greyscale, raster-topo and
-nautical-chart caches (`xyz`), and WMS hillshade, DTM colour relief, sea depths
-(from zoom 11, Kartverket's 16-class depth legend), county and municipality
-boundaries, and the cadastre (from zoom 14). Norge i bilder needs
-authentication and is not included. `mapterhorn-terrain` is the first
-`source.encoding: terrarium` entry: Mapterhorn's global 512 px terrain-RGB
-tiles are decoded per tile in the browser (`src/library/relief.js`) into
-shaded relief with a six-class elevation legend in metres. A `tiles` entry (`{z}/{x}/{y}` template) drapes on the
-active imagery host — the globe, or the Google 3D tileset — and follows map
-stack switches; with no host it shows the existing "choose a globe map"
-guidance, and its row reads DRAPED rather than a count. A `pack` describes an
-existing host-layer source pack (today the opt-in CCTV packs): it is
-informational in Browse, names the host's own switch (`CCTV_NYC_ENABLED=1` and
-so on) and offers no Add. The `provider` kind from the RFC is refused by the
-validator until it ships.
-
-Entries register their layer only when a viewer adds them, after the core
-catalog is sealed: `LayerLifecycle.registerLibraryLayer` accepts only ids in
-the `lib-<entry id>` namespace and only after `finalizeRegistrations`, and
-`unregisterLibraryLayer` destroys them. Library layers never enter
-`LAYER_STATE_REGISTRY` or the core token ledger. The panel groups them under a
-**Library** heading after every core group and rebuilds its rows on a
-`registrations` activity. Add switches the layer on; Remove destroys it.
-A library layer's row carries two icon chips, on or off (the panel shows
-row controls for an off layer only for Data Library rows, whose chips are
-marked `whileOff`): **Zoom to layer**
-(`zoom_in_map`) flies to the extent of the loaded features, or a tiles entry's
-declared coverage, taking the shorter way round the antimeridian and showing the
-whole globe for world-scale sets; **Remove from Data Layers** (`delete`)
-removes the entry. Zoom on a layer that is off switches it on first (a
-dataset only knows its extent once loaded). Zoom runs as an immediate
-navigation (`layer`), so Cockpit
-refuses it with its own message and the current follow owner is released first;
-reduced motion flies instantly. Icon chips (`chipGroup.js` `icon`/`action`) use
-their label as accessible name and tooltip and carry no `aria-pressed`.
-
-This browser's selection persists in `gev:library:v1` (`{ added, on }`), written
-only for explicit (user, voice, tool) changes, like core layer state, so a
-Context session's temporary changes are not remembered. Share links carry the
-switched-on entries as `lib=<t>.<t>` with the permanent two-character tokens in
-`src/library/ledger.json` (append-only; packs take none). A link's entries join
-the viewer's library and, as for core layers, the link alone decides what is
-on. Unknown tokens are skipped. The live hash follows the existing
-initial-restore suppression.
-
-Browser-direct entries are fetched without cookies or a referrer, redirects
-refused, bodies capped while streaming. Proxied entries go through
-`/api/library` (`server/providers/library.js`): `/catalog` reports each entry's
-availability and reason (`operator-opt-in`, `operator-disabled`, `key-missing`)
-without secrets; `/data/<id>` and `/tile/<id>/<z>/<x>/<y>` reach only the
-manifest's fixed upstream (the browser names an id, never a URL), refuse
-redirects and off-manifest hosts, cap dataset bodies at the manifest's
-`maxBytes` (≤ 32 MiB) and tiles at 2 MiB of `image/png|jpeg|webp`, cache per the
-manifest's `cacheSeconds` (60 s – 24 h; at most 512 tiles), serve the last good
-dataset as stale on failure, rate-limit per client, and never return upstream
-text. A keyed entry must be proxied; its key comes from the server environment
-through the key registry and its routes use the strict cross-site gate, while
-keyless routes use the keyless gate so they work behind a reverse proxy.
-Operators opt entries in with `GEV_LIBRARY_ENABLE` and remove them with
-`GEV_LIBRARY_DISABLE`. A static build with no server still serves every
-browser-direct, non-opt-in entry; proxied ones say they need the app's server.
-The proxy is a fetch handler (`createLibraryHandler`, exported as
-`gods-eye-view/sources/library`) that the dev server mounts behind its gates.
-Another server can mount it with `listed` (hide entries: the catalog marks them
-`listed: false` and Browse leaves them out) and `proxied` (route browser-direct
-entries through it: the catalog marks them `fetch: "proxied"`). A routed
-view-bounded entry asks for its box snapped to a power-of-two grid
-(`libraryViewBox`, `?bbox=` on `/data/<id>`); GeoParquet entries are read on the
-server then. Tile, data and complete index answers carry `public,
-max-age=<cacheSeconds>` (`private` when keyed). `createApplicationTools`
-takes `library.fetchTile` and `library.fetchData` so an application can fetch
-library tiles and proxied datasets through its own cache.
-
-The Browse dialog is a `dialog[data-panel-surface]`: modal, labelled, search
-focused on open, Escape and backdrop dismiss and return focus to Browse, and it
-closes when clean view, recording or Cockpit hides the panels. Its surface is
-frosted glass (a lighter `--glass-bg` than the rails, a 22 px backdrop blur
-clipped to the theme's frame, a barely dimmed backdrop), so the globe shows
-through without the HUD text behind it competing. An added entry that is on
-offers ZOOM, which closes the dialog and flies to it. Above the intro, four
-stat tiles summarise the library: Datasets (every entry, broken down by kind),
-Themes (how many distinct themes the entries cover), Added (and how many are on
-the map), and Map features (features loaded by dataset layers that are on;
-tiles have no count).
-They refresh with the dialog and once a second while it is open, so counts
-land as datasets finish loading. The line beside **REMOVE ALL** answers the
-filter ("Showing 2 of 8"). **REMOVE ALL** removes every added entry; its first
-press arms a confirm for four seconds. It lists
-addable entries first, then entries this instance would need to switch on, then
-packs, with kind, status, opt-in or key badges, provider, coverage and a licence
-link, and filters by text, theme and "only what this instance serves".
-Archived entries are hidden unless added. An entry's attribution and licence are
-registered in the Data attribution popover while it is in use.
-
-Seeds: NASA EONET open events (GeoJSON, browser-direct), EIA US power plants
-≥ 100 MW (ArcGIS, browser-direct, ranked by capacity), Smithsonian GVP Holocene
-volcanoes (WFS GeoJSON, proxied — the upstream sends no CORS headers), NASA
-Black Marble 2016 night lights (tiles), and the NYC,
-Lithuania and FL511 CCTV packs. Added from the Ask dataset registry (its live,
-mappable sources that are not core layers): the WRI Global Power Plant Database
-(provider-hosted CSV, the 10,000 largest of ~35,000 by capacity, so it reads
-PARTIAL), NWS active alerts that carry their own polygon (zone-wide alerts have
-no geometry and are dropped), NOAA CO-OPS tide stations (JSON records), and IMF
-PortWatch chokepoints and port disruptions (ArcGIS, operator opt-in until the
-reuse terms are confirmed, as Ask holds them in hosted mode). FEMA/ORNL USA
-Structures (CC BY 4.0) is the first view-bounded entry; its service refuses a
-query page smaller than its own 2,000 records, so the probe asks for a full
-page. Addresscloud's EPC ratings for England and Wales (Source Cooperative,
-read from `s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop`, 344
-local-authority GeoParquet files, OGL v3.0) are the first partitioned
-GeoParquet entry, coloured by band A–G with the official EPC colours. From an
-open/freemium registry review (commercial sources excluded): GDACS disaster
-alerts; the National Bridge Inventory (view-bounded, coloured Good/Fair/Poor);
-EPA Superfund sites and Toxics Release Inventory facilities (view-bounded); and
-tile overlays for Macrostrat geology, GBIF biodiversity density, USGS
-topographic and hydrography maps, IGN (France) aerial photos, BKG
-TopPlusOpen, GSI Japan map and photos and JRC surface water occurrence.
-Entries whose licence or provider pages no longer resolve (404 or unreachable
-host, checked 2026-11-12) were removed: OpenSeaMap seamarks, EMODnet
-bathymetry, SEDAC GPW population density, PDOK, basemap.at, Geneva SITG,
-ICGC Catalunya, Luxembourg, Vlaanderen, Minnesota and Bangor aerial photos. `npm run library:check` validates manifests,
-the ledger (append-only with `--base-ref`, run in CI on pull requests) and the
-generated DATA_SOURCES.md section; `npm run library:probe` hits every upstream
-once; `npm run qa:data-library` is the browser gate (fixture-backed).
-
-Shares: the compact `/share/<code>` link carries the switched-on entries in
-field 29 (docs/SHARE-LINK-FORMAT.md), so Copy Link keeps them, and a share
-opened later in the same tab (pasted address, Back/Forward) restores them too.
-Any share decides what is on, as for core layers: one with no library entry
-on switches the recipient's stored ones off and leaves them listed. A tile
-entry whose coverage needs more than 256 tiles at its minimum zoom (Norway's
-cadastre from z14, sea depths from z11) is hidden below that scale through
-Cesium's `minimumTerrainLevel`, so zoomed out it requests nothing. EPC
-partitions learn two extents (`gev:library:extent:v2:`): every point's box
-rules a partition out, the 98 % box only ranks it, so homes at a partition's
-edge are found on later visits; the v1 trimmed-only key is dropped. A
-partition index whose footers keep failing after two retries is
-`complete: false`: neither the server nor the browser keeps it as whole, a
-complete earlier index is served instead, and it is rebuilt after five
-minutes. A view that leaves partitions touching it unread is PARTIAL. Listing
-pages and footer reads are size-capped and ranges are validated. The Browse dialog is a Vue view (src/ui/views/panels/DataLibraryDialog.vue
-and DataLibraryCard.vue, teleported to the body from LayerPanelsView) over the
-`gev-data-library` Pinia store; src/ui/libraryBrowser.js is its framework-free
-owner (open state, filters, the rows they show, Remove all) and the text
-helpers the view renders, so every label follows the locale. Only the modal
-open/close and focus moves are imperative.
-
-## Stories — November 13, 2026
-
-A Stories button (top right, `#hStories`) opens Explore: a feed of stories
-over GEV's own globe with their pins, then a Story screen with a
-timeline, chapters and context. Every GEV page loads only what the
-closed state needs: the boot shell (`src/stories/boot.js`), the store,
-`StoriesView.vue` with the Stories button, first-visit popup and
-back-to-story toast, and their styles (`stories-entry.css`). The screens
-(`ExploreScreen.vue`, `StoryScreen.vue` and their parts), their styles
-(`stories.css`), the story data (`storyMeta.js`, `catalog.js`) and the
-controller are separate chunks fetched together on first open, on a
-`?stories=` / `?story=` link, or on Back or Forward into Stories; a failed
-fetch is reported and the next attempt tries again. Stories keeps its place
-in the query, not the share-state hash, with one history entry per screen;
-Close steps back over those entries, so Back afterwards does not reopen it,
-and share links carry the Stories screen and place. Explore links use
-`stories=explore` and optionally `selectedStory`. Player links use `story`
-and optionally `storyTime` in milliseconds, opening paused at that time.
-GEV's share link keeps
-`history.state` when it rewrites the hash, so Stories' entries survive.
-
-Every story is a GEV scene, played on the person's own globe through
-`SceneDirector`, with its labels, embedded media, A/B imagery split (marked
-`data-globe-overlay`) and data-pack cards kept while the rest of GEV is
-hidden. Explore lists the scenes the person saved to Stories from AUTHORING
-first (`SceneDirector.storyScenes()`, refreshed on every `stories-changed`),
-then the person's other scenes with a shot as drafts
-(`SceneDirector.draftScenes()`, marked DRAFT), then the
-scenes GEV ships with a camera path while they are in the project
-(`SceneDirector.hasScene`). Zero-shot drafts can be reopened or deleted
-from the scene selector in AUTHORING after a reload. A saved scene brings the card image and topics
-picked for it in AUTHORING; the topic chips use AUTHORING's tag names and
-order. Explore opens at country level
-(2,500 km) over the first story and, while idle, flies on to the next story
-every few seconds, for a minute after the last touch (never with a story
-picked or with reduced motion). The start view and a picked story's place
-(at an angle, −60°) are framed in the middle of the map Explore leaves
-visible (`.ex-map`: beside the feed on a wide screen, above the sheet on a
-phone), not of the whole canvas; a flight that lands after that area has
-moved makes one short correction. Stories reaches the globe only
-through the renderer's ports (`src/render/rendererOf.js`): its flights,
-pose and Close's restore go through the camera port, and after each landing
-a continuous-render hold keeps the globe drawing only until the globe port
-reports the base settled (at most 10 s). Each story's pin, in the
-world overlay's label style (`src/overlays/worldOverlayTokens.js`), is placed
-from the query port's projection in the frame port's `postRender`, on every
-drawn frame, written straight to the pin's transform, and hidden behind the
-globe (`query.isOccluded`); the pins ask for no frames of their own. Card
-images are drawn from the keyless Esri World Imagery tiles around the
-story's place (`src/stories/thumbs.js`: the same Web Mercator tiles, from
-the same host, that GEV's Esri map draws, read as images) unless the scene
-has its own; with any other map stack than Esri Satellite
-(`mapStackController.getActiveId()`) the card shows its placeholder, and a
-card drawn from Esri earlier is dropped. AUTHORING captures thumbnails only
-on a ready Esri World Imagery stack and embeds the imagery credit in the
-exported image. A shot
-tied to an anchor rather than a place pins the whole-globe view.
-
-A shipped story's context comes from what GEV knows about it
-(`src/stories/catalog.js`): what it shows, the place each shot goes, and,
-for each layer it turns on, what the layer shows and the data sources
-DATA_SOURCES.md lists for it. Topic chips and
-region choices are the ones the listed stories carry. Closing Stories after
-a story played puts AUTHORING's own selection back;
-Open in GEV leaves the story's scene selected there. Entering Stories
-cancels in-flight Authoring work before it captures the view it will
-restore. Dragging the timeline previews the time, and releasing
-it seeks the globe once. Play after a pause, a seek or a paused link goes on
-from that exact moment (`SceneDirector.startScene` with `fromProgress`), even
-inside a shot or its final quarter-second: the camera, the hold, the scene
-clock and the layers' reveals carry on from there (a clip that moment falls in
-starts again from its beginning, and the hold waits for it, with the
-timeline held at the shot's end meanwhile). A scene that has actually ended replays from the
-beginning.
-
-The address bar names only the story while Stories is open. Stories holds
-hash writes (`ShareLinkManager.holdWrites`) and saves a snapshot of the live
-globe, including when it opens from a story link without a hash.
-Close dismisses the Stories screens and keeps the keyboard and microphone
-guards until the previous view is back. The director is waited
-on until idle (`SceneDirector.whenIdle`: no run and no pending LOAD, seek or
-interaction; at most 15 s). When the 15 s run out, the scene's layer cleanup
-still under way is revoked (`SceneDirector.revokeSceneRelease`) before
-anything is put back, so it cannot turn off a layer Close restores. The camera and world clock are put back (a clock
-nothing moved while Stories was open, with no jump and the same mode and
-rate, is left alone), unless a
-camera owner took over during the wait (a drag on the globe, a layer's
-focus). History steps back over Stories' entries; once that lands (or after
-2 s if it never does), the saved share state is re-applied directly
-(`ShareLinkManager.restore`, since the share link skips a hash it already
-knows) and the share link writes the live view again. Back out of Stories
-re-applies it the same way, and Back to Explore from a story re-applies it
-once the scene has torn down, with the address still naming only Stories.
-"Open in GEV" (GEV scene stories only) closes the
-same way but keeps the place and look: nothing is put back, the scene and its
-current shot are selected (`SceneDirector.selectShot`) and the Scenes panel
-opens for authoring; Back then goes to the page before Stories. A Close or
-open made while a traversal is landing runs once it has landed; a second Back
-to Explore is ignored. Reopening Stories while a closed GEV scene is still
-tearing down keeps the view from before Stories as the one Close restores.
-Inside an inline embed Stories is not offered: the URL and history are the
-host's.
-
-The Stories button sits left of whatever holds GEV's top-right corner: the
-ACTIVE STYLE readout (`#style-indicator`), or an element marked with
-`data-stories-corner` (with or beside the readout; one added after Stories
-mounts is found within 20 s). On GEV's phone layout,
-where neither shows, it is icon-only under the corner-actions column
-(`#corner-actions`), aligned with its right edge. The first-visit popup
-is a labelled region that does not take focus. The story page's rail offers
-Open in GEV and Share only. Share on Explore reopens the list with the same
-shipped story selected. A story link opens paused at the shared
-point on its timeline. A scene of the person's own (saved or draft)
-shows as theirs ("You") and has no Share: the project lives on this device,
-so a link to it would open nothing elsewhere; a link to a story that is not
-here opens Explore and says so. GEV's own credit line stays on screen throughout, inside the
-Stories map while a scene plays (`creditPlacement` in
-`src/stories/format.js`): `stories.css` places the renderer's own credit
-display (`#cesium-credits`) and the application's credit line
-(`#gev-credits`, `src/ui/creditsView.js`, with its list opening above it)
-alike, and exempts both from the rule that hides GEV's chrome.
-
 ## The Visual panel — November 14, 2026
 
 Visual (`#pp-toggles`, `src/ui/views/panels/DisplayPanel.vue`) is headed
@@ -598,9 +245,7 @@ the buttons carry their state as `aria-pressed`). The presets and chips call the
 same Display store actions as the dock's Visual Presets tray, which stays on
 desktop and phone as before, along with Location; voice `Visual Presets`
 still opens that tray. On a phone the More sheet shows that tray right above
-Visual, so Visual leaves out its own presets and chips there. In Cockpit,
-the groups that Cockpit's Display popover takes leave the panel as before and
-keep their own styling there.
+Visual, so Visual leaves out its own presets and chips there.
 
 Scope has an Opacity slider (`#scope-opacity-slider`, 50–100%, default 100%;
 `SCOPE_OPACITY_MIN_PCT` in `src/ui/visualSettings.js`, since a fainter mask
@@ -611,8 +256,7 @@ terminus; it is disabled while Scope is off and keeps its value. Share links
 carry it as `sco` in the long form and field 30 in the compact form, written
 only below 100%, so links made before it keep their codes and open at full
 opacity, and a link without it sets the opacity back to 100%; a link asking
-for less than 50% opens at 50%. Scenes do not
-save it: a scene shot leaves the opacity as it is.
+for less than 50% opens at 50%.
 
 With Scope off the side rails, open panels and the dock's trays carry a soft
 drop shadow and the rails' labels and icons a text shadow
@@ -653,12 +297,11 @@ stop short of it.
 The card's top tile previews what is picked. A flight shows its
 Planespotters photo once the flights layer has looked one up for the plane
 it tracks, its route on a small globe (origin to destination, flown part
-solid, the plane on it), its fleet model turning with callouts of what can
-be worked out about the flight, and the view ahead from its cockpit with
-speed and altitude tapes; the model and the cockpit view take turns. A
+solid, the plane on it), and its fleet model turning with callouts of what can
+be worked out about the flight. A
 vessel shows its Open Vessel Photos photo, a satellite the ground beneath it
-from Esri World Imagery with its altitude and speed graphed. The globe, model
-and cockpit view are drawn by the renderer through its `cardPreviews`
+from Esri World Imagery with its altitude and speed graphed. The globe and
+model are drawn by the renderer through its `cardPreviews`
 application hook (`src/render/cesium/cardPreviews.js`), each in a small scene
 of its own that frees its graphics context as it closes; the model comes from
 the fleet set loaded at startup, so opening a card fetches no model.
@@ -1003,52 +646,6 @@ dev server, counts real throttles with their headers as evidence, synthesises
 throttles with `--inject N` when the upstream is not throttling, and fails if
 a throttled tile never loads.
 
-Director imports now open a non-mutating preview before Apply. EDIT DETAILS
-authors validated anchor, camera, pack and interaction drafts; SHARE SCENE exports
-a selected scene or a bounded bundle of explicitly chosen pack files. Bundled
-bytes remain in memory until replacement/teardown and require reimport after a
-page reload. Stop releases rendering while retaining replay bytes. Cancellation
-and stale drafts cannot replace newer project state. See [authoring and sharing](DIRECTOR-SHARING.md).
-
-Director version-6 documents add bounded, scene-local feature actions. Settled
-LOAD/seek exposes keyboard-accessible text/source cards, anchor focus, explicit
-shot transitions and admitted layer state changes. Pointer claims take priority;
-Stop/replacement/teardown cancel pending actions and release handlers and UI.
-Same-shot seeks rebuild selected packs and restore declared layer baselines.
-See [scene actions](DIRECTOR-INTERACTIONS.md). Existing scenes/assets and credit remain.
-
-Director version-5 documents add scene-local data-pack manifests and per-shot
-selection. Registered sources acquire bounded, cancellable assets separately from
-GeoJSON, PNG and manually played media presentation. Storage paths, attribution
-and geographic placement remain distinct; Stop/replacement releases resources.
-Import acquires nothing. See [data packs](DIRECTOR-DATA-PACKS.md). Existing scene
-content, assets and credit remain unchanged.
-
-The asset directory source rejects with the caller's abort reason if
-cancellation arrives during any read, including the final one, or while the
-reader is being released.
-
-Director version-4 documents add named geographic anchors and optional explicit
-camera moves with easing, duration and holds. Playback and seek share one
-coordinate sampler; navigation/manual input revokes authored motion and pending
-holds. Anchor heights and explicit endpoints require the WGS84 ellipsoid
-reference. Legacy projects retain their ordinary flights, content and edits.
-Seeking between ordinary camera poses uses the shortest longitude arc across the
-dateline while preserving both authored endpoint longitudes, and turns heading
-and roll the short way for any authored angles.
-A seek to a shot's start, as a shot action makes, selects that shot rather than
-the end of the previous one.
-Same-shot seeking restores declared layer visibility after a manual toggle,
-including one still in flight, by reconciling only the changed layers through
-the cancellable layer admission path. Refused restoration reports a failed
-seek and keeps the last settled position. Undeclared operator layers remain
-untouched, and the shot is not rebuilt.
-See [camera directions](DIRECTOR-CAMERA.md).
-
-An opt-in offline [Blender camera bridge](BLENDER-CAMERAS.md) exports a saved
-Director scene as a camera-only USD stage (`.usda`) with Director seek
-interpolation and runtime shot timing; format, units and limits are in that guide.
-
 Contacts nearest-aircraft follow-ups retain the snapshot's distance basis even
 after the camera moves. An explicit new scope replaces that basis. Provider
 instructions require an analyst query for requested lists and use the requested
@@ -1080,31 +677,14 @@ still fails closed. screenX/screenY against the crop are mapped back to the canv
 `--layer deixis-live`, `--layer behavior --deixis-only`.
 
 The application shell composes focused state owners for navigation, destination
-lookup/orbit, Cockpit, visual settings, panel layout, aircraft display and layer
+lookup/orbit, visual settings, panel layout, aircraft display and layer
 bindings. Keyboard/display subscriptions have a separate lifetime; existing
 layer, scene and voice methods remain available through a delegation facade.
 Disposal settles pending globe resets and removes camera-entry listeners before
 asynchronous restoration; replacing a manager detaches its old Directions
 services. See [UI ownership](UI-OWNERSHIP.md).
 
-Director's ordered shot runner is exported independently of rendering, UI,
-storage and scene content. The existing scene controller supplies an adapter for
-visual/layer state, camera travel, media holds and release. Playback cancellation,
-preview cleanup, saved projects and all scene assets/attribution are preserved.
-Pure authored-time/seek calculations and a playback clock now own timing,
-hold deadlines and subscriptions. Stop immediately clears timers and settles
-holds; stale tick callbacks cannot publish into a replacement. Registered pack
-rules own presentation overrides without changing saved
-shots or content. Scene-document validation and legacy migration now have separate
-owners. Invalid imports preserve the current project; unreadable saved projects
-are protected from fallback writes. Version 7 adds Scenes' optional Stories
-metadata (accepted from version 6, which early Stories builds wrote) and reads
-prior project files, including version 6 drafts, with zero pitch, low camera heights, scope and detection edits preserved. See [the document contract](SCENE-DOCUMENT.md);
-see [Director](DIRECTOR.md) for camera, pack, action and sharing support.
 
-Animated scene cards sample their optional scale, opacity and leader callbacks once per projected frame. A failed callback suppresses that frame and can recover on the next one; ordinary layers keep the shared projection path without animation evaluation.
-
-Double-click a shot name to edit it inline. Enter or moving focus saves a nonempty name, Escape cancels, and saved names persist with the scene project.
 
 Repeated map-stack requests retain the live imagery layer when its provider is unchanged. Scene handoffs keep loaded tiles while real source changes, switch cancellation, and tile-error fallbacks retain their existing behavior.
 
@@ -1404,15 +984,6 @@ clears the instance state. Injected getLaunches-only sources remain supported.
 Catalog groups, propagation cadence,
 tracking intent, replay timing, controls and source attribution remain unchanged.
 
-Cockpit (`./ui/cockpit`) flies the camera through the camera port on the frame
-port's `preUpdate`, with the shared geo maths, and no longer loads the Cesium
-camera factory: a caller handing it a Cesium viewer, with no
-renderer bound, loads the `./render/cesium/unbound` export once first, or its
-controller throws naming it. Whether the aircraft it flies still draws comes
-from its `trackedEntityDrawn` service (the shell asks the entity's record,
-and the application scene's `viewerDrawsEntity` for an entity of the viewer's
-own); without one, Cockpit takes the aircraft as drawn.
-
 ## Rendered-mesh floor readings — November 9, 2026
 
 On the photoreal stack the shared floor (`cachedGroundFloor`) answers from
@@ -1443,9 +1014,7 @@ height gate, the globe's `isGlobeVisible()` (the sampler runs only with
 the globe hidden) and `isSettled('surface')` (sampler) and
 `isSettled('tiles')` with `isSettled('surface')` (snap) for whether the tiles
 have streamed, and the query
-port's heights, seeing through the caller's draw sets by id. Cockpit's ground
-probe names the tracked contact's icon and model sets, which the flights and
-military layers keep on its entity record (`groundSets`).
+port's heights, seeing through the caller's draw sets by id.
 
 ## Civil-flight components
 
@@ -1596,12 +1165,6 @@ drive Location labels and busy/error feedback. Superseded or disposed lookups
 cannot publish accepted destinations. Each completion carries its own request
 identity so an older completion cannot clear the current search indicator.
 
-Scene controls consume playback state and editing outcomes from the director.
-Progress updates carry a small playback snapshot and preserve shot-row identity;
-editing outcomes include a copy of the affected scene or shot. Subscriptions
-start with current state, isolate listener failures and stop on disposal.
-`gods-eye-view/scenes` exports the same director used by the standalone app.
-
 ## UI shell and component ownership
 
 The standalone entry composes the UI with the application's existing layer,
@@ -1614,169 +1177,6 @@ The ordinary control snapshot includes the current 3D model toggle and mode.
 
 `style.css` imports component styles in their original cascade order. Scene,
 share, HUD and layer engines retain their existing behavior and entry points.
-
-## Scene control ownership
-
-Scene controls own creation/deletion prompts, panel listeners, shot rows, playback/recording presentation
-and keyboard cancellation. The director supplies project reads and explicit
-editing/playback actions while retaining persistence, camera and layer sequencing.
-Shot selection updates the highlight without replacing the row, preserving
-native double-click rename. A click anywhere on a shot row (its number, title or
-summary line), or Enter or Space on its title, goes to the shot: it is selected
-and loaded (`SceneDirector.loadShot`: its look, layers and camera), so the row
-has no separate LOAD button. Each row's up and down arrows swap the shot with
-its neighbour (`SceneDirector.moveShot`, saved with the project and published as
-`shot-moved`); they are disabled at the ends and while the scene plays, and,
-like DEL, never load the shot. Shot rows show no thumbnail: a shot keeps no
-picture of its view, only the scene's Stories card does. Replacing rows revokes
-their old listeners. Disposal stops controls immediately;
-late file and failed-action completions cannot update removed presentation.
-
-The panel is titled Authoring and is laid out in four labelled steps: SCENE
-(picker on its own row listing every scene in the project, NEW SCENE, DELETE),
-SHOTS (+ CAPTURE SHOT, UPDATE SHOT, the numbered shot list and a go-to/rename
-hint), PREVIEW (PLAY, STOP, NEXT) and SAVE & SHARE (a row of Stories tag chips;
-the thumbnail preview, CAPTURE THUMBNAIL and SAVE TO STORIES on one row; then
-EXPORT, IMPORT, RUN LOG, then the EDIT DETAILS / SHARE SCENE row). On load the
-project's first scene and its first shot are selected, and deleting the
-selected scene selects the first scene again. Stories' "Open in GEV" selects a
-scene and shot through `SceneDirector.selectShot`, and the picker follows.
-With no scene at all (an imported empty project), CAPTURE SHOT asks for a name
-as NEW SCENE does, creates the scene and captures into it; the director's
-`captureShot()` names it "Scene N" itself. An IMPORT keeps the scene being
-edited when the file still has it, else selects the file's first scene that is
-not a built-in one, else its first scene. Playback still moves the selection to
-the shot it plays, as before.
-SAVE TO STORIES marks the scene as published to the Stories page and then reads
-REMOVE FROM STORIES, which clears the mark; the status line confirms either.
-The mark is the scene's `stories: true` field, saved with the project and kept
-through reload, EXPORT and IMPORT; projects without it load unchanged. The
-director's `setSceneInStories(sceneId, on)` sets or clears it (refusing a scene
-without shots) and `storyScenes()` lists the marked scenes that have shots, in
-project order, as `{ id, title, camera, shotCount, thumb, tags }` with the
-first shot's camera. Every change to that list (the mark, a scene or its last
-shot deleted, a shot captured into a marked scene or its first shot updated, a
-marked scene's thumbnail or tags changed, an import) publishes
-`stories-changed`.
-Deleting a marked scene's last shot clears its mark.
-THUMBNAIL keeps the globe as it is drawn now as the scene's Stories
-card image: it asks the renderer's frame port for a render and reads the
-renderer's canvas inside that frame's `postRender` (the WebGL canvas does
-not preserve its drawing buffer; `captureStoryThumb` is handed the frame
-port and canvas, so the scene document's module stays renderer-free),
-centre-crops it to 16:9, scales it to 320 × 180 and stores a JPEG data URL
-(quality 0.82, lowered only if the image would pass the limit) as the scene's
-`storyThumb`, shown as a 64 × 36 preview beside the button; the status line
-reads "Thumbnail captured". The tag chips (Floods, Wildfires, Storms,
-Earthquakes, Flights, Maritime, Space, Conflict, Infrastructure, Climate,
-from `STORY_TAGS` in `src/scenes/storyTags.js`, shown translated) are toggle
-buttons with `aria-pressed`; a scene keeps up to five as `storyTags` (English
-keys), and once it has five the other chips are disabled. Both fields are
-optional and validated by the scene document (`storyThumb` a base64 JPEG or
-PNG data URL of at most 300,000 characters, the one text allowed past the
-usual 65,536 characters; `storyTags` up to five different keys from `STORY_TAGS`), and
-are kept through save, reload, EXPORT, IMPORT and the shared scene JSON. Share
-links never carry scene documents, so neither reaches a URL. `storyScenes()`
-reports them as `thumb` (`''` when none was captured) and `tags`.
-Every button in the step rows has a tooltip, and the status line is a polite
-live region. Outside playback a button that would do nothing is disabled:
-DELETE, THUMBNAIL, the tag chips and SAVE TO STORIES without a scene,
-UPDATE SHOT without a selected shot, SAVE TO STORIES when the scene has no
-shots, PLAY and NEXT without a scene or when no scene in the project has a shot
-(both continue into the following scenes), EDIT DETAILS without a selected shot
-and SHARE SCENE without a scene. EXPORT stays available, since it writes the
-whole project. During playback the authoring and file actions stay disabled
-and STOP is enabled, as before; RUN LOG follows the last run, and EDIT DETAILS /
-SHARE SCENE keep their own checks. PLAY uses the `scene|PLAY` catalog entry,
-apart from the radio's PLAY.
-
-Director clock listeners, interaction observers and scene release failures no
-longer leave the director inconsistent, and a phase error is kept when cleanup
-also fails.
-
-## Cockpit component ownership
-
-Cockpit presentation is separated from its camera/controller behavior. Existing
-layer, terrain and rendering operations are supplied by composition, retaining
-the same tracked identity, ground acquisition, motion correction and cadence.
-The Display portal owns group anchors, focus/scroll restoration and listeners.
-Superseded portal frames cannot repaint old state or steal focus after disposal;
-retained Cockpit actions cannot restart a disposed controller. Input, subscriptions
-and queued panel work stop before asynchronous layer restoration; final camera
-and portal cleanup follows that restoration.
-
-### Application subjects
-
-A frame places the eye `eye.upM` above `heightM`. With no `heightM` the eye
-stands on the shared floor; while that floor is cold, at the last height it
-stood at (at first the entry frame's). With neither, the camera stays where it
-is and the HUD reads ACQUIRING SURFACE for at most
-`COCKPIT_GROUND_WAIT_TIMEOUT_MS`, after which the view ends and the subject is
-released: no height stands in for a floor never read. The view slews toward
-`headingDeg` at the provider's rate. A frame may turn off the floor clamps
-(`groundClamp: false`, for a subject inside a structure) or keep the anchor
-exactly on the subject (`anchor: 'exact'`, for a layer that already moves it
-smoothly; a frame with no `speedMps` is always exact, since an inertial anchor
-runs on at the frame's speed); `cameraIntervalMs: 0` updates the camera every
-rendered frame. Each update turns the view, eases its lift and moves an inertial
-anchor by the time since the last one, at most a second past the interval
-(`cockpitSubjectStepSec`); an exact anchor stands where the frame is. The first
-update after entry (after any floor wait) stands its anchor on the subject; the
-first height to replace the entry frame's moves the anchor to that height where
-it stands. A frame that is null, malformed or for another subject ends the view
-(`restoreTracking: false`), as an aircraft tracked meanwhile and the provider's
-layer turning off do; the exit control asks the provider to restore its subject.
-The generic HUD shows the provider's kicker, title, meta line, speed with its
-unit and tag, readout cards, always-visible source rows, banner, route card and
-Live Signals rows (each changes in place, its tone included, and keeps its time
-while it stays listed; one pushed off comes back as the newest row; rows the
-view no longer lists leave before new ones come in), a veil that darkens the
-picture under the HUD (with passing light streaks, which stand still under
-reduced motion), arrow-key look-around when the provider asks for it, and a
-progress line along the bottom edge (`src/cockpitProgress.js`: close ticks
-merge, labels never overlap and are sized for CJK, kana and Hangul). Core
-translates none of the provider's text: a host words it for the page's language
-(`gods-eye-view/i18n`: `getLocale`, `onLocaleChange`). Its entry face, labels
-and look may be functions, read again when they are shown and on a change of
-language, as the HUD view is; a read that throws or is malformed keeps the last
-good words, at first those checked when the provider was registered.
-
-The Rail layer offers a read API for such a view: `getSelectedTrain()` and
-`getCockpitSubject()` (a snapshot of the train: where it is along its line,
-which way it runs (`pathBinding.js` learns it), its rail height (null while
-no floor is known), speed as reported or derived, position source, feed
-credit and stops, and `selectedAtMs`, when the user last selected it by a
-click or `focusTrain`, even again; null after a deselection and for a train
-only a hold selected),
-`setCockpitSubject(key)` (its marker, 3D model and card hidden, the selection kept, its
-feed held, clicks and Escape left to the view; the held copy stays the one
-drawn of its train while held, another feed's copy hidden, and it keeps
-moving, still selected, when its category is turned off) and
-`focusTrain(key)` (false for a train the layer does not draw); its pure path
-module is exported as `gods-eye-view/layers/rail/paths`. That export
-and these read APIs are experimental and may change without notice. A snapshot read again while nothing in it changed is
-the one read before, and its `path.line` is a frozen copy. Transit
-offers the same for a vehicle (`getSelectedVehicle`, `getCockpitSubject`,
-`setCockpitSubject`, `focusVehicle`): a held vehicle keeps playing when it is
-out of the camera's view, and its sprite, 3D model, card, trail and detection
-box are hidden; released, it is out of play until a visibility sweep finds it in
-view. Turning the layer off ends the hold. Its snapshot's
-`position.groundHeightM` is the floor where playback draws it (the drawn
-marker's height while it is placed, else its segment's two reports' floors at
-the playback fraction), not the newest report's, and null while either of
-those two floors is unknown. Rail's `path.direction` is the way the drawn
-train runs: once playback has told its direction, a report that runs back
-turns it only when playback starts the segment to that report. A train turns
-once it is more than a standing train's GPS jitter back from the last place a
-longer move took it, however slowly it backs, so jitter on either side of
-where it stands keeps its direction, and so does playback's jump to a
-corrected position (a break, or a new clock epoch). While movement gives no
-direction, the snapshot uses the operator's last reported bearing.
-`docs/APPLICATION.md` (Cockpit subjects) shows a minimal provider.
-`src/ui/cockpitSubjectView.test.mjs`, `src/cockpitSubjectProviders.test.mjs`,
-`src/cockpitProgress.test.mjs`, `src/layers/rail/cockpitSubject.test.mjs`,
-`src/layers/rail/pathBinding.test.mjs` and the Transit lifecycle tests cover
-them.
 
 ## Location control ownership
 
@@ -2003,8 +1403,7 @@ the most recently opened panel, then the one holding keyboard focus, then the
 first, and marks the others `accordion-collapsed` (presentation only, so share
 links still report the saved preference). Collapsed panels are hidden
 (`layout-exclusive`) because the rail lists them. The rail lives inside its
-stack, so it hides with it in Cockpit (where Authoring's item is also hidden),
-recording and clean view. The panel store (`src/ui/stores/panels.js`) mirrors
+stack, so it hides with it in clean view. The panel store (`src/ui/stores/panels.js`) mirrors
 each side's panels from the DOM; `PanelChrome` remains the disclosure owner.
 
 ## Phone layout
@@ -2026,8 +1425,7 @@ state from before the sheet; closing puts back what opening changed, while a
 panel the user changed inside the sheet stays as they left it. Escape closes the
 sheet before a panel's own Escape handling, and the dock's hover auto-close does
 not apply inside a sheet.
-Cockpit, recording and clean view close the sheet and hide the tab bar; scene
-playback keeps both so its STOP control in the Authoring panel stays reachable. The
+Clean view closes the sheet and hides the tab bar. The
 side rails neither hide collapsed siblings nor apply the desktop one-panel
 accordion at these widths, and the panel rails are hidden, since the sheet
 chooses what shows. The Cesium and Google attribution stays visible above the
@@ -4699,16 +4097,7 @@ and unreachable upstream (502/504) separately from road geometry.
 - Shared panel state starts from deterministic defaults and excludes responsive
   auto-collapse. Partial or malformed panel fields cannot import or overwrite
   recipient-local layout preferences.
-- A fresh Cockpit entry temporarily collapses the standard left/right map
-  panels and opens Cockpit's own Contact and Live Signals rails. This runs only
-  on entry: Previous/Next preserves any panel the operator opens while already
-  inside. Exit restores the exact standard-panel open/collapsed snapshot from
-  before entry; Cockpit-only disclosure changes do not replace that map layout.
-  Opening Data Layers while inside Cockpit temporarily collapses the Contact
-  panel to prevent overlap. Closing Data Layers restores Contact only when that
-  accordion action collapsed it; an operator's own Contact collapse remains
-  authoritative.
-  Voice selection of the nearest aircraft near a named place follows
+- Voice selection of the nearest aircraft near a named place follows
   the requested-layer enable → location arrival → destination refresh → nearest
   airborne lookup → aircraft selection path, excludes on-ground records, and
   never enters Contacts or Cockpit unless either mode is named explicitly. The
@@ -4720,9 +4109,6 @@ and unreachable upstream (502/504) separately from road geometry.
   no airborne records remains an honest no-data result, not an enable failure.
   The spoken reply and the card leave out an altitude the feed did not report
   rather than reading it as 0 feet.
-- Cockpit's top vision switch cycles all six map looks: Normal, CRT, NVG,
-  FLIR, Anime, and Noir. Entry selects the matching map style without adding
-  a duplicate carousel item. There is no empty `NONE` entry.
 
 ### Place-search providers
 
@@ -4964,13 +4350,6 @@ request viewbox and continues searching without that geographic preference.
 - Tracked aircraft use standalone model primitives driven from the already-settled dead-reckoned display position, while the tracked Cesium entity remains billboard-backed so `viewer.trackedEntity` always has a ready bounding sphere.
 - Regression surface: `npm run test:track` drives the real app headless with synthetic aircraft feeds and asserts the tracking invariants without depending on live OpenSky/adsb data. The harness reads what the app draws through its own seams: what the camera follows through `src/data/followed.js`, icons from the draw port's icon sets as the renderer holds them, and models by their `{set, id}` pick ids. Arrival-rotation checks read the drawn rows' course (the icon sets turn each icon along it on the GPU every frame, so there is no CPU rotation pass to repair a stale nose) and observe the settle frame and then the first reveal frame, each within a 500 ms wall-clock budget; an incorrect first orientation fails immediately. Only an inconclusive timeout is retried (once); a timeout keeps every angle it measured (the settle frame before a reveal timeout, and the late frame itself, which is read before the deadline check), so a measured wrong angle fails without retry. `src/data/trackedModelRegime.test.mjs` pins the tracked contact's threshold math, the enter/exit asymmetry, and the default-on / cockpit / TR-3B / deselect wiring in both layers.
 
-### TR-3B conversion Easter egg (August 2026)
-
-- With a contact tracked, CONTEXT ▸ CONTACTS shows a small 🛸 chip beside COCKPIT (`#tr3b-toggle`, gated by `CockpitView.syncTr3bToggle()` on a tracked contact — not on the cockpit entry policy). Pressing it converts that contact into a TR-3B and pressing it again restores the real aircraft. State lives in `src/data/tr3bRegistry.js`: a session-scoped module-level `Set` keyed by ICAO 24-bit address, shared across both flight layers the same way `militaryRegistry.js` is, so a conversion holds through a civil↔military handoff. It is deliberately NOT persisted (no localStorage, no share-link param, no schema change) and layer teardown deliberately leaves it intact — only a page reload clears conversions.
-- The sprite is two hidden kinds (`tr3b`, `tr3bHot`) in `src/data/aircraftIcons.js`, authored in the same 96×96 nose-up pipeline as the eight class silhouettes, so the triangle points along the display course through the existing screen-projected rotation path with `alignedAxis` still `ZERO`. They are unreachable from `classifyAircraft()`. Variant selection rides the existing `irBoost` layer param, so under NVG/FLIR/surveillance the hull stays cold and the four emitters render hot; a style switch re-images only converted contacts, never the rest of the fleet.
-- A converted contact is billboard-only. It is excluded from model eligibility at SELECTION time, so it never consumes a `MODEL_MAX` cap slot, with the handoff guard and the tracked-model regime guard kept as defence. The billboard stays shown, so the contact keeps satisfying the `getNearby` / `getDetectableObjects` visibility guards and still works in Contacts and Cockpit.
-- Regression surface: `src/data/tr3bRegistry.test.mjs`.
-
 ### Split-flap status chips (August 2026)
 
 - `#global-loading-label` doubles as the universal top-center status banner, so anything routed through `_showGlobalStatusNotice()` flaps as well — in particular the share-link restore notices, of which "Shared military flight could not be restored — feed unavailable" is the longest at 63 characters. That needs no special case: `planSplitFlap()` compresses the stagger to hold the 620 ms budget (26 ms → 6.9 ms per column at that length), every column is reserved for the whole cascade, and `element.textContent` is the complete notice at every instant, so the `aria-live` region announces the whole sentence rather than a fragment. A notice deferred minutes past boot is equally safe: the long-lived `Text` node is never replaced.
@@ -5091,17 +4470,8 @@ apply to `public/` assets or built-preview serving.
   catalogue covers eight cities, so a looser bound made the HUD announce
   landmarks on other continents.
 - Panoptic mode shows labels on ALL items (no stride skipping). Tracked/selected items keep bounding box but suppress label (skipLabel flag). Tracked items get enlarged bounding boxes (56×44 vs default 22×14).
-- **Cockpit left-panel clearance:** the Cockpit Contact card and peripheral HUD participate in the adaptive left accordion's live obstacle measurements, including live viewport-height changes. Expanding Layers or Authoring keeps the active panel in the available upper-left corridor with internal scrolling; it does not cover the Contact card, lower Cockpit controls, or Cesium credit line. Outside Cockpit the hidden card does not alter the normal corridor.
-- **Cockpit Context scope:** the 250 km radius applies to the air/sea proximity cohorts. Installation counts come only from the currently loaded viewport and are labeled `CURRENT VIEWPORT ONLY` in the cockpit as well as the normal Context panel; neither surface presents them as a complete 250 km installation survey.
-- **Cockpit camera anchor:** first-person mode does not write feed-boundary corrections directly into the camera. A cockpit-only inertial anchor advances from the selected aircraft's displayed course and speed, then converges toward the authoritative delayed track with correction capped below forward motion. The displayed kinematics are derived from the same consecutive fix segment as the rendered position, with raw feed speed/course used only as fallback; a transient zero/missing feed speed therefore cannot freeze a visibly moving aircraft after layer enable or a map/cockpit handoff. Rendered altitude continues to come from that interpolated track position. Late ADS-B fixes and short render stalls can remove drift without accelerating or reversing the view. Camera placement runs before scene update/culling at a bounded 20 Hz so a moving cockpit does not force Photoreal 3D Tiles to retraverse on every display frame; textual instruments update at 10 Hz and context/layout work at 4 Hz. Every far Cockpit contact pip shares one stable Cesium texture-atlas entry and skips unused screen-projected course calculations, while only in-range 2D aircraft silhouettes pay the screen-projected rotation cost; ambient glTF collections are hidden/retained rather than synchronously destroyed at cockpit entry, and context rails lay out only on explicit content/state changes and viewport resize. The deliberate 15/30-second layer interpolation delays and per-Cesium-frame position caches remain unchanged.
-- Cockpit wind-direction labels wrap after rounding to whole degrees, so a direction of 359.5° displays as `N · 0°` rather than `N · 360°`.
-- **Cockpit missing observations:** missing local weather observations remain unknown rather than being converted to zero or clear skies, in the briefing and in the cloud effects; a missing temperature drops the whole local weather record, including its wind and condition.
-- **Cockpit weather status:** the earlier multi-canvas atmospheric compositor remains fail-closed and is not attached to the live viewer. Cockpit clouds are a separate transparent WebGL pass with a capped 520×320 framebuffer, 24 ray steps, three FBM octaves, and a 12 FPS ceiling. It defaults off and starts only when local storage explicitly contains the persisted `WX ON` opt-in (`'1'`). When opted in, observations refresh after five minutes or 25 km of aircraft movement, fail transparent when unavailable or clear, and stop on exit or disable. `WX OFF` governs atmospheric rendering only: the briefing still fetches source-backed Natural Earth region, headline, and Open-Meteo local-information data, aborting and replacing any in-flight request when the selected aircraft changes. No weather effect runs in map mode and no synthetic fallback is shown.
-- **Cockpit trail visibility:** entering cockpit hides the selected aircraft's trail body and head so they cannot cross the first-person view; exit restores them. This cockpit-only presentation change does not alter the normal map-mode invariant that aircraft trails render through terrain using their depth-fail material.
 - **Aircraft course slew:** civilian and military 3D models retain the 60°/s course limiter, but each rendered frame can consume at most 250 ms of accumulated slew time. A long tile/render stall therefore catches up over multiple visible frames instead of turning one delayed frame into a heading snap.
-- **Manual-first cockpit briefing:** the right-side Live Signals / Regional News / Local Info carousel (plus LIVE while the ridden subject has a stream) does not advance automatically on page load. Previous, Next, and direct page controls remain available; the visible `CYCLE OFF` / `CYCLE ON` toggle explicitly starts or stops the nine-second page cycle, which still pauses on hover/focus and while collapsed, hidden, or outside cockpit mode, and which never turns to the LIVE page. Live signal data continues refreshing in either state.
 - **Photoreal horizon blend:** Cesium's sky atmosphere remains enabled behind the hidden base globe, but its light intensity, saturation, and brightness are reduced from the library defaults so the distant Google Photorealistic 3D Tiles boundary blends into the sky instead of producing a bright cyan horizon seam.
-  - **Cockpit direction and speed tapes:** plausible destination metadata now drives one translucent, isometric visor chevron labeled directly below with the estimated geographic bearing; the prior full geodesic dashed path is not rendered. A mirrored live ground-speed tape follows the inside-left keyhole rim using the same responsive curve, end fades, fixed pointer, and fractional tick motion as the altitude tape on the right. Speed values scroll upward as they increase while altitude values scroll downward. Its tick endpoints and current-speed pointer share the rail's inset-circle origin, so the markings stay attached to the visible curve rather than drifting inward with the text-label gutter.
 
 ### Current Global Post Defaults
 

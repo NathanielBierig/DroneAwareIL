@@ -447,12 +447,6 @@ body.mobile-shell #gev-credits button {
   pointer-events: auto;
 }
 
-/* The view switcher clears the tab bar. */
-body.mobile-shell #view-switcher {
-  right: 12px;
-  bottom: calc(var(--mobile-tab-space) + 106px + var(--world-timeline-lift, 0px));
-}
-
 /* The first-visit hint, the replay banner and the GNSS note start under the
    top row, across the map (issue 64). */
 body.mobile-shell .click-hint,

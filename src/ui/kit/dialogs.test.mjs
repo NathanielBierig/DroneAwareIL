@@ -1,8 +1,6 @@
-// Every modal dialog in a Vue view is a UiDialog: no SFC template hand-writes
-// `<dialog>`. Panels drawn as `role="dialog"` (key setup, the welcome
-// launcher, the CCTV popup, Story Explore's filter, the credits, the Omnibar
-// guide's callout) and the render failure's `alertdialog` are other
-// controls.
+// No Vue view hand-writes a modal `<dialog>`: the app has none. Panels drawn as
+// `role="dialog"` (key setup, the welcome launcher, the credits, the Omnibar
+// guide's callout) and the render failure's `alertdialog` are other controls.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -11,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 
 const SRC_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const REPO_ROOT = path.resolve(SRC_ROOT, '..');
-const KIT = 'src/ui/kit/UiDialog.vue';
 
 /** Every SFC under src. */
 function sfcFiles(directory = SRC_ROOT) {
@@ -48,18 +45,16 @@ test('the scan finds each hand-written dialog', () => {
   ])
     assert.equal(handWrittenDialogs(markup).length, 1, markup);
   for (const markup of [
-    '<template><UiDialog :open="on" @dismiss="off"><p /></UiDialog></template>',
     '<template><div role="dialog" aria-modal="true" /></template>',
     "<script>const html = '<dialog open>';</script><template><p /></template>",
   ])
     assert.equal(handWrittenDialogs(markup).length, 0, markup);
 });
 
-test('no SFC hand-writes a dialog; each is a UiDialog', () => {
+test('no SFC hand-writes a dialog', () => {
   const found = [];
   for (const file of sfcFiles()) {
     const relative = path.relative(REPO_ROOT, file).split(path.sep).join('/');
-    if (relative === KIT) continue;
     for (const markup of handWrittenDialogs(readFileSync(file, 'utf8')))
       found.push(`${relative}: ${markup}`);
   }
