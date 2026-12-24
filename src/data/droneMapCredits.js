@@ -212,7 +212,10 @@ function buildDroneMapCredits(tr) {
           ...OPEN_DATA.map(([label, values, url]) =>
             download(url.href, tr(label, values ?? undefined)),
           ),
-          link('/api/gnss-integrity?lat=31&amp;lon=35', tr(msg('live GNSS counts'))),
+          link(
+            '/api/gnss-integrity?lat=31&amp;lon=35',
+            tr(msg('live GNSS counts')),
+          ),
         ].join(', '),
       }),
     },
