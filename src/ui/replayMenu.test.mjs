@@ -234,3 +234,14 @@ test('the button carries a History label for the phone bar and follows a languag
   // Unbound, it no longer listens.
   assert.equal(label.textContent, 'היסטוריה');
 });
+
+test('Hebrew: featured days use the same Hebrew date format as recent days (issue 66)', () => {
+  setLocale('he');
+  try {
+    const [, featured] = replayMenuOptions(DAYS, null);
+    assert.doesNotMatch(featured.label, /Jun/);
+    assert.match(featured.label, /^13 ביוני 2025$/);
+  } finally {
+    setLocale('en');
+  }
+});

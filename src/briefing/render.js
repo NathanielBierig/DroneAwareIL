@@ -46,7 +46,7 @@ function rulesTable() {
     [
       t('Drone zones'),
       t(
-        'inside any other official or unconfirmed zone; also when zone data is unavailable or does not cover the spot',
+        'inside any other official or unofficial zone; also when zone data is unavailable or does not cover the spot',
       ),
       t(
         'inside an official prohibited or restricted area: NO-GO, with the verdict on conditions alone shown under it. A zone is left out only when the planned altitude is clearly below a floor given above ground level',

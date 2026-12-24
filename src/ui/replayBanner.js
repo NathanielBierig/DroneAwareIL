@@ -1,7 +1,10 @@
 import { t } from '../i18n/index.js';
 import { replayLabel } from '../layers/gnss/replay.js';
 import { recordedRanges } from '../layers/gnss/recentDays.js';
-import { recentDateText } from '../layers/gnss/recentDayText.js';
+import {
+  featuredDateText,
+  recentDateText,
+} from '../layers/gnss/recentDayText.js';
 
 /**
  * The map banner that says a recorded day is on screen, so replayed cells can
@@ -16,7 +19,10 @@ export function replayBannerParts(state) {
   if (!when) return null;
   return {
     tag: t('REPLAY'),
-    when,
+    when: t('{date}, {time} UTC', {
+      date: featuredDateText(state.day),
+      time: `${String(state.hour).padStart(2, '0')}:00`,
+    }),
     note: t('Recorded data, not live. Source: adsb.lol history (ODbL).'),
   };
 }

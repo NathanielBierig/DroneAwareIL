@@ -13,6 +13,10 @@ import { ZONE_COVERAGE } from '../data/zones/zoneCoverage.js';
 import { zoneSummary } from './sidebarText.js';
 import { isolate, t } from './i18nText.js';
 import { newerEditionNoteFor } from '../data/zones/aipEdition.js';
+import {
+  zoneNameText,
+  zoneSourceText,
+} from '../layers/droneAirspace/zoneText.js';
 
 /** Distance in metres within which a zone counts as "near" the spot. */
 export const NEAR_ZONE_M = 2000;
@@ -222,7 +226,7 @@ function zoneItem(zone, now) {
   });
   // The zone name and its source line stay as published (AIP edition, gov.il
   // link, "Consult NOTAM"), left to right inside a right-to-left page.
-  return `<li class="zone-item"><p><strong dir="auto">${esc(zone.name)}</strong> <span class="tag">${esc(official ? t('Official restriction') : t('Unconfirmed'))}</span></p><p>${esc(zoneMeaning(zone))}</p><p>${esc(where)} ${esc(limits)}.${esc(active)}</p>${zone.source ? `<p class="evidence">${esc(t('Where this comes from:'))} ${esc(zone.source.replace(/^Source: /, ''))}</p>` : ''}${newerEditionHtml(zone, now)}</li>`;
+  return `<li class="zone-item"><p><strong dir="auto">${esc(zoneNameText(zone.name))}</strong> <span class="tag">${esc(official ? t('Official restriction') : t('Unofficial'))}</span></p><p>${esc(zoneMeaning(zone))}</p><p>${esc(where)} ${esc(limits)}.${esc(active)}</p>${zone.source ? `<p class="evidence">${esc(t('Where this comes from:'))} ${esc(zoneSourceText(zone.source.replace(/^Source: /, '')))}</p>` : ''}${newerEditionHtml(zone, now)}</li>`;
 }
 
 /** How strict a zone is, for picking the one to name first. */
@@ -268,8 +272,8 @@ export function zonesAtAltitude(zones, altitudeM) {
 function sourceText(zone) {
   const text = (zone.source ?? '').replace(/^Source: /, '');
   // A source line without the link does not carry the whole wording.
-  if (!isOfficial(zone) || text.includes('gov.il/en/pages/electronic-aip'))
-    return text;
+  if (!isOfficial(zone)) return zoneSourceText(text);
+  if (text.includes('gov.il/en/pages/electronic-aip')) return text;
   return `${text} ${aipNote()}`.trim();
 }
 
@@ -281,7 +285,7 @@ export function zoneReasons(zones, altitudeM) {
       id: stop ? 'zone-no-go' : 'zone-caution',
       component: 'zone',
       severity: stop ? 'no-go' : 'caution',
-      text: `${t('You are inside {name}, and your planned altitude is not clearly below its floor.', { name: isolate(zone.name) })} ${zoneMeaning(zone)}`,
+      text: `${t('You are inside {name}, and your planned altitude is not clearly below its floor.', { name: isolate(zoneNameText(zone.name)) })} ${zoneMeaning(zone)}`,
       evidence: sourceText(zone),
     };
   });
@@ -311,7 +315,7 @@ export function zoneHeadlineHtml(info, altitudeM, { now = Date.now() } = {}) {
     ? `<span class="zone-headline-source" dir="auto">${esc(sourceText(zone))}</span>`
     : '';
   const newer = official ? newerEditionHtml(zone, now, 'span') : '';
-  return `<p class="zone-headline ${official ? 'official' : 'unconfirmed'}">${esc(t('Inside:'))} <strong dir="auto">${esc(zone.name)}</strong>. ${esc(zoneMeaning(zone))}${wording}${newer}</p>`;
+  return `<p class="zone-headline ${official ? 'official' : 'unconfirmed'}">${esc(t('Inside:'))} <strong dir="auto">${esc(zoneNameText(zone.name))}</strong>. ${esc(zoneMeaning(zone))}${wording}${newer}</p>`;
 }
 
 /**

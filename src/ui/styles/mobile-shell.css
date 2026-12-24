@@ -503,6 +503,25 @@ html[dir] body.mobile-shell .click-hint {
   max-width: none;
 }
 
+/* A phone has no side bar, so its hint says "Tap" and leaves the side bar
+   out (issue 66). */
+.click-hint-phone,
+body.mobile-shell .click-hint-wide {
+  display: none;
+}
+body.mobile-shell .click-hint-phone {
+  display: inline;
+}
+
+/* The loading or "load failed" chip sits under the hint while the hint
+   shows, not on top of it (issue 66). */
+body.mobile-shell #global-loading-status {
+  top: calc(var(--mobile-top-inset) + var(--mobile-top-strip) + 8px);
+}
+body.mobile-shell:has(#click-hint:not([hidden])) #global-loading-status {
+  top: calc(var(--mobile-top-inset) + var(--mobile-top-strip) + 64px);
+}
+
 /* A recorded day's banner takes the hint's place (the hint hides while it
    shows, region-focus.css). */
 body.mobile-shell .replay-banner {

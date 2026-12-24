@@ -353,8 +353,15 @@ export function createDroneAirspaceLayer({
     icon: '🚫',
     // The Civil Aviation Authority of Israel allowed the AIP areas on condition
     // that the map says where the latest official source is (2026-11-29).
-    source:
-      'AIP Israel ENR 5.1 (CAA, one edition) · OpenAIP · OurAirports (indicative) · latest official AIP: gov.il/en/pages/electronic-aip · consult NOTAM',
+    // The Layers panel translates each " · " part on its own (issue 66); the
+    // gov.il link and "consult NOTAM" stay in every language.
+    source: [
+      msg('AIP Israel ENR 5.1 (CAA, one edition)'),
+      'OpenAIP',
+      msg('OurAirports (indicative)'),
+      msg('latest official AIP: gov.il/en/pages/electronic-aip'),
+      msg('consult NOTAM'),
+    ].join(' · '),
     updateInterval: 3600000,
 
     init(viewer) {
@@ -582,7 +589,7 @@ export function createDroneAirspaceLayer({
           label: t('Official restriction (AIP Israel, CAA)'),
           color: droneAirspaceAccent('C'),
         },
-        { label: t('Unconfirmed zone'), color: droneAirspaceAccent('U') },
+        { label: t('Unofficial zone'), color: droneAirspaceAccent('U') },
       ];
       const [r, g, b] = NO_DATA_COLOR;
       return {
@@ -598,7 +605,7 @@ export function createDroneAirspaceLayer({
             ...(index === 0
               ? {
                   blurb: t(
-                    'Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.',
+                    'Red is an official published restriction, shown with its source and date. Orange is an unofficial or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.',
                   ),
                 }
               : {}),

@@ -295,20 +295,20 @@ test('the row legend names the two tiers, counts them, and says no drawing is no
         ...row,
         stableId: 'ourairports:LLBG',
         typeCode: 'U',
-        type: 'Unconfirmed zone',
+        type: 'Unofficial zone',
       },
       {
         ...row,
         stableId: 'ourairports:LLHA',
         typeCode: 'U',
-        type: 'Unconfirmed zone',
+        type: 'Unofficial zone',
       },
     ],
   });
   await h.layer.update(h.viewer);
   const legend = h.layer.getRowControls().legend;
   assert.equal(legend[0].label, 'Official restriction (AIP Israel, CAA)');
-  assert.equal(legend[1].label, 'Unconfirmed zone');
+  assert.equal(legend[1].label, 'Unofficial zone');
   assert.equal(legend[0].count, 1);
   assert.equal(legend[1].count, 2);
   assert.match(legend[0].blurb, /not the same as clear/);

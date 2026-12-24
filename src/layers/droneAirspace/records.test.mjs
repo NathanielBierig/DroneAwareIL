@@ -204,7 +204,7 @@ test('unconfirmed (U) and official (C) zones are kept with their own labels and 
   assert.deepEqual(
     rows.map((r) => [r.stableId, r.typeCode, r.type]),
     [
-      ['ourairports:LLBG', 'U', 'Unconfirmed zone'],
+      ['ourairports:LLBG', 'U', 'Unofficial zone'],
       ['official:1', 'C', 'Official restriction (AIP Israel, CAA)'],
     ],
   );

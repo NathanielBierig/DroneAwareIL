@@ -240,3 +240,23 @@ test('the page loads the card, and the styles keep the hint back and the motion 
   );
   assert.match(css, /var\(--mobile-tab-space, 58px\)/);
 });
+
+test('a scrolling intro card has a dark, thin scrollbar, never a white one (issue 66)', () => {
+  const css = read('./styles/intro-card.css').replace(/\s+/g, ' ');
+  const body = /\.intro-body \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(body, /color-scheme: dark;/);
+  assert.match(body, /scrollbar-width: thin;/);
+  assert.match(body, /scrollbar-color: rgba\(255, 255, 255, 0\.2\) transparent;/);
+  assert.match(css, /\.intro-body::-webkit-scrollbar-track \{ background: transparent; \}/);
+});
+
+test('in a mid-size window the card slides over the layers dock instead of squeezing', () => {
+  const css = read('./styles/intro-card.css').replace(/\s+/g, ' ');
+  const layer = /\.intro-layer \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  // Never narrower than 360px while the pane allows it: the left padding is
+  // capped at the pane width minus the card and its right margin.
+  assert.match(
+    layer,
+    /padding-left: max\( 16px, min\(calc\(var\(--side-dock-edge, 0px\) \+ 16px\), calc\(100% - 376px\)\) \);/,
+  );
+});

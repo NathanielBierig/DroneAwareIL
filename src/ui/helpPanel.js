@@ -63,7 +63,7 @@ const ZONES = Object.freeze([
   {
     swatch: 'outline',
     color: droneAirspaceAccent('U'),
-    label: msg('Unconfirmed zone'),
+    label: msg('Unofficial zone'),
   },
   {
     swatch: 'fill',
@@ -161,11 +161,10 @@ export function renderHelpContent(doc) {
 
   const verdicts = el(doc, 'dl', 'help-verdicts');
   for (const verdict of VERDICTS) {
-    const word = el(doc, 'dt', 'help-verdict-word', verdict.word);
+    // The words the conditions sidebar and the intro card show, in the
+    // page's language (issue 66).
+    const word = el(doc, 'dt', 'help-verdict-word', t(verdict.word));
     word.style.setProperty('--help-verdict', verdict.color);
-    // The word is English in every language, like the sidebar.
-    word.setAttribute('lang', 'en');
-    word.setAttribute('dir', 'ltr');
     verdicts.append(word, el(doc, 'dd', null, t(verdict.text)));
   }
 
@@ -208,7 +207,7 @@ export function renderHelpContent(doc) {
         'p',
         'help-note',
         t(
-          'Red is an official published restriction, shown with its source and date. Orange is an unconfirmed or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.',
+          'Red is an official published restriction, shown with its source and date. Orange is an unofficial or indicative zone, such as a buffer around a civil airport. An area with nothing drawn has no zone data, which is not the same as clear. Informational only, not for flight decisions.',
         ),
       ),
     ),
