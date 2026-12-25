@@ -156,6 +156,8 @@ test('the page carries a replay class only while a recorded day is on screen', a
 const NOW = () => Date.parse('2026-12-14T06:00:00Z'); // 8 a.m. in Israel
 const HELD = { days: { '2026-12-13': { hours: { 9: [['x', 6, 1]], 10: [['x', 6, 0]] } } } };
 const texts = () => options().map(([text]) => text);
+const gapText = () =>
+  document.querySelector('.side-replay-gap').textContent.replace(/[\u2066-\u2069]/g, '');
 
 test('yesterday sits next to Live and says what is recorded', async () => {
   fresh();
@@ -172,12 +174,13 @@ test('yesterday sits next to Live and says what is recorded', async () => {
   document.getElementById('side-replay-button').click();
   await settle();
   assert.deepEqual(
-    texts().slice(1, 4).map((text) => text.replace(/[\u2066-\u2069]/g, '')),
-    [
-      'Yesterday · Dec 13 · 2 of 24 hours (09:00–11:00)',
-      '2 days ago · Dec 12 · no record',
-      '3 days ago · Dec 11 · no record',
-    ],
+    texts().slice(1, 3).map((text) => text.replace(/[\u2066-\u2069]/g, '')),
+    ['Yesterday · Dec 13 · 2 of 24 hours (09:00–11:00)', '13 Jun 2025'],
+    'days with no record are no choices',
+  );
+  assert.equal(
+    gapText(),
+    'No record for Dec 12, Dec 11. No record does not mean it was clear.',
   );
   document.querySelector('[data-day="recent-1"]').click();
   await settle();
@@ -190,10 +193,11 @@ test('a day with no record says so, never clear, and leaves the map alone', asyn
   const loadRecent = async () => ({ days: {} });
   bindReplayMenu({ layer, days: DAYS, document, now: NOW, loadRecent });
   document.getElementById('side-replay-button').click();
-  await settle();
-  assert.equal(texts()[1], 'Yesterday · Dec 13 · no record');
+  // Picked before the server has answered.
   document.querySelector('[data-day="recent-1"]').click();
   await settle();
+  assert.deepEqual(texts(), ['Live', '13 Jun 2025', '18 Sep 2023']);
+  assert.match(gapText(), /^No record for Dec 13, Dec 12, Dec 11\. .*not mean it was clear\.$/);
   assert.match(
     document.querySelector('.side-replay-status').textContent,
     /^No record for Dec 13\. .*does not mean it was clear\.$/,
@@ -215,6 +219,7 @@ test('an unreachable server is not reported as an empty day', async () => {
     document.querySelector('.side-replay-status').textContent,
     'The recorded days could not be read. Try again.',
   );
+  assert.equal(document.querySelector('.side-replay-gap').hidden, true);
   assert.equal(texts()[1], 'Yesterday · Dec 13');
 });
 

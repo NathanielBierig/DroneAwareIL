@@ -22,14 +22,21 @@ import {
   LINK_SCHEMES,
   LOGO_SCHEMES,
   creditFromMarkup,
+  creditParts,
   safeUrl,
-  splitLink,
 } from '../creditMarkup.js';
 import { provideUnboundCredits } from '../rendererOf.js';
 import { listenerList, uncaught } from './common.js';
 import { creditDisplayContents } from './internals.js';
 
-const CREDIT_KEYS = new Set(['text', 'href', 'linkText', 'logoUrl', 'inline']);
+const CREDIT_KEYS = new Set([
+  'text',
+  'href',
+  'linkText',
+  'links',
+  'logoUrl',
+  'inline',
+]);
 /** Readings kept per Cesium credit id; past this many, the cache restarts. */
 const READINGS_KEPT = 512;
 
@@ -48,7 +55,7 @@ const escape = (value) =>
 
 /**
  * A credit's markup for Cesium's display: the logo, then the text, linked
- * when it has a web link. A link or logo of any other scheme is left out.
+ * where it has web links. A link or logo of any other scheme is left out.
  * @param {import('../contract/credits').Credit} credit
  * @returns {string}
  */
@@ -62,9 +69,14 @@ export function creditMarkup(credit) {
     .filter(Boolean)
     .join(' ');
   const href = credit.href && safeUrl(credit.href, LINK_SCHEMES);
-  if (href && !logo && credit.linkText) {
-    const [before, words, after] = splitLink(credit);
-    return `<span>${escape(before)}<a href="${escape(href)}" target="_blank" rel="noopener">${escape(words)}</a>${escape(after)}</span>`;
+  if (!logo && (credit.links || (href && credit.linkText))) {
+    const parts = creditParts(credit).map(({ text, href: to }) => {
+      const url = to && safeUrl(to, LINK_SCHEMES);
+      return url
+        ? `<a href="${escape(url)}" target="_blank" rel="noopener">${escape(text)}</a>`
+        : escape(text);
+    });
+    return `<span>${parts.join('')}</span>`;
   }
   return href
     ? `<a href="${escape(href)}" target="_blank" rel="noopener">${body}</a>`

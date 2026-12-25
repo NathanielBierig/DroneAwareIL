@@ -48,6 +48,12 @@ export function droneAirspaceColor(typeCode) {
 }
 
 const withAlpha = ([r, g, b], alpha) => [r, g, b, alpha];
+/** The grey wash as a renderer colour: NO_DATA_COLOR counts to 255, the renderer to 1. */
+export const noDataFill = () =>
+  withAlpha(
+    NO_DATA_COLOR.map((channel) => channel / 255),
+    NO_DATA_FILL_ALPHA,
+  );
 const ringDegrees = (ring) => ring.map(([lon, lat]) => ({ lon, lat }));
 
 /** Camera height (m) a searched place is shown from: towns, roads and the zones around them read well. */
@@ -422,7 +428,7 @@ export function createDroneAirspaceLayer({
               ringDegrees,
             ),
           },
-          fill: withAlpha(NO_DATA_COLOR, NO_DATA_FILL_ALPHA),
+          fill: noDataFill(),
           height: 'clampGround',
         },
       ]);

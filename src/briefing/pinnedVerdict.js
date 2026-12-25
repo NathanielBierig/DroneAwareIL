@@ -29,12 +29,15 @@ export function bindPinnedVerdict(root, IO = globalThis.IntersectionObserver) {
   });
   if (typeof IO !== 'function') return null;
   // Only once the verdict has gone above the top edge: not while it is still
-  // below, on a short sheet that has not scrolled yet.
+  // below, on a short sheet that has not scrolled yet. A verdict with no size
+  // is not laid out (the phone sheet is down, whose styles show the bar
+  // anyway): called "scrolled away", it would leave the bar over the
+  // awareness notice once the sheet is raised, which fires no new entry.
   observer = new IO(
     ([entry]) => {
       const top = entry.rootBounds?.top ?? 0;
-      pin.hidden =
-        entry.isIntersecting || entry.boundingClientRect.bottom > top + 1;
+      const { height, bottom } = entry.boundingClientRect;
+      pin.hidden = entry.isIntersecting || height === 0 || bottom > top + 1;
     },
     { root: scroller(root) },
   );

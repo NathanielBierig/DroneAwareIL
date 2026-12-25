@@ -493,6 +493,10 @@ export function createGnssIntegrityLayer({
   /** Small hexes are on screen: live from the server, or a recorded day. */
   const smallMode = () => Boolean(_replay || _smallCells);
 
+  /** Live, and no answer from the feed yet (still loading, or it failed). */
+  const waiting = () =>
+    !_replay && !_smallCells && _lastUpdate === null && _cells.length === 0;
+
   const smallKind = (cell) => {
     // A recorded hour has fixed ages: they do not grow while it is on screen.
     if (_replay) return shareKind(cell, cell.flaggedAgoMs, recentMs);
@@ -1589,8 +1593,8 @@ export function createGnssIntegrityLayer({
               : kind === 'share-earlier'
                 ? 'hatch'
                 : 'solid',
-          count: counts.get(kind) ?? 0,
-          unit: hexUnit,
+          // No answer is not "0 hexes": the key then shows no counts.
+          ...(waiting() ? {} : { count: counts.get(kind) ?? 0, unit: hexUnit }),
           ...(index === 0 ? { blurb: t(blurb) } : {}),
         }));
       }
@@ -1610,6 +1614,18 @@ export function createGnssIntegrityLayer({
             ]
           : [];
       }
+      /** What went wrong with the feed, and when it is asked again. */
+      const retryLines = () =>
+        _lastError && _retryAt
+          ? [
+              translateFeedError(_lastError),
+              _retryAt <= 8640000000000000
+                ? t('Retrying automatically at {time} UTC', {
+                    time: new Date(_retryAt).toISOString().slice(11, 19),
+                  })
+                : t('Retrying automatically after provider cooldown'),
+            ]
+          : [];
       const loading = () =>
         _replayLoading
           ? [t('Loading the recorded day…')]
@@ -1623,7 +1639,7 @@ export function createGnssIntegrityLayer({
           ...(replay ? { segmented: replayMenu() } : {}),
           info: [
             t(SMALL_EMPTY),
-            ...coverageLine(),
+            ...(waiting() ? [] : coverageLine()),
             t(LABEL_DISCLAIMER),
             t(
               'Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.',
@@ -1645,7 +1661,7 @@ export function createGnssIntegrityLayer({
                   }),
                 ]
               : []),
-            ...(_lastError && _retryAt ? [translateFeedError(_lastError)] : []),
+            ...retryLines(),
             ...loading(),
           ].join(' · '),
           infoTitle: t(SMALL_BLURB),
@@ -1722,7 +1738,9 @@ export function createGnssIntegrityLayer({
         }));
       }
       if (_replay) return replayControls();
-      if (smallMode()) return smallControls();
+      // The key of the live hexes from the start, so a slow or failed feed
+      // never shows the coarse hexes' other scale (scan 2026-12-23).
+      if (smallMode() || waiting()) return smallControls();
       const view = coverageView();
       const byId = new Map(_cells.map((cell) => [cell.id, cell]));
       const greyCellIds = new Set(
@@ -1782,15 +1800,9 @@ export function createGnssIntegrityLayer({
                 ),
               })}`
             : '') +
-          (_lastError && _retryAt
-            ? ` · ${translateFeedError(_lastError)} · ${
-                _retryAt <= 8640000000000000
-                  ? t('Retrying automatically at {time} UTC', {
-                      time: new Date(_retryAt).toISOString().slice(11, 19),
-                    })
-                  : t('Retrying automatically after provider cooldown')
-              }`
-            : '') +
+          retryLines()
+            .map((line) => ` · ${line}`)
+            .join('') +
           (_replayLoading
             ? ` · ${t('Loading the recorded day…')}`
             : _replayError

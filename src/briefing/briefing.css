@@ -1,4 +1,4 @@
-/* Go/No-Go briefing page. Tokens first; dark by default, light on request. */
+/* Go/No-Go briefing page. Tokens first: dark like the map, light on paper. */
 :root {
   --bg: #000000;
   --panel: #0b0b0d;
@@ -17,7 +17,7 @@
   --mono: 'Geist Mono', ui-monospace, 'SF Mono', Consolas, monospace;
   color-scheme: dark;
 }
-@media (prefers-color-scheme: light) {
+@media print {
   :root:not([data-theme='dark']) {
     --bg: #f4f7fb;
     --panel: #ffffff;
@@ -372,7 +372,7 @@ h2 {
   --hud-dim: #2a2d35;
   --grid: transparent;
 }
-@media (prefers-color-scheme: light) {
+@media print {
   :root:not([data-theme='dark']) {
     --hud: #1f4fd1;
     --hud-dim: #c9c9cf;
@@ -1238,4 +1238,24 @@ details.how[open] > :not(summary) {
 #result[aria-busy='true'] {
   opacity: 0.4;
   transition: opacity 0.15s;
+}
+
+/* On paper: the result only, on white, and no block cut across two pages. */
+@media print {
+  .controls,
+  .pin-slot,
+  .back {
+    display: none;
+  }
+  .page-head,
+  main,
+  .page-foot {
+    width: auto;
+  }
+  .verdict,
+  .reason,
+  .zone-item,
+  .notice {
+    break-inside: avoid;
+  }
 }

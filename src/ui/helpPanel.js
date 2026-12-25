@@ -417,12 +417,14 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
   }
 
   const onButton = () => setOpen(panel.hidden);
-  const onClose = () => {
+  const onClose = (event) => {
     setOpen(false);
-    button.focus();
+    // Focus goes back to the button either way; its ring shows only for the
+    // keyboard. A tap or a mouse click has a click count, a key press has 0.
+    button.focus({ focusVisible: !(event?.detail > 0) });
   };
   const onKey = (event) => {
-    if (event.key === 'Escape' && !panel.hidden) onClose();
+    if (event.key === 'Escape' && !panel.hidden) onClose(event);
   };
   // Opening another panel from the strip closes the help.
   const onRail = (event) => {

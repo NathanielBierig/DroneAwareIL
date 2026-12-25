@@ -3,8 +3,8 @@ import { computed } from 'vue';
 import {
   LINK_SCHEMES,
   LOGO_SCHEMES,
+  creditParts,
   safeUrl,
-  splitLink,
 } from '../../render/creditMarkup.js';
 
 // One credit: its logo or its text, linked when it has a link. A credit is
@@ -23,19 +23,26 @@ const logo = computed(() =>
 );
 // Only the credit's linked words are the link, as the source wrote it.
 const parts = computed(() =>
-  href.value && !logo.value && props.credit.linkText
-    ? splitLink(props.credit)
+  !logo.value && (props.credit.links || (href.value && props.credit.linkText))
+    ? creditParts(props.credit).map(({ text, href: to }) => ({
+        text,
+        href: to ? safeUrl(to, LINK_SCHEMES) : null,
+      }))
     : null,
 );
 </script>
 
 <template>
   <span v-if="parts" class="gev-credit"
-    >{{ parts[0]
-    }}<a :href="href" target="_blank" rel="noopener noreferrer">{{
-      parts[1]
-    }}</a
-    >{{ parts[2] }}</span
+    ><template v-for="(part, i) in parts" :key="i"
+      ><a
+        v-if="part.href"
+        :href="part.href"
+        target="_blank"
+        rel="noopener noreferrer"
+        >{{ part.text }}</a
+      ><template v-else>{{ part.text }}</template></template
+    ></span
   ><component
     :is="href ? 'a' : 'span'"
     v-else

@@ -10,7 +10,7 @@
  * Labels are drawn by every tile they reach, each clipped by its own canvas,
  * so a name that crosses a tile edge joins up.
  */
-import { tilePixel } from './geometry.js';
+import { tilePixel, worldPixel } from './geometry.js';
 
 export const OUTLINE_STYLE = Object.freeze({
   /** Beyond the data: honest "no map here", not sea. */
@@ -44,6 +44,12 @@ const OSM_MAIN_MIN_LEVEL = 6;
 const OSM_PRIMARY_MIN_LEVEL = 9;
 /** Secondary roads only once zoomed in to town scale (owner, 2026-12-11). */
 const OSM_SECONDARY_MIN_LEVEL = 11;
+/**
+ * Where a country name may go, in pixels down from its own point, best first:
+ * it steps off a city label in its way (Beirut under LEBANON). With no free
+ * step it is not drawn: the city is the more useful name.
+ */
+const COUNTRY_STEPS = Object.freeze([0, 18, -18, 32, -32]);
 /** A label is skipped when its dot is farther than this many pixels outside the tile. */
 const LABEL_REACH = 130;
 
@@ -222,10 +228,40 @@ function tracePath(ctx, points, project, close) {
   if (close) ctx.closePath();
 }
 
+const nameOf = (place, hebrew) => (hebrew && place.nameHe) || place.name;
+
+/**
+ * How far down to draw a country's name so it touches no city label shown at
+ * this level, or null when every step is taken. Worked out in world pixels
+ * from estimated text widths, so every tile the name crosses agrees.
+ * @param {{name: string, nameHe?: string, lat: number, lon: number}} country
+ * @param {object[]} places All labels; only the cities shown count.
+ * @returns {number|null}
+ */
+export function countryLabelStep(country, places, level, size, hebrew = false) {
+  const at = worldPixel(country.lon, country.lat, level, size);
+  // 12px capitals with 3px between the letters, centred on the point.
+  const half = (nameOf(country, hebrew).length * 11.5) / 2;
+  const taken = [];
+  for (const place of places) {
+    if (place.kind === 'country' || level < place.minZoom) continue;
+    const p = worldPixel(place.lon, place.lat, level, size);
+    // The dot, then 12px text from 7px to its right.
+    const left = p.x - at.x - 4;
+    const right = p.x - at.x + 7 + nameOf(place, hebrew).length * 7;
+    if (left < half + 4 && right > -half - 4)
+      taken.push([p.y - at.y - 9, p.y - at.y + 8]);
+  }
+  // The name's own ink (9px above its baseline, 3px below) and 4px of air.
+  const free = (dy) =>
+    taken.every(([top, bottom]) => dy + 7 <= top || dy - 13 >= bottom);
+  return COUNTRY_STEPS.find(free) ?? null;
+}
+
 function drawLabels(ctx, places, project, level, size, style, hebrew) {
   const reach = LABEL_REACH;
   for (const place of places) {
-    const label = (hebrew && place.nameHe) || place.name;
+    const label = nameOf(place, hebrew);
     if (level < place.minZoom) continue;
     if (place.kind === 'country' && level > COUNTRY_MAX_LEVEL) continue;
     const p = project([place.lon, place.lat]);
@@ -262,11 +298,13 @@ function drawLabels(ctx, places, project, level, size, style, hebrew) {
       ctx.fillStyle = colour;
       ctx.fillText(label, p.x + 7, p.y + 4);
     } else {
+      const step = countryLabelStep(place, places, level, size, hebrew);
+      if (step === null) continue;
       ctx.font = `400 ${12}px system-ui, "Segoe UI", sans-serif`;
       ctx.textAlign = 'center';
       if ('letterSpacing' in ctx) ctx.letterSpacing = `${3}px`;
       ctx.fillStyle = style.country;
-      ctx.fillText(label, p.x, p.y);
+      ctx.fillText(label, p.x, p.y + step);
       if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     }
   }

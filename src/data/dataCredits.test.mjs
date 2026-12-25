@@ -1,3 +1,4 @@
+import { creditFromMarkup } from '../render/creditMarkup.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA_CREDITS } from './dataCredits.js';
@@ -130,46 +131,31 @@ test('tile attribution follows source changes and viewers have independent owner
   assert.equal(b.credits.size, 1);
 });
 
-test('a credit with several links becomes one credit per link, in order', async () => {
-  const { creditsFromMarkup, OSM_CREDIT, OPENMAPTILES_CREDIT, WOF_CREDIT } =
-    await import('./dataCredits.js');
-  const html = (key) => DATA_CREDITS.find((entry) => entry.key === key).html;
-  const read = (markup) =>
-    creditsFromMarkup(markup).map(({ text, href }) => [text, href]);
-  assert.deepEqual(read(OSM_CREDIT.html), [
-    [
-      'Map and place data © OpenStreetMap contributors',
-      'https://www.openstreetmap.org/copyright',
-    ],
-    ['(ODbL)', 'https://opendatacommons.org/licenses/odbl/1-0/'],
-  ]);
-  assert.deepEqual(read(OPENMAPTILES_CREDIT.html), [
-    ['Vector tiles: OpenFreeMap', 'https://openfreemap.org'],
-    ['© OpenMapTiles', 'https://openmaptiles.org'],
-  ]);
-  assert.deepEqual(
-    read(WOF_CREDIT.html).map(([text]) => text),
-    [
-      "Neighborhood boundaries: Who's On First and contributors, simplified",
-      '(sources and licences)',
-    ],
-  );
-  const link = (text) => `<a href="https://example.org">${text}</a>`;
-  assert.deepEqual(
-    read(`${link('A')} by Hoffleit &amp; Warren ${link('B')}`).map(
-      ([text]) => text,
-    ),
-    ['A', 'by Hoffleit & Warren B'],
-    'a character reference is not a separator',
-  );
-  for (const entry of DATA_CREDITS) {
-    const credits = creditsFromMarkup(entry.html);
-    const links = entry.html.match(/<a\b/g)?.length ?? 0;
-    assert.equal(credits.length, Math.max(links, 1), entry.key);
-    assert.ok(
-      credits.every((credit) => credit.inline === false),
-      `${entry.key} belongs in the attribution list`,
+test('each source is one line in the list, its licence and disclaimer links beside it', async () => {
+  const { registerDataCredits } = await import('./dataCredits.js');
+  const { DRONE_MAP_CREDITS } = await import('./droneMapCredits.js');
+  for (const entry of [...DATA_CREDITS, ...DRONE_MAP_CREDITS]) {
+    const shown = [];
+    const viewer = bindFakeCesiumCredits({
+      creditDisplay: {
+        addStaticCredit: (c) => shown.push(c),
+        removeStaticCredit() {},
+      },
+    });
+    registerDataCredits(viewer, [entry]);
+    assert.equal(shown.length, 1, `${entry.key} is one line`);
+    const [{ html, showOnScreen }] = shown;
+    assert.ok(!showOnScreen, `${entry.key} belongs in the attribution list`);
+    // Word for word: the same text and the same links as the source wrote.
+    assert.equal(
+      creditFromMarkup(html).text,
+      creditFromMarkup(entry.html).text,
+      entry.key,
     );
+    // Node resolves the bundled downloads to file: URLs, which are never links.
+    const links = (markup) =>
+      markup.match(/<a\b[^>]*href="(?!file:)/g)?.length ?? 0;
+    assert.equal(links(html), links(entry.html), `${entry.key} links`);
   }
 });
 
@@ -187,7 +173,7 @@ test('data credits go through the renderer to the attribution list', async () =>
     ['openstreetmap'].includes(entry.key),
   );
   registerDataCredits(viewer, credits);
-  assert.equal(shown.length, 2);
+  assert.equal(shown.length, 1);
   assert.ok(shown.every((credit) => !credit.showOnScreen));
   const odbl = shown.find((credit) => credit.html.includes('opendatacommons'));
   assert.match(odbl.html, /href="https:\/\/opendatacommons.org/);
@@ -195,7 +181,7 @@ test('data credits go through the renderer to the attribution list', async () =>
   assert.match(odbl.html, /\(<a [^>]*>ODbL<\/a>\)/);
   assert.equal(registerDynamicCredit(viewer, WOF_CREDIT), true);
   assert.equal(registerDynamicCredit(viewer, WOF_CREDIT), true);
-  assert.equal(shown.length, 4, 'a dynamic credit is added once');
-  assert.match(shown[2].html, /Neighborhood boundaries/);
+  assert.equal(shown.length, 2, 'a dynamic credit is added once');
+  assert.match(shown[1].html, /Neighborhood boundaries/);
   assert.equal(registerDynamicCredit({}, { key: 'none', html: 'x' }), false);
 });

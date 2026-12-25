@@ -412,46 +412,97 @@ body {
 
 /* Cesium's stock attribution lightbox grows with every registered data source.
    Keep the title and close affordance fixed while the complete, unabridged
-   credit list wraps and scrolls inside a compact panel. */
+   credit list wraps and scrolls inside a compact panel. Cesium writes its own
+   light grey look into the page at run time, so each colour here is set with
+   one class more than Cesium's rule. */
 .cesium-credit-lightbox-overlay {
   z-index: 200 !important;
+  background-color: rgba(0, 0, 0, 0.6) !important;
 }
 
-.cesium-credit-lightbox {
+.cesium-credit-lightbox-overlay .cesium-credit-lightbox {
   display: flex;
   flex-direction: column;
   width: 470px;
   max-width: calc(100vw - 2rem);
   max-height: min(70dvh, 36rem);
   overflow: hidden;
+  border: 1px solid var(--glass-border-hover);
+  border-radius: var(--panel-radius);
+  background-color: var(--menu-bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+/* The title's row leaves the close button's 44px free at its end. */
+.cesium-credit-lightbox-overlay .cesium-credit-lightbox-title {
+  padding: 12px 20px 8px;
+  padding-inline-end: 56px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.cesium-credit-lightbox-overlay .cesium-credit-lightbox-close {
+  top: 0;
+  right: auto;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--panel-radius);
+  color: var(--text-secondary);
+  font-size: 22px;
+  line-height: 1;
+}
+.cesium-credit-lightbox-overlay .cesium-credit-lightbox-close:hover {
+  color: var(--text-primary);
+}
+/* The box clips what sticks out, so the focus ring is drawn inside. */
+.cesium-credit-lightbox-overlay .cesium-credit-lightbox-close:focus-visible {
+  outline-offset: -4px;
 }
 
 .cesium-credit-lightbox > ul {
   flex: 1;
   min-height: 0;
   margin: 0;
-  padding: 8px 20px 14px 40px;
+  padding: 8px 20px 14px;
+  padding-inline-start: 36px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   font-size: 12px !important;
-  line-height: 1.35;
+  line-height: 1.45;
   white-space: normal;
 }
 
 .cesium-credit-lightbox > ul > li {
-  padding-bottom: 5px;
+  padding-bottom: 6px;
   overflow-wrap: anywhere;
+}
+.cesium-credit-lightbox-overlay .cesium-credit-lightbox > ul > li {
+  color: var(--text-primary);
+}
+.cesium-credit-lightbox-overlay .cesium-credit-lightbox > ul > li a,
+.cesium-credit-lightbox-overlay .cesium-credit-lightbox > ul > li a:visited {
+  color: #8fb6ff;
+}
+.cesium-credit-lightbox-overlay .cesium-credit-lightbox > ul > li a:hover {
+  color: var(--text-primary);
 }
 
 @media (max-width: 575px) {
-  .cesium-credit-lightbox {
+  .cesium-credit-lightbox-overlay .cesium-credit-lightbox {
     width: 100% !important;
     max-width: none !important;
     height: 100% !important;
     max-height: 100dvh !important;
     margin: 0 !important;
+    border: 0;
+    border-radius: 0;
   }
 }
 
