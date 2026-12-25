@@ -5,6 +5,7 @@ import { gridDisk } from 'h3-js';
 import { fakeCameraPort } from '../../testSupport/fakeCameraPort.mjs';
 import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
 import { createGnssIntegrityLayer, gnssCellKey } from './index.js';
+import { bindReplayCardNote } from '../../ui/replayBanner.js';
 import { replayPackGrid, smallReplayCellIds } from './replay.js';
 
 const anchor = { latitude: 32, longitude: 35 };
@@ -244,6 +245,22 @@ test('turning the layer off ends a replay, and listeners hear both changes', asy
   assert.deepEqual(heard, [{ day: '2025-06-13', hour: 7 }, null]);
   off();
   end();
+});
+
+test('the conditions card note follows the layer: on in a replay started from params, off when live or switched off', async () => {
+  const { layer, end } = setup();
+  const note = { hidden: false };
+  bindReplayCardNote(layer, note);
+  assert.equal(note.hidden, true);
+  layer.setParams({ replayDay: '2025-06-13', replayHour: 7 });
+  await layer.whenReplayIdle();
+  assert.equal(note.hidden, false);
+  await layer.clearReplay();
+  assert.equal(note.hidden, true);
+  await layer.setReplay({ day: '2023-10-16' });
+  assert.equal(note.hidden, false);
+  end();
+  assert.equal(note.hidden, true);
 });
 
 test('the strip greys hours with fewer than 10 observed hexes and states the day share', async () => {

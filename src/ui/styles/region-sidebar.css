@@ -29,6 +29,33 @@
   font-weight: 600;
   letter-spacing: -0.02em;
 }
+/* During a replay the card still reads live data: one line says so, and stays
+   at the top of the card however far it is scrolled. */
+#region-sidebar .replay-card-note {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  box-sizing: border-box;
+  min-height: var(--replay-card-note-h);
+  margin: 0;
+  padding: 5px 16px;
+  border-bottom: 1px solid #8b5cf6;
+  background: #1c1530;
+  color: #f0f6fc;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+#region-sidebar .replay-card-note[hidden] {
+  display: none;
+}
+/* The pinned verdict and the scrolled-to result sit below that line. */
+#region-sidebar:has(.replay-card-note:not([hidden])) .pin-slot {
+  top: calc(var(--replay-card-note-h) + 6px);
+}
+#region-sidebar:has(.replay-card-note:not([hidden])) #result {
+  scroll-margin-top: var(--replay-card-note-h);
+}
 #region-sidebar main,
 #region-sidebar .page-head {
   width: auto !important;
@@ -74,6 +101,7 @@ body.region-sidebar-collapsed #region-sidebar {
 :root {
   --region-sidebar-width: clamp(320px, 34vw, 440px);
   --region-sidebar-strip: 28px;
+  --replay-card-note-h: 29px;
 }
 #region-sidebar-resize {
   display: none;
@@ -245,8 +273,14 @@ body.region-sidebar-collapsed #region-sidebar {
        (mobile-shell.css). */
     --region-sheet-top: calc(
       var(--region-sheet-bottom) + var(--region-sheet-h, 52vh) +
-        var(--region-sheet-grab)
+        var(--region-sheet-extra) + var(--region-sheet-grab)
     );
+    --region-sheet-extra: 0px;
+  }
+  /* Down during a replay: room for the "live conditions" line above the
+     verdict bar. */
+  body.region-sidebar-collapsed:has(#replay-card-note:not([hidden])) {
+    --region-sheet-extra: var(--replay-card-note-h);
   }
   /* Down, above the world time bar (about 96px tall), but only while that
      bar shows: it is hidden unless a recorded day replays without the
@@ -266,7 +300,7 @@ body.region-sidebar-collapsed #region-sidebar {
     top: auto;
     width: auto;
     max-width: none;
-    height: var(--region-sheet-h, 52vh);
+    height: calc(var(--region-sheet-h, 52vh) + var(--region-sheet-extra));
     max-height: calc(100vh - 96px);
     max-height: calc(100dvh - 96px);
     max-height: calc(
@@ -285,7 +319,10 @@ body.region-sidebar-collapsed #region-sidebar {
   #region-sidebar-toggle {
     z-index: 161;
     top: auto;
-    bottom: calc(var(--region-sheet-bottom) + var(--region-sheet-h, 52vh));
+    bottom: calc(
+      var(--region-sheet-bottom) + var(--region-sheet-h, 52vh) +
+        var(--region-sheet-extra)
+    );
     left: 14px;
     right: 14px;
     width: auto;
