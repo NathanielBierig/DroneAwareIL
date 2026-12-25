@@ -1,6 +1,15 @@
 # Ground receiver check for the GNSS layer
 
-Status: DRAFT, waiting for owner approval. Nothing is built.
+Status: SHELVED by the owner on 2026-12-25. Nothing was built.
+
+Why: only three stations in Israel were found with free data (Haifa, Mitzpe
+Ramon, Metzoki Dragot). They could not fairly change the hexagons, so the map
+would gain three dots with day-old readings. The national survey agency's
+network is larger (19 stations in 2009), but its sign-up is aimed at companies
+and needs billing details: https://www.gov.il/he/service/rinex-store-sign-up
+Reopen only if access to that network, with the right to publish results,
+becomes available.
+
 Awareness only, not for flight decisions.
 
 ## In one paragraph
