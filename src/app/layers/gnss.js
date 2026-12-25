@@ -2,7 +2,7 @@ import { createGnssIntegrityLayer } from '../../layers/gnss/index.js';
 import * as picking from '../../data/pickRegistry.js';
 import { sideCards } from '../../ui/sideCards.js';
 import { worldTimeFor } from '../../time/worldClock.js';
-import { bindReplayBanner } from '../../ui/replayBanner.js';
+import { bindReplayBanner, bindReplayCardNote } from '../../ui/replayBanner.js';
 import { bindReplayMenu } from '../../ui/replayMenu.js';
 import { getBaseline } from '../../layers/gnss/baseline.js';
 import { GNSS_LIVE_WINDOW_MS } from '../../layers/gnss/records.js';
@@ -119,6 +119,7 @@ export function createApplicationGnssIntegrity(options) {
   // The REPLAY banner on the map page (absent in tests and other pages).
   if (typeof document !== 'undefined') {
     bindReplayBanner(layer, document.getElementById('replay-banner'));
+    bindReplayCardNote(layer, document.getElementById('replay-card-note'));
     // "Replay a recorded day" in the side menu too, not only in the layer's
     // key row (ticket 19). A day picked while the layer is off turns it on.
     let manager = null;

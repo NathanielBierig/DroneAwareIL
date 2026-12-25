@@ -67,3 +67,18 @@ export function bindReplayBanner(layer, banner) {
   apply(null);
   return layer.onReplayChange(apply);
 }
+
+/**
+ * Show the conditions card's one-line note (#replay-card-note in index.html)
+ * while a recorded day is on the map: the card itself always reads live data.
+ * Returns a function that stops listening. Missing element or layer: does
+ * nothing.
+ */
+export function bindReplayCardNote(layer, note) {
+  if (!note || typeof layer?.onReplayChange !== 'function') return () => {};
+  const apply = (state) => {
+    note.hidden = !state;
+  };
+  apply(layer.getReplayState?.() ?? null);
+  return layer.onReplayChange(apply);
+}

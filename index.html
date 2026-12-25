@@ -51,6 +51,8 @@
        briefing.html (a test keeps their ids in step); styles come from
        src/briefing/briefing.css, scoped to this element by src/regionSidebar. -->
   <aside id="region-sidebar" translate="no" aria-label="Conditions and briefing" data-i18n-aria-label>
+    <!-- Shown only while a recorded day is on the map (src/ui/replayBanner.js). -->
+    <p id="replay-card-note" class="replay-card-note" role="note" data-i18n hidden>Live conditions, not the replayed day.</p>
     <header class="sb-head">
       <p class="eyebrow" data-i18n>Drone airspace awareness</p>
       <h1 data-i18n>Conditions</h1>
