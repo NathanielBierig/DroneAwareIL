@@ -386,10 +386,15 @@ body.mobile-shell .side-card {
 .side-replay-option[aria-busy='true'] {
   opacity: 0.7;
 }
+/* The recent days with no record, named once under the choices. */
+.side-replay-gap {
+  margin: 8px 0 0;
+}
 .side-replay-status {
   margin: 8px 0 0;
   color: #e3b341;
 }
+.side-replay-gap[hidden],
 .side-replay-status[hidden] {
   display: none;
 }

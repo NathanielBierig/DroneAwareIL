@@ -24,11 +24,11 @@ test(':root with a pseudo class keeps it, on the sidebar itself', () => {
   assert.match(out, /&:not\(\[data-theme='dark'\]\) \{ --a: 1; \}/);
 });
 
-test('the light colour-scheme blocks are dropped: the app is always dark', () => {
+test('the print blocks are dropped: they are for the briefing page', () => {
   const css =
-    ":root { --a: 1; }\n@media (prefers-color-scheme: light) {\n  :root:not([data-theme='dark']) { --a: 2; }\n  .x { y: z; }\n}\n.keep { k: v; }";
+    ":root { --a: 1; }\n@media print {\n  :root:not([data-theme='dark']) { --a: 2; }\n  .x { y: z; }\n}\n.keep { k: v; }";
   const out = scopeBriefingCss(css, '#s');
-  assert.doesNotMatch(out, /prefers-color-scheme/);
+  assert.doesNotMatch(out, /@media print/);
   assert.doesNotMatch(out, /--a: 2/);
   assert.match(out, /\.keep \{ k: v; \}/);
 });
@@ -53,4 +53,15 @@ test("page-level layout is the caller's job: a main width rule is kept as is", (
     '#s',
   );
   assert.match(out, /main \{ width: min\(880px, 100% - 32px\); \}/);
+});
+
+test('the briefing sheet has no light screen theme, only the paper one', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(
+    new URL('../briefing/briefing.css', import.meta.url),
+    'utf8',
+  );
+  assert.doesNotMatch(css, /prefers-color-scheme/);
+  assert.match(css, /@media print \{\s*:root/);
+  assert.doesNotMatch(scopeBriefingCss(css, '#s'), /@media print/);
 });

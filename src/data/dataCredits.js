@@ -247,55 +247,15 @@ export const WOF_CREDIT = {
     '<a href="https://github.com/bilawalsidhu/gods-eye-view/blob/main/src/data/local_data/wof_neighborhoods/ATTRIBUTION.md" target="_blank" rel="noopener">sources and licences</a>)',
 };
 
-/** A link, its whole element. */
-const LINK = /<a\b(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/a\s*>/gi;
-/**
- * The separators text between two links can break at; it breaks at its
- * last. A semicolon ending a character reference is not one. A full stop
- * after an abbreviation reads as one, so keep "Dr." and "e.g." out of the
- * text between links.
- */
-const SEPARATOR = /\s*(?:[,·—–]|(?<!&#?\w+);)\s*|\.\s+|\s+(?=\()/g;
-
-/**
- * A credit's markup as the renderer's credits, one link each: the
- * contract's credit carries one link, so markup with several becomes one
- * credit per link, shown together in order. The text between two links
- * breaks at its last separator (a comma, semicolon, dot or dash, a full
- * stop, or before an opening bracket); closing brackets right after a link
- * stay with it, and a break's comma, semicolon, dot or dash is dropped.
- * @param {string} html
- * @returns {import('../render/contract/credits').Credit[]}
- */
-export function creditsFromMarkup(html) {
-  const markup = String(html);
-  const pieces = [''];
-  let at = 0;
-  for (const link of markup.matchAll(LINK)) {
-    let gap = markup.slice(at, link.index);
-    if (at > 0) {
-      const close = /^[)\]]*/.exec(gap)[0];
-      gap = gap.slice(close.length);
-      const cut = [...gap.matchAll(SEPARATOR)].at(-1);
-      const before = cut ? gap.slice(0, cut.index) : '';
-      const stop = cut && cut[0].trimStart().startsWith('.') ? '.' : '';
-      pieces[pieces.length - 1] += close + before + stop;
-      pieces.push(cut ? gap.slice(cut.index + cut[0].length) : gap);
-    } else pieces[0] += gap;
-    pieces[pieces.length - 1] += link[0];
-    at = link.index + link[0].length;
-  }
-  pieces[pieces.length - 1] += markup.slice(at);
-  return pieces
-    .map((piece) => ({ ...creditFromMarkup(piece), inline: false }))
-    .filter((credit) => credit.text);
-}
-
 /** Add a data credit to the attribution list through the renderer. */
 function addDataCredit(viewer, credit) {
   const credits = findCredits(viewer);
   if (!credits) return null;
-  return creditsFromMarkup(credit.html).map((one) => credits.addStatic(one));
+  // One line per source: its licence and disclaimer links stay beside it.
+  return credits.addStatic({
+    ...creditFromMarkup(credit.html),
+    inline: false,
+  });
 }
 
 /** @type {Set<string>} Keys of dynamic credits already registered this session. */
@@ -325,7 +285,7 @@ export function registerDynamicCredit(viewer, credit) {
  */
 export function registerDataCredits(viewer, credits = DATA_CREDITS) {
   if (!viewer) return () => {};
-  const offs = credits.flatMap((credit) => addDataCredit(viewer, credit) ?? []);
+  const offs = credits.map((credit) => addDataCredit(viewer, credit));
   return () => {
     for (const off of offs.splice(0)) off?.();
   };

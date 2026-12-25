@@ -1400,7 +1400,6 @@
     "other": "{count} אזורים עם מדדי הפרעה ב-{hours} השעות האחרונות"
   },
   "Yesterday": "אתמול",
-  "no record": "אין תיעוד",
   "{count} of {total} hours": "{count} מתוך {total} שעות",
   "full day": "יום מלא",
   "A whole day in Israel time, as far as this site recorded it": "יום שלם לפי שעון ישראל, ככל שהאתר תיעד אותו",
@@ -1419,6 +1418,7 @@
   "Last 3 h: high indicators": "3 השעות האחרונות: מדדים גבוהים",
   "Last 3 h: medium indicators": "3 השעות האחרונות: מדדים בינוניים",
   "Last 3 h: low indicators": "3 השעות האחרונות: מדדים נמוכים",
+  "No record for {days}. No record does not mean it was clear.": "אין תיעוד ל-{days}. היעדר תיעוד לא אומר שהיה תקין.",
   "Medium interference indicators here: {medium} to {high}% of aircraft reported low navigation accuracy in 24 hours, last flagged {ago}. This does not show the cause.": "מדדי הפרעה בינוניים כאן: {medium} עד {high}% מכלי הטיס דיווחו על דיוק ניווט נמוך ב-24 שעות, סומן לאחרונה {ago}. אין בכך כדי להצביע על הסיבה.",
   "Last 3 h: flagged": "3 השעות האחרונות: סומן",
   "Last 3 h: not flagged. Earlier in 24 h: flagged, no aircraft since": "3 השעות האחרונות: לא סומן. מוקדם יותר ב-24 השעות האחרונות: סומן, ללא כלי טיס מאז",

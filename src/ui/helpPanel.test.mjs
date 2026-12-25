@@ -44,6 +44,24 @@ test('the "?" button is on the page from the start and opens and closes the pane
   assert.equal(document.getElementById('side-help-panel'), null);
 });
 
+test('closing gives focus back to the button; the ring shows for the keyboard only', () => {
+  fresh();
+  const stop = bindHelpPanel();
+  const button = document.getElementById('side-help-button');
+  const close = document.querySelector('.help-close');
+  const asked = [];
+  button.focus = (options) => asked.push(options?.focusVisible);
+  const click = (detail) => new MouseEvent('click', { bubbles: true, detail });
+  button.click();
+  close.dispatchEvent(click(1)); // a tap or a mouse click
+  button.click();
+  close.dispatchEvent(click(0)); // Enter or Space on the button
+  button.click();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  assert.deepEqual(asked, [false, true, true]);
+  stop();
+});
+
 test('the help covers briefing, verdicts, zones, the six hex looks, no data and replay', () => {
   fresh();
   const stop = bindHelpPanel();

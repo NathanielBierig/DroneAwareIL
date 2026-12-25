@@ -88,6 +88,9 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  /* Its own width: placed from the middle, it would otherwise get only half
+     the screen and break its words over two lines. */
+  width: max-content;
   max-width: calc(100vw - 32px);
   padding: 6px 10px;
   border-radius: 7px;
@@ -110,6 +113,9 @@
   display: none;
 }
 #global-loading-label {
+  /* The state is shown whole; the detail beside it gives way first. */
+  flex: none;
+  max-width: 100%;
   color: rgba(184, 244, 255, 0.92);
 }
 #global-loading-detail {

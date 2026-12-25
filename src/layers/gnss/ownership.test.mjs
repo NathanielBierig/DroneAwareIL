@@ -284,15 +284,21 @@ test('the visible layer leads with low navigation accuracy and exposes its prove
   assert.deepEqual(
     legend.map(({ label }) => label),
     [
-      'Low-accuracy score > 10%',
-      'Low-accuracy score 2–10%',
-      'Low-accuracy score < 2%',
+      'Last 3 h: high, low-accuracy share over 20%',
+      'Last 3 h: medium, low-accuracy share 10–20%',
+      'Last 3 h: low, low-accuracy share up to 10%',
+      'Indicators earlier in 24 h',
+      'Aircraft seen, no indicators in 24 h',
     ],
+    'before the first answer the key already has the live scale',
+  );
+  assert.ok(
+    legend.every((entry) => !('count' in entry)),
+    'no answer is not counted as 0 hexes',
   );
   const { blurb } = legend[0];
-  assert.match(blurb, /one aircraft is discounted/);
-  assert.match(blurb, /not the raw share/);
-  assert.match(blurb, /not a detection/);
+  assert.match(blurb, /One degraded aircraft is discounted/);
+  assert.match(blurb, /Not a detection/);
   assert.equal(layer.provenance.classifier.id, 'gev-nic-nacp-v2');
   assert.equal(layer.provenance.classifier.definedBy, 'GEV');
   assert.equal(layer.provenance.classifier.validated, false);
