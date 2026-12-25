@@ -19,7 +19,8 @@ test('in Hebrew a unit stays inside the isolate of its number', () => {
     assert.equal(keepUnits('a ⁨120⁩ m.'), 'a ⁨120 m⁩.');
     assert.equal(keepUnits('⁨3.5⁩%'), '⁨3.5%⁩');
     assert.equal(keepUnits('⁨3⁩ mice'), '⁨3⁩ mice');
-    assert.match(t('Wind at {height} m', { height: 120 }), /⁨120 m⁩/);
+    // A Hebrew unit (מ׳) reads right after its isolated number in a right-to-left line.
+    assert.match(t('Wind at {height} m', { height: 120 }), /⁨120⁩ מ׳/);
   } finally {
     setLocale('en');
   }
