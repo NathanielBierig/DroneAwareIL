@@ -56,7 +56,6 @@ import {
   dayShare,
   hourShares,
   replayCells,
-  replayLabel,
   startHour,
   stripTrack,
 } from './replay.js';
@@ -901,12 +900,19 @@ export function createGnssIntegrityLayer({
     return true;
   }
 
+  /** "13 Jun 2025, 07:00 UTC" for a replay state, in the page language. */
+  const replayWhen = ({ day, hour }) =>
+    t('{date}, {time} UTC', {
+      date: featuredDateText(day),
+      time: `${String(hour).padStart(2, '0')}:00`,
+    });
+
   /** The words and numbers about the recorded day shown in the key row. */
   function replayInfo() {
     if (isRecentDay(_replay.day)) return recentInfo();
     const entry = knownDay(_replay.day);
     const pack = _packs.get(_replay.day);
-    const when = replayLabel(_replay.day, _replay.hour);
+    const when = replayWhen(_replay);
     const day = dayShare(pack, recentMs);
     const hour = hourShares(pack, recentMs)[_replay.hour];
     const hours = formatNumber(recentMs / 3_600_000);
@@ -915,8 +921,8 @@ export function createGnssIntegrityLayer({
       .map((other) => {
         const { shareRecent } = dayShare(_packs.get(other.day), recentMs);
         return shareRecent === null
-          ? `${other.label} –`
-          : `${other.label} ${formatNumber(Math.round(shareRecent * 100))}%`;
+          ? `${featuredDateText(other.day)} –`
+          : `${featuredDateText(other.day)} ${formatNumber(Math.round(shareRecent * 100))}%`;
       });
     return [
       t('Replay of {when}. Recorded data, not live.', { when }) +
@@ -1258,7 +1264,7 @@ export function createGnssIntegrityLayer({
         kind: recent ? 'recent' : 'recorded-earlier',
         recorded: isRecentDay(_replay.day)
           ? recentDateText(_replay.day)
-          : replayLabel(_replay.day, _replay.hour),
+          : replayWhen(_replay),
         recentMs,
       },
       t,
