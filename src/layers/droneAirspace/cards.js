@@ -78,9 +78,8 @@ export function buildDroneAirspaceCard(row, { now = Date.now() } = {}) {
 
   // The popup opens with the first detail only, so the AIP line of an official
   // zone is part of it, on its own line (side-dock.css keeps the break).
-  const details = [
-    [facts.join(' · '), aipSnapshotLine(row)].filter(Boolean).join('\n'),
-  ];
+  const aipLine = aipSnapshotLine(row);
+  const details = [[facts.join(' · '), aipLine].filter(Boolean).join('\n')];
   const place = placeLine(row);
   if (place) details.push(place);
   if (row.agency) details.push(zoneSourceText(row.agency, row.name));
@@ -102,6 +101,8 @@ export function buildDroneAirspaceCard(row, { now = Date.now() } = {}) {
     interactive: false,
     title,
     details,
+    // Stays under the title when the popup folds (owner, 2026-12-25).
+    ...(aipLine ? { pinned: aipLine } : {}),
     accent: droneAirspaceAccent(row.typeCode),
     priority: Number.MAX_SAFE_INTEGER,
     gapPx: 15,

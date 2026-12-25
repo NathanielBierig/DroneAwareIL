@@ -224,3 +224,20 @@ test('the AIP line and link stay readable, and a folded title keeps two lines (i
   assert.match(folded, /-webkit-line-clamp: 2;/);
   assert.doesNotMatch(folded, /nowrap/);
 });
+
+test('a pinned line shows under the folded title, and only there (owner, 2026-12-25)', () => {
+  const host = fresh();
+  const line = 'AIP snapshot, AMDT 002/2026. Consult NOTAM.';
+  host.setEntries('drone-airspace', [{ ...zoneCard, details: [`Prohibited\n${line}`, 'more'], pinned: line }]);
+  host.setEntries('gnss-hex', [hexCard]);
+  const [zone, hex] = document.querySelectorAll('.side-card');
+  const pinned = zone.querySelector('.side-card-pinned');
+  assert.equal(pinned.hidden, true, 'the open card already has the line');
+  zone.querySelector('.side-card-fold').click();
+  assert.equal(zone.dataset.mode, 'collapsed');
+  assert.equal(pinned.hidden, false);
+  assert.equal(pinned.textContent, line);
+  assert.equal(hex.querySelector('.side-card-pinned'), null, 'other cards have none');
+  zone.querySelector('.side-card-fold').click();
+  assert.equal(pinned.hidden, true);
+});

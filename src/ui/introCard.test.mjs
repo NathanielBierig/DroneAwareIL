@@ -217,7 +217,7 @@ test('a language change while it shows keeps the fold and the focus', async () =
   try {
     assert.match(card().textContent, /למודעות בלבד, לא להחלטות טיסה/);
     assert.match(card().textContent, /אין טיסה/);
-    assert.match(card().textContent, /לא "פנוי"/);
+    assert.match(card().textContent, /לא "תקין"/);
     assert.equal(card().querySelector('.intro-how').open, true);
     assert.equal(document.activeElement.className, 'intro-got');
     assert.ok(card().classList.contains('is-settled'));

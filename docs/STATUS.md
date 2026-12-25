@@ -7,7 +7,16 @@ Last updated: 2026-12-25. One page on purpose: keep it short and move old detail
 - **Ways of working:** the owner approves every change, commit and push. The main session pushes; automatic pushing is off. Plain summaries, no em dashes.
 - **Older handoffs** (2026-11-22 to 2026-12-02 sessions, owner questions, gotchas in full): `docs/archive/STATUS-HISTORY-2026-11.md`. Older to-do lists and the first roadmap are in `docs/archive/` too.
 
-## Scan fixes and Hebrew wording (branch ticket/scan-fixes, 2026-12-25, not merged; has ticket/69-cut-extras merged in)
+## Tickets 73 to 78 (merged 2026-12-25)
+- 73: during a replay the conditions card says it shows live conditions, not the replayed day.
+- 74: zooming out ends over Israel. Cause: `limitZoomOut` overwrote the region lock's 602 km ceiling every frame. Fully zoomed out, a laptop map no longer pans.
+- 75: official zone popups show the AIP edition, "snapshot" and "Consult NOTAM", also when folded (owner, 2026-12-25); so does the Help edition line.
+- 76: nine visual fixes from the 2026-12-23 scan, among them the grey no-data wash (its colour was in the wrong units) and the dark briefing page.
+- 77: Hebrew gaps, wording approved by the owner 2026-12-25; `src/i18n/hebrewScreens.test.mjs` looks for leftover English.
+- 78: OpenSky removed; adsb.lol is the only flight source, so issue 71's gap is gone.
+- Next: stop publishing the military id list at `/api/military`. Not checked: a real phone, Safari.
+
+## Scan fixes and Hebrew wording (merged 2026-12-25)
 - Briefing footer links the AIP page the CAA named (`gov.il/en/pages/electronic-aip`), with a test (scan #17).
 - Help: on a phone, History is in the bottom bar (scan #8).
 - Hebrew says זיוף for spoofing everywhere (owner, 2026-12-25), with a test (scan #18).
@@ -15,7 +24,7 @@ Last updated: 2026-12-25. One page on purpose: keep it short and move old detail
 - Hebrew: metres and kilometres as מ׳ and ק"מ everywhere (was a mix with Latin m and km); the click hint uses one form of address (בחרו); the credit line says וכן, not וגם.
 - Still open from the 2026-12-23 scan: #5 (owner call on AIP wording in the short popup), #6 licence bullets split from their provider in Data attribution, #7 popup titles cut on phone, #10 replay card shows live data, #11 faint no-data wash, #12 phone sheet pill, #13 two GNSS scales in Layers, #14 Hebrew lines with English zone names, #15 empty recent days, #16 label collisions, #19 focus square, #20 Hebrew status chip clipped on phone, #21 briefing light theme. Fixed here too: #22 results page links the write-up on GitHub.
 
-## Last upstream features removed, issue 69 (branch ticket/69-cut-extras, not merged)
+## Last upstream features removed, issue 69 (merged 2026-12-25)
 - Gone, with code, UI, styles, tests, translations and docs: data centers, dams, sea marks, ski pistes, Stories, the scene director (scenes, recording mode, camera export), the Data Library, the cockpit view and its TR-3B toggle.
 - Shared parts that stay, for kept features: aircraft tracking and the camera (click a plane, follow), the regional weather and news brief (Context panel), `/api/weather-effects` (tools server), Draw and Import, the share-link codec.
 - Old share links open. Retired, never reused: layer tokens `q`, `d`, `6`, `7`, panel 7, field 29 (`docs/SHARE-LINK-FORMAT.md`, "Retired parts").

@@ -12,7 +12,8 @@ import { t } from '../i18n/index.js';
  *
  * Cards stay small (issue 51). A card opens as its title and first line, with
  * the rest behind "More"; after a few seconds, or when the map is touched, it
- * shrinks to the title line, and a click on the title opens it in full. All
+ * shrinks to the title line, and a click on the title opens it in full. A card's
+ * `pinned` line (an official zone's AIP line) stays under the folded title. All
  * lines stay in the page (the official AIP wording included). The cards move
  * aside when they would cover the clicked point.
  */
@@ -53,6 +54,7 @@ export function sideCardParts(entry) {
     details: (Array.isArray(entry?.details) ? entry.details : [])
       .filter((line) => typeof line === 'string' && line.trim())
       .map((line) => line.trim()),
+    pinned: typeof entry?.pinned === 'string' ? entry.pinned.trim() : '',
     accent: cssAccent(entry?.accent),
   };
 }
@@ -202,6 +204,11 @@ export function createSideCards({
     const [keyFact, ...others] = parts.details;
     const lead = keyFact ? make('p', 'side-card-detail', keyFact) : null;
     if (lead) card.appendChild(lead);
+    // Already part of the open card's lines, so it shows only while folded.
+    const pinned = parts.pinned
+      ? make('p', 'side-card-pinned', parts.pinned)
+      : null;
+    if (pinned) card.appendChild(pinned);
     const rest = make('div', 'side-card-rest');
     for (const line of others)
       rest.appendChild(make('p', 'side-card-detail', line));
@@ -214,6 +221,7 @@ export function createSideCards({
       card.dataset.mode = state.mode;
       fold.setAttribute('aria-expanded', String(!collapsed));
       if (lead) lead.hidden = collapsed;
+      if (pinned) pinned.hidden = !collapsed;
       rest.hidden = !full;
       if (toggle) {
         toggle.hidden = collapsed;

@@ -238,6 +238,7 @@ html[dir='rtl'] .side-cards {
   text-align: start;
   cursor: pointer;
 }
+.side-card-pinned,
 .side-card-detail {
   margin: 4px 0 0;
   /* an official zone's AIP line is a line of its own (cards.js) */
@@ -246,6 +247,7 @@ html[dir='rtl'] .side-cards {
   overflow-wrap: anywhere;
 }
 .side-card-detail[hidden],
+.side-card-pinned[hidden],
 .side-card-rest[hidden],
 .side-card-more[hidden] {
   display: none;
