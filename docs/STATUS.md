@@ -14,7 +14,7 @@ Last updated: 2026-12-25. One page on purpose: keep it short and move old detail
 - 76: nine visual fixes from the 2026-12-23 scan, among them the grey no-data wash (its colour was in the wrong units) and the dark briefing page.
 - 77: Hebrew gaps, wording approved by the owner 2026-12-25; `src/i18n/hebrewScreens.test.mjs` looks for leftover English.
 - 78: OpenSky removed; adsb.lol is the only flight source, so issue 71's gap is gone.
-- Next: stop publishing the military id list at `/api/military`. Not checked: a real phone, Safari.
+- 79 (merged 2026-12-25): the military id list at `/api/military` is no longer published. Not checked: a real phone, Safari.
 
 ## Scan fixes and Hebrew wording (merged 2026-12-25)
 - Briefing footer links the AIP page the CAA named (`gov.il/en/pages/electronic-aip`), with a test (scan #17).
