@@ -45,6 +45,7 @@ export function createIngestion({
      * @returns {Promise<boolean|{reachMs: number}>}
      */
     async loadAt(atMs, { signal = null, replace = false, viewer = null } = {}) {
+      feed._liveSnapshot = null;
       // Whatever polls or loads for another time no longer applies.
       if (replace)
         for (const controller of feed._activeUpdateControllers)
@@ -107,6 +108,7 @@ export function createIngestion({
           ? applySnapshot(snapshot, viewer, { handover: true })
           : applySnapshot(snapshot, viewer);
       feed._count = accepted.count;
+      if (!timed) feed._liveSnapshot = snapshot;
       // Freshness belongs to the source snapshot, not the moment this browser
       // received a cached 200 response.
       feed._lastUpdate = sourceEpochMs;
@@ -146,7 +148,20 @@ export function createIngestion({
     }
   }
 
-  return { methods };
+  /**
+   * Judge the live snapshot shown again, without asking the feed: the military
+   * lookup has loaded since. Does nothing once the layer is off or the clock
+   * has left live.
+   */
+  function recheckLive(viewer) {
+    if (!feed._liveSnapshot || followsClock()) return;
+    feed._count = applySnapshot(feed._liveSnapshot, viewer, {
+      recheck: true,
+    }).count;
+    applyPendingTrackingRestore();
+  }
+
+  return { methods, recheckLive };
 }
 
 /** Construct a fresh source lifetime and its refresh status. */
@@ -159,6 +174,8 @@ export function createFlightFeed(source) {
   feed._retryAt = 0;
   feed._lastError = null;
   feed._activeUpdateControllers = new Set();
+  /** The live snapshot applied last, while the layer is on and live. */
+  feed._liveSnapshot = null;
   feed._lastStatus = null;
   feed._lastSource = source?.label || 'Aircraft';
   feed._lastCoverage = 'worldwide upstream snapshot';

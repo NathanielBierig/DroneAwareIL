@@ -84,10 +84,11 @@ export function createMilitaryRegistry({ source, now = Date.now } = {}) {
   }
 
   /** Refresh known identities when they are due.
-   * A failed or cancelled request retains the current set and never swaps sources. */
+   * A failed or cancelled request retains the current set and never swaps sources.
+   * Resolves true only for the call whose request loaded a fresh answer. */
   async function refreshMilitaryRegistryIfStale() {
-    if (!currentSource || !lifetime || lifetime.signal.aborted) return;
-    if (_polling || now() - _lastRefreshMs < MIL_POLL_INTERVAL_MS) return;
+    if (!currentSource || !lifetime || lifetime.signal.aborted) return false;
+    if (_polling || now() - _lastRefreshMs < MIL_POLL_INTERVAL_MS) return false;
     const owner = lifetime;
     const requestSource = currentSource;
     const signal = AbortSignal.any([owner.signal, AbortSignal.timeout(10000)]);
@@ -100,12 +101,14 @@ export function createMilitaryRegistry({ source, now = Date.now } = {}) {
               (record) => record.id,
             );
       signal.throwIfAborted();
-      if (lifetime !== owner) return;
+      if (lifetime !== owner) return false;
       if (!Array.isArray(ids))
         throw new TypeError('Expected aircraft identities');
       registerMilitaryIcaos(ids);
+      return true;
     } catch {
       // Keep the existing classification through source outages.
+      return false;
     } finally {
       if (lifetime === owner) _polling = false;
     }

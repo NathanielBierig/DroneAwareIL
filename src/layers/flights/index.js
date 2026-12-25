@@ -44,6 +44,7 @@ export function createCivilFlightLayer({
     records: flightState.records,
     militaryRegistry: services.militaryRegistry,
     acceptObservation: services.acceptObservation ?? null,
+    onClassified: () => parts.ingestion.recheckLive(flightState._viewer),
     groundFloor: services.groundFloor,
     rendering: parts.rendering,
     tracking: parts.tracking,

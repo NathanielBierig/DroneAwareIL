@@ -11,6 +11,8 @@ export function createController({
     for (const controller of flightState.feed._activeUpdateControllers)
       controller.abort();
     flightState.feed._activeUpdateControllers.clear();
+    // The layer is off: nothing judges its last snapshot again.
+    flightState.feed._liveSnapshot = null;
   }
 
   /** The feed query around the camera's ground point, or {} with none. */
