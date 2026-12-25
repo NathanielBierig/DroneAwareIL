@@ -53,11 +53,16 @@ export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
   const body = doc.body;
   const isPhone = () => win.innerWidth <= PHONE_MAX_PX;
   const heights = () => {
-    // The raised sheet sits flush on the phone tab bar (issue 63).
+    // The raised sheet stands on the credit line, which stands on the phone
+    // tab bar (issues 63 and 72); ui/creditLineHeight.js measures the line.
     const bar = doc.getElementById('mobile-tab-bar');
     const top = bar?.getBoundingClientRect?.().top;
     const bottom = top > 0 ? win.innerHeight - top : 58;
-    return snapHeights(win.innerHeight, bottom, HANDLE_PX);
+    const credits =
+      parseFloat(
+        doc.documentElement?.style?.getPropertyValue('--credit-line-height'),
+      ) || 0;
+    return snapHeights(win.innerHeight, bottom + credits, HANDLE_PX);
   };
 
   let drag = null;

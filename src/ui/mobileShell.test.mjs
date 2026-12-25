@@ -575,8 +575,8 @@ test('the phone shell keeps the required attribution visible', () => {
     return css.slice(open, css.indexOf('}', open));
   };
   const z = (block) => Number(/z-index: (\d+);/.exec(block)?.[1]);
-  // Issue 64: the credit line sits still at the top of the screen, the same
-  // with or without a sheet open, above every sheet and card.
+  // Issue 72: the credit line stands still on the tab bar, touching it, the
+  // same with or without a sheet open, drawn above every sheet and card.
   const idleCredit = rule(
     'body.mobile-shell[data-mobile-sheet]:not(.ui-clean-view) #cesium-credits',
   );
@@ -589,9 +589,9 @@ test('the phone shell keeps the required attribution visible', () => {
   // It must beat the dock's :has() placements, so the offsets are !important.
   assert.match(
     idleCredit,
-    /top: calc\(var\(--mobile-top-inset\) \+ 6px\) !important;/,
+    /bottom: var\(--mobile-tab-space\) !important;/,
   );
-  assert.match(idleCredit, /bottom: auto !important;/);
+  assert.match(idleCredit, /top: auto !important;/);
   assert.doesNotMatch(
     idleCredit,
     /display:\s*none|visibility:\s*hidden|opacity:\s*0/,
@@ -603,7 +603,7 @@ test('the phone shell keeps the required attribution visible', () => {
   assert.match(idleCredit, /white-space: normal;/);
   assert.match(
     idleCredit,
-    /[^-]width: calc\(\(100vw - 96px\) \/ 0\.72\) !important;/,
+    /[^-]width: calc\(\(100% - 16px\) \/ 0\.72\) !important;/,
   );
   assert.match(idleCredit, /max-width: none !important;/);
   assert.match(idleCredit, /scale: 0\.72;/);
@@ -613,10 +613,12 @@ test('the phone shell keeps the required attribution visible', () => {
     rule('body.mobile-shell #gev-credits button'),
     /pointer-events: auto;/,
   );
-  // Cesium's box hangs down from the top instead of up from the bottom.
-  assert.match(
-    rule('body.mobile-shell #cesium-credits .cesium-widget-credits'),
-    /top: 0; bottom: auto;/,
+  // Cesium's box keeps growing up from the bottom, so a second line never
+  // runs under the bar.
+  assert.match(idleCredit, /transform-origin: left bottom;/);
+  assert.doesNotMatch(
+    css,
+    /#cesium-credits \.cesium-widget-credits \{[^}]*(?:top: 0|bottom: auto)/,
   );
   // Drawn above every sheet, the dock and the tab bar.
   const openDock = rule('body.mobile-shell[data-mobile-sheet] #command-dock');
@@ -635,7 +637,7 @@ test('the phone shell keeps the required attribution visible', () => {
   assert.doesNotMatch(region, /#cesium-credits|#gev-credits/);
 });
 
-test('the phone language toggle ends the top row, opposite the credit line, above the sheets', () => {
+test('the phone language toggle ends the top row, above the sheets', () => {
   const css = readFileSync(
     new URL('./styles/mobile-shell.css', import.meta.url),
     'utf8',
@@ -692,10 +694,10 @@ test('the phone bar is Layers, then the Help and History buttons', () => {
     dock,
     /body\.mobile-shell \.side-help-button \{[^}]*left: 50%;[^}]*translate: -50% 0;/,
   );
-  // The replay menu opens above the bar.
+  // The replay menu opens above the credit line on the bar.
   assert.match(
     dock,
-    /body\.mobile-shell \.side-replay-menu \{[^}]*bottom: calc\(var\(--mobile-tab-space, 58px\) \+ 8px\);/,
+    /body\.mobile-shell \.side-replay-menu \{[^}]*bottom: calc\(var\(--mobile-map-bottom, 80px\) \+ 8px\);/,
   );
   // Full-screen modes still hide both on a phone: the bar rule above would
   // otherwise outrank the shared hide rules.

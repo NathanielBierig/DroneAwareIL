@@ -238,7 +238,7 @@ test('the page loads the card, and the styles keep the hint back and the motion 
     css,
     /body\.intro-open :is\(\.click-hint, \.gnss-note\) \{ visibility: hidden;/,
   );
-  assert.match(css, /var\(--mobile-tab-space, 58px\)/);
+  assert.match(css, /var\(--mobile-map-bottom, 80px\)/);
 });
 
 test('a scrolling intro card has a dark, thin scrollbar, never a white one (issue 66)', () => {

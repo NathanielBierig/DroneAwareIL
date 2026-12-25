@@ -6,11 +6,17 @@
   --mobile-tab-height: 58px;
   --mobile-bottom-inset: env(safe-area-inset-bottom, 0px);
   --mobile-top-inset: env(safe-area-inset-top, 0px);
-  /* The top row (issue 64): the credit line at the start, the language
-     toggle at the end; what sits at the top of the map starts under it. */
+  /* The top row (issue 64): the language toggle at the end; what sits at the
+     top of the map starts under it. */
   --mobile-top-strip: 40px;
   --mobile-tab-space: calc(
     var(--mobile-tab-height) + var(--mobile-bottom-inset)
+  );
+  /* The credit line stands on the tab bar (issue 72); sheets and whatever else
+     sits at the bottom of the map start above it, at its measured height
+     (ui/creditLineHeight.js). */
+  --mobile-map-bottom: calc(
+    var(--mobile-tab-space) + var(--credit-line-height, 22px)
   );
   --mobile-sheet-max-height: min(62vh, calc(100vh - 168px));
   --mobile-dock-sheet-max-height: 34vh;
@@ -161,7 +167,7 @@ body.mobile-shell[data-mobile-sheet='more'] #left-panel-stack {
   position: fixed;
   top: auto;
   right: 0;
-  bottom: var(--mobile-tab-space);
+  bottom: var(--mobile-map-bottom);
   left: 0;
   z-index: 160;
   display: flex;
@@ -370,32 +376,30 @@ body.mobile-shell[data-mobile-sheet='search'] #location-bar .location-pills {
   overflow-x: auto;
 }
 
-/* ── Top strip: credit line and language toggle (issue 64) ─────────────── */
+/* ── Credit line on the tab bar (issue 72), language toggle at the top ──── */
 /* The required map attribution (OpenStreetMap tile policy: never behind a
-   toggle) sits small and still at the very top, above every sheet, so it
-   never moves with them and is out of a thumb's way. Only its links take
-   taps. The dock's placements (including the Minimal HUD's :has() variant)
+   toggle) sits small and still on the tab bar, touching it. The sheets stand
+   on it (--mobile-map-bottom), so none covers it. Only its links take taps. The dock's placements (including the Minimal HUD's :has() variant)
    outrank any phone selector, so the placement must win. Clean view keeps
    its own corner. */
 body.mobile-shell:not(.ui-clean-view)
   #cesium-credits,
 body.mobile-shell[data-mobile-sheet]:not(.ui-clean-view)
   #cesium-credits {
-  top: calc(var(--mobile-top-inset) + 6px) !important;
+  top: auto !important;
   right: auto;
-  bottom: auto !important;
+  bottom: var(--mobile-tab-space) !important;
   left: 8px;
   z-index: 172;
-  /* The width applies before the 0.72 scale, so the scaled line stops
-     short of the language toggle across the row; a long line wraps rather
-     than running under it. */
-  width: calc((100vw - 96px) / 0.72) !important;
+  /* The width applies before the 0.72 scale, so the scaled line spans the
+     map; a long line wraps upwards inside it. */
+  width: calc((100% - 16px) / 0.72) !important;
   max-width: none !important;
   white-space: normal;
   /* The credit box hangs from this empty container; Hebrew's rules clip it. */
   overflow: visible;
   pointer-events: none;
-  transform-origin: left top;
+  transform-origin: left bottom;
   scale: 0.72;
 }
 
@@ -403,36 +407,29 @@ body.mobile-shell:not(.ui-clean-view)
   #gev-credits,
 body.mobile-shell[data-mobile-sheet]:not(.ui-clean-view)
   #gev-credits {
-  top: calc(var(--mobile-top-inset) + 6px) !important;
+  top: auto !important;
   right: auto;
-  bottom: auto !important;
+  bottom: var(--mobile-tab-space) !important;
   left: 8px;
   z-index: 172;
-  width: calc((100vw - 96px) / 0.72) !important;
+  width: calc((100% - 16px) / 0.72) !important;
   max-width: none !important;
   white-space: normal;
   /* The credit box hangs from this empty container; Hebrew's rules clip it. */
   overflow: visible;
   pointer-events: none;
-  transform-origin: left top;
+  transform-origin: left bottom;
   scale: 0.72;
 }
 
-/* Cesium hangs its credit box from the bottom of the (empty) container;
-   at the top it hangs down instead. */
-body.mobile-shell #cesium-credits .cesium-widget-credits {
-  top: 0;
-  bottom: auto;
-}
-
-/* Hebrew mirrors the row: the credit line at the top right, the toggle at
-   the top left. */
+/* Hebrew mirrors both rows: the credit line at the right, the toggle at the
+   top left. */
 html[dir='rtl']
   body.mobile-shell:not(.ui-clean-view)
   :is(#cesium-credits, #gev-credits) {
   right: 8px;
   left: auto;
-  transform-origin: right top;
+  transform-origin: right bottom;
 }
 
 html[dir='rtl'] body.mobile-shell #cesium-credits .cesium-widget-credits {
@@ -447,8 +444,8 @@ body.mobile-shell #gev-credits button {
   pointer-events: auto;
 }
 
-/* The first-visit hint, the replay banner and the GNSS note start under the
-   top row, across the map (issue 64). */
+/* The first-visit hint and the replay banner start under the top row, across
+   the map (issue 64). */
 body.mobile-shell .click-hint,
 html[dir] body.mobile-shell .click-hint {
   top: calc(var(--mobile-top-inset) + var(--mobile-top-strip));
@@ -486,12 +483,22 @@ body.mobile-shell .replay-banner {
   transform: none;
 }
 
+/* The GNSS note stands above the credit line and whatever sheet stands on
+   that: the conditions sheet at any height (--region-sheet-top,
+   region-sidebar.css), or the open Layers sheet. */
 body.mobile-shell .gnss-note {
-  top: calc(var(--mobile-top-inset) + var(--mobile-top-strip));
+  bottom: calc(max(var(--mobile-map-bottom), var(--region-sheet-top, 0px)) + 6px);
+  left: auto;
+  inset-inline-start: 12px;
+  max-width: calc(100% - 24px);
+  text-align: start;
+  transition: bottom 0.22s ease;
+}
+body.mobile-shell[data-mobile-sheet] .gnss-note {
+  bottom: calc(var(--mobile-map-bottom) + var(--mobile-sheet-height, 0px) + 6px);
 }
 
-/* The language toggle: small and still at the end of the top row, opposite
-   the credit line (top right in English, top left in Hebrew), above every
+/* The language toggle: small and still at the end of the top row (top right in English, top left in Hebrew), above every
    sheet and card, below the full-screen help panel (180). */
 body.mobile-shell #corner-actions {
   top: calc(var(--mobile-top-inset) + 6px);

@@ -50,6 +50,11 @@ test("the credit line's height follows it as it wraps, for either renderer's lin
       assert.equal(root.getPropertyValue('--credit-line-height'), '28px');
       resizing.resize(line, 66.4);
       assert.equal(root.getPropertyValue('--credit-line-height'), '67px');
+      // The phone layout scales the line without resizing it; the page
+      // changing width measures it again.
+      line.getBoundingClientRect = () => ({ height: 20 });
+      resizing.resize(document.documentElement, 800);
+      assert.equal(root.getPropertyValue('--credit-line-height'), '20px');
       // Hidden, it holds no room.
       resizing.resize(line, 0);
       assert.equal(root.getPropertyValue('--credit-line-height'), '');
@@ -59,6 +64,7 @@ test("the credit line's height follows it as it wraps, for either renderer's lin
     }
   } finally {
     resizing.restore();
+    delete document.documentElement.getBoundingClientRect;
     document.body.replaceChildren();
   }
 });
