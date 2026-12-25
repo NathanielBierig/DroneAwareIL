@@ -35,7 +35,7 @@ Core idea: GNSS interference analysis. Depth on ONE analytic layer beats many la
 
 ## Data source rules
 - Before using any source, verify availability, terms, and rate limits. Record in `docs/sources.md`: name, URL, terms, limit, date checked, verified yes/no. Flag anything unverified.
-- Known limits to RE-VERIFY: OpenSky uses OAuth2 (basic auth retired March 2026); airplanes.live free tier about 1 request/s; Open-Meteo is free for non-commercial use with attribution and about 10,000 calls/day; AviationWeather.gov needs no key; ACLED needs registration and prohibits scraping.
+- Known limits to RE-VERIFY: airplanes.live free tier about 1 request/s; Open-Meteo is free for non-commercial use with attribution and about 10,000 calls/day; AviationWeather.gov needs no key; ACLED needs registration and prohibits scraping.
 - Cache server-side. Never call upstream providers per browser user.
 - No-fly zone data (CAAI/ICD): check export access and terms first.
 

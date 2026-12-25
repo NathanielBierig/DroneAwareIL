@@ -453,6 +453,14 @@ html[dir] body.mobile-shell .click-hint {
   left: 10px;
   max-width: none;
 }
+/* Just above phone width the conditions bar is still at the side: its button
+   (28px) stays clear. */
+@media (min-width: 701px) {
+  body.mobile-shell .click-hint,
+  html[dir] body.mobile-shell .click-hint {
+    right: 40px;
+  }
+}
 
 /* A phone has no side bar, so its hint says "Tap" and leaves the side bar
    out (issue 66). */

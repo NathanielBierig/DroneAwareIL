@@ -1924,8 +1924,6 @@ export function createGnssIntegrityLayer({
         stale: _stale,
         provenance,
         coverage: _coverage,
-        // Load-bearing: without an explicit boolean, layerFeedState reads the
-        // adsb.lol source name as a flights fallback (src/data/feedState.js).
         fallback: false,
       };
     },

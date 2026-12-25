@@ -112,7 +112,8 @@ body:not(.mobile-shell) .replay-banner {
 body:not(.mobile-shell) .click-hint {
   left: calc(var(--side-dock-edge) + 12px);
   right: auto;
-  max-width: min(420px, calc(100% - var(--side-dock-edge) - 24px));
+  /* 12px each side, and the conditions bar's button (28px) stays clear. */
+  max-width: min(420px, calc(100% - var(--side-dock-edge) - 52px));
 }
 body:not(.mobile-shell):not(.ui-clean-view)
   #cesium-credits,
