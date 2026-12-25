@@ -12,11 +12,14 @@ function fakeCamera(pose = {}) {
     heading: 0.2,
     pitch: -Math.PI / 2,
     roll: 0,
+    fovy: Math.PI / 3,
+    aspectRatio: 652 / 900,
     frameIsIdentity: true,
     ...pose,
   };
   const listeners = new Map();
   const views = [];
+  const subscriptions = [];
   const controls = {
     enableTilt: true,
     enableRotate: true,
@@ -37,7 +40,8 @@ function fakeCamera(pose = {}) {
         ...view.orientation,
       };
     },
-    on(event, cb) {
+    on(event, cb, options) {
+      subscriptions.push({ event, options });
       if (!listeners.has(event)) listeners.set(event, new Set());
       listeners.get(event).add(cb);
       return () => listeners.get(event).delete(cb);
@@ -47,6 +51,7 @@ function fakeCamera(pose = {}) {
     camera,
     controls,
     views,
+    subscriptions,
     move: (fields, event = 'changed') => {
       current = { ...current, ...fields };
       for (const cb of listeners.get(event) ?? []) cb();
@@ -88,6 +93,28 @@ test('zooming past the ceiling is held at the ceiling', () => {
   installRegionCameraLock(f.camera);
   f.move({ height: 20_000_000 }, 'moveEnd');
   assert.equal(f.pose().height, lockMaxHeightM());
+});
+
+test('zooming out off-centre ends over Israel, not in a corner of the box', () => {
+  // Zoom holds the ground under the pointer still, so a pointer up and to the
+  // left pushes the middle of the map down and to the right on every step.
+  const f = fakeCamera({ lat: 31.8, height: 215_000 });
+  installRegionCameraLock(f.camera);
+  for (let step = 0; step < 20; step += 1) {
+    const { lat, lon, height } = f.pose();
+    f.move({ lat: lat - 0.5, lon: lon + 0.5, height: height * 1.2 });
+  }
+  const { lat, lon, height } = f.pose();
+  assert.equal(height, lockMaxHeightM());
+  assert.ok(Math.abs(lat - 31.4) < 0.01, `lat ${lat}`);
+  assert.ok(Math.abs(lon - 34.9) < 0.3, `lon ${lon}`);
+});
+
+test('the lock watches small moves, so the map glides instead of snapping', () => {
+  const f = fakeCamera();
+  installRegionCameraLock(f.camera);
+  const changed = f.subscriptions.find(({ event }) => event === 'changed');
+  assert.ok(changed.options.threshold <= 0.02);
 });
 
 test('a flight, a follow, or a moved reference frame is left alone', () => {

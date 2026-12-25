@@ -63,6 +63,34 @@ test('the limit follows the screen, and holds a camera already past it', () => {
   assert.equal(controller.maximumZoomDistance, zoomOutLimit(0.4) * 2);
 });
 
+test('a lower limit set by someone else holds, frame after frame', () => {
+  // The region camera lock sets its own ceiling (src/app/regionCameraLock.js).
+  // Losing it let every wheel step at the ceiling slide the map sideways.
+  const viewer = fakeViewer({ height: 330_000 });
+  const controller = viewer.scene.screenSpaceCameraController;
+  limitZoomOut(viewer);
+  viewer.scene.preRender.raiseEvent();
+  controller.maximumZoomDistance = 602_000;
+  for (let frame = 0; frame < 3; frame += 1) {
+    viewer.scene.preRender.raiseEvent();
+    assert.equal(controller.maximumZoomDistance, 602_000);
+  }
+
+  // A camera flown past it stops there instead of jumping in, then the limit
+  // comes back with the camera.
+  viewer.camera.positionCartographic.height = 700_000;
+  viewer.scene.preRender.raiseEvent();
+  assert.equal(controller.maximumZoomDistance, 700_000);
+  viewer.camera.positionCartographic.height = 500_000;
+  viewer.scene.preRender.raiseEvent();
+  assert.equal(controller.maximumZoomDistance, 602_000);
+
+  // Lifted by its owner, the globe's own limit is back.
+  controller.maximumZoomDistance = Infinity;
+  viewer.scene.preRender.raiseEvent();
+  assert.equal(controller.maximumZoomDistance, zoomOutLimit(Math.PI / 3));
+});
+
 test('flat maps keep zooming out unlimited', () => {
   const viewer = fakeViewer();
   const controller = viewer.scene.screenSpaceCameraController;

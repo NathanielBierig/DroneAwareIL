@@ -27,19 +27,26 @@ export function zoomOutLimit(fovy) {
  * field of view follows the screen's shape. The limit never sits below the
  * camera: one already past it (a flight, a screen turned) stops there rather
  * than jumping in at the next zoom. Flat maps keep Cesium's own, unlimited.
+ * A limit another owner sets on the controller (the region camera lock's) is
+ * kept as a ceiling of its own: whichever is lower holds.
  * @returns {() => void} Stop limiting.
  */
 export function limitZoomOut(viewer) {
   const { scene, camera } = viewer;
+  let ceiling = Number.POSITIVE_INFINITY;
+  let written;
   return scene.preRender.addEventListener(() => {
     const controller = scene.screenSpaceCameraController;
+    // Not what was written here last: someone else set it.
+    if (controller.maximumZoomDistance !== written)
+      ceiling = controller.maximumZoomDistance;
     const fovy = camera.frustum.fovy;
     if (scene.mode !== Cesium.SceneMode.SCENE3D || !Number.isFinite(fovy)) {
-      controller.maximumZoomDistance = Number.POSITIVE_INFINITY;
+      controller.maximumZoomDistance = written = ceiling;
       return;
     }
-    controller.maximumZoomDistance = Math.max(
-      zoomOutLimit(fovy),
+    controller.maximumZoomDistance = written = Math.max(
+      Math.min(zoomOutLimit(fovy), ceiling),
       camera.positionCartographic?.height ?? 0,
     );
   });
