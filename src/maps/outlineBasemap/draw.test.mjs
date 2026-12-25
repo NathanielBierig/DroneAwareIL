@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { OUTLINE_STYLE, drawOutlineTile } from './draw.js';
+import { OUTLINE_STYLE, countryLabelStep, drawOutlineTile } from './draw.js';
 import { tilePixel, worldPixel } from './geometry.js';
 
 const data = JSON.parse(
@@ -267,4 +267,33 @@ test('on a Hebrew page the map labels are in Hebrew where we have a Hebrew name'
 
 test('every base place has a Hebrew name', () => {
   for (const place of data.places) assert.ok(place.nameHe, place.name);
+});
+
+test('a country name steps off a city label in its way, the same way on every tile', () => {
+  const places = [...withOsm.places, ...withOsm.osm.places];
+  const country = (name) => places.find((p) => p.name === name);
+  for (const hebrew of [false, true])
+    for (const level of [6, 7, 8])
+      for (const name of ['LEBANON', 'SYRIA', 'CYPRUS', 'JORDAN', 'EGYPT']) {
+        const step = countryLabelStep(country(name), places, level, 512, hebrew);
+        assert.notEqual(step, null, `${name} still has room at level ${level}`);
+      }
+  for (const name of ['LEBANON', 'SYRIA', 'CYPRUS'])
+    assert.notEqual(countryLabelStep(country(name), places, 6, 512), 0, `${name} sat on its capital`);
+  // Two neighbouring tiles draw the name at the same height.
+  const heights = new Set();
+  const home = tileOf(35.85, 33.85, 6);
+  for (const dx of [-1, 0, 1]) {
+    const ctx = fakeCtx();
+    drawOutlineTile(ctx, { ...home, x: home.x + dx }, withOsm);
+    for (const { a } of calls(ctx, 'fillText')) if (a[0] === 'LEBANON') heights.add(Math.round(a[2]));
+  }
+  assert.equal(heights.size, 1);
+});
+
+test('a country name with a city label at every step is left out', () => {
+  const at = { lat: 33, lon: 36 };
+  const wall = [-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6].map((d) => ({ name: 'Somecity', kind: 'city', lat: 33 + d, lon: 35.9, minZoom: 5 }));
+  assert.equal(countryLabelStep({ name: 'LAND', ...at }, wall, 6, 512), null);
+  assert.equal(countryLabelStep({ name: 'LAND', ...at }, [], 6, 512), 0);
 });
