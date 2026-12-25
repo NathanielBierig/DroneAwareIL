@@ -4,7 +4,8 @@
  * (BEN GURION CTR, LLP19) and the official AIP source line stay as written:
  * the AIP wording is a condition of the CAA's permission.
  */
-import { msg, t } from '../../i18n/index.js';
+import { isolate, msg, t } from '../../i18n/index.js';
+import { editionDateFrom } from '../../data/zones/aipEdition.js';
 
 const DATE = String.raw`(\d{4}-\d{2}-\d{2})`;
 
@@ -16,11 +17,23 @@ const NAMES = new Map([
 
 const AIRPORT_BUFFER = /^(.+) airport buffer$/;
 
-/** A zone name for display: our own generic names translated, published ones as they are. */
+/** An official area as tools/zones/aipAreas.mjs names it: the type, the ID and "(AIP Israel)". */
+const AIP_AREA = /^(Prohibited|Restricted) area (LL[PR]\d+) \(AIP Israel\)$/;
+
+/**
+ * A zone name for display: our own generic names translated, published ones as
+ * they are. An official area gets a translated type label with its ID; its
+ * published English name then stands in the source line (zoneSourceText).
+ */
 export function zoneNameText(name) {
   if (typeof name !== 'string') return name;
   const key = NAMES.get(name);
   if (key) return t(key);
+  const [, type, id] = AIP_AREA.exec(name) ?? [];
+  if (type === 'Prohibited')
+    return t('Prohibited area {id} (AIP Israel)', { id });
+  if (type === 'Restricted')
+    return t('Restricted area {id} (AIP Israel)', { id });
   const airport = AIRPORT_BUFFER.exec(name);
   if (airport) return t('{airport} airport buffer', { airport: airport[1] });
   return name;
@@ -60,8 +73,30 @@ const SOURCES = [
   },
 ];
 
-/** A zone source line for display; anything not written by our tools stays as published. */
-export function zoneSourceText(source) {
+/**
+ * The short AIP line of an official zone's popup: the edition, that it is a
+ * snapshot, and "Consult NOTAM" (conditions of the CAA's permission). The
+ * edition is read from the zone's own source line, so it always names the data
+ * on the map. Null for every other zone.
+ */
+export function aipSnapshotLine(row) {
+  if (row.typeCode !== 'C') return null;
+  const amendment = /\bAMDT\s*\d[\d/]*/i.exec(row.agency ?? '')?.[0];
+  if (amendment)
+    return t('AIP snapshot, {amendment}. Consult NOTAM.', { amendment });
+  // The tools allow an edition without an amendment number.
+  const date = editionDateFrom(row.agency);
+  return date
+    ? t('AIP snapshot, effective {date}. Consult NOTAM.', { date })
+    : t('AIP snapshot. Consult NOTAM.');
+}
+
+/**
+ * A zone source line for display; anything not written by our tools stays as
+ * published. Given the zone's name too, an official line starts with the
+ * published English name wherever the title shows a translated one.
+ */
+export function zoneSourceText(source, name) {
   if (typeof source !== 'string') return source;
   const body = source.replace(/^Source: /, '');
   for (const { pattern, text } of SOURCES) {
@@ -72,5 +107,7 @@ export function zoneSourceText(source) {
       ? translated
       : t('Source: {value}', { value: translated });
   }
+  if (AIP_AREA.test(name ?? '') && zoneNameText(name) !== name)
+    return isolate(`${name} · ${source}`);
   return source;
 }

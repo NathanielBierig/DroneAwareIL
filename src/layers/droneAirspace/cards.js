@@ -1,7 +1,7 @@
 /** Card model for one selected special-use airspace zone. Pure — no Cesium types. */
 
 import { t } from '../../i18n/index.js';
-import { zoneNameText, zoneSourceText } from './zoneText.js';
+import { aipSnapshotLine, zoneNameText, zoneSourceText } from './zoneText.js';
 import { newerEditionNoteFor } from '../../data/zones/aipEdition.js';
 
 export const DRONE_AIRSPACE_OVERLAY_SOURCE_ID = 'drone-airspace';
@@ -76,10 +76,14 @@ export function buildDroneAirspaceCard(row, { now = Date.now() } = {}) {
   if (altitude) facts.push(altitude);
   if (row.timesOfUse) facts.push(row.timesOfUse);
 
-  const details = [facts.join(' · ')];
+  // The popup opens with the first detail only, so the AIP line of an official
+  // zone is part of it, on its own line (side-dock.css keeps the break).
+  const details = [
+    [facts.join(' · '), aipSnapshotLine(row)].filter(Boolean).join('\n'),
+  ];
   const place = placeLine(row);
   if (place) details.push(place);
-  if (row.agency) details.push(zoneSourceText(row.agency));
+  if (row.agency) details.push(zoneSourceText(row.agency, row.name));
   // An official AIP area whose edition may have been replaced says so, on its
   // own line after the CAA wording (issue 52).
   const newer =
@@ -90,7 +94,8 @@ export function buildDroneAirspaceCard(row, { now = Date.now() } = {}) {
   details.push(t('Informational only · not for flight planning'));
 
   const type = row.type ? t(row.type) : 'SUA';
-  const title = `${type} · ${zoneNameText(row.name) || t('Unnamed zone')}`;
+  // The name first: a folded card shows two lines, and the zone ID must be in them.
+  const title = `${zoneNameText(row.name) || t('Unnamed zone')} · ${type}`;
   return {
     id: `drone-airspace-card:${row.stableId}`,
     selected: true,

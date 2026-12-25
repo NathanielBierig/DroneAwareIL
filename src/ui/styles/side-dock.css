@@ -240,6 +240,10 @@ html[dir='rtl'] .side-cards {
 }
 .side-card-detail {
   margin: 4px 0 0;
+  /* an official zone's AIP line is a line of its own (cards.js) */
+  white-space: pre-line;
+  /* the gov.il link breaks instead of running out of a narrow card */
+  overflow-wrap: anywhere;
 }
 .side-card-detail[hidden],
 .side-card-rest[hidden],
@@ -255,7 +259,7 @@ html[dir='rtl'] .side-cards {
   font: inherit;
   cursor: pointer;
 }
-/* Folded away: just the title line, only as wide as it needs, but never so
+/* Folded away: just the title, on up to two lines, only as wide as it needs, but never so
    narrow that only the edge and the close button are left (issue 53). */
 .side-card[data-mode='collapsed'] {
   flex: 0 1 auto;
@@ -265,9 +269,11 @@ html[dir='rtl'] .side-cards {
   min-width: min(180px, calc(100vw - 24px));
 }
 .side-card[data-mode='collapsed'] .side-card-fold {
+  display: -webkit-box;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .side-card-close {
   position: absolute;
