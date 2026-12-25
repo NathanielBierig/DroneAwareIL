@@ -9,6 +9,11 @@ import {
 /**
  * OpenSky needs a written agreement for use in a live product (their terms,
  * section 3 vi), so it stays off until `GEV_OPENSKY` is switched on.
+ *
+ * Close this before ever switching it on: OpenSky records carry no military
+ * mark, so the server cannot drop them as it does adsb.lol's, and a newly seen
+ * military aircraft could show until the browser's lookup refreshes. See
+ * docs/KNOWN-ISSUES.md.
  */
 export const OPENSKY_ENV = 'GEV_OPENSKY';
 

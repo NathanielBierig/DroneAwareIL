@@ -77,6 +77,20 @@ Status: Open (source limits, by design)
 
 ---
 
+### OpenSky mode could briefly show a new military aircraft
+Status: Open (mode is off; close this before `GEV_OPENSKY` is ever switched on)
+
+- With OpenSky off, as on the live site, `/api/flights` comes from adsb.lol and
+  the server drops every record marked military before the browser sees it. The
+  adsb.lol fallback used in OpenSky mode drops them too.
+- OpenSky's own records carry no military mark, so the server cannot drop them.
+  Only the browser's lookup hides them, and a military aircraft first seen
+  between two lookups could show until the next one.
+- Marks are adsb.lol's own: an aircraft it does not mark cannot be dropped in
+  either mode.
+
+---
+
 ## Closed / Intentional (for clarity)
 
 ### Proxy SSRF and error-surface hardening gaps

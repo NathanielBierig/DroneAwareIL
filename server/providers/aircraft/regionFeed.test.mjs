@@ -124,6 +124,77 @@ test('one read serves civil flights, the military list and GNSS', async (t) => {
   assert.equal(gnss.status, 200);
 });
 
+/** Made-up aircraft: `civ…` ids are civil, `mil…` ids are marked military. */
+const markedPayload = () => ({
+  now: Date.now(),
+  ac: [
+    { hex: 'civ001', dbFlags: 0 },
+    { hex: 'mil001', dbFlags: 1 },
+    { hex: 'mil003', dbFlags: 3, emergency: 'general' },
+    { hex: 'mil009', dbFlags: 9 },
+    { hex: 'civ002' },
+    { hex: 'civ008', dbFlags: 8 },
+  ].map((aircraft) => ({
+    lat: 31.5,
+    lon: 35,
+    alt_baro: 3000,
+    seen_pos: 1,
+    t: 'TEST',
+    flight: `CALL-${aircraft.hex}`,
+    ...aircraft,
+  })),
+});
+
+function assertOnlyCivil(flights) {
+  assert.equal(flights.status, 200);
+  assert.deepEqual(
+    flights.json.states.map((state) => state[0]),
+    ['civ001', 'civ002', 'civ008'],
+  );
+  // Nor in the type and emergency lists beside the states, or as a callsign.
+  assert.equal(JSON.stringify(flights.json).includes('mil'), false);
+  assert.equal(flights.headers['x-flight-count'], '3');
+}
+
+test('/api/flights never returns a record marked military, even on first sight', async (t) => {
+  let reads = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    reads += 1;
+    return Response.json(markedPayload());
+  });
+  const { regionFeed, openSky } = aircraftFeedFromEnv({});
+  assert.equal(openSky, false);
+  const flights = install(openSkyProxy({ regionFeed }));
+  // The very first request: no military list was asked for before it.
+  assertOnlyCivil(await flights('/api/flights', '?lat=31&lon=35'));
+  assert.equal(reads, 1);
+});
+
+test('the adsb.lol fallback of OpenSky mode drops records marked military too', async (t) => {
+  const savedMode = process.env.OPENSKY_AUTH_MODE;
+  process.env.OPENSKY_AUTH_MODE = 'anon';
+  t.after(() => {
+    if (savedMode === undefined) delete process.env.OPENSKY_AUTH_MODE;
+    else process.env.OPENSKY_AUTH_MODE = savedMode;
+  });
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(globalThis, 'fetch', async (url) =>
+    String(url).includes('opensky')
+      ? new Response('', { status: 503 })
+      : Response.json(markedPayload()),
+  );
+  // A fresh module, so no snapshot or cooldown of another test is reused.
+  const fresh = await import('./opensky.js?military-fallback');
+  const flights = install(fresh.openSkyProxy());
+  const first = await flights('/api/flights', '?lat=31&lon=35');
+  assert.equal(first.headers['x-opensky-auth-mode-used'], 'adsblol-regional');
+  assertOnlyCivil(first);
+  // And from the fallback's own cache.
+  const cached = await flights('/api/flights', '?lat=31&lon=35');
+  assert.equal(cached.headers['x-opensky-cache'], 'HIT');
+  assertOnlyCivil(cached);
+});
+
 test('a read two minutes old is not called stale', async (t) => {
   const s = site(t);
   await s.gnss('/api/gnss-integrity', '?lat=31&lon=35');

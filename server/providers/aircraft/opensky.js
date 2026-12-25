@@ -372,6 +372,14 @@ export function adsbLolFallbackAnchor(req) {
   return { latitude, longitude };
 }
 
+/** The adsb.lol payload without the records it marks military. */
+const withoutMilitary = (payload) => ({
+  ...payload,
+  ac: Array.isArray(payload?.ac)
+    ? payload.ac.filter((aircraft) => !isMilitaryRecord(aircraft))
+    : [],
+});
+
 async function fetchAdsbLolPointFallback(req) {
   const anchor = adsbLolFallbackAnchor(req);
   if (!anchor) return null;
@@ -408,7 +416,9 @@ async function fetchAdsbLolPointFallback(req) {
           upstream,
           ADSBLOL_POINT_MAX_RESPONSE_BYTES,
         );
-        const normalized = normalizeAdsbLolPointResponse(payload);
+        const normalized = normalizeAdsbLolPointResponse(
+          withoutMilitary(payload),
+        );
         const body = JSON.stringify(normalized);
         const record = {
           body,
@@ -478,10 +488,7 @@ async function serveRegion(req, res, regionFeed) {
     res.end(JSON.stringify({ error: 'adsb.lol unavailable' }));
     return;
   }
-  const normalized = normalizeAdsbLolPointResponse({
-    ...payload,
-    ac: payload.ac.filter((aircraft) => !isMilitaryRecord(aircraft)),
-  });
+  const normalized = normalizeAdsbLolPointResponse(withoutMilitary(payload));
   const encoded = encodedBody(req, JSON.stringify(normalized), null);
   res.writeHead(200, {
     ...headers('HIT'),
