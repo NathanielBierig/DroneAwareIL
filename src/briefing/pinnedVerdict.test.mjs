@@ -42,6 +42,15 @@ test('the bar shows only once the verdict has scrolled above the top', () => {
   assert.equal(dom.pin.hidden, true);
 });
 
+test('a verdict that is not laid out (the sheet is down) does not count as scrolled away', () => {
+  const dom = fakeDom();
+  bindPinnedVerdict(dom.root, FakeIO);
+  FakeIO.last.cb([
+    { isIntersecting: false, boundingClientRect: { bottom: 0, height: 0 }, rootBounds: { top: 100 } },
+  ]);
+  assert.equal(dom.pin.hidden, true, 'raised later, the bar would cover the awareness notice');
+});
+
 test('clicking the bar scrolls back up to the top of the briefing', () => {
   const dom = fakeDom();
   bindPinnedVerdict(dom.root, FakeIO);

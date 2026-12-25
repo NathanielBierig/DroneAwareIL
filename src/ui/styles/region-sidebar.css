@@ -172,6 +172,11 @@ body.region-sidebar-collapsed #region-sidebar {
     grid-template-columns: 1fr 1fr;
     gap: 12px;
   }
+  /* "Other coordinates" needs the whole row; latitude and longitude then
+     share the next one. */
+  #region-sidebar
+    .controls:has(.custom:not([hidden]))
+    label:has(> #place),
   #region-sidebar .controls .aircraft-picker,
   #region-sidebar .controls #go {
     grid-column: 1 / -1;
