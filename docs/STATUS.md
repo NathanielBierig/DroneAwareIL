@@ -1,11 +1,19 @@
 # Status (session handoff)
 
-Last updated: 2026-12-24. One page on purpose: keep it short and move old detail to `docs/archive/`.
+Last updated: 2026-12-25. One page on purpose: keep it short and move old detail to `docs/archive/`.
 
 ## Where things stand
 - **The plan is issue 1** in GitHub Issues (spec: drone conditions map with GNSS interference as the lead layer, owner decisions of 2026-12-10). The work is split into tickets 2 to 15; check their state with `gh issue list --repo NathanielBierig/DroneAwareIL`.
 - **Ways of working:** the owner approves every change, commit and push. The main session pushes; automatic pushing is off. Plain summaries, no em dashes.
 - **Older handoffs** (2026-11-22 to 2026-12-02 sessions, owner questions, gotchas in full): `docs/archive/STATUS-HISTORY-2026-11.md`. Older to-do lists and the first roadmap are in `docs/archive/` too.
+
+## Scan fixes and Hebrew wording (branch ticket/scan-fixes, 2026-12-25, not merged; has ticket/69-cut-extras merged in)
+- Briefing footer links the AIP page the CAA named (`gov.il/en/pages/electronic-aip`), with a test (scan #17).
+- Help: on a phone, History is in the bottom bar (scan #8).
+- Hebrew says זיוף for spoofing everywhere (owner, 2026-12-25), with a test (scan #18).
+- Orange zones: the OpenAIP generic zone is "Unnamed airspace" (was "Airspace (community data, unofficial)", so popups said unofficial twice); its meaning lines say "From community data, not an official source" instead of "Not confirmed by us" (scan #9).
+- Hebrew: metres and kilometres as מ׳ and ק"מ everywhere (was a mix with Latin m and km); the click hint uses one form of address (בחרו); the credit line says וכן, not וגם.
+- Still open from the 2026-12-23 scan: #5 (owner call on AIP wording in the short popup), #6 licence bullets split from their provider in Data attribution, #7 popup titles cut on phone, #10 replay card shows live data, #11 faint no-data wash, #12 phone sheet pill, #13 two GNSS scales in Layers, #14 Hebrew lines with English zone names, #15 empty recent days, #16 label collisions, #19 focus square, #20 Hebrew status chip clipped on phone, #21 briefing light theme. Fixed here too: #22 results page links the write-up on GitHub.
 
 ## Last upstream features removed, issue 69 (branch ticket/69-cut-extras, not merged)
 - Gone, with code, UI, styles, tests, translations and docs: data centers, dams, sea marks, ski pistes, Stories, the scene director (scenes, recording mode, camera export), the Data Library, the cockpit view and its TR-3B toggle.

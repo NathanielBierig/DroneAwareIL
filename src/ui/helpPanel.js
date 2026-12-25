@@ -245,7 +245,7 @@ export function renderHelpContent(doc) {
         'p',
         null,
         t(
-          'Press the clock button in the side strip (on a phone, the clock tile at the top left) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.',
+          'Press the clock button in the side strip (on a phone, History in the bottom bar) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.',
         ),
       ),
     ),
