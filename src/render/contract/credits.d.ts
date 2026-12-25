@@ -13,6 +13,11 @@ export interface Credit {
   href?: string;
   /** The words of `text` the link covers; the whole text when absent. */
   linkText?: string;
+  /**
+   * Every link, in the order its words come in `text`, for a credit with more
+   * than one (a provider and its licence). `href` and `linkText` are the first.
+   */
+  links?: ReadonlyArray<{ text: string; href: string }>;
   /** A logo, drawn in place of the text; the text names it. */
   logoUrl?: string;
   /** Shown on the map itself, rather than in the expanded list. */

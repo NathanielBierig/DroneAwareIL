@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { creditFromMarkup, splitLink } from './creditMarkup.js';
+import { creditFromMarkup, creditParts } from './creditMarkup.js';
 
-test('text, the first link and the first logo are read from markup', () => {
+test('text, the links and the first logo are read from markup', () => {
   assert.deepEqual(
     creditFromMarkup(
       'Map data <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap</a> (<a href="https://opendatacommons.org/">ODbL</a>)',
@@ -11,6 +11,13 @@ test('text, the first link and the first logo are read from markup', () => {
       text: 'Map data © OpenStreetMap (ODbL)',
       href: 'https://www.openstreetmap.org/copyright',
       linkText: '© OpenStreetMap',
+      links: [
+        {
+          text: '© OpenStreetMap',
+          href: 'https://www.openstreetmap.org/copyright',
+        },
+        { text: 'ODbL', href: 'https://opendatacommons.org/' },
+      ],
     },
   );
   assert.deepEqual(
@@ -64,15 +71,33 @@ test('a link around some of the words keeps those words as the linked ones', () 
     'Street Level: imagery © Mapillary contributors, CC BY-SA 4.0',
   );
   assert.equal(credit.linkText, 'Mapillary');
-  assert.deepEqual(splitLink(credit), [
-    'Street Level: imagery © ',
-    'Mapillary',
-    ' contributors, CC BY-SA 4.0',
+  assert.deepEqual(creditParts(credit), [
+    { text: 'Street Level: imagery © ' },
+    { text: 'Mapillary', href: 'https://www.mapillary.com' },
+    { text: ' contributors, CC BY-SA 4.0' },
   ]);
 });
 
 test('a link around all of the words needs no linked words', () => {
   const credit = creditFromMarkup('<a href="https://example.com/">Example</a>');
   assert.equal(credit.linkText, undefined);
-  assert.deepEqual(splitLink(credit), ['', 'Example', '']);
+  assert.deepEqual(creditParts(credit), [
+    { text: 'Example', href: 'https://example.com/' },
+  ]);
+});
+
+test('a credit with several links is cut at each one, and keeps every word', () => {
+  const credit = creditFromMarkup(
+    'Zones: <a href="https://a.example/">A &amp; B</a> (<a href="https://b.example/">CC BY-NC 4.0</a>), modified. <a href="javascript:alert(1)">Bad</a>',
+  );
+  assert.equal(credit.text, 'Zones: A & B (CC BY-NC 4.0), modified. Bad');
+  const parts = creditParts(credit);
+  assert.deepEqual(parts, [
+    { text: 'Zones: ' },
+    { text: 'A & B', href: 'https://a.example/' },
+    { text: ' (' },
+    { text: 'CC BY-NC 4.0', href: 'https://b.example/' },
+    { text: '), modified. Bad' },
+  ]);
+  assert.equal(parts.map((part) => part.text).join(''), credit.text);
 });
