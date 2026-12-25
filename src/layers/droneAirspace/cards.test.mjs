@@ -41,7 +41,7 @@ test('a prohibited zone card names the type, altitudes and the disclaimer', () =
     state: 'DC',
   });
   assert.equal(card.id, 'drone-airspace-card:310');
-  assert.equal(card.title, 'Prohibited · P-56');
+  assert.equal(card.title, 'P-56 · Prohibited');
   assert.deepEqual(card.details, [
     'Prohibited · SFC to 18,000 ft MSL · CONTINUOUS',
     'WASHINGTON, DC',
@@ -66,7 +66,7 @@ test('missing attributes degrade to available facts instead of placeholders', ()
     city: null,
     state: null,
   });
-  assert.equal(card.title, 'Restricted · Unnamed zone');
+  assert.equal(card.title, 'Unnamed zone · Restricted');
   assert.deepEqual(card.details, [
     'Restricted',
     'Informational only · not for flight planning',

@@ -164,6 +164,8 @@ test('the help names the AIP edition behind the official zones, with the officia
   assert.match(line.textContent, /AIRAC AMDT 002\/2026/);
   assert.match(line.textContent, /2026-11-26/);
   assert.equal(line.querySelector('a').getAttribute('href'), 'https://www.gov.il/en/pages/electronic-aip');
+  assert.match(line.textContent, /snapshot/);
+  assert.match(line.textContent, /Consult NOTAM/);
 });
 
 function pulseFixture({ loader = true } = {}) {

@@ -342,3 +342,27 @@ test('the newer-edition line is in Hebrew on a Hebrew page, link kept', async ()
     await setLocale('en');
   }
 });
+
+test('Hebrew: an official zone reads as a Hebrew label with its ID, the English name in the source line (issue 75)', async () => {
+  const { zoneHeadlineHtml, zoneReasons } = await import('./zoneInfo.js');
+  const { setLocale } = await import('../i18n/index.js');
+  const name = 'Prohibited area LLP13 (AIP Israel)';
+  const zones = [{ name, typeCode: 'C', inside: true, distanceM: 0, source: SHIPPED_SOURCE }];
+  const info = { status: 'inside', zones };
+  const plain = (text) => text.replace(/[\u2068\u2069]/g, '');
+  const published = `${name} · ${SHIPPED_SOURCE.replace('Source: ', '')}`;
+  assert.ok(zoneHeadlineHtml(info).includes(`<strong dir="auto">${name}</strong>`));
+  await setLocale('he');
+  try {
+    const [reason] = zoneReasons(zones, 50);
+    for (const html of [zoneHeadlineHtml(info), zoneSectionHtml(info)]) {
+      assert.ok(plain(html).includes('<strong dir="auto">אזור אסור LLP13</strong>'));
+      assert.ok(plain(html).includes(published));
+    }
+    assert.match(plain(reason.text), /אזור אסור LLP13/);
+    assert.doesNotMatch(reason.text, /Prohibited/);
+    assert.equal(plain(reason.evidence), published);
+  } finally {
+    await setLocale('en');
+  }
+});
