@@ -8,11 +8,7 @@ Measured 2026-11-22 on Node 26.13.1, Windows 11, on clean upstream `HEAD` (stash
 
 Total 16. Gate for our work: no NEW failures versus this list. Fixed on the way: `src/data/inputOwnership.test.mjs` (path separators), and `npm test` itself (command line too long on Windows; now batched, and it runs every batch).
 
-Flaky under full-suite load (passes alone, with and without our changes): `src/tools/mcpPanelKey.test.mjs` "concurrent malformed-file repairs return the same persisted key".
-
-**Fix awaiting a Windows check (2026-12-25, issue 69).** Seen again on Windows, about 1 run in 5 even alone: two keys instead of one. Likely cause, not proven: Windows can answer `EPERM`, `EACCES` or `EBUSY` while another process deletes the repair lock or reads the key file, and `repairKey` in `server/mcp/panelKey.js` only retried `EEXIST`. It now retries those codes inside the same two-second deadline and then reports the real error. New tests inject the codes; they fail on the old code. Keep this entry until the test has passed many times in a row on Windows.
-
-Also flaky under full-suite load (added 2026-12-11): `src/data/analystEngine.test.mjs` "ranking 250k rows stays within a budget and yields to the page". It asserts the ranking takes under 400 ms; in the full run of 2026-12-10 it took 700 ms while other suites loaded the machine. Run alone it passes (69/69) on both `main` (2081f3363) and `ticket/ui-restyle`.
+Flaky under full-suite load (added 2026-12-11): `src/data/analystEngine.test.mjs` "ranking 250k rows stays within a budget and yields to the page". It asserts the ranking takes under 400 ms; in the full run of 2026-12-10 it took 700 ms while other suites loaded the machine. Run alone it passes (69/69) on both `main` (2081f3363) and `ticket/ui-restyle`.
 
 ## Added 2026-11-29: four more that already fail on `b4633880c`, the commit this session started from
 Found by the full-suite run of 2026-11-29 (log `C:/dev/data/test-run-2026-11-29.log`) and checked by running each file on that commit in a throwaway worktree. They come from earlier sessions' changes (the military block, the Bhote Koshi removal, the camera lock / region work), not from the GNSS window, base map, search or AIP work.
@@ -52,3 +48,6 @@ Both were stale pins after ticket 26 removed the installations layer; the app wa
 - `src/firstRunExperience.test.mjs` voice TOOL SCHEMA: the layer's enum values, aliases and tool hint left the schema (31382 -> 31140). With the schema files from just before ticket 26 the old length and digest match again, so nothing else changed. New length and digest pinned. 39/39.
 
 Left: the 12 locale catalog failures (go away with ticket 21) and the analystEngine load flake.
+
+## Fixed 2026-12-25 (issue 69): the `mcpPanelKey` flake
+`src/tools/mcpPanelKey.test.mjs` "concurrent malformed-file repairs return the same persisted key" failed about 1 run in 5 on Windows (two keys instead of one). With the fix it passed 30 of 30 runs there. The errors behind the old failures were not captured, but the likely cause is that Windows answers `EPERM`, `EACCES` or `EBUSY` while another process deletes the repair lock or reads the key file, and `repairKey` in `server/mcp/panelKey.js` only retried `EEXIST`. It now retries those codes inside the same two-second deadline, then reports the real error. New tests inject the codes. Mentions of this flake above are history.

@@ -6,6 +6,8 @@ import { openSkyProxy } from './opensky.js';
 import { trackBackfillProxies } from './tracks.js';
 import { createRegionFeed } from './regionFeed.js';
 import { aircraftFeedFromEnv } from '../aircraftFeed.js';
+import { createMilitarySource } from '../../../src/sources/live/standalone.js';
+import { createMilitaryRegistry } from '../../../src/layers/aircraft/classification.js';
 
 const DAY_MS = 86_400_000;
 
@@ -193,6 +195,151 @@ test('the adsb.lol fallback of OpenSky mode drops records marked military too', 
   const cached = await flights('/api/flights', '?lat=31&lon=35');
   assert.equal(cached.headers['x-opensky-cache'], 'HIT');
   assertOnlyCivil(cached);
+});
+
+/** One made-up record with every kind of field the feed sends. */
+const fullRecord = (hex) => ({
+  hex,
+  type: 'adsb_icao',
+  flight: 'SECRET1',
+  r: 'SECRET-REG',
+  t: 'SECRET-TYPE',
+  desc: 'SECRET DESC',
+  ownOp: 'SECRET OP',
+  lat: 31.5,
+  lon: 35.25,
+  lastPosition: { lat: 31.5, lon: 35.25 },
+  gpsOkLat: 31.5,
+  gpsOkLon: 35.25,
+  alt_baro: 3000,
+  alt_geom: 3100,
+  gs: 250,
+  track: 90,
+  true_heading: 91,
+  squawk: '1234',
+  seen: 1,
+  seen_pos: 1,
+  dst: 12,
+  dir: 45,
+  version: 2,
+  nic: 8,
+  nac_p: 9,
+  dbFlags: 1,
+});
+
+const idsOnly = (answer, ids) =>
+  assert.deepEqual(answer.json, { ac: ids.map((hex) => ({ hex })) });
+
+test('/api/military from the shared region read sends ids and nothing else', async (t) => {
+  let now = 1_800_000_000_000;
+  let up = true;
+  t.mock.method(Date, 'now', () => now);
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(globalThis, 'fetch', async () =>
+    up
+      ? Response.json({
+          now,
+          total: 2,
+          msg: 'SECRET',
+          ac: [fullRecord('aaaaa1'), { ...fullRecord('bbbbb2'), dbFlags: 0 }],
+        })
+      : new Response(JSON.stringify({ ac: [fullRecord('aaaaa1')] }), {
+          status: 503,
+        }),
+  );
+  const { regionFeed } = aircraftFeedFromEnv({});
+  const military = install(adsbLolProxy({ regionFeed }));
+  idsOnly(await military('/api/military'), ['aaaaa1']);
+  // The last good read, once upstream fails and it counts as stale.
+  up = false;
+  now += regionFeed.ttlMs + 61_000;
+  const stale = await military('/api/military');
+  assert.equal(stale.headers['x-feed-cache'], 'STALE');
+  idsOnly(stale, ['aaaaa1']);
+  // And once it is too old to serve: an error, not an empty list.
+  now += 60 * 60_000;
+  const gone = await military('/api/military');
+  assert.equal(gone.status, 502);
+  assert.deepEqual(gone.json, { error: 'adsb.lol unavailable' });
+});
+
+test('/api/military straight from /v2/mil sends ids and nothing else, cached and stale too', async (t) => {
+  let now = 1_800_000_000_000;
+  let respond;
+  t.mock.method(Date, 'now', () => now);
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(globalThis, 'fetch', async () => respond());
+  const list = { now, msg: 'SECRET', ac: [fullRecord('AAAAA1')] };
+  const military = install(adsbLolProxy());
+  const read = async (cache) => {
+    const answer = await military('/api/military');
+    assert.equal(answer.status, 200);
+    assert.equal(answer.headers['x-feed-cache'], cache);
+    idsOnly(answer, ['aaaaa1']);
+  };
+  respond = () => Response.json(list);
+  await read('MISS');
+  await read('HIT');
+  now += 13_000;
+  respond = () => new Response(JSON.stringify(list), { status: 503 });
+  await read('STALE'); // the failing read
+  await read('STALE'); // inside its cooldown
+  now += 60_000;
+  respond = () => {
+    throw new Error('offline');
+  };
+  await read('STALE');
+  // A good status without a list must not replace the known ids with none.
+  respond = () => Response.json({ msg: 'SECRET' });
+  await read('STALE');
+});
+
+test('/api/military never relays an upstream error body or passes a broken answer off as empty', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'error', () => {});
+  const secret = JSON.stringify({ ac: [fullRecord('aaaaa1')] });
+  for (const status of [403, 429, 503]) {
+    t.mock.method(
+      globalThis,
+      'fetch',
+      async () => new Response(secret, { status }),
+    );
+    const answer = await install(adsbLolProxy())('/api/military');
+    assert.equal(answer.status, status);
+    assert.deepEqual(answer.json, { error: `adsb.lol HTTP ${status}` });
+  }
+  for (const body of ['{}', 'null', '[]', '{"ac":null}', 'not json']) {
+    t.mock.method(globalThis, 'fetch', async () => new Response(body));
+    const answer = await install(adsbLolProxy())('/api/military');
+    assert.equal(answer.status, 502, body);
+  }
+});
+
+test('the ids alone still load the military filter, and a list of unusable rows does not', async (t) => {
+  let ac = [fullRecord('aaaaa1'), { lat: 31.5, lon: 35.25 }];
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ ac }));
+  const registryFor = () => {
+    const military = install(adsbLolProxy());
+    const source = createMilitarySource({
+      fetchImpl: async (url) => {
+        const { status, headers, json } = await military(url);
+        return Response.json(json, { status, headers });
+      },
+    });
+    return createMilitaryRegistry({ source });
+  };
+  const registry = registryFor();
+  assert.equal(registry.isLoaded(), false);
+  assert.equal(await registry.refreshMilitaryRegistryIfStale(), true);
+  assert.equal(registry.isLoaded(), true, 'civil aircraft may now be drawn');
+  assert.equal(registry.isMilitaryIcao('AAAAA1'), true);
+  assert.equal(registry.isMilitaryIcao('bbbbb2'), false);
+  // Nothing usable in a list that is not empty: unknown, so still closed.
+  ac = [{ ...fullRecord('aaaaa1'), hex: 'SECRET' }];
+  const broken = registryFor();
+  assert.equal(await broken.refreshMilitaryRegistryIfStale(), false);
+  assert.equal(broken.isLoaded(), false);
 });
 
 test('a read two minutes old is not called stale', async (t) => {
