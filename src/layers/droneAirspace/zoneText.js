@@ -10,10 +10,7 @@ const DATE = String.raw`(\d{4}-\d{2}-\d{2})`;
 
 /** Names written by tools/zones (openaipZones.mjs, airportZones.mjs). */
 const NAMES = new Map([
-  [
-    'Airspace (community data, unofficial)',
-    msg('Airspace (community data, unofficial)'),
-  ],
+  ['Unnamed airspace', msg('Unnamed airspace')],
   ['Restricted area (OpenAIP)', msg('Restricted area (OpenAIP)')],
 ]);
 

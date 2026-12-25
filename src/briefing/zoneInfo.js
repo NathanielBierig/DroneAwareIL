@@ -182,10 +182,10 @@ export function zoneMeaning(zone) {
     );
   if (zone.category === 'control')
     return t(
-      'Controlled airspace, usually around an airfield. Permission may be needed. Not confirmed by us.',
+      'Controlled airspace, usually around an airfield. Permission may be needed. From community data, not an official source.',
     );
   return t(
-    'A zone from community data. Not confirmed by an official source, so check before flying.',
+    'A zone from community data, not an official source. Check before flying.',
   );
 }
 

@@ -197,7 +197,7 @@ test('a listed zone says in plain words what it is and where it comes from', () 
   assert.match(html, /FL999 = no practical upper limit/);
   assert.match(html, /Where this comes from: AIP Israel ENR 5\.1/);
   const community = zoneSectionHtml(zoneInfoAround([row()], 32.1, 34.8));
-  assert.match(community, /Not confirmed/);
+  assert.match(community, /not an official source/);
 });
 
 test('an official AIP area at sea is not called community data (issue 6)', () => {

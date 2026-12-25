@@ -67,8 +67,8 @@ test('Hebrew: the official AIP source line stays exactly as published', () => {
 test('Hebrew: our generic zone names are translated, published names are not', () => {
   inHebrew(() => {
     assert.equal(
-      zoneNameText('Airspace (community data, unofficial)'),
-      'מרחב אווירי (נתוני קהילה, לא רשמי)',
+      zoneNameText('Unnamed airspace'),
+      'מרחב אווירי ללא שם',
     );
     assert.equal(
       strip(
@@ -82,7 +82,7 @@ test('Hebrew: our generic zone names are translated, published names are not', (
 
 test('Hebrew: a community zone card says Unofficial, with a Hebrew name and source', () => {
   const row = unofficial.find(
-    (r) => r.name === 'Airspace (community data, unofficial)',
+    (r) => r.name === 'Unnamed airspace',
   );
   assert.ok(row, 'the shipped data has a community zone');
   inHebrew(() => {
