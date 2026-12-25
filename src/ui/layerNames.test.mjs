@@ -38,7 +38,7 @@ test('the name tables list only catalog layers', () => {
 test('a provider name carries the fallback or stale state it answered in', () => {
   assert.equal(sourceStatusLabel('Plane Finder', null), 'Plane Finder');
   assert.equal(sourceStatusLabel('adsb.lol', 'fallback'), 'adsb.lol · FALLBACK');
-  assert.equal(sourceStatusLabel('OpenSky Network', 'stale'), 'OpenSky Network · STALE');
+  assert.equal(sourceStatusLabel('adsb.lol', 'stale'), 'adsb.lol · STALE');
   setLocale('he');
   try {
     assert.equal(

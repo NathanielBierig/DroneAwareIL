@@ -18,15 +18,13 @@ function flightsRow(error) {
       error,
       status: 429,
       retryInSec: 45,
-      source: 'OpenSky',
+      source: 'Flights',
       lastUpdate: Date.now(),
     },
   });
 }
 
 const cases = [
-  ['OpenSky 429 anonymous', 'OpenSky rate limited (anonymous)'],
-  ['OpenSky auth', 'OpenSky auth required'],
   ['generic 429', httpError({ status: 429 }, 'Flights').message],
   ['HTTP 503', httpError({ status: 503 }, 'Military aircraft').message],
   [
@@ -36,7 +34,7 @@ const cases = [
   ['stale snapshot', 'Source snapshot 7 min old'],
   ['snapshot time unknown', 'Source snapshot time unavailable'],
   ['non-LiveSourceError', 'Live data unavailable'],
-  ['malformed', 'Malformed OpenSky response'],
+  ['malformed', 'Malformed Flights response'],
   ['malformed rows', 'Malformed adsb.lol aircraft rows'],
 ];
 
@@ -45,7 +43,7 @@ test('en: feed failure texts stay English', () => {
   for (const [, message] of cases)
     assert.equal(
       flightsRow(message),
-      `STALE · OpenSky · ${message} · retry 45s`,
+      `STALE · Flights · ${message} · retry 45s`,
     );
 });
 

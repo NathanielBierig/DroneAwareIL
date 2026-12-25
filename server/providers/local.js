@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { openSkyProxy } from './aircraft/opensky.js';
-import { aircraftFeedFromEnv } from './aircraftFeed.js';
+import { flightsProxy } from './aircraft/flights.js';
+import { regionFeedFromEnv } from './aircraftFeed.js';
 import { terrainHeightsProxy } from './terrain.js';
 import { adsbdbProxy } from './aircraft/enrichment.js';
 import { overpassProxy } from './overpass.js';
@@ -9,7 +9,7 @@ import { geocodeProxy, NOMINATIM_CACHE_DIR } from './regional/place.js';
 import { weatherEffectsProxy } from './regional/weather-effects.js';
 import { defaultSourceRoot } from './common/source-root.js';
 import { adsbLolProxy } from './aircraft/adsb-lol.js';
-import { trackBackfillProxies } from './aircraft/tracks.js';
+import { militaryTrackProxy } from './aircraft/tracks.js';
 import { googlePlacesContextProxy } from './places.js';
 import { keySetupEndpoint } from '../standalone/key-setup.js';
 import { weatherProxy } from './weather.js';
@@ -35,7 +35,7 @@ import { windProxy } from './wind.js';
 function localProviderPlugins({
   nominatimStorageDir = NOMINATIM_CACHE_DIR,
 } = {}) {
-  const { openSky, regionFeed } = aircraftFeedFromEnv(process.env);
+  const regionFeed = regionFeedFromEnv(process.env);
   if (
     typeof nominatimStorageDir !== 'string' ||
     !nominatimStorageDir.trim() ||
@@ -43,7 +43,7 @@ function localProviderPlugins({
   )
     throw new TypeError('nominatimStorageDir must be an absolute directory');
   return [
-    openSkyProxy({ regionFeed }),
+    flightsProxy({ regionFeed }),
     terrainHeightsProxy(),
     adsbdbProxy(),
     overpassProxy(),
@@ -51,7 +51,7 @@ function localProviderPlugins({
     geocodeProxy({ storageDir: nominatimStorageDir }),
     weatherEffectsProxy(),
     adsbLolProxy({ regionFeed }),
-    trackBackfillProxies({ openSky }),
+    militaryTrackProxy(),
     googlePlacesContextProxy(),
     windProxy(),
     weatherProxy(),
@@ -79,7 +79,7 @@ export { keylessGooglePlacesResponse } from './places.js';
 export { keylessGoogleGeocodeResponse } from './places.js';
 export { validateGeocodeAddress } from './places.js';
 export { geocodeBounds } from './places.js';
-export { adsbLolFallbackAnchor } from './aircraft/opensky.js';
+export { adsbLolFallbackAnchor } from './aircraft/flights.js';
 export { readResponseTextCapped } from './common/http.js';
 export { readResponseJsonCapped } from './common/http.js';
 export { coalesceProxyRequest } from './common/http.js';

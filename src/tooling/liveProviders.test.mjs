@@ -59,21 +59,9 @@ function oversizedResponse(text, init = {}) {
   return { response, state };
 }
 
-function environment(t, values) {
-  for (const [key, value] of Object.entries(values)) {
-    const original = process.env[key];
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
-    t.after(() => {
-      if (original === undefined) delete process.env[key];
-      else process.env[key] = original;
-    });
-  }
-}
-
 test('live entry resolves in Node and aircraft normalization stays independently portable', async () => {
   const entry = await import('gods-eye-view/server/providers/live');
-  assert.equal(entry.openSkyProxy, providers.openSkyProxy);
+  assert.equal(entry.flightsProxy, providers.flightsProxy);
   assert.equal(entry.aisLiveProxy, providers.aisLiveProxy);
   const normalizer = await import('gods-eye-view/sources/adsb-lol');
   assert.equal(
@@ -82,243 +70,48 @@ test('live entry resolves in Node and aircraft normalization stays independently
   );
 });
 
-test('OpenSky state and track routes share tokens, retain cache and use regional fallback', async (t) => {
-  environment(t, {
-    OPENSKY_CLIENT_ID: 'fixture-client',
-    OPENSKY_CLIENT_SECRET: 'fixture-secret',
-    OPENSKY_AUTH_MODE: 'oauth',
-    OPENSKY_USERNAME: undefined,
-    OPENSKY_PASSWORD: undefined,
-  });
-  let now = Date.now();
-  t.mock.method(Date, 'now', () => now);
-  t.mock.method(console, 'log', () => {});
-  const calls = [];
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    calls.push({ url, options });
-    if (url.includes('/token'))
-      return Response.json({ access_token: 'fixture-token', expires_in: 1800 });
-    if (url.includes('/states/')) {
-      assert.equal(options.headers.Authorization, 'Bearer fixture-token');
-      return Response.json({ time: Math.floor(now / 1000), states: [] });
-    }
-    if (url.includes('/tracks/')) {
-      assert.equal(options.headers.Authorization, 'Bearer fixture-token');
-      return Response.json({ path: [] });
-    }
-    if (url.includes('/lat/'))
-      return Response.json({
-        now: now / 1000,
-        ac: [{ hex: 'abc123', lat: 30, lon: -97, alt_baro: 10000 }],
-      });
-    throw Error(`Unexpected URL: ${url}`);
-  });
-  const states = install(providers.openSkyProxy());
-  assert.equal(
-    (await states('/api/flights', '?lat=30&lon=-97')).statusCode,
-    200,
-  );
-  assert.equal(
-    (await states('/api/flights', '?lat=30&lon=-97')).headers[
-      'x-opensky-cache'
-    ],
-    'HIT',
-  );
-  assert.equal(calls.length, 2);
-  const tracks = install(providers.trackBackfillProxies(), true);
-  assert.equal(
-    (await tracks('/api/flights/track', '?icao24=ABC123')).statusCode,
-    200,
-  );
-  await tracks('/api/flights/track', '?icao24=abc123');
-  assert.equal(calls.filter((call) => call.url.includes('/token')).length, 1);
-  assert.equal(calls.filter((call) => call.url.includes('/tracks/')).length, 1);
-  assert.equal(
-    (await tracks('/api/military/track', '?hex=invalid')).statusCode,
-    400,
-  );
-  now += 130_000;
-  t.mock.method(globalThis, 'fetch', async (url) => {
-    if (url.includes('/states/')) return new Response('', { status: 503 });
-    if (url.includes('/lat/'))
-      return Response.json({
-        now: now / 1000,
-        ac: [{ hex: 'abc123', lat: 30, lon: -97, alt_baro: 10000 }],
-      });
-    throw Error(`Unexpected URL: ${url}`);
-  });
-  // A fresh request without a usable cached worldwide frame should use the regional feed.
-  const fresh = await import(
-    `../../server/providers/aircraft/opensky.js?fallback=${now}`
-  );
-  process.env.OPENSKY_AUTH_MODE = 'anon';
-  const fallback = await install(fresh.openSkyProxy())(
-    '/api/flights',
-    '?lat=30&lon=-97',
-  );
-  assert.equal(fallback.statusCode, 200);
-  assert.equal(fallback.headers['x-flight-source'], 'adsb.lol');
-  assert.equal(JSON.parse(fallback.body).states[0][0], 'abc123');
-});
-
-test('OpenSky global snapshot attempts are time-limited, retried once, then fall back', async (t) => {
-  environment(t, {
-    OPENSKY_CLIENT_ID: undefined,
-    OPENSKY_CLIENT_SECRET: undefined,
-    OPENSKY_AUTH_MODE: 'anon',
-    OPENSKY_USERNAME: undefined,
-    OPENSKY_PASSWORD: undefined,
-  });
-  t.mock.method(console, 'warn', () => {});
-  const timedOut = () =>
-    Promise.reject(
-      new DOMException(
-        'The operation was aborted due to timeout',
-        'TimeoutError',
-      ),
-    );
-  const load = async (respond) => {
-    const attempts = [];
-    t.mock.method(globalThis, 'fetch', async (url, options) => {
-      if (url.includes('/states/')) {
-        assert.ok(options.signal instanceof AbortSignal);
-        attempts.push(url);
-        return respond(attempts.length);
-      }
-      if (url.includes('/lat/'))
-        return Response.json({
-          now: Date.now() / 1000,
-          ac: [{ hex: 'abc123', lat: 30, lon: -97, alt_baro: 10000 }],
-        });
-      throw Error(`Unexpected URL: ${url}`);
-    });
-    const fresh = await import(
-      `../../server/providers/aircraft/opensky.js?timeout=${Math.random()}`
-    );
-    const response = await install(fresh.openSkyProxy())(
-      '/api/flights',
-      '?lat=30&lon=-97',
-    );
-    return { response, attempts };
-  };
-  const recovered = await load((attempt) =>
-    attempt === 1
-      ? timedOut()
-      : Response.json({ time: Math.floor(Date.now() / 1000), states: [] }),
-  );
-  assert.equal(recovered.attempts.length, 2);
-  assert.equal(recovered.response.statusCode, 200);
-  assert.equal(recovered.response.headers['x-flight-source'], undefined);
-  const stalled = await load(() => timedOut());
-  assert.equal(stalled.attempts.length, 2);
-  assert.equal(stalled.response.statusCode, 200);
-  assert.equal(stalled.response.headers['x-flight-source'], 'adsb.lol');
-});
-
-const openSkyAnonEnv = {
-  OPENSKY_CLIENT_ID: undefined,
-  OPENSKY_CLIENT_SECRET: undefined,
-  OPENSKY_AUTH_MODE: 'anon',
-  OPENSKY_USERNAME: undefined,
-  OPENSKY_PASSWORD: undefined,
-};
+/** One aircraft from adsb.lol; its numbers are made up. */
 const regionalFallback = () =>
   Response.json({
     now: Date.now() / 1000,
     ac: [{ hex: 'abc123', lat: 30, lon: -97, alt_baro: 10000 }],
   });
 
-test('OpenSky 429 starts the cooldown from headers and cancels the body unread', async (t) => {
-  environment(t, openSkyAnonEnv);
+test('without a shared region read, flights come from adsb.lol around the view centre, and outlive a failure', async (t) => {
   t.mock.method(console, 'warn', () => {});
-  t.mock.method(console, 'error', () => {});
-  let states = 0;
-  let limited;
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const calls = [];
+  let up = true;
   t.mock.method(globalThis, 'fetch', async (url) => {
-    if (url.includes('/states/')) {
-      states++;
-      limited = oversizedResponse('x', {
-        status: 429,
-        headers: { 'x-rate-limit-retry-after-seconds': '600' },
-      });
-      return limited.response;
-    }
-    if (url.includes('/lat/')) return regionalFallback();
-    throw Error(`Unexpected URL: ${url}`);
+    calls.push(String(url));
+    return up ? regionalFallback() : new Response('', { status: 503 });
   });
   const fresh = await import(
-    `../../server/providers/aircraft/opensky.js?ratelimit=${Math.random()}`
+    `../../server/providers/aircraft/flights.js?point=${now}`
   );
-  const request = install(fresh.openSkyProxy());
-  const first = await request('/api/flights', '?lat=30&lon=-97');
+  const flights = install(fresh.flightsProxy());
+  const first = await flights('/api/flights', '?lat=30.1&lon=-97');
   assert.equal(first.statusCode, 200);
   assert.equal(first.headers['x-flight-source'], 'adsb.lol');
-  assert.equal(states, 1, 'a rate-limited snapshot is not retried');
-  assert.equal(limited.state.cancelled, true);
-  assert.ok(limited.state.pulled <= 1, 'the 429 body is not read');
-  const cooling = await request('/api/flights', '?lat=30&lon=-97');
-  assert.equal(cooling.statusCode, 200);
-  assert.equal(
-    cooling.headers['x-opensky-auth-reason'],
-    'opensky_cooldown_regional_fallback',
-  );
-  assert.equal(states, 1, 'the cooldown holds off the next upstream attempt');
-});
-
-test('OpenSky 429 without retry-after cools down for the 2 minute default', async (t) => {
-  environment(t, openSkyAnonEnv);
-  t.mock.method(console, 'warn', () => {});
-  t.mock.method(console, 'error', () => {});
-  const start = Date.now();
-  let now = start;
-  t.mock.method(Date, 'now', () => now);
-  let states = 0;
-  t.mock.method(globalThis, 'fetch', async (url) => {
-    if (url.includes('/states/')) {
-      states++;
-      return new Response('{}', { status: 429 });
-    }
-    if (url.includes('/lat/')) return regionalFallback();
-    throw Error(`Unexpected URL: ${url}`);
-  });
-  const fresh = await import(
-    `../../server/providers/aircraft/opensky.js?ratelimit-default=${Math.random()}`
-  );
-  const request = install(fresh.openSkyProxy());
-  await request('/api/flights', '?lat=30&lon=-97');
-  assert.equal(states, 1);
-  // Past the 30 s floor but inside the 2 minute default.
-  now = start + 90_000;
-  await request('/api/flights', '?lat=30&lon=-97');
-  assert.equal(states, 1, 'a missing header is not read as a zero wait');
-});
-
-test('OpenSky does not retry a snapshot body over the cap', async (t) => {
-  environment(t, openSkyAnonEnv);
-  t.mock.method(console, 'warn', () => {});
-  t.mock.method(console, 'error', () => {});
-  const bodies = [];
-  t.mock.method(globalThis, 'fetch', async (url) => {
-    if (url.includes('/states/')) {
-      const oversized = oversizedResponse(' ');
-      bodies.push(oversized.state);
-      return oversized.response;
-    }
-    if (url.includes('/lat/')) return regionalFallback();
-    throw Error(`Unexpected URL: ${url}`);
-  });
-  const fresh = await import(
-    `../../server/providers/aircraft/opensky.js?oversize=${Math.random()}`
-  );
-  const response = await install(fresh.openSkyProxy())(
-    '/api/flights',
-    '?lat=30&lon=-97',
-  );
-  assert.equal(response.statusCode, 200);
-  assert.equal(response.headers['x-flight-source'], 'adsb.lol');
-  assert.equal(bodies.length, 1, 'an oversized body is not fetched twice');
-  assert.equal(bodies[0].cancelled, true);
-  assert.ok(bodies[0].pulled <= 9, 'reading stops at the 8 MiB cap');
+  assert.equal(first.headers['x-feed-cache'], 'MISS');
+  assert.equal(JSON.parse(first.body).states[0][0], 'abc123');
+  // The same 0.25 degree cell: no second read.
+  const again = await flights('/api/flights', '?lat=30.05&lon=-97');
+  assert.equal(again.headers['x-feed-cache'], 'HIT');
+  assert.deepEqual(calls, ['https://api.adsb.lol/v2/lat/30/lon/-97/dist/250']);
+  now += 13_000;
+  up = false;
+  const stale = await flights('/api/flights', '?lat=30&lon=-97');
+  assert.equal(stale.statusCode, 200);
+  assert.equal(stale.headers['x-feed-cache'], 'STALE');
+  assert.equal(stale.body, first.body);
+  // Never seen, or no view centre: an error, not an empty list.
+  for (const query of ['?lat=31&lon=35', '/']) {
+    const none = await flights('/api/flights', query);
+    assert.equal(none.statusCode, 502);
+    assert.deepEqual(JSON.parse(none.body), { error: 'adsb.lol unavailable' });
+  }
 });
 
 test('military aircraft route answers 502 to an oversized body without caching it', async (t) => {
@@ -480,41 +273,13 @@ test('military cooldown bounds untrusted Retry-After and defaults server errors'
   }
 });
 
-test('track backfill proxy returns 502 on an oversized upstream body and caches it as an error', async (t) => {
-  const tracks = install(providers.trackBackfillProxies(), true);
-  let callCount = 0;
-  t.mock.method(globalThis, 'fetch', async () => {
-    callCount++;
-    return {
-      ok: true,
-      status: 200,
-      headers: new Map(),
-      body: (async function* () {
-        yield Buffer.alloc(6 * 1024 * 1024, 'x');
-      })(),
-    };
-  });
-
-  const res1 = await tracks('/api/flights/track', '?icao24=def456');
-  assert.equal(res1.statusCode, 502);
-  assert.deepEqual(JSON.parse(res1.body), {
-    error: 'Upstream track response too large',
-  });
-
-  // Cached as a 502 (never a 200): a retry inside the window neither
-  // reads as an empty track nor spends OpenSky credits on another download.
-  const res2 = await tracks('/api/flights/track', '?icao24=def456');
-  assert.equal(res2.statusCode, 502);
-  assert.equal(callCount, 1);
-});
-
 test('the aircraft snapshot routes decline a non-GET before any upstream work', async (t) => {
   // A fetch that throws proves the refusal comes before any upstream call.
   t.mock.method(globalThis, 'fetch', async (url) => {
     throw new Error(`upstream must not be reached: ${url}`);
   });
   const cases = [
-    [install(providers.openSkyProxy()), '/api/flights'],
+    [install(providers.flightsProxy()), '/api/flights'],
     [install(providers.adsbLolProxy()), '/api/military'],
   ];
   for (const [request, route] of cases) {
@@ -530,11 +295,11 @@ test('the aircraft snapshot routes decline a non-GET before any upstream work', 
   }
 });
 
-test('the snapshot method check hands each /track route on to its own handler', async () => {
+test('the snapshot method check hands each /track path on', async () => {
   // The snapshot mount also matches /track, so it must hand /track on
   // before it checks the method.
   for (const [plugin, route] of [
-    [providers.openSkyProxy(), '/api/flights'],
+    [providers.flightsProxy(), '/api/flights'],
     [providers.adsbLolProxy(), '/api/military'],
   ]) {
     const routes = new Map();
@@ -565,179 +330,49 @@ test('the snapshot method check hands each /track route on to its own handler', 
   }
 });
 
-test('the OpenSky snapshot is compressed for clients that ask, and an error body never inherits the cached frame', async (t) => {
-  environment(t, {
-    OPENSKY_AUTH_MODE: 'anon',
-    OPENSKY_CLIENT_ID: undefined,
-    OPENSKY_CLIENT_SECRET: undefined,
-    OPENSKY_USERNAME: undefined,
-    OPENSKY_PASSWORD: undefined,
-  });
-  let now = Date.now();
-  t.mock.method(Date, 'now', () => now);
-  t.mock.method(console, 'log', () => {});
-  t.mock.method(console, 'error', () => {});
-
-  let upstreamStatus = 200;
-  let snapshotAgeMs = 0;
-  t.mock.method(globalThis, 'fetch', async (url) => {
-    if (url.includes('/lat/'))
-      return Response.json({
-        now: now / 1000,
-        ac: Array.from({ length: 200 }, (_, index) => ({
-          hex: `abc${index}`,
-          lat: 30,
-          lon: -97,
-          alt_baro: 10000,
-        })),
-      });
-    assert.ok(url.includes('/states/'), `unexpected upstream call: ${url}`);
-    if (upstreamStatus !== 200)
-      return new Response('{"error":"upstream"}', { status: upstreamStatus });
-    const sourceSeconds = Math.floor((now - snapshotAgeMs) / 1000);
-    // Healthy credits keep the 9 s base TTL, so the clock jumps below clear it.
-    return Response.json(
-      {
-        time: sourceSeconds,
-        states: Array.from({ length: 200 }, (_, index) => [
-          `abc${index}`,
-          'CALLSIGN',
-          'United States',
-          sourceSeconds,
-          -97.7,
-          30.1,
-          10000,
-        ]),
-      },
-      { headers: { 'x-rate-limit-remaining': '4000' } },
-    );
-  });
-
-  // A fresh module: the snapshot cache, its frame and the TTL are module state.
-  const isolated = await import(
-    `../../server/providers/aircraft/opensky.js?compression=${now}`
+test('the flight snapshot is compressed for clients that ask', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({
+      now: Date.now() / 1000,
+      ac: Array.from({ length: 200 }, (_, index) => ({
+        hex: `abc${index}`,
+        lat: 30,
+        lon: -97,
+        alt_baro: 10000,
+      })),
+    }),
   );
-  const states = install(isolated.openSkyProxy());
-  const compressed = await states('/api/flights', '/', 'GET', {
-    'accept-encoding': 'gzip, deflate, br',
-  });
+  const fresh =
+    await import('../../server/providers/aircraft/flights.js?compression');
+  const flights = install(fresh.flightsProxy());
+  const ask = (headers) =>
+    flights('/api/flights', '?lat=30&lon=-97', 'GET', headers);
+  const compressed = await ask({ 'accept-encoding': 'gzip, deflate, br' });
   assert.equal(compressed.statusCode, 200);
   assert.equal(compressed.headers['content-encoding'], 'gzip');
   assert.equal(compressed.headers.vary, 'Accept-Encoding');
   assert.ok(Buffer.isBuffer(compressed.body));
 
-  // Same cached snapshot, no Accept-Encoding: identity bytes, which the frame
-  // above must decode to.
-  const identity = await states('/api/flights');
-  assert.equal(identity.headers['x-opensky-cache'], 'HIT');
+  // The same cached snapshot without Accept-Encoding: identity bytes, which
+  // the frame above must decode to.
+  const identity = await ask({});
+  assert.equal(identity.headers['x-feed-cache'], 'HIT');
   assert.equal(identity.headers['content-encoding'], undefined);
   assert.equal(identity.headers.vary, 'Accept-Encoding');
   assert.equal(gunzipSync(compressed.body).toString(), identity.body);
+  assert.equal(JSON.parse(identity.body).states.length, 200);
 
   // `gzip;q=0` refuses gzip.
-  const refused = await states('/api/flights', '/', 'GET', {
-    'accept-encoding': 'gzip;q=0',
-  });
+  const refused = await ask({ 'accept-encoding': 'gzip;q=0' });
   assert.equal(refused.headers['content-encoding'], undefined);
   assert.equal(refused.body, identity.body);
-
-  // An upstream rejection is not cached, so it must not carry the previous
-  // snapshot's Content-Encoding.
-  upstreamStatus = 403;
-  now += 60000; // past the 9 s base TTL
-  const rejected = await states('/api/flights', '/', 'GET', {
-    'accept-encoding': 'gzip',
-  });
-  assert.equal(rejected.statusCode, 403);
-  assert.equal(rejected.headers['content-encoding'], undefined);
-  assert.ok(JSON.parse(rejected.body).error, 'a readable error body');
-
-  // A snapshot too old to serve falls back to adsb.lol, which negotiates the
-  // same way.
-  upstreamStatus = 200;
-  snapshotAgeMs = 3600000;
-  now += 60000;
-  const regional = await states('/api/flights', '?lat=30&lon=-97', 'GET', {
-    'accept-encoding': 'gzip',
-  });
-  assert.equal(regional.statusCode, 200);
-  assert.equal(regional.headers['x-flight-source'], 'adsb.lol');
-  assert.equal(regional.headers['content-encoding'], 'gzip');
-  assert.equal(regional.headers.vary, 'Accept-Encoding');
-  assert.equal(
-    JSON.parse(gunzipSync(regional.body).toString()).states.length,
-    200,
-  );
-});
-
-test('OpenSky Basic mode no longer sends username and password: it asks anonymously and warns once', async (t) => {
-  environment(t, {
-    OPENSKY_CLIENT_ID: undefined,
-    OPENSKY_CLIENT_SECRET: undefined,
-    OPENSKY_CREDENTIALS_FILE: undefined,
-    OPENSKY_AUTH_MODE: 'basic',
-    OPENSKY_USERNAME: 'fixture-user',
-    OPENSKY_PASSWORD: 'fixture-password',
-  });
-  const warnings = [];
-  t.mock.method(console, 'warn', (message) => warnings.push(message));
-  const authorizations = [];
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (url.includes('/states/')) {
-      authorizations.push(options.headers.Authorization);
-      return Response.json({ time: Math.floor(Date.now() / 1000), states: [] });
-    }
-    throw Error(`Unexpected URL: ${url}`);
-  });
-  const fresh = await import(
-    `../../server/providers/aircraft/opensky.js?basic=${Math.random()}`
-  );
-  const flights = install(fresh.openSkyProxy());
-  const first = await flights('/api/flights');
-  assert.equal(first.statusCode, 200);
-  assert.equal(first.headers['x-opensky-auth'], 'anon');
-  assert.equal(first.headers['x-opensky-auth-reason'], 'basic_retired');
-  assert.deepEqual(authorizations, [undefined]);
-  assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /retired username\/password sign-in/);
-  assert.ok(!warnings[0].includes('fixture-password'));
-});
-
-test('OpenSky auto mode never falls back to Basic, even when OAuth is rejected', async (t) => {
-  environment(t, {
-    OPENSKY_CLIENT_ID: 'fixture-client',
-    OPENSKY_CLIENT_SECRET: 'fixture-secret',
-    OPENSKY_CREDENTIALS_FILE: undefined,
-    OPENSKY_AUTH_MODE: 'auto',
-    OPENSKY_USERNAME: 'fixture-user',
-    OPENSKY_PASSWORD: 'fixture-password',
-  });
-  t.mock.method(console, 'warn', () => {});
-  t.mock.method(console, 'log', () => {});
-  t.mock.method(console, 'error', () => {});
-  const authorizations = [];
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (url.includes('/token'))
-      return Response.json({ access_token: 'fixture-token', expires_in: 1800 });
-    if (url.includes('/states/')) {
-      authorizations.push(options.headers.Authorization);
-      return new Response('', { status: 401 });
-    }
-    if (url.includes('/lat/')) return regionalFallback();
-    throw Error(`Unexpected URL: ${url}`);
-  });
-  const fresh = await import(
-    `../../server/providers/aircraft/opensky.js?auto=${Math.random()}`
-  );
-  await install(fresh.openSkyProxy())('/api/flights', '?lat=30&lon=-97');
-  assert.deepEqual(authorizations, ['Bearer fixture-token']);
 });
 
 test('retired military history refuses without upstream I/O while validating identifiers', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => {
     assert.fail('retired history must not contact the upstream');
   });
-  const route = install(providers.trackBackfillProxies());
+  const route = install(providers.militaryTrackProxy());
   for (const hex of ['abc123', 'abc456']) {
     const response = await route('/api/military/track', '?hex=' + hex);
     assert.equal(response.statusCode, 503);
@@ -751,23 +386,23 @@ test('retired military history refuses without upstream I/O while validating ide
   );
 });
 
-test('global aircraft snapshots coalesce cold and expired callers and clear rejected flights', async (t) => {
-  environment(t, { OPENSKY_AUTH_MODE: 'anon' });
+test('aircraft snapshots coalesce cold and expired callers and clear rejected flights', async (t) => {
   t.mock.method(console, 'warn', () => {});
   t.mock.method(console, 'error', () => {});
   let now = Date.now();
   t.mock.method(Date, 'now', () => now);
-  for (const kind of ['opensky', 'military']) {
+  for (const kind of ['flights', 'military']) {
     const module =
-      kind === 'opensky'
+      kind === 'flights'
         ? await import(
-            `../../server/providers/aircraft/opensky.js?coalesce=${Math.random()}`
+            `../../server/providers/aircraft/flights.js?coalesce=${Math.random()}`
           )
         : await import('../../server/providers/aircraft/adsb-lol.js');
     const request = install(
-      kind === 'opensky' ? module.openSkyProxy() : module.adsbLolProxy(),
+      kind === 'flights' ? module.flightsProxy() : module.adsbLolProxy(),
     );
-    const route = kind === 'opensky' ? '/api/flights' : '/api/military';
+    const route = kind === 'flights' ? '/api/flights' : '/api/military';
+    const query = kind === 'flights' ? '?lat=30&lon=-97' : '/';
     let calls = 0;
     let release;
     let blocked;
@@ -776,10 +411,7 @@ test('global aircraft snapshots coalesce cold and expired callers and clear reje
       calls++;
       await blocked;
       if (fail) throw new Error('fixture connection failed');
-      return Response.json(
-        { time: now / 1000, states: [], ac: [] },
-        { headers: { 'x-rate-limit-remaining': '5000' } },
-      );
+      return Response.json({ now: now / 1000, ac: [] });
     });
     for (const phase of ['cold', 'expired', 'failed', 'recovered']) {
       now += 13000;
@@ -788,86 +420,14 @@ test('global aircraft snapshots coalesce cold and expired callers and clear reje
         release = resolve;
       });
       const before = calls;
-      const pending = Array.from({ length: 5 }, () => request(route));
+      const pending = Array.from({ length: 5 }, () => request(route, query));
       await new Promise(setImmediate);
       assert.equal(calls - before, 1, `${kind} ${phase}: one refresh starts`);
       release();
       const responses = await Promise.all(pending);
-      assert.equal(calls - before, fail && kind === 'opensky' ? 2 : 1);
+      assert.equal(calls - before, 1);
       assert.ok(responses.every((res) => res.statusCode === 200));
       assert.ok(responses.every((res) => res.body === responses[0].body));
     }
   }
-});
-
-test('OpenSky 5xx retains dated last-good data, cancels error bodies and cools down before recovery', async (t) => {
-  environment(t, { OPENSKY_AUTH_MODE: 'anon' });
-  let now = Date.now();
-  t.mock.method(Date, 'now', () => now);
-  for (const status of [502, 503, 504]) {
-    const module = await import(
-      `../../server/providers/aircraft/opensky.js?server-error=${status}`
-    );
-    const request = install(module.openSkyProxy());
-    let fail = false;
-    let calls = 0;
-    let cancelled = false;
-    t.mock.method(globalThis, 'fetch', async () => {
-      calls++;
-      if (fail)
-        return new Response(
-          new ReadableStream({
-            cancel() {
-              cancelled = true;
-            },
-          }),
-          { status },
-        );
-      return Response.json(
-        { time: now / 1000, states: [] },
-        { headers: { 'x-rate-limit-remaining': '5000' } },
-      );
-    });
-    const good = await request('/api/flights');
-    now += 10000;
-    fail = true;
-    const stale = await request('/api/flights');
-    assert.equal(stale.statusCode, 200);
-    assert.equal(stale.body, good.body);
-    assert.equal(stale.headers['x-opensky-cache'], 'STALE');
-    assert.equal(
-      stale.headers['x-opensky-auth-reason'],
-      `upstream_http_${status}_serving_stale`,
-    );
-    assert.equal(stale.headers['x-opensky-stale-seconds'], '10');
-    assert.equal(cancelled, true);
-    const cooling = await request('/api/flights');
-    assert.equal(cooling.body, good.body);
-    assert.equal(
-      cooling.headers['x-opensky-auth-reason'],
-      `upstream_http_${status}_serving_stale`,
-    );
-    assert.equal(calls, 2);
-    now += 16000;
-    fail = false;
-    assert.equal(
-      (await request('/api/flights')).headers['x-opensky-cache'],
-      'MISS',
-    );
-    assert.equal(calls, 3);
-  }
-  const coldModule =
-    await import('../../server/providers/aircraft/opensky.js?cold-server-error');
-  let calls = 0;
-  t.mock.method(globalThis, 'fetch', async () => {
-    calls++;
-    return new Response('<html>failure</html>', { status: 503 });
-  });
-  const cold = install(coldModule.openSkyProxy());
-  for (let i = 0; i < 2; i++) {
-    const response = await cold('/api/flights');
-    assert.equal(response.statusCode, 503);
-    assert.match(JSON.parse(response.body).error, /OpenSky/);
-  }
-  assert.equal(calls, 1);
 });

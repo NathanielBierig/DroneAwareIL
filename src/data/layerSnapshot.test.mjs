@@ -149,12 +149,12 @@ test('a disabled layer is off even when leftover stats would read stale', () => 
       id: 'flights',
       name: 'Live Flights',
       enabled: false,
-      source: 'OpenSky Network',
+      source: 'Flights',
       stats: {
         stale: true,
         count: 12,
         lastUpdate: NOW - 240_000,
-        source: 'OpenSky Network',
+        source: 'Flights',
       },
     },
     { now: NOW },
@@ -175,19 +175,19 @@ test('an enabled stale layer carries age, source, and a mechanical note', () => 
         stale: true,
         count: 12,
         lastUpdate: NOW - 240_000,
-        source: 'OpenSky Network',
+        source: 'Flights',
       },
     },
     { now: NOW },
   );
   assert.equal(snap.feedState, 'stale');
-  assert.equal(snap.source, 'OpenSky Network');
+  assert.equal(snap.source, 'Flights');
   assert.equal(snap.ageSec, 240);
   assert.equal(snap.ageLabel, '4m ago');
   const envelope = feedProvenanceEnvelope([snap], { now: NOW });
   assert.equal(envelope.overall, 'stale');
   assert.match(envelope.note, /Live Flights is STALE/);
-  assert.match(envelope.note, /OpenSky Network/);
+  assert.match(envelope.note, /Flights/);
   assert.match(envelope.note, /4m ago/);
   assert.match(envelope.note, /do not describe this as live/i);
 });
@@ -264,7 +264,7 @@ test('view-state rows keep the existing identity fields and add feedState', () =
         count: 9,
         lastUpdate: 42,
         error: null,
-        source: 'OpenSky Network',
+        source: 'Flights',
       },
     },
     { now: NOW },
@@ -276,7 +276,7 @@ test('view-state rows keep the existing identity fields and add feedState', () =
     count: 9,
     error: null,
     feedState: 'nominal',
-    source: 'OpenSky Network',
+    source: 'Flights',
     lastUpdate: 42,
   });
 });

@@ -8,7 +8,7 @@ import {
 } from './contract.js';
 import { readAdsbVerticalRateFpm } from '../adsbFields.js';
 
-const openSkyId = (row) =>
+const stateVectorId = (row) =>
   Array.isArray(row) ? cleanText(row[0]).toLowerCase() : '';
 
 /** The aircraft (lowercase ICAO) a state-vector snapshot's `estimatedByIcao` names. */
@@ -25,9 +25,9 @@ function estimatedIds(payload) {
 }
 const EMPTY_IDS = new Set();
 
-/** Normalize the OpenSky state-vector route, including its regional fallback. */
-export function normalizeOpenSkyAircraft(row) {
-  const id = openSkyId(row);
+/** Normalize one state vector, the row format of /api/flights. */
+export function normalizeStateVector(row) {
+  const id = stateVectorId(row);
   if (!id || !coordinates(row[6], row[5])) return null;
   return {
     id,
@@ -98,20 +98,20 @@ export function normalizeReadsbAircraft(row, snapshotTimeMs) {
 }
 
 /**
- * OpenSky allows null longitude/latitude for a contact that is still
+ * A state vector has null longitude/latitude for a contact that is still
  * broadcasting. Strict nulls also reject rows truncated before the position.
  */
-function openSkyUnpositionedId(row) {
+function stateVectorUnpositionedId(row) {
   return Array.isArray(row) && row[5] === null && row[6] === null
-    ? openSkyId(row)
+    ? stateVectorId(row)
     : '';
 }
 
-export function openSkySnapshot(
+export function stateVectorSnapshot(
   payload,
   {
-    source = 'OpenSky Network',
-    coverage = 'worldwide upstream snapshot',
+    source = 'Flights',
+    coverage = 'upstream snapshot',
     now = Date.now(),
     stale = false,
   } = {},
@@ -119,7 +119,7 @@ export function openSkySnapshot(
   const admitted = admitRecords(
     payload?.states,
     (row) => {
-      const record = normalizeOpenSkyAircraft(row);
+      const record = normalizeStateVector(row);
       const statuses = payload?.emergencyByIcao;
       if (record && statuses && Object.hasOwn(statuses, record.id))
         record.emergency = cleanText(statuses[record.id]).toLowerCase() || null;
@@ -134,8 +134,8 @@ export function openSkySnapshot(
         record.estimated = true;
       return record;
     },
-    'OpenSky',
-    openSkyUnpositionedId,
+    'Flights',
+    stateVectorUnpositionedId,
   );
   const observedAtMs = epoch(payload?.time, 1000);
   const ageMs = observedAtMs == null ? null : Math.max(0, now - observedAtMs);
@@ -194,42 +194,6 @@ export function readsbSnapshot(
     stale,
     freshness: observedAtMs == null ? 'unknown' : stale ? 'stale' : 'current',
   };
-}
-
-/** Track altitude remains barometric; renderers choose a visual ground fallback. */
-export function normalizeAircraftTrack(
-  rows,
-  { baseTimeMs = 0, readsb = false } = {},
-) {
-  if (!Array.isArray(rows)) return [];
-  return rows.flatMap((row) => {
-    if (!Array.isArray(row)) return [];
-    const latitude = finite(row[1]),
-      longitude = finite(row[2]);
-    const offset = finite(row[0]);
-    const observedAtMs =
-      offset == null ? null : epoch(baseTimeMs + offset * 1000);
-    if (
-      !coordinates(latitude, longitude) ||
-      observedAtMs == null ||
-      observedAtMs <= 0
-    )
-      return [];
-    const altitude = finite(row[3]);
-    return [
-      {
-        latitude,
-        longitude,
-        observedAtMs,
-        baroAltitudeM:
-          altitude == null ? null : altitude * (readsb ? 0.3048 : 1),
-        ellipsoidAltitudeM: null,
-        onGround: readsb
-          ? cleanText(row[3]).toLowerCase() === 'ground'
-          : row[5] === true,
-      },
-    ];
-  });
 }
 
 /** Known source identities are useful for classification even without positions. */

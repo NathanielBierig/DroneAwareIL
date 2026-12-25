@@ -5,7 +5,7 @@
  * Emergency squawks are ICAO-standard worldwide: 7500 unlawful interference,
  * 7600 radio failure, 7700 general emergency. readsb (adsb.lol) also reports
  * `emergency`, "a superset of the 7x00 squawks": none, general, lifeguard,
- * minfuel, nordo, unlawful, downed, reserved. OpenSky state vectors carry the
+ * minfuel, nordo, unlawful, downed, reserved. State vectors carry the
  * squawk only.
  *
  * The status is what the transponder broadcast in THIS poll, never a finding:

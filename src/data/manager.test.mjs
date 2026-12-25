@@ -3,7 +3,7 @@
 // The bug: toggle() awaits the layer's init() + first update() before arming the
 // polling interval. A second toggle during that window used to interleave — the
 // disable branch ran mid-enable, the interval was armed AFTER the user turned the
-// layer off, and a subsequent enable armed a SECOND interval → 2× poll → OpenSky
+// layer off, and a subsequent enable armed a SECOND interval → 2× poll → feed
 // 429. The fix serializes toggles per-entry and re-checks enabled after the awaits.
 //
 // Pure test: the manager only calls the layer module's lifecycle methods and (when

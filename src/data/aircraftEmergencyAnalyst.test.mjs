@@ -4,7 +4,7 @@ import { aircraftEmergency } from './aircraftEmergency.js';
 // and billboard and model tint regressions.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openSkySnapshot } from '../sources/live/index.js';
+import { stateVectorSnapshot } from '../sources/live/index.js';
 import { FlightRecords } from '../layers/flights/records.js';
 import { mapAnalystRecord as mapFlight } from './flights.js';
 import { normalizeAdsbLolPointResponse } from './adsbLolFallback.js';
@@ -23,7 +23,7 @@ test('fallback status belongs to the first valid admitted aircraft row', () => {
         { ...valid, emergency: status === 'general' ? 'none' : 'general' },
       ],
     });
-    const snapshot = openSkySnapshot(payload, { now: NOW_MS });
+    const snapshot = stateVectorSnapshot(payload, { now: NOW_MS });
     assert.equal(snapshot.records.length, 1);
     assert.equal(snapshot.records[0].emergency, status);
     assert.equal(snapshot.records[0].latitude, 30);
@@ -71,9 +71,9 @@ test('real civil fallback preserves ADS-B emergency and priority, then clears', 
     assert.equal(
       payload.states[0].length,
       18,
-      'fallback vectors retain the OpenSky shape',
+      'fallback vectors retain the state-vector shape',
     );
-    const [observation] = openSkySnapshot(payload, { now: NOW_MS }).records;
+    const [observation] = stateVectorSnapshot(payload, { now: NOW_MS }).records;
     const result = mapFlight(
       aircraft.hex,
       store.receive(observation, receiveContext).meta,
@@ -85,10 +85,10 @@ test('real civil fallback preserves ADS-B emergency and priority, then clears', 
   }
 });
 
-// OpenSky /states/all: [icao24, callsign, origin_country, time_position,
+// A state vector: [icao24, callsign, origin_country, time_position,
 // last_contact, lon, lat, baro_alt, on_ground, velocity, true_track,
 // vertical_rate, sensors, geo_alt, squawk, spi, position_source, category].
-const OPENSKY = {
+const STATE_VECTORS = {
   time: NOW_MS / 1000,
   states: [
     [
@@ -115,7 +115,7 @@ const OPENSKY = {
 };
 
 function civilAnalystRecord() {
-  const [row] = openSkySnapshot(OPENSKY, { now: NOW_MS }).records;
+  const [row] = stateVectorSnapshot(STATE_VECTORS, { now: NOW_MS }).records;
   const store = new FlightRecords({
     geoidHeight: () => 0,
     cachedGroundFloor: () => null,
@@ -131,7 +131,7 @@ function civilAnalystRecord() {
   return mapFlight(row.id, meta);
 }
 
-test('OpenSky 7700 names its squawk and contact time', () => {
+test('a state-vector 7700 names its squawk and contact time', () => {
   const civil = civilAnalystRecord();
 
   assert.equal(civil.emergency, true);
@@ -142,7 +142,7 @@ test('OpenSky 7700 names its squawk and contact time', () => {
     civil.emergencyBroadcast,
     'broadcasting squawk 7700 (general emergency)',
   );
-  assert.equal(civil.lastContactAtMs, NOW_MS - 3000, 'OpenSky last_contact');
+  assert.equal(civil.lastContactAtMs, NOW_MS - 3000, 'last_contact');
 });
 
 test('fallback missing contact age retains known contact through the real converter', () => {
@@ -158,7 +158,7 @@ test('fallback missing contact age retains known contact through the real conver
   };
   const receive = (row) =>
     store.receive(
-      openSkySnapshot(
+      stateVectorSnapshot(
         normalizeAdsbLolPointResponse({ now: NOW_MS, ac: [row] }),
         { now: NOW_MS },
       ).records[0],
@@ -181,7 +181,7 @@ test('one omitted ADS-B status poll is retained; explicit none and changed squaw
   };
   const receive = (row) =>
     store.receive(
-      openSkySnapshot(
+      stateVectorSnapshot(
         normalizeAdsbLolPointResponse({ now: NOW_MS, ac: [row] }),
         { now: NOW_MS },
       ).records[0],

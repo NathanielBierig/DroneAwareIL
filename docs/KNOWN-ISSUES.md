@@ -77,17 +77,12 @@ Status: Open (source limits, by design)
 
 ---
 
-### OpenSky mode could briefly show a new military aircraft
-Status: Open (mode is off; close this before `GEV_OPENSKY` is ever switched on)
+### The military filter knows only what adsb.lol marks
+Status: Open (limit of the source)
 
-- With OpenSky off, as on the live site, `/api/flights` comes from adsb.lol and
-  the server drops every record marked military before the browser sees it. The
-  adsb.lol fallback used in OpenSky mode drops them too.
-- OpenSky's own records carry no military mark, so the server cannot drop them.
-  Only the browser's lookup hides them, and a military aircraft first seen
-  between two lookups could show until the next one.
-- Marks are adsb.lol's own: an aircraft it does not mark cannot be dropped in
-  either mode.
+- `/api/flights` comes only from adsb.lol, and the server drops every record
+  marked military from the same read, before the browser sees it.
+- Marks are adsb.lol's own: an aircraft it does not mark cannot be dropped.
 
 ---
 
@@ -100,8 +95,6 @@ Context:
 - Proxy middleware previously allowed broader error/internal surface area and looser upstream handling.
 - Current `main` includes hardened proxy behavior in `vite.config.js`:
   - Error payloads are sanitized.
-  - OpenSky cache stores successful responses only.
-  - OpenSky token refresh is coalesced.
 
 Validation target:
 - `vite.config.js`

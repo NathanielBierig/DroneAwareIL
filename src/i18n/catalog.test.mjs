@@ -163,7 +163,7 @@ test('unmarkedScript finds literals that reach the page without t/tn/msg', () =>
   assert.deepEqual(texts("el.title = mode === 'Auto mode' ? a : b;"), []);
   assert.deepEqual(texts("// el.textContent = 'Old copy';"), []);
   assert.deepEqual(
-    texts("// i18n-ignore: product name\nel.textContent = 'OpenSky';"),
+    texts("// i18n-ignore: product name\nel.textContent = 'Cesium';"),
     [],
   );
 });

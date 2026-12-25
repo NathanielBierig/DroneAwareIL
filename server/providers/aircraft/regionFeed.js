@@ -1,8 +1,8 @@
 import { readResponseJsonCapped } from '../common/http.js';
 
 // One adsb.lol read of the whole coverage region, shared by the flights layer,
-// the military filter and the GNSS layer. Used while OpenSky is off, so the
-// number of upstream reads depends on the clock and never on visitors.
+// the military filter and the GNSS layer, so the number of upstream reads
+// depends on the clock and never on visitors.
 
 const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 8 * 1024 * 1024;
