@@ -20,38 +20,78 @@ function readKey(file) {
   return KEY_PATTERN.test(text) ? text : null;
 }
 
+const REPAIR_DEADLINE_MS = 2000;
+const REPAIR_PAUSE_MS = 10;
+
+/** Windows reports these while another process deletes, replaces or reads the
+ * same file. They can also be a real permission failure, so they are retried
+ * only until the repair deadline and then reported as they are. */
+const BUSY_CODES = new Set(['EPERM', 'EACCES', 'EBUSY']);
+const isBusy = (error) => BUSY_CODES.has(error.code);
+
+const pauseCell = new Int32Array(new SharedArrayBuffer(4));
+const pause = () => Atomics.wait(pauseCell, 0, 0, REPAIR_PAUSE_MS);
+
+/** Run `step`, again while the file is busy; at the deadline its error stands. */
+function retryWhileBusy(step, deadline) {
+  for (;;) {
+    try {
+      return step();
+    } catch (error) {
+      if (!isBusy(error) || Date.now() >= deadline) throw error;
+      pause();
+    }
+  }
+}
+
+/** The key another repair published, or null when there is none to read yet. */
+function publishedKey(file) {
+  try {
+    return readKey(file);
+  } catch (error) {
+    if (isBusy(error)) return null;
+    throw error;
+  }
+}
+
 /** Serialize malformed-file repair; ordinary first creation still uses link(). */
-function repairKey(file, tmp, key) {
+function repairKey(file, tmp, key, log) {
   const lock = `${file}.repair-lock`;
-  const deadline = Date.now() + 2000;
-  const pause = new Int32Array(new SharedArrayBuffer(4));
+  const deadline = Date.now() + REPAIR_DEADLINE_MS;
   let fd;
   for (;;) {
     try {
       fd = fs.openSync(lock, 'wx', 0o600);
       break;
     } catch (error) {
-      if (error.code !== 'EEXIST') throw error;
+      // A lock being deleted on Windows is refused as busy, not as existing.
+      if (error.code !== 'EEXIST' && !isBusy(error)) throw error;
       // Another repair may already have published a usable key.
-      const winner = readKey(file);
+      const winner = publishedKey(file);
       if (winner) return winner;
       if (Date.now() >= deadline) {
+        if (isBusy(error)) throw error;
         throw Object.assign(new Error('panel key repair is busy'), {
           code: 'ETIMEDOUT',
         });
       }
-      Atomics.wait(pause, 0, 0, 10);
+      pause();
     }
   }
   try {
     // A repair completed between our earlier read and acquiring the lock.
-    const winner = readKey(file);
+    const winner = retryWhileBusy(() => readKey(file), deadline);
     if (winner) return winner;
-    fs.renameSync(tmp, file);
+    retryWhileBusy(() => fs.renameSync(tmp, file), deadline);
     return key;
   } finally {
     fs.closeSync(fd);
-    fs.rmSync(lock, { force: true });
+    try {
+      retryWhileBusy(() => fs.rmSync(lock, { force: true }), deadline);
+    } catch (error) {
+      // Throwing here would discard the shared key this repair agreed on.
+      log(`panel key repair lock not removed (${error.code || error.message})`);
+    }
   }
 }
 
@@ -106,7 +146,7 @@ export function sharedPanelKey({
       if (error.code !== 'EEXIST') throw error;
       const winner = readKey(file);
       if (winner) return winner;
-      return repairKey(file, tmp, key);
+      return repairKey(file, tmp, key, log);
     }
   } catch (error) {
     log(notShared(error));

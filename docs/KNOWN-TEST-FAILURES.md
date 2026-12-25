@@ -10,6 +10,8 @@ Total 16. Gate for our work: no NEW failures versus this list. Fixed on the way:
 
 Flaky under full-suite load (passes alone, with and without our changes): `src/tools/mcpPanelKey.test.mjs` "concurrent malformed-file repairs return the same persisted key".
 
+**Fix awaiting a Windows check (2026-12-25, issue 69).** Seen again on Windows, about 1 run in 5 even alone: two keys instead of one. Likely cause, not proven: Windows can answer `EPERM`, `EACCES` or `EBUSY` while another process deletes the repair lock or reads the key file, and `repairKey` in `server/mcp/panelKey.js` only retried `EEXIST`. It now retries those codes inside the same two-second deadline and then reports the real error. New tests inject the codes; they fail on the old code. Keep this entry until the test has passed many times in a row on Windows.
+
 Also flaky under full-suite load (added 2026-12-11): `src/data/analystEngine.test.mjs` "ranking 250k rows stays within a budget and yields to the page". It asserts the ranking takes under 400 ms; in the full run of 2026-12-10 it took 700 ms while other suites loaded the machine. Run alone it passes (69/69) on both `main` (2081f3363) and `ticket/ui-restyle`.
 
 ## Added 2026-11-29: four more that already fail on `b4633880c`, the commit this session started from
