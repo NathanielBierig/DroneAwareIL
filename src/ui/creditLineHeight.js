@@ -2,8 +2,8 @@
  * @module ui/creditLineHeight
  * @description Keeps `--credit-line-height` on the page's root at the
  * height of the attribution line at the bottom of the screen, so what sits
- * above it (the HUD's bottom corners) clears it when it wraps onto more
- * lines. The line is the application's own (`#gev-credits`) or the one a
+ * above it (the GNSS note, the language button, the phone sheets) clears it
+ * when it wraps onto more lines. The line is the application's own (`#gev-credits`) or the one a
  * renderer draws inside `#cesium-credits`.
  */
 
@@ -33,6 +33,9 @@ export function trackCreditLineHeight(doc = globalThis.document) {
   };
   const observer = new Observer(update);
   for (const line of lines) observer.observe(line);
+  // The phone layout scales the line, which leaves its own size alone: the
+  // page crossing that width measures it again.
+  observer.observe(root);
   update();
   return () => {
     observer.disconnect();

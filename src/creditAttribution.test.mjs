@@ -1231,7 +1231,7 @@ test('the credit line is never suppressed to make room', () => {
   }
   assert.match(
     css,
-    /body\.ui-clean-view #cesium-credits \{[^}]*bottom: 36px;/,
+    /body\.ui-clean-view #cesium-credits \{[^}]*bottom: 0px;/,
   );
 });
 

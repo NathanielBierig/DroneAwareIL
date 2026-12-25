@@ -202,13 +202,13 @@ body.ui-clean-view #command-dock {
 
 body.ui-clean-view #cesium-credits {
   right: auto;
-  bottom: 36px;
+  bottom: 0px;
   left: 36px;
 }
 
 body.ui-clean-view #gev-credits {
   right: auto;
-  bottom: 36px;
+  bottom: 0px;
   left: 36px;
 }
 

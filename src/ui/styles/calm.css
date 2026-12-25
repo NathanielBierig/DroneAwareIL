@@ -214,72 +214,54 @@
   }
 }
 
-/* The GNSS note on a quiet or spotty live day (ui/gnssNote.js). */
+/* The GNSS note on a quiet or spotty live day (ui/gnssNote.js). It sits right
+   above the credit line and never on it (issue 72): the line's own height
+   (--credit-line-height, ui/creditLineHeight.js) places it, so a line that
+   wraps lifts it. */
 .gnss-note {
+  /* The map between the side panels. The language button stands at its right
+     end, above the credits too: the note stops short of it, or, on a map too
+     narrow for the two side by side, sits above it. Each is a switch: the
+     difference times 999, held between nothing and the full step. */
+  --note-map-width: calc(
+    100vw - var(--note-sidebar) - var(--side-dock-edge, 0px)
+  );
+  --note-sidebar: var(--region-sidebar-width, 440px);
+  --note-lift: clamp(0px, (340px - var(--note-map-width)) * 999, 38px);
+  --note-reserve: clamp(0px, (var(--note-map-width) - 340px) * 999, 6.5rem);
   position: fixed;
-  /* Bottom corner of the map, clear of the layers dock. On desktop `body` is
-     the map pane (region-sidebar.css gives it a transform), so fixed offsets
-     and percentages here are measured from the pane, not the window. */
-  bottom: 56px;
-  right: 12px;
+  /* On desktop `body` is the map pane (region-sidebar.css gives it a
+     transform), so fixed offsets and percentages here are measured from the
+     pane, not the window. */
+  bottom: calc(var(--credit-line-height, 28px) + 6px + var(--note-lift));
+  left: calc(var(--side-dock-edge, 0px) + 12px);
   z-index: 54;
-  max-width: calc(100% - var(--side-dock-edge, 0px) - 24px);
+  /* One slim line when the map has room (issue 51), else it wraps inside the
+     map (issue 53), so the words "Not a clearance" are never cut off. */
+  width: max-content;
+  max-width: calc(
+    100% - var(--side-dock-edge, 0px) - 24px - var(--note-reserve)
+  );
   padding: 2px 10px;
   border: 1px solid #8b5cf6;
   border-radius: 10px;
   background: var(--glass-bg);
   color: var(--text-secondary);
   font: 11px/1.5 var(--font-sans);
+  overflow-wrap: break-word;
   text-align: center;
   pointer-events: none;
+}
+body.region-sidebar-collapsed .gnss-note {
+  --note-sidebar: var(--region-sidebar-strip, 28px);
 }
 .gnss-note[hidden],
 body.gnss-replaying .gnss-note {
   display: none;
 }
+/* Phone: its place is in mobile-shell.css. */
 @media (max-width: 720px) {
-  .gnss-note {
-    top: 72px;
-    bottom: auto;
-    right: auto;
-    left: 12px;
-    max-width: calc(100% - 24px);
-    text-align: start;
-  }
   body:has(#click-hint:not([hidden])) .gnss-note {
-    display: none;
-  }
-}
-
-/* One slim line when the map has room (issue 51). With less room it wraps
-   inside the map instead of running past its right edge into the Conditions
-   panel (issue 53), so the words "Not a clearance" are never cut off. */
-@media (min-width: 1024px) {
-  .gnss-note {
-    width: max-content;
-    overflow-wrap: break-word;
-  }
-}
-
-/* Narrow desktop window: the Conditions sidebar leaves too little map beside
-   the open layers dock, so the dock stops short and the note sits under it. */
-@media (min-width: 721px) and (max-width: 1023px) {
-  body:not(.mobile-shell):not(.region-sidebar-collapsed):not(
-      .gnss-replaying
-    ):has(#data-panel.active:not(.collapsed)):has(#gnss-note:not([hidden]))
-    #left-panel-stack {
-    bottom: 112px !important;
-  }
-  body:not(.mobile-shell):not(.region-sidebar-collapsed):has(
-      #data-panel.active:not(.collapsed)
-    )
-    .gnss-note {
-    right: auto;
-    left: calc(var(--side-dock-strip) + 8px);
-    max-width: min(284px, calc(100% - var(--side-dock-strip) - 16px));
-  }
-  /* The help panel is a full-height overlay in the dock column. */
-  body.help-open:not(.mobile-shell):not(.region-sidebar-collapsed) .gnss-note {
     display: none;
   }
 }

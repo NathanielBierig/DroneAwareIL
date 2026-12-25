@@ -318,14 +318,14 @@ body.ui-clean-view #world-timeline {
   }
 }
 
-/* On phones the bar sits just above the tab bar, with
+/* On phones the bar sits just above the credit line on the tab bar, with
    the track and the speed on a row of their own beneath play and live. */
 body.mobile-shell:has(#world-timeline) {
   --world-timeline-lift: 80px;
 }
 
 body.mobile-shell #world-timeline {
-  bottom: calc(var(--mobile-tab-space) + 6px);
+  bottom: calc(var(--mobile-map-bottom) + 6px);
   flex-wrap: wrap;
   row-gap: 4px;
   height: auto;

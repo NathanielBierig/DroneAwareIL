@@ -5,7 +5,7 @@ body:not(.mobile-shell):not(
   --desktop-dock-width: clamp(400px, 32vw, 460px);
   /* Clear of the attribution line under it, however many lines it wraps
      onto (--credit-line-height, src/ui/creditLineHeight.js). */
-  --desktop-credits-clear: calc(1rem + var(--credit-line-height, 28px) + 6px);
+  --desktop-credits-clear: calc(var(--credit-line-height, 28px) + 6px);
   /* The World Timeline, and the dock and narrow corners placed from it,
      rise over a line wrapped taller than its usual one or two lines. */
   --desktop-dock-bottom: max(74px, calc(var(--desktop-credits-clear) + 2px));
@@ -69,13 +69,13 @@ body:not(.mobile-shell):not(
     display: none;
   }
 
-  /* Align the plain credits with Power Up. The line wraps at every width
-     rather than running under the corner row (Power Up and the language
-     picker), whose side it stays clear of. */
+  /* The credits sit on the bottom edge of the map (issue 72). The line wraps
+     at every width; the corner row (the language picker) and the GNSS note
+     sit above it (side-dock.css, calm.css). */
   :is(#cesium-credits, #gev-credits),
   &:has(#intel-hud[data-variant='minimal'].active)
     :is(#cesium-credits, #gev-credits) {
-    bottom: 1rem;
+    bottom: 0px;
   }
   #gev-credits {
     width: max-content !important;

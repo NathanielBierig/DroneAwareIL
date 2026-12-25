@@ -231,14 +231,22 @@ body.region-sidebar-collapsed #region-sidebar {
    --region-sheet-h is the height in px (also while dragging). The toggle
    button is the grab bar along the sheet's top edge. Down, the sheet sits
    above the world time bar; raised, the time bar steps aside and the sheet
-   sits just above the tab bar. Other sheets (Layers, Search, help) take the
+   sits just above the credit line on the tab bar. Other sheets (Layers,
+   Search, help) take the
    bottom of the screen while open, and this one steps aside for them. */
 @media (max-width: 700px) {
   body {
-    /* Flush on the tab bar (issue 63): both use --mobile-tab-space, so they
-       move together when the safe-area inset or Safari's bars change. */
-    --region-sheet-bottom: var(--mobile-tab-space, 58px);
+    /* Flush on the credit line, which is flush on the tab bar (issues 63 and
+       72): all use --mobile-tab-space, so they move together when the
+       safe-area inset or Safari's bars change. */
+    --region-sheet-bottom: var(--mobile-map-bottom, 80px);
     --region-sheet-grab: 24px;
+    /* The top edge of the grab bar; the GNSS note stands on it
+       (mobile-shell.css). */
+    --region-sheet-top: calc(
+      var(--region-sheet-bottom) + var(--region-sheet-h, 52vh) +
+        var(--region-sheet-grab)
+    );
   }
   /* Down, above the world time bar (about 96px tall), but only while that
      bar shows: it is hidden unless a recorded day replays without the
@@ -247,7 +255,7 @@ body.region-sidebar-collapsed #region-sidebar {
   body.region-sidebar-collapsed.gnss-replaying:not(
       :has(#replay-banner:not([hidden]))
     ) {
-    --region-sheet-bottom: calc(var(--mobile-tab-space, 58px) + 104px);
+    --region-sheet-bottom: calc(var(--mobile-map-bottom, 80px) + 104px);
   }
   #region-sidebar {
     position: fixed;
@@ -300,7 +308,8 @@ body.region-sidebar-collapsed #region-sidebar {
     background: #5c5c63;
   }
   body.region-sheet-dragging #region-sidebar,
-  body.region-sheet-dragging #region-sidebar-toggle {
+  body.region-sheet-dragging #region-sidebar-toggle,
+  body.region-sheet-dragging .gnss-note {
     transition: none;
   }
   body.region-sheet-dragging #region-sidebar-toggle {
@@ -350,8 +359,8 @@ body.region-sidebar-collapsed #region-sidebar {
     display: none;
   }
 
-  /* The map credits stay still in the top strip at every sheet height
-     (issue 64, mobile-shell.css), so the sheet never reaches above it.
+  /* The map credits stay still on the tab bar at every sheet height
+     (issue 72, mobile-shell.css): the sheet stands on them.
      At full height the first-visit click hint steps aside (the sheet
      already answers it). */
   body[data-region-sheet='full'] #click-hint {

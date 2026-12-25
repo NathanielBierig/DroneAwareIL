@@ -86,15 +86,15 @@ test('phone top-bar actions mirror with the logo', () => {
   assert.match(actions, /inset-inline-start: auto;/);
   assert.match(actions, /inset-inline-end: 12px;/);
   assert.doesNotMatch(actions, /(?:^|\s)right:/);
-  // The language toggle ends the top row opposite the credit line, and the
-  // row mirrors in Hebrew (issue 64).
+  // The language toggle ends the top row and the credit line starts on the
+  // tab bar; both mirror in Hebrew (issues 64 and 72).
   const corner = ruleBody(mobile, 'body.mobile-shell #corner-actions');
   assert.match(corner, /inset-inline-end: 10px;/);
   assert.match(corner, /inset-inline-start: auto;/);
   assert.doesNotMatch(corner, /(?:^|\s)(?:left|right):/);
   assert.match(
     mobile,
-    /html\[dir='rtl'\]\s+body\.mobile-shell:not\(\.ui-clean-view\)\s+:is\(#cesium-credits, #gev-credits\) \{\s*right: 8px;\s*left: auto;\s*transform-origin: right top;/,
+    /html\[dir='rtl'\]\s+body\.mobile-shell:not\(\.ui-clean-view\)\s+:is\(#cesium-credits, #gev-credits\) \{\s*right: 8px;\s*left: auto;\s*transform-origin: right bottom;/,
   );
 });
 

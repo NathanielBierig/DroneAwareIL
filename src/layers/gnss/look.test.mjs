@@ -243,9 +243,8 @@ test('the map note is placed from the map pane and clear of the dock', () => {
     'utf8',
   ).replace(/\r\n/g, '\n');
   const rule = css.match(/\n\.gnss-note \{[^}]*\}/)[0];
-  assert.match(rule, /\n\s*right: 12px;/);
+  assert.match(rule, /\n\s*left: calc\(var\(--side-dock-edge, 0px\) \+ 12px\);/);
   assert.match(rule, /max-width:[^;]*--side-dock-edge/);
-  assert.match(css, /#left-panel-stack \{\n\s*bottom: 112px !important;/);
 });
 
 // Issue 56: the share tiers live in one helper, used by the map and the brief.
