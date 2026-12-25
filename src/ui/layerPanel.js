@@ -8,6 +8,7 @@ import { LAYER_NAME_KEYS, sourceLabel } from './layerNames.js';
 export { localizeLayerName } from './layerNames.js';
 import { createWeatherPanel } from './weatherPanel.js';
 import {
+  coverageText,
   translateFeedError,
   translateStatusLine,
   translateStatusMessage,
@@ -643,7 +644,7 @@ export class LayerPanel {
       const detail =
         typeof stats.loadingLabel === 'string' && stats.loadingLabel.trim()
           ? translateStatusLine(stats.loadingLabel.trim())
-          : stats.coverage || ago;
+          : coverageText(stats.coverage) || ago;
       return t('{state} · {source} · {detail}', {
         state: stateLabel,
         source,

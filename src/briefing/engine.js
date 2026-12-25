@@ -539,7 +539,7 @@ function outlookReasons(outlook, now, altitudeM, limits) {
           speed: speedText,
           gust: gustText,
           hours: F.horizonHours,
-          icao: wind.icao,
+          icao: pointName(wind.icao),
           km: Math.round(wind.distanceKm),
         },
       );
@@ -679,6 +679,12 @@ function modelWindNow(outlook, now) {
   return { windKt, gustKt, icao: wind.icao, distanceKm: wind.distanceKm };
 }
 
+/** A model point as shown: an airport code, or our own "GRID 32.5N 34.4E". */
+function pointName(name) {
+  const grid = /^GRID (.+)$/.exec(name ?? '');
+  return grid ? t('GRID {coordinates}', { coordinates: grid[1] }) : name;
+}
+
 function modelWindReasons(model, limits, profile) {
   if (!model) return [];
   const who = whoFor(profile);
@@ -690,7 +696,7 @@ function modelWindReasons(model, limits, profile) {
           'model wind {wind} at 10 m, current hour, model point {icao}, {km} km away',
           {
             wind: modelWindValue,
-            icao: model.icao,
+            icao: pointName(model.icao),
             km: Math.round(model.distanceKm),
           },
         )
@@ -699,7 +705,7 @@ function modelWindReasons(model, limits, profile) {
           {
             wind: modelWindValue,
             gust: kt(model.gustKt),
-            icao: model.icao,
+            icao: pointName(model.icao),
             km: Math.round(model.distanceKm),
           },
         );

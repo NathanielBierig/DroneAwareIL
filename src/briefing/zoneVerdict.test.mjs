@@ -218,7 +218,7 @@ test('the new lines have Hebrew wording', async (t) => {
   const inside = html([restricted]);
   assert.match(inside, /לפי התנאים בלבד, בלי להתחשב באזור/);
   assert.match(inside, /לפי התנאים בלבד מוצגת|ההערכה לפי התנאים בלבד/);
-  assert.match(inside, /מרצפת האזור/);
+  assert.match(inside, /מהגבול התחתון של האזור/);
   assert.match(inside, /Consult NOTAM/);
   for (const zoneStatus of ['unavailable', 'no-data']) {
     const out = assessBriefing({ now: NOW, altitudeM: 120, ...calm, zones: [], zoneStatus });
