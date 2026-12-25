@@ -63,3 +63,9 @@ test('the OpenStreetMap tile credits link to the copyright page', () => {
   ])
     assert.match(read(file), new RegExp(`href="${OSM}"`), file);
 });
+
+test('the briefing page links to the AIP page the CAA named, not the old one', () => {
+  const html = read('briefing.html');
+  assert.match(html, /href="https:\/\/www\.gov\.il\/en\/pages\/electronic-aip"/);
+  assert.doesNotMatch(html, /gov\.il\/he\/pages\/aip/);
+});
