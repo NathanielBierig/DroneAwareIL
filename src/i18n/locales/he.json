@@ -1005,6 +1005,7 @@
   "Lebanon": "לבנון",
   "GNSS coverage in the map region: {observed} of {total} hexes have enough aircraft": "כיסוי GNSS באזור המפה: ב-{observed} מתוך {total} משושים יש מספיק כלי טיס",
   "REPLAY": "הפעלה חוזרת",
+  "Live conditions, not the replayed day.": "תנאים בזמן אמת, לא נתוני היום המוקלט.",
   "Recorded data, not live. Source: adsb.lol history (ODbL).": "נתונים מוקלטים, לא בזמן אמת. מקור: ההיסטוריה של adsb.lol‏ (ODbL).",
   "Replay of {when}. Recorded data, not live.": "הפעלה חוזרת של {when}. נתונים מוקלטים, לא בזמן אמת.",
   "A dated crew report exists for this day (source: {source}). It is a FIR-level report, not a measurement of any one spot.": "קיים דיווח צוות מתוארך ליום זה (מקור: {source}). זהו דיווח ברמת אזור המידע הטיסתי (FIR), לא מדידה של נקודה מסוימת.",
