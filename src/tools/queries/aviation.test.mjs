@@ -200,7 +200,7 @@ test('tracks are ordered and thinned to 200 points', async () => {
   const failing = (status) => ({
     getSnapshot: async () => snapshot([]),
     getTrack: async () => {
-      throw new LiveSourceError('unavailable', `OpenSky HTTP ${status}`, {
+      throw new LiveSourceError('unavailable', `Flights HTTP ${status}`, {
         status,
       });
     },
@@ -262,7 +262,7 @@ test('aircraft info combines type and route lookups', async () => {
 test('live source failures become tool errors with retry guidance', async () => {
   const limited = {
     getSnapshot: async () => {
-      throw new LiveSourceError('limited', 'OpenSky rate limited', {
+      throw new LiveSourceError('limited', 'Flights rate limited', {
         retryAfterMs: 45000,
       });
     },
@@ -277,14 +277,14 @@ test('live source failures become tool errors with retry guidance', async () => 
       error.name === 'ToolError' &&
       error.code === 'retry_later' &&
       error.retryAfterSeconds === 45 &&
-      error.message === 'OpenSky rate limited',
+      error.message === 'Flights rate limited',
   );
 });
 
 test('an aircraft search reports a feed that is down', async () => {
   const down = {
     getSnapshot: async () => {
-      throw new LiveSourceError('unavailable', 'OpenSky HTTP 503');
+      throw new LiveSourceError('unavailable', 'Flights HTTP 503');
     },
   };
   await assert.rejects(
@@ -293,7 +293,7 @@ test('an aircraft search reports a feed that is down', async () => {
       services: { aircraft: down },
     }).call('find_aircraft', { callsign: 'RCH123' }),
     (error) =>
-      error.code === 'unavailable' && error.message === 'OpenSky HTTP 503',
+      error.code === 'unavailable' && error.message === 'Flights HTTP 503',
   );
 });
 
@@ -328,18 +328,18 @@ test('aircraft searches say when a feed that answered is stale', async () => {
   );
 });
 
-test('the real OpenSky source marks an hour-old snapshot stale for searches', async () => {
+test('the real flight source marks an hour-old snapshot stale for searches', async () => {
   const { createFlightSource } =
     await import('../../sources/live/standalone.js');
   const now = Date.UTC(2026, 0, 1, 12);
-  const opensky = createFlightSource({
+  const flights = createFlightSource({
     now: () => now,
     fetchImpl: async () =>
       Response.json({ time: now / 1000 - 3600, states: [] }),
   });
   const result = await composeCatalog({
     tools: coreTools,
-    services: { aircraft: opensky },
+    services: { aircraft: flights },
   }).call('find_aircraft', { callsign: 'UAL1' });
   assert.deepEqual(result.data.stale_feeds, ['civil']);
   assert.match(result.summary, /may be stale\.$/);
@@ -435,11 +435,11 @@ test('aircraft answers carry no breakdown or stats unless asked', async () => {
   );
 });
 
-test('altitude bands require a reported altitude from normalized OpenSky records', async () => {
-  const { normalizeOpenSkyAircraft } =
+test('altitude bands require a reported altitude from normalized state vectors', async () => {
+  const { normalizeStateVector } =
     await import('../../sources/live/aircraft.js');
   const state = (id, baro, geometric) =>
-    normalizeOpenSkyAircraft([
+    normalizeStateVector([
       id,
       'TEST',
       'Test',

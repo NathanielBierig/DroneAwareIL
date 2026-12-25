@@ -26,7 +26,7 @@ test('bizjet + uav classes (2026-08-16 Hangar fleet)', () => {
   assert.equal(classifyAircraft({ typeCode: 'TB2' }), 'uav');
 });
 
-test('category fallback (flights layer path — OpenSky extended int)', () => {
+test('category fallback (flights layer path — state-vector integer)', () => {
   assert.equal(classifyAircraft({ category: 8 }), 'helicopter');
   assert.equal(classifyAircraft({ category: 6 }), 'widebody');
   assert.equal(classifyAircraft({ category: 7 }), 'fastjet');
@@ -77,7 +77,7 @@ test('airport vehicles and ground stations class apart from aircraft', () => {
   assert.equal(classifyAircraft({ category: 'C2' }), 'vehicle');
   for (const category of ['C3', 'C4', 'C5'])
     assert.equal(classifyAircraft({ category }), 'station', category);
-  // OpenSky's integer categories for the same.
+  // State-vector integer categories for the same.
   assert.equal(classifyAircraft({ category: 16 }), 'vehicle');
   assert.equal(classifyAircraft({ category: 17 }), 'vehicle');
   assert.equal(classifyAircraft({ category: 18 }), 'station');

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { globSync, readFileSync } from 'node:fs';
 import { gnssIntegrityProxy } from '../gnssIntegrity.js';
 import { adsbLolProxy } from './adsb-lol.js';
-import { openSkyProxy } from './opensky.js';
-import { trackBackfillProxies } from './tracks.js';
+import { flightsProxy } from './flights.js';
 import { createRegionFeed } from './regionFeed.js';
-import { aircraftFeedFromEnv } from '../aircraftFeed.js';
+import { regionFeedFromEnv } from '../aircraftFeed.js';
 import { createMilitarySource } from '../../../src/sources/live/standalone.js';
 import { createMilitaryRegistry } from '../../../src/layers/aircraft/classification.js';
 
@@ -39,7 +39,7 @@ function install(plugin) {
   };
 }
 
-/** A clock, a fetch that records every upstream call, and the four proxies. */
+/** A clock, a fetch that records every upstream call, and the three proxies. */
 function site(t, env = {}) {
   let clock = 1_800_000_000_000;
   const calls = [];
@@ -55,10 +55,9 @@ function site(t, env = {}) {
       ],
     });
   });
-  const { regionFeed, openSky } = aircraftFeedFromEnv(env);
-  const flights = install(openSkyProxy({ regionFeed }));
+  const regionFeed = regionFeedFromEnv(env);
+  const flights = install(flightsProxy({ regionFeed }));
   const military = install(adsbLolProxy({ regionFeed }));
-  const tracks = install(trackBackfillProxies({ openSky }));
   const gnss = install(
     gnssIntegrityProxy({ regionFeed, monotonicNow: () => clock }),
   );
@@ -66,7 +65,6 @@ function site(t, env = {}) {
     calls,
     flights,
     military,
-    tracks,
     gnss,
     advance: (ms) => (clock += ms),
   };
@@ -88,9 +86,6 @@ async function dayOfVisitors(s) {
   }
 }
 
-const openSkyCalls = (calls) =>
-  calls.filter((c) => c.url.includes('opensky'));
-
 for (const [name, env, limit] of [
   ['with a key', { GEV_ADSBLOL_API_KEY: 'test-key' }, 1000],
   ['without a key', { GEV_GNSS_POLL_SECONDS: '180' }, 500],
@@ -98,7 +93,6 @@ for (const [name, env, limit] of [
   test(`a day of visitors stays inside the adsb.lol limit ${name}`, async (t) => {
     const s = site(t, env);
     await dayOfVisitors(s);
-    assert.equal(openSkyCalls(s.calls).length, 0);
     assert.ok(s.calls.length < limit, `${s.calls.length} reads`);
     assert.ok(s.calls.length > limit / 2, `${s.calls.length} reads`);
     assert.equal(
@@ -164,37 +158,102 @@ test('/api/flights never returns a record marked military, even on first sight',
     reads += 1;
     return Response.json(markedPayload());
   });
-  const { regionFeed, openSky } = aircraftFeedFromEnv({});
-  assert.equal(openSky, false);
-  const flights = install(openSkyProxy({ regionFeed }));
+  const regionFeed = regionFeedFromEnv({});
+  const flights = install(flightsProxy({ regionFeed }));
   // The very first request: no military list was asked for before it.
   assertOnlyCivil(await flights('/api/flights', '?lat=31&lon=35'));
   assert.equal(reads, 1);
 });
 
-test('the adsb.lol fallback of OpenSky mode drops records marked military too', async (t) => {
-  const savedMode = process.env.OPENSKY_AUTH_MODE;
-  process.env.OPENSKY_AUTH_MODE = 'anon';
-  t.after(() => {
-    if (savedMode === undefined) delete process.env.OPENSKY_AUTH_MODE;
-    else process.env.OPENSKY_AUTH_MODE = savedMode;
-  });
-  t.mock.method(console, 'warn', () => {});
-  t.mock.method(globalThis, 'fetch', async (url) =>
-    String(url).includes('opensky')
-      ? new Response('', { status: 503 })
-      : Response.json(markedPayload()),
+test('the read around a view centre drops records marked military too', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json(markedPayload()),
   );
-  // A fresh module, so no snapshot or cooldown of another test is reused.
-  const fresh = await import('./opensky.js?military-fallback');
-  const flights = install(fresh.openSkyProxy());
+  // A fresh module, so no snapshot of another test is reused.
+  const fresh = await import('./flights.js?military-point');
+  const flights = install(fresh.flightsProxy());
   const first = await flights('/api/flights', '?lat=31&lon=35');
-  assert.equal(first.headers['x-opensky-auth-mode-used'], 'adsblol-regional');
+  assert.equal(first.headers['x-feed-cache'], 'MISS');
   assertOnlyCivil(first);
-  // And from the fallback's own cache.
+  // And from its own cache.
   const cached = await flights('/api/flights', '?lat=31&lon=35');
-  assert.equal(cached.headers['x-opensky-cache'], 'HIT');
+  assert.equal(cached.headers['x-feed-cache'], 'HIT');
   assertOnlyCivil(cached);
+});
+
+/** Everything an old deploy may still have set for OpenSky, made up. */
+const OLD_OPENSKY_ENV = {
+  GEV_OPENSKY: 'on',
+  OPENSKY_AUTH_MODE: 'oauth',
+  OPENSKY_CLIENT_ID: 'old-id',
+  OPENSKY_CLIENT_SECRET: 'old-secret',
+  OPENSKY_CREDENTIALS_FILE: '/nowhere/credentials.json',
+  OPENSKY_USERNAME: 'old-user',
+  OPENSKY_PASSWORD: 'old-password',
+};
+
+test('/api/flights only ever asks adsb.lol, which marks military aircraft, whatever is set or fails', async (t) => {
+  for (const [name, value] of Object.entries(OLD_OPENSKY_ENV)) {
+    const before = process.env[name];
+    process.env[name] = value;
+    t.after(() => {
+      if (before === undefined) delete process.env[name];
+      else process.env[name] = before;
+    });
+  }
+  let clock = 1_800_000_000_000;
+  t.mock.method(Date, 'now', () => clock);
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'error', () => {});
+  const answers = {
+    good: () => Response.json(markedPayload()),
+    empty: () => Response.json({ now: clock, ac: [] }),
+    'too many requests': () => new Response('', { status: 429 }),
+    'server error': () => new Response('', { status: 503 }),
+    'not a snapshot': () => Response.json({}),
+    offline: () => {
+      throw new Error('offline');
+    },
+  };
+  for (const [name, answer] of Object.entries(answers))
+    for (const shared of [true, false]) {
+      const asked = [];
+      t.mock.method(globalThis, 'fetch', async (url) => {
+        asked.push(new URL(url));
+        return answer();
+      });
+      const { flightsProxy: fresh } = await import(
+        `./flights.js?only-adsb-lol=${name}-${shared}`
+      );
+      const flights = install(
+        fresh(shared ? { regionFeed: regionFeedFromEnv(process.env) } : {}),
+      );
+      // First sight, then after every cache and wait has run out.
+      for (let i = 0; i < 3; i += 1) {
+        const result = await flights('/api/flights', '?lat=31&lon=35');
+        if (name === 'good') assertOnlyCivil(result);
+        clock += 5 * 60 * 60_000;
+      }
+      assert.equal(asked.length, 3, `${name}: every round asked upstream`);
+      for (const url of asked) {
+        assert.equal(url.origin, 'https://api.adsb.lol', name);
+        assert.match(url.pathname, /^\/v2\/lat\//, name);
+      }
+    }
+});
+
+test('no shipped code can reach OpenSky, whose records carry no military mark', () => {
+  const root = new URL('../../../', import.meta.url);
+  const files = globSync('{server,src,build,scripts}/**/*.{js,mjs,vue,sh}', {
+    cwd: root,
+  }).filter((file) => !file.endsWith('.test.mjs'));
+  assert.ok(files.length > 500, `${files.length} files read`);
+  const named = files.filter((file) =>
+    /opensky-network|OPENSKY_|GEV_OPENSKY/.test(
+      readFileSync(new URL(file, root), 'utf8'),
+    ),
+  );
+  assert.deepEqual(named, []);
 });
 
 /** One made-up record with every kind of field the feed sends. */
@@ -247,7 +306,7 @@ test('/api/military from the shared region read sends ids and nothing else', asy
           status: 503,
         }),
   );
-  const { regionFeed } = aircraftFeedFromEnv({});
+  const regionFeed = regionFeedFromEnv({});
   const military = install(adsbLolProxy({ regionFeed }));
   idsOnly(await military('/api/military'), ['aaaaa1']);
   // The last good read, once upstream fails and it counts as stale.
@@ -378,42 +437,21 @@ test('a failed read is not retried early and old data expires', async (t) => {
   await assert.rejects(feed.read(), { status: 429 });
 });
 
-test('OpenSky stays off with credentials set, unless switched on', async (t) => {
-  const env = {
-    OPENSKY_CLIENT_ID: 'id',
-    OPENSKY_CLIENT_SECRET: 'secret',
-    OPENSKY_CREDENTIALS_FILE: '/nowhere.json',
-  };
-  assert.equal(aircraftFeedFromEnv(env).openSky, false);
-  assert.ok(aircraftFeedFromEnv(env).regionFeed);
-  const on = aircraftFeedFromEnv({ ...env, GEV_OPENSKY: 'on' });
-  assert.equal(on.openSky, true);
-  assert.equal(on.regionFeed, null);
-  const s = site(t, env);
-  const track = await s.tracks('/api/flights/track', '?icao24=abc123');
-  assert.equal(track.status, 503);
-  assert.equal(s.calls.length, 0);
-});
-
-test('the military and backup flight routes send the adsb.lol key', async (t) => {
+test('the military route and the read around a view centre send the adsb.lol key', async (t) => {
   const saved = process.env.GEV_ADSBLOL_API_KEY;
   process.env.GEV_ADSBLOL_API_KEY = 'test-key';
-  process.env.OPENSKY_AUTH_MODE = 'anon';
   t.after(() => {
-    delete process.env.OPENSKY_AUTH_MODE;
     if (saved === undefined) delete process.env.GEV_ADSBLOL_API_KEY;
     else process.env.GEV_ADSBLOL_API_KEY = saved;
   });
   t.mock.method(console, 'warn', () => {});
   const keys = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (String(url).includes('opensky'))
-      return new Response('', { status: 503 });
     keys.push(options.headers['x-api-key']);
     return Response.json({ now: Date.now(), ac: [] });
   });
   await install(adsbLolProxy())('/api/military');
-  await install(openSkyProxy())('/api/flights', '?lat=31&lon=35');
+  await install(flightsProxy())('/api/flights', '?lat=31&lon=35');
   assert.deepEqual(keys, ['test-key', 'test-key']);
 });
 

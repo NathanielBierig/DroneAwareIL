@@ -102,7 +102,7 @@ export class FlightRecords {
     } = observation;
 
     this.missingPolls.delete(icao24);
-    // Sticky merge: OpenSky intermittently drops callsign/velocity/track for
+    // Sticky merge: the feed intermittently drops callsign/velocity/track for
     // aircraft it still positions — hold last-known-good instead of
     // regressing to the ICAO hex / a 0° (north) heading. Bounded by the
     // MISSING_POLL_LIMIT eviction below, which deletes the whole entry.
@@ -160,7 +160,7 @@ export class FlightRecords {
     // route-plausibility, and follow-camera range heuristics. It is
     // NEVER overwritten or renamed. Where the aircraft actually RENDERS
     // on the ellipsoidal globe is a SEPARATE value (renderAltitudeM,
-    // below) — geo_altitude when OpenSky reports it (already WGS84
+    // below) — geo_altitude when the feed reports it (already WGS84
     // ellipsoidal), else baro+geoid as a visual fallback, else ground
     // surface when parked. `Cartesian3.fromDegrees` gets renderAltitudeM,
     // never `alt` directly.
@@ -287,7 +287,7 @@ export class FlightRecords {
     // ground so it can never dive below the mesh. Round 3 (Austin
     // fleet-underground): baro can read BELOW an elevated field — SWA696
     // showed 450 ft at Austin's 542 ft field elevation — and rollout/taxi
-    // traffic that OpenSky hasn't flagged on_ground yet renders from that
+    // traffic that the feed hasn't flagged on_ground yet renders from that
     // baro, so the whole fleet sat buried at AUS in 2D. Clamping every
     // global contact would need unbounded terrain resolution; instead the
     // clamp covers the TRACKED contact (always) plus every low contact
@@ -315,7 +315,7 @@ export class FlightRecords {
     const groundFlipped =
       !!prevMeta && (prevMeta.onGround === true) !== onGround;
     // Store flight metadata for click-to-track labels
-    // OpenSky's integer category, or a feed's ADS-B emitter category ("C1").
+    // A state vector's integer category, or a feed's ADS-B emitter category ("C1").
     const cat = stickyCategory(category, prevMeta?.category);
     const nextCallsign = stickyText(callsign, prevMeta?.callsign);
     // A route (and its airline) belongs to the callsign it was looked up for;
@@ -370,7 +370,7 @@ export class FlightRecords {
       klass: classifyAircraft({ typeCode, category: cat }),
       turnRateDps: prevMeta?.turnRateDps || 0,
       verticalRate: stickyNumber(vertical_rate, prevMeta?.verticalRate, null),
-      // Analyst seam: OpenSky origin_country (state[2]) — additive, sticky
+      // Analyst seam: origin_country (state[2]) — additive, sticky
       // like callsign so a transient blank row doesn't blank the field.
       originCountry:
         stickyText(origin_country, prevMeta?.originCountry) || null,
@@ -390,7 +390,7 @@ export class FlightRecords {
         observation.emergency === undefined
           ? (prevMeta?.missingEmergencyPolls ?? 0) + 1
           : 0,
-      // OpenSky distinguishes the last position epoch from the last
+      // The feed distinguishes the last position epoch from the last
       // transponder message. The fleet coast horizon uses this actual
       // contact time so a temporarily old position does not hard-freeze
       // while fresh velocity/track messages are still arriving.
@@ -410,7 +410,7 @@ export class FlightRecords {
       routeCallsign: routeHeld ? airframe.routeCallsign : null,
       // Planespotters photo of the tracked airframe (Core asks it directly).
       photo: airframe?.photo ?? null,
-      // The RAW poll fix lat/lon (this tick's OpenSky state-vector
+      // The RAW poll fix lat/lon (this tick's state-vector
       // coords, pre-dead-reckon) — kept distinct from the continuously
       // dead-reckoned billboard position for any consumer that needs the
       // actual reported fix.
@@ -496,7 +496,7 @@ export class FlightRecords {
 const EMITTER_CATEGORY = /^[A-D][0-7]$/;
 
 /**
- * A contact's category, kept across polls that omit it: OpenSky's integer
+ * A contact's category, kept across polls that omit it: a state vector's integer
  * category or an ADS-B emitter category string, else the last one, else null.
  * @param {*} next
  * @param {*} prev
@@ -525,7 +525,7 @@ const groundModelCaches = new WeakMap();
 
 /**
  * Whether an emitter category is a surface one: a vehicle or an obstacle
- * (ADS-B C1 to C5, OpenSky 16 to 20).
+ * (ADS-B C1 to C5, state-vector 16 to 20).
  * @param {string|number|null} category
  * @returns {boolean}
  */
@@ -538,7 +538,7 @@ function groundCategory(category) {
  * Whether an aircraft of this type, emitter category and callsign is drawn
  * with a model built standing on the ground (catalog category `other`: an
  * airport vehicle, a ground station's mast). A surface emitter category
- * (C1 to C5, OpenSky 16 to 20) always is. Otherwise, before the set loads,
+ * (C1 to C5, state-vector 16 to 20) always is. Otherwise, before the set loads,
  * whether the type is one a feed gives ground vehicles and stations.
  * Answered once per type, category and callsign rule matched.
  * @param {object|null} set The loaded fleet model set.

@@ -1,9 +1,8 @@
 export { LiveSourceError, readSnapshotTimeline } from './contract.js';
 export {
-  normalizeOpenSkyAircraft,
+  normalizeStateVector,
   normalizeReadsbAircraft,
-  normalizeAircraftTrack,
-  openSkySnapshot,
+  stateVectorSnapshot,
   readsbSnapshot,
   readsbIdentities,
 } from './aircraft.js';

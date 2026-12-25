@@ -36,8 +36,7 @@ Open `http://localhost:4173`. Before sending a PR run `npm run build`, `npm test
   dev server** (default `http://localhost:4173`). To target another instance,
   run `npm run test:track -- --url <app-url>` (or
   `node scripts/track-regression.mjs --url <app-url>`). It does not depend on
-  live OpenSky / adsb.lol (those are optional or rate-limited
-  locally); it installs a persistent `fetch` shim that returns synthetic
+  live adsb.lol (it is rate-limited); it installs a persistent `fetch` shim that returns synthetic
   aircraft in the exact upstream payload shapes the layers parse.
 - **`npm run build`** — production Vite build. No server or credentials
   required; it validates that the client bundle compiles cleanly.

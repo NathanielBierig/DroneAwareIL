@@ -21,7 +21,7 @@ const row = (id, error) =>
   LayerPanel.prototype._buildMetaText({
     id,
     enabled: true,
-    stats: { status: 'unavailable', error, source: 'OpenSky' },
+    stats: { status: 'unavailable', error, source: 'Flights' },
   });
 const chipLabel = (label) =>
   localizeLoadingPresentation({

@@ -64,14 +64,6 @@ export const KEY_SETUP_KEYS = Object.freeze([
     tier: 'free',
     clientExposed: true,
   }),
-  Object.freeze({
-    id: 'opensky',
-    title: 'OPENSKY', // i18n-ignore: provider product name
-    unlocks: msg('More flight-polling credits (anonymous works without)'),
-    getUrl: 'https://opensky-network.org',
-    envVars: Object.freeze(['OPENSKY_CLIENT_ID', 'OPENSKY_CLIENT_SECRET']),
-    tier: 'free',
-  }),
 ]);
 
 /** Hostnames a Provider Settings request may arrive under or originate from. */

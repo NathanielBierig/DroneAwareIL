@@ -45,9 +45,11 @@ test('real dev and built-preview servers serve provider JSON and terminate unkno
     AISSTREAM_API_KEY: '',
     GOOGLE_MAPS_API_KEY: '',
     GOOGLE_MAPS_SERVER_API_KEY: '',
-    OPENSKY_AUTH_MODE: 'anon',
-    OPENSKY_CLIENT_ID: '',
-    OPENSKY_CLIENT_SECRET: '',
+    // Left over on an old deploy: ignored (OpenSky was removed, issue 78).
+    GEV_OPENSKY: 'on',
+    OPENSKY_AUTH_MODE: 'oauth',
+    OPENSKY_CLIENT_ID: 'old-id',
+    OPENSKY_CLIENT_SECRET: 'old-secret',
   })) {
     const before = process.env[name];
     process.env[name] = value;
@@ -60,10 +62,7 @@ test('real dev and built-preview servers serve provider JSON and terminate unkno
   t.mock.method(globalThis, 'fetch', async (raw, options) => {
     const url = new URL(raw);
     if (url.hostname === '127.0.0.1') return nativeFetch(raw, options);
-    assert.ok(
-      ['opensky-network.org', 'api.adsb.lol'].includes(url.hostname),
-      url.origin,
-    );
+    assert.equal(url.origin, 'https://api.adsb.lol');
     return Response.json({
       time: Math.floor(Date.now() / 1000),
       states: [],
@@ -96,6 +95,7 @@ test('real dev and built-preview servers serve provider JSON and terminate unkno
     try {
       for (const [route, status] of [
         ['/api/flights', 200],
+        ['/api/flights/track?icao24=abc123', 404],
         ['/api/military', 200],
         ['/api/adsbdb/type/invalid', 400],
         ['/api/gnss-integrity?lat=invalid', 400],

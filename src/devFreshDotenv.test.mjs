@@ -71,7 +71,6 @@ test('dev-fresh passes names-only boot provenance before resolving file fallback
   assert.ok(capture >= 0 && capture < dotenvResolution, 'parent-shell provenance must be captured first');
   for (const name of [
     'GOOGLE_MAPS_API_KEY', 'CESIUM_ION_TOKEN',
-    'OPENSKY_CLIENT_ID', 'OPENSKY_CLIENT_SECRET',
   ]) {
     assert.match(source, new RegExp(`KEY_SETUP_EXTERNAL_KEYS\\+=\\(${name}\\)`));
   }
@@ -126,7 +125,7 @@ bashTest('the external-keys provenance block survives set -u keyless and joins n
   const keyless = await run('bash', ['-c', probe], { env: { PATH: process.env.PATH } });
   assert.equal(keyless.stdout, '');
   const keyed = await run('bash', ['-c', probe], {
-    env: { PATH: process.env.PATH, CESIUM_ION_TOKEN: 'x', OPENSKY_CLIENT_ID: 'y' },
+    env: { PATH: process.env.PATH, GOOGLE_MAPS_API_KEY: 'x', CESIUM_ION_TOKEN: 'y' },
   });
-  assert.equal(keyed.stdout, 'CESIUM_ION_TOKEN,OPENSKY_CLIENT_ID');
+  assert.equal(keyed.stdout, 'GOOGLE_MAPS_API_KEY,CESIUM_ION_TOKEN');
 });

@@ -4,7 +4,7 @@ import {
   GNSS_WINDOW_MS,
   normalizeGnssAircraft,
 } from '../../src/layers/gnss/records.js';
-import { adsbLolFallbackAnchor } from './aircraft/opensky.js';
+import { adsbLolFallbackAnchor } from './aircraft/flights.js';
 import { createGnssWindowStore } from './gnssWindowStore.js';
 import { smallCellsNear } from './gnssSmallHexes.js';
 import { coalesceProxyRequest, readResponseJsonCapped } from './common/http.js';
@@ -115,7 +115,7 @@ export function gnssIntegrityProxy({
   // adsb.lol API key (issue 30); null reads without one. local.js sets it from
   // adsbLolKeyFromEnv.
   apiKey = null,
-  // The shared region read (aircraft/regionFeed.js), used while OpenSky is off:
+  // The shared region read (aircraft/regionFeed.js):
   // every view then reads the same snapshot.
   regionFeed = null,
   // Server-side poller (ticket 25): null is off; an object turns it on, with

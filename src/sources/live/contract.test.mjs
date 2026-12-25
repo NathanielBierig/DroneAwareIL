@@ -4,7 +4,7 @@ import {
   createFlightSource,
   createMilitarySource,
   normalizeReadsbAircraft,
-  openSkySnapshot,
+  stateVectorSnapshot,
   readsbSnapshot,
   readSnapshotTimeline,
 } from './index.js';
@@ -30,7 +30,7 @@ const response = (payload, headers = {}, status = 200) =>
   Response.json(payload, { headers, status });
 
 test('civil observations retain identity, separate altitude datums and source epochs', () => {
-  const snapshot = openSkySnapshot(
+  const snapshot = stateVectorSnapshot(
     { time: now / 1000 - 130, states: [aircraft] },
     { now, source: 'Test source', coverage: 'regional' },
   );
@@ -43,7 +43,7 @@ test('civil observations retain identity, separate altitude datums and source ep
   assert.equal(snapshot.ageMs, 130000);
   assert.equal(snapshot.freshness, 'stale');
   assert.equal(snapshot.coverage, 'regional');
-  const missing = openSkySnapshot(
+  const missing = stateVectorSnapshot(
     { states: [[...aircraft.slice(0, 3), null, null, ...aircraft.slice(5)]] },
     { now },
   );
@@ -55,31 +55,32 @@ test('civil observations retain identity, separate altitude datums and source ep
 test('mixed-invalid and duplicate admissions are explicitly incomplete; all-invalid rejects', () => {
   const invalid = [...aircraft];
   invalid[5] = 181;
-  const partial = openSkySnapshot({ states: [aircraft, invalid, aircraft] });
+  const partial = stateVectorSnapshot({
+    states: [aircraft, invalid, aircraft],
+  });
   assert.equal(partial.records.length, 1);
   assert.equal(partial.complete, false);
   assert.equal(partial.rejectedCount, 2);
-  assert.throws(() => openSkySnapshot({ states: [invalid] }), {
+  assert.throws(() => stateVectorSnapshot({ states: [invalid] }), {
     code: 'malformed',
   });
-  assert.throws(() => openSkySnapshot({}), { code: 'malformed' });
-  assert.equal(openSkySnapshot({ states: [] }).complete, true);
+  assert.throws(() => stateVectorSnapshot({}), { code: 'malformed' });
+  assert.equal(stateVectorSnapshot({ states: [] }).complete, true);
 });
 
-test('position-less OpenSky rows are seen, not missing; malformed rows stay incomplete', () => {
-  // OpenSky's spec allows null longitude/latitude; every live /states/all
-  // carries such rows.
+test('position-less state vectors are seen, not missing; malformed rows stay incomplete', () => {
+  // A contact still broadcasting may have a null longitude/latitude.
   const unpositioned = ['DEF456', ...aircraft.slice(1)];
   unpositioned[5] = null;
   unpositioned[6] = null;
-  const snapshot = openSkySnapshot({ states: [aircraft, unpositioned] });
+  const snapshot = stateVectorSnapshot({ states: [aircraft, unpositioned] });
   assert.equal(snapshot.records.length, 1);
   assert.equal(snapshot.complete, true);
   assert.deepEqual([...snapshot.retainIds], ['def456']);
   assert.equal(snapshot.rejectedCount, 1);
   const malformed = [...aircraft];
   malformed[5] = 181;
-  const garbled = openSkySnapshot({
+  const garbled = stateVectorSnapshot({
     states: [aircraft, unpositioned, malformed],
   });
   assert.equal(garbled.complete, false);
@@ -91,14 +92,17 @@ test('position-less OpenSky rows are seen, not missing; malformed rows stay inco
     ['DEF456'],
     null,
   ])
-    assert.equal(openSkySnapshot({ states: [aircraft, row] }).complete, false);
+    assert.equal(
+      stateVectorSnapshot({ states: [aircraft, row] }).complete,
+      false,
+    );
   // Repeated position-less rows stay complete.
-  const repeated = openSkySnapshot({
+  const repeated = stateVectorSnapshot({
     states: [aircraft, unpositioned, unpositioned],
   });
   assert.equal(repeated.complete, true);
   // A feed with no positions at all still cannot prove absence.
-  assert.throws(() => openSkySnapshot({ states: [unpositioned] }), {
+  assert.throws(() => stateVectorSnapshot({ states: [unpositioned] }), {
     code: 'malformed',
   });
 });
@@ -195,7 +199,7 @@ test('readsb vertical rate falls back to the GNSS rate when no baro rate is sent
   );
 });
 
-test('construction is inert; adapters preserve routes, viewport query, cache epoch and history datum', async () => {
+test('construction is inert; adapters preserve routes, viewport query and cache epoch', async () => {
   const requests = [];
   const fetchImpl = async (url, init) => {
     requests.push({ url, init });
@@ -207,8 +211,6 @@ test('construction is inert; adapters preserve routes, viewport query, cache epo
           'x-flight-coverage': '250 nm regional',
         },
       );
-    if (url.startsWith('/api/flights/track'))
-      return response({ path: [[now / 1000 - 30, 30, -97, 1000, 45, false]] });
     if (url === '/api/military')
       return response(
         { ac: [{ hex: 'abc123', lat: 30, lon: -97, seen_pos: 15 }] },
@@ -231,15 +233,14 @@ test('construction is inert; adapters preserve routes, viewport query, cache epo
   assert.equal(requests[0].init.signal, signal);
   assert.equal(snapshot.source, 'adsb.lol');
   assert.equal(snapshot.coverage, '250 nm regional');
-  assert.equal((await civil.getTrack('abc123')).records[0].baroAltitudeM, 1000);
+  // The feed keeps no history: the layer uses its own trail, and asks nothing.
+  assert.equal(civil.getTrack, undefined);
   const mil = await military.getSnapshot();
   assert.equal(mil.observedAtMs, now - 60000);
   assert.equal(mil.records[0].positionTimeMs, now - 75000);
   assert.equal(mil.stale, true);
   assert.equal(military.getTrack, undefined);
-  assert.ok(
-    requests.every(({ url }) => !url.startsWith('/api/military/track')),
-  );
+  assert.ok(requests.every(({ url }) => !url.includes('/track')));
 });
 
 test('cancellation after slow body parsing rejects even with a transport that ignores abort', async () => {
@@ -284,7 +285,7 @@ test('out-of-range source epochs do not reach Date or globe time constructors', 
   const row = [...aircraft];
   row[3] = 1e100;
   row[4] = 1e100;
-  const snapshot = openSkySnapshot({ time: 1e100, states: [row] });
+  const snapshot = stateVectorSnapshot({ time: 1e100, states: [row] });
   assert.equal(snapshot.observedAtMs, null);
   assert.equal(snapshot.records[0].positionTimeMs, null);
   assert.equal(snapshot.records[0].contactTimeMs, null);
@@ -333,12 +334,16 @@ test('identity lookup validates its response and honors body-parse cancellation'
   });
 });
 
-test('squawks are validated and omitted OpenSky status differs from an explicit ADS-B clear', () => {
+test('squawks are validated and an omitted status differs from an explicit ADS-B clear', () => {
   const squawking = [...aircraft, '7700'];
-  const civil = openSkySnapshot({ states: [squawking] }, { now }).records[0];
+  const civil = stateVectorSnapshot({ states: [squawking] }, { now })
+    .records[0];
   assert.equal(civil.squawk, '7700');
   assert.equal(civil.emergency, undefined);
-  assert.equal(openSkySnapshot({ states: [aircraft] }).records[0].squawk, null);
+  assert.equal(
+    stateVectorSnapshot({ states: [aircraft] }).records[0].squawk,
+    null,
+  );
   const mil = normalizeReadsbAircraft(
     { hex: 'abc123', lat: 30, lon: -97, squawk: '7600', emergency: 'NORDO' },
     now,
@@ -467,7 +472,7 @@ test('a source declares a timeline only with a coverage reader and a positive st
 
 test('aircraft a feed names as estimated are marked estimated, and only those', () => {
   const row = (id) => [id, 'TEST1', 'US', 1, 1, -77, 39, 1000, false, 100, 90];
-  const vectors = openSkySnapshot({
+  const vectors = stateVectorSnapshot({
     time: 1,
     states: [row('abc123'), row('def456')],
     estimatedByIcao: ['ABC123', 'zzz999'],
@@ -475,7 +480,7 @@ test('aircraft a feed names as estimated are marked estimated, and only those', 
   assert.equal(vectors[0].estimated, true);
   assert.equal('estimated' in vectors[1], false);
   assert.equal(
-    'estimated' in openSkySnapshot({ states: [row('abc123')] }).records[0],
+    'estimated' in stateVectorSnapshot({ states: [row('abc123')] }).records[0],
     false,
   );
   const rows = readsbSnapshot(
@@ -493,7 +498,7 @@ test('aircraft a feed names as estimated are marked estimated, and only those', 
 
 test('a type sent alongside the state vectors becomes the record type code', () => {
   const row = (id) => [id, 'TEST1', 'US', 1, 1, -77, 39, 1000, false, 100, 90];
-  const snapshot = openSkySnapshot({
+  const snapshot = stateVectorSnapshot({
     time: 1,
     states: [row('abc123'), row('def456')],
     typeByIcao: { abc123: ' ec45 ', zzz999: 'B738' },
@@ -501,7 +506,7 @@ test('a type sent alongside the state vectors becomes the record type code', () 
   assert.equal(snapshot.records[0].typeCode, 'EC45');
   assert.equal(snapshot.records[1].typeCode, null);
   assert.equal(
-    openSkySnapshot({ states: [row('abc123')] }).records[0].typeCode,
+    stateVectorSnapshot({ states: [row('abc123')] }).records[0].typeCode,
     null,
   );
 });
