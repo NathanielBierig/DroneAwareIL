@@ -4052,13 +4052,6 @@ and unreachable upstream (502/504) separately from road geometry.
   ones. The pre-ledger base is accepted only at its known source blob; unknown
   historical shapes fail closed.
   Pull-request CI runs this check against `origin/main`.
-- `scripts/qa-layer-token-twochar.mjs` simulates exhaustion of the earlier
-  digit slots and injects a no-network `00` layer only into isolated dev-browser
-  responses. It proves encoding, a cold-recipient reload, restoration, explicit
-  OFF, and legacy-token compatibility. This is synthetic
-  end-to-end evidence, not production allocation: `00` remains unreserved until
-  the first eligible real layer receives it after the free digits through the
-  normal allocation process and passes its own application share/reload check.
 - The initial restore has one terminal promise spanning the camera flight,
   visual/map/panel callback work, every production layer result, and the
   destination-scoped selected-subject Follow result. Hash writes remain
@@ -4856,12 +4849,6 @@ During orbit replay, the camera continues following the selected vehicle but eas
 - `tools/pano-pinhole.mjs`: equirectangular-to-pinhole reprojection.
 - `tools/sat-ortho.mjs`: Map Tiles ortho stitch and centered crop with georef corners.
 - `scripts/track-regression.mjs`: headless real-app regression harness for aircraft tracking/model/detection invariants (`npm run test:track`).
-- `scripts/qa-map-source-tray.mjs`: browser proof for the four-source Map Source
-  tray — presentation, keyboard disclosure, responsive bounds, unpinned
-  auto-dismiss, ACQUIRING status, and retired/unknown stack-id restore
-  (`QA_BASE_URL=http://localhost:4173 npm run qa:map-source-tray`). Add
-  `-- --keyless` to force the no-ion-token expectations on a keyed server; both
-  invocations are gates.
 
 ## Maintenance Rule
 

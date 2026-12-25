@@ -170,8 +170,7 @@
        `#command-dock #control-panel .dock-popover-content { width:
        var(--dock-presets-open) }`, which is 34rem here. Without this override
        the tray renders 544 px wide inside a 480 px viewport and hangs off the
-       left edge — pinned by the 480 px bounds assert in
-       `scripts/qa-map-source-tray.mjs`. */
+       left edge. */
     width: var(--dock-popover-mobile-width);
     right: calc(
       (

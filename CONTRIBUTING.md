@@ -73,7 +73,7 @@ head -40 scripts/qa-gnss.mjs  # what this runnable gate proves and how to run it
 Runnable gate entrypoints document what they assert and how to invoke them.
 Most need a dev server; some also need a specific provider key or port. Follow
 the entrypoint's header rather than assuming every matching file accepts the
-same arguments. Some have an `npm run` alias, such as `qa:map-source-tray`.
+same arguments.
 Some still name upstream layers this map removed (issues 68 and 69) and need updating
 before use.
 

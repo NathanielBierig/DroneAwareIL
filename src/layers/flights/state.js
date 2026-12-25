@@ -97,7 +97,7 @@ export function createFlightState({ source, services }) {
 
   flightState._detectionObjects = new Map();
 
-  /** DEV-only explicit-position contacts used by qa-focus-evidence.mjs. */
+  /** DEV-only explicit-position contacts for focus evidence. */
 
   flightState._focusEvidenceIds = new Set();
 

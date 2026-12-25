@@ -13,7 +13,7 @@ Last updated: 2026-12-24. One page on purpose: keep it short and move old detail
 - Old share links open. Retired, never reused: layer tokens `q`, `d`, `6`, `7`, panel 7, field 29 (`docs/SHARE-LINK-FORMAT.md`, "Retired parts").
 - The military filter still fails closed; `militaryHidden.test.mjs` is unchanged.
 - First load (production build, 1440x900, English): compressed 4.73 MB to 4.55 MB, JavaScript 2.95 MB to 2.78 MB. The app's own main file: 3,282 kB to 2,766 kB (982 to 826 kB compressed). Most of the rest is Cesium.
-- `scripts/qa-*.mjs`: 26 more removed: 15 needed removed features, 11 failed the same way on `main` (2 crashed; the owner approved deleting the other 9 on 2026-12-25). `qa-stub-boot` had its list of removed layers trimmed and runs. 34 files left: 4 helpers, 4 that work, 19 that did not pass or could not run properly in the cloud session, 7 not run.
+- `scripts/qa-*.mjs`: 31 more removed; each needed removed features, or failed the same way on `main` (owner approved, 2026-12-25). `qa-stub-boot` and `qa-perf` had their removed-layer parts cut. 29 files left, 4 of them helpers. Some of the rest need live feeds, a real GPU or repair; `qa-wind-canvas` fails on one check (the particle count does not drop when the window shrinks), with the wind code unchanged from `main`.
 - Checked on production builds of this branch and of `main` side by side: 375x812, 846x1004, 1440x900, English and Hebrew, intro card, map, and a click on a (made-up) plane. Layout and computed styles match. Not checked: live feeds (blocked here), a real phone, the live site.
 
 ## Upstream layers removed, issue 68 (merged 2026-12-24)
