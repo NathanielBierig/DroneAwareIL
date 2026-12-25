@@ -534,6 +534,12 @@ const englishOf = (text) => text.slice(text.indexOf('|') + 1);
 /** A translation with nothing to show: t() falls back to English for it. */
 const blank = (value) => value.trim() === '';
 
+/**
+ * Forms for exactly one or two may write the number as a word and leave out
+ * {count}: Hebrew says "אזור אחד" and "לפני יומיים", not "1 אזור".
+ */
+const SPELLED_COUNT = new Set(['one', 'two']);
+
 /** Words to read, beyond {placeholders}, codes and punctuation. */
 const hasLetters = (value) => /\p{L}{2}/u.test(value.replace(/\{[^}]*\}/g, ''));
 
@@ -574,7 +580,13 @@ export function checkCatalog(
           errors.push(`"${text}" lacks the "${category}" form`);
         else if (blank(form))
           errors.push(`"${text}" [${category}] is empty: translate it`);
-        else if (placeholders(form) !== placeholders(text))
+        else if (
+          placeholders(form) !== placeholders(text) &&
+          !(
+            SPELLED_COUNT.has(category) &&
+            placeholders(`${form}{count}`) === placeholders(text)
+          )
+        )
           errors.push(`"${text}" [${category}] placeholders differ: ${form}`);
         else if (english.has(form) && hasLetters(form))
           stillEnglish.push(category);

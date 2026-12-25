@@ -136,6 +136,16 @@ export function translateFeedError(text) {
     .join(STATUS_SEPARATOR);
 }
 
+/** Where the flights feed covers, as our server names it (X-Flight-Coverage). */
+export function coverageText(text) {
+  const match = /^(\d+)nm region(al fallback)?$/.exec(text ?? '');
+  if (!match) return text;
+  const values = { radius: match[1] };
+  return match[2]
+    ? t('{radius}nm regional fallback', values)
+    : t('{radius}nm region', values);
+}
+
 /** A status line of " · " joined pieces in the UI language, piece by piece. */
 export function translateStatusLine(text) {
   return text

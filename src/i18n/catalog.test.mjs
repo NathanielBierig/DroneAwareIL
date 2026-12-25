@@ -71,6 +71,24 @@ test('checkCatalog reports missing, stale, placeholder and plural problems', () 
   assert.equal(result.errors.length, 2);
 });
 
+test('checkCatalog lets the form for one or two write the count as a word', () => {
+  const fixture = new Map([
+    ['{count} zones near {place}', { plural: true, one: '{count} zone near {place}' }],
+  ]);
+  const errors = (forms) =>
+    checkCatalog('he', { '{count} zones near {place}': forms }, fixture).errors;
+  const other = '{count} אזורים ליד {place}';
+  assert.deepEqual(
+    errors({ one: 'אזור אחד ליד {place}', two: 'שני אזורים ליד {place}', other }),
+    [],
+  );
+  assert.equal(errors({ one: 'אזור אחד', two: other, other }).length, 1);
+  assert.equal(
+    errors({ one: other, two: other, other: 'אזורים ליד {place}' }).length,
+    1,
+  );
+});
+
 test('checkCatalog reports a translation left in English unless it is allowed', () => {
   const fixture = new Map([
     ['Bloom', { plural: false }],
