@@ -188,14 +188,8 @@ export function createTesting({
     return parts.tracking._applyPendingTrackingRestore();
   }
 
-  /** Set the exact Cockpit subject through the production state transition for focused tests. */
-
-  function _setCockpitDetectionSubjectForTest(active, subjectId = null) {
-    parts.tracking._applyCockpitState({ active, subjectId });
-  }
-
   /** Evaluate whether the TRACKED contact draws as its model, through the
-   *  production predicate (the fleet's rule; cockpit/TR-3B-suppressed). */
+   *  production predicate (the fleet's rule). */
 
   function _trackedModelRegimeActiveForTest() {
     return parts.tracking._trackedModelRegimeActive();
@@ -300,7 +294,6 @@ export function createTesting({
     _armFlightTrackingRestoreForTest,
     _pendingFlightTrackingRestoreForTest,
     _applyPendingFlightTrackingRestoreForTest,
-    _setCockpitDetectionSubjectForTest,
     _trackedModelRegimeActiveForTest,
     _updateTrackedModelForTest,
     _trackedBillboardColorForTest,

@@ -1,5 +1,5 @@
 /* Sonar is an opt-in visual style over any HUD layout (Display > HUD >
-   Sonar). Off by default; cockpit mode and reduced motion keep the map still. */
+   Sonar). Off by default; reduced motion keeps the map still. */
 
 .hud-sonar {
   display: none;
@@ -76,7 +76,6 @@
   display: none;
 }
 
-:root[data-cyber-sonar='on'] body.cockpit-mode #intel-hud .hud-sonar,
 :root[data-cyber-sonar='on'] #intel-hud:not(.active) .hud-sonar {
   display: none;
 }

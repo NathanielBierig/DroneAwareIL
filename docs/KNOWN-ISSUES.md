@@ -49,9 +49,6 @@ Status: Open (owner-accepted 2026-07-08, documented)
   a few stragglers take one more poll.
 - **Born-grounded first poll:** a contact first seen on the ground with no altitude
   data renders at the geoid for ≤1 poll until its floor cell warms.
-- Verify floor-placement behavior with `scripts/qa-floor-verify.mjs` against a
-  running local app; set `QA_BASE_URL` when it is not on the default port
-  (`http://localhost:4173`).
 
 ---
 
@@ -77,6 +74,20 @@ Status: Open (source limits, by design)
   until it does.
 - Native hardware GPU behavior of the wind and weather renderers is not yet
   verified.
+
+---
+
+### OpenSky mode could briefly show a new military aircraft
+Status: Open (mode is off; close this before `GEV_OPENSKY` is ever switched on)
+
+- With OpenSky off, as on the live site, `/api/flights` comes from adsb.lol and
+  the server drops every record marked military before the browser sees it. The
+  adsb.lol fallback used in OpenSky mode drops them too.
+- OpenSky's own records carry no military mark, so the server cannot drop them.
+  Only the browser's lookup hides them, and a military aircraft first seen
+  between two lookups could show until the next one.
+- Marks are adsb.lol's own: an aircraft it does not mark cannot be dropped in
+  either mode.
 
 ---
 

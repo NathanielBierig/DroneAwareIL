@@ -82,8 +82,7 @@ pitch), data layers, visual style, map imagery, and an aircraft to follow. `crea
 `viewToParams` and `viewFromParams` write and read it in the share-link
 format the app restores, and `viewUrl` gives the address that opens it. The
 style names are the ones share links use; a retired style (`snow`) is read
-as `normal`. An aircraft's `follow` may ask for its cockpit view
-(`cockpit: true`); links cannot carry that and open the app following it.
+as `normal`.
 
 A view can also carry `annotations`, the marks the app's `annotate_map`
 action draws (pins, highlights, areas, arrows, routes and labels at a place
@@ -157,7 +156,7 @@ changes the view by posting `{ type: 'gev:view', id, view }` to the frame.
 The app applies it through its own actions (style, map, exactly the view's
 layers, annotations, then the followed entity, retried until its layer has
 it, or the camera when nothing is followed or the entity is not there yet,
-since a camera flight would end the follow; then cockpit view when asked) and
+since a camera flight would end the follow) and
 answers `{ type: 'gev:view-applied', id, ok, steps }` to the origin that
 sent the view. It posts `{ type: 'gev:ready' }` once it can take views, and
 only its parent page can send them. See `src/app/embed.js`.
@@ -234,7 +233,6 @@ and the development server's internal routes. See SECURITY.md.
 | `get_weather` | `weather` | Current conditions at a place or point |
 | `get_weather_map` | `weatherMaps` | The latest NOAA radar, satellite or lightning map image over an area |
 | `get_wind` | `wind` | GFS or IFS model wind 10 m above ground at a location |
-| `find_infrastructure` | `infrastructure` | OpenStreetMap datacenters or dams in an area, nearest first (ODbL) |
 | `get_regional_brief` | `regional` | What and where a location is, its weather and recent headlines |
 | `get_terrain_height` | `terrain` | Ground, geoid and ellipsoid heights at up to 20 points |
 | `get_map_features` | `features` | Administrative areas, named places or monuments at a location (needs Overpass) |

@@ -46,7 +46,6 @@ import {
   profileForDensity,
   viewScaleForAltitude,
 } from './detectionPolicy.js';
-import { detectionBracketOpacity } from './detectionPresentation.js';
 import { SurfaceOcclusion } from './detectionOcclusion.js';
 import { rendererOf } from '../render/rendererOf.js';
 import {
@@ -128,8 +127,7 @@ const BILL_FAR_SCALE = 0.5;
  *
  * The banner ("DENSE VIS:15 SRC:1036 DENS:100% ELASTIC 0.4ms") is engine
  * telemetry, but it painted for every user: CRT/NVG/FLIR auto-enable detection,
- * so an orange debug readout was the first thing a visitor saw, colliding with
- * the cockpit callsign block. It is kept — the same numbers also ship
+ * so an orange debug readout was the first thing a visitor saw. It is kept — the same numbers also ship
  * programmatically via `getDetectionDiagnostics()` — but now defaults OFF and
  * paints only under `?detectDebug=1`.
  *
@@ -311,10 +309,6 @@ let _suspendReason = '';
 let _enableTime = 0;
 /** @type {number} Cached monospace glyph advance width (px); measured once on first draw. */
 let _charWidth = 0;
-/** @type {boolean} Whether Cockpit view currently owns the viewport. */
-let _cockpitActive = false;
-/** @type {((event: CustomEvent) => void)|null} */
-let _cockpitModeListener = null;
 
 /**
  * Initializes detection inside the shared world-overlay host and stores
@@ -326,12 +320,6 @@ let _cockpitModeListener = null;
  * @param {Function} onModeChange - Callback invoked with the new mode label string on mode changes.
  */
 export function initDetection(viewer, layers, onModeChange) {
-  if (_cockpitModeListener && typeof window !== 'undefined') {
-    window.removeEventListener(
-      'gev:cockpit-mode-changed',
-      _cockpitModeListener,
-    );
-  }
   _hostLane?.unregister?.();
   _calloutLane?.unregister?.();
   _layers = layers;
@@ -358,13 +346,6 @@ export function initDetection(viewer, layers, onModeChange) {
     target: 'shared',
   });
   _hostSurface = _hostLane.surface;
-  _cockpitModeListener = (event) => {
-    _cockpitActive = event?.detail?.active === true;
-    _hostLane?.requestPaint();
-  };
-  if (typeof window !== 'undefined') {
-    window.addEventListener('gev:cockpit-mode-changed', _cockpitModeListener);
-  }
 
   setDetectionStyle('normal');
   _syncSurfaceVisibility();
@@ -374,14 +355,6 @@ export function initDetection(viewer, layers, onModeChange) {
 /** Release the host lane and all retained detection runtime state. */
 export function destroyDetection() {
   _clearCyberSonarRenderTimer();
-  if (_cockpitModeListener && typeof window !== 'undefined') {
-    window.removeEventListener(
-      'gev:cockpit-mode-changed',
-      _cockpitModeListener,
-    );
-  }
-  _cockpitModeListener = null;
-  _cockpitActive = false;
   _debugBanner = false;
   if (_hostSurface) _hostSurface.style.display = 'none';
   _hostLane?.unregister?.();
@@ -1288,7 +1261,6 @@ function _drawOverlay(frame) {
   const sonarActive = isCyberSonarActive();
   const cyberMapActive = isCyberMapThemeActive();
   const sonarSampler = createCyberSonarSampler(width, height, now);
-  const bracketPresentationOpacity = detectionBracketOpacity(_cockpitActive);
   const shouldSolve =
     _labelSolveDirty || now - _lastLabelSolveAt >= LABEL_SOLVE_INTERVAL_MS;
   const calloutOcclusionRects = frame.uiRects;
@@ -1326,7 +1298,6 @@ function _drawOverlay(frame) {
       candidateCount: 0,
       observationCount: 0,
       visibleCount: 0,
-      bracketPresentationOpacity,
       labelBudget: 0,
       labelsByLayer: {},
       labeledKeys: [],
@@ -1655,7 +1626,7 @@ function _drawOverlay(frame) {
   for (const bands of bracketPaths.values()) {
     for (const entry of bands) {
       if (!entry) continue;
-      _ctx.globalAlpha = fade * entry.alpha * bracketPresentationOpacity;
+      _ctx.globalAlpha = fade * entry.alpha;
       _ctx.strokeStyle = entry.color;
       _ctx.stroke(entry.path);
     }
@@ -1712,7 +1683,6 @@ function _drawOverlay(frame) {
       visibleCount,
       bracketOpacityCounts,
       aircraftBracketSectors,
-      bracketPresentationOpacity,
       protectedVisibleCount,
       collectiveLabelBudget: collectiveBudget,
       ambientLabelBudget: ambientBudget,
@@ -1752,7 +1722,6 @@ function _drawOverlay(frame) {
     _lastDiagnostics.visibleCount = visibleCount;
     _lastDiagnostics.bracketOpacityCounts = bracketOpacityCounts;
     _lastDiagnostics.aircraftBracketSectors = aircraftBracketSectors;
-    _lastDiagnostics.bracketPresentationOpacity = bracketPresentationOpacity;
     _lastDiagnostics.protectedVisibleCount = protectedVisibleCount;
   }
 

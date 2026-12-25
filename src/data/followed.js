@@ -8,7 +8,7 @@
  * follows through the port with `entityFollowTarget`, whose presentation
  * fields read that record. Readers ask this module, never the renderer.
  *
- * Its readers (the tracked card, Cockpit, the share link's thing view,
+ * Its readers (the tracked card, the share link's thing view,
  * north-up) read where the target is shown (`followedPosition`): its
  * `displayPosition`, else its own `position` at scene time.
  */
@@ -143,16 +143,6 @@ export function entityFollowTarget(entity, camera) {
       configurable: true,
     });
   return target;
-}
-
-/**
- * Follow `followed` again after `stopFollowing`, through the camera port.
- * @param {object} viewer
- * @param {Followed|null} followed What `followedOf` gave.
- */
-export function resumeFollowing(viewer, followed) {
-  if (!viewer || !followed) return;
-  findCamera(viewer)?.follow(followed);
 }
 
 /**

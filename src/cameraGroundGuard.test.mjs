@@ -168,7 +168,6 @@ test('the guard leaves a clear view untouched', async () => {
 
 // Handoffs act before the delayed probe, even when the next owner stays low.
 import { NavigationController } from './ui/navigationController.js';
-import { SceneDirector } from './scenes/director.js';
 import { LayerLifecycle } from './data/lifecycle.js';
 
 function handoffFixture(t) {
@@ -212,7 +211,6 @@ function handoffFixture(t) {
     getDataManager() {},
     interruptCameraMotion() {},
     stopOrbit() {},
-    isCockpitActive: () => false,
     showToast() {},
   });
   guardCameraAboveGround(viewer, { lat: 30.3, lon: -97.7 });
@@ -220,7 +218,6 @@ function handoffFixture(t) {
 }
 
 for (const handoff of [
-  'Director',
   'tracking',
   'follow',
   'keyboard',
@@ -242,15 +239,7 @@ for (const handoff of [
       'lookAt',
       'cancelFlight',
     ].map((name) => viewer.camera[name]);
-    if (handoff === 'Director') {
-      SceneDirector.prototype._claimCameraOwnership.call({
-        viewer,
-        styleManager: {
-          runImmediateNavigation: (noun, fn) =>
-            navigation._runExplicitNavigation(noun, fn),
-        },
-      });
-    } else if (handoff === 'tracking') {
+    if (handoff === 'tracking') {
       followEntity(viewer, { id: 'contact' });
     } else if (handoff === 'follow' || handoff === 'UI') {
       navigation._stampNavigation({ cancelPendingSelection: false });
@@ -299,7 +288,7 @@ test('the guard yields to a camera moved without any camera method', async () =>
     { lat: 30.3125, lon: -97.765 },
     { intervalMs: 5 },
   );
-  // A cockpit or follow frame writes the pose directly.
+  // A follow frame writes the pose directly.
   viewer.camera.directionWC = new Cesium.Cartesian3(1, 0, 0);
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(viewer.flights.length, 0, 'the moved view is not corrected');

@@ -171,11 +171,6 @@ export class VisualEffects {
     this.requestRender('style-stage');
   }
 
-  syncStagesEnabledFromIntensity() {
-    for (const [, stage] of this.stageEntries)
-      this.setStageIntensity(stage, stage.uniforms.intensity);
-  }
-
   syncBloomEnabled() {
     if (this.stopped || !this.postProcessReady) return;
     this.effects?.bloom({ enabled: this.bloomEnabled });

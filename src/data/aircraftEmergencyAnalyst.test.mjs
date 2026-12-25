@@ -1,7 +1,7 @@
 import { createRendering as civilRendering } from '../layers/flights/rendering.js';
 import { aircraftEmergency } from './aircraftEmergency.js';
 // Source-to-voice provenance, status retention/clearing, contact-time contracts,
-// and billboard, Cockpit and model tint regressions.
+// and billboard and model tint regressions.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openSkySnapshot } from '../sources/live/index.js';
@@ -208,7 +208,6 @@ function renderHarness(factory) {
     flightState,
     services: {
       militaryRegistry: { isMilitaryIcao: (id) => id === 'mil' },
-      aircraftPresentation: {},
       camera: {},
       focus: {},
       recession: {},
@@ -218,7 +217,7 @@ function renderHarness(factory) {
   return { flightState, rendering };
 }
 
-test('tint priorities cover normal, priority, emergency, tracking and Cockpit dots', () => {
+test('tint priorities cover normal, priority, emergency, and tracking', () => {
   for (const factory of [civilRendering]) {
     const { flightState, rendering } = renderHarness(factory);
     const normal = rendering._fleetBillboardColor('civil', {});
@@ -236,8 +235,6 @@ test('tint priorities cover normal, priority, emergency, tracking and Cockpit do
       emergency: aircraftEmergency({ squawk: '7700' }),
     });
     assert.equal(rendering._modelColor('civil'), red);
-    if (rendering._cockpitContactColor)
-      assert.equal(rendering._cockpitContactColor('civil'), red);
     // Tracking never recolours: a tracked emergency stays red.
     flightState._trackedIcao = 'civil';
     assert.equal(rendering._modelColor('civil'), red);

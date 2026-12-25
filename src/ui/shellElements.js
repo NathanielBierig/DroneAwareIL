@@ -9,14 +9,6 @@ export function readShellElements(document = globalThis.document) {
     _hudBtn: document.getElementById('hud-toggle'),
     _cleanViewBtn: document.getElementById('clean-view-toggle'),
     _dataPanel: document.getElementById('data-panel'),
-    _scenePanel: document.getElementById('scene-panel'),
-    _cockpitUtilityControls: document.getElementById(
-      'cockpit-utility-controls',
-    ),
-    _cockpitDisplayToggleBtn: document.getElementById(
-      'cockpit-display-toggle-btn',
-    ),
-    _cockpitDisplayPanel: document.getElementById('cockpit-display-panel'),
     _leftPanelStack: document.getElementById('left-panel-stack'),
     _locationSearch: document.getElementById('location-search'),
     _detectionBtn: document.getElementById('detection-toggle'),

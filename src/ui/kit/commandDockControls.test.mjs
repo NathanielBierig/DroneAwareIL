@@ -37,9 +37,8 @@ const views = {
   // source chips, Location's collapse, its landmark and city pills and the
   // search toggle.
   'CommandDockView.vue': { markup: dock, buttons: 15, icons: 0, closes: 0 },
-  // Search and Expand in the header, the two tabs, the cockpit
-  // entry and the TR-3B chip.
-  'ContextView.vue': { markup: context, buttons: 6, icons: 6, closes: 0 },
+  // Search and Expand in the header, and the two tabs.
+  'ContextView.vue': { markup: context, buttons: 4, icons: 5, closes: 0 },
   // An off layer's worldwide tile, an item's row, the place and layer
   // chips; a layer's Turn off is a UiCloseButton. The glyphs: the
   // header's eye, a worldwide tile's (on and off), a layer group's, an
@@ -90,8 +89,8 @@ test('no tag hand-writes aria-pressed; the pressed toggles take :pressed', () =>
     tags(markup, 'UiButton').filter((b) => /\s:pressed=/.test(b)).length;
   // The six styles, two pins, map sources, landmarks and cities.
   assert.equal(pressed(dock), 11);
-  // Search, Expand and TR-3B.
-  assert.equal(pressed(context), 3);
+  // Search and Expand.
+  assert.equal(pressed(context), 2);
   assert.equal(pressed(inView), 0);
 });
 

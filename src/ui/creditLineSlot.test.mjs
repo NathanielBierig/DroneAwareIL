@@ -14,7 +14,7 @@ const sheet = (name) =>
 const flat = (css) => css.replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')');
 const dock = flat(sheet('side-dock.css'));
 const DESKTOP =
-  'body:not(.mobile-shell):not(.cockpit-mode):not(.ui-clean-view):not(.recording-mode)';
+  'body:not(.mobile-shell):not(.ui-clean-view)';
 
 /** The declarations of every rule with exactly this selector. */
 function rules(css, selector) {
@@ -52,7 +52,7 @@ test('the line starts at the left edge in Hebrew too, wraps, and stops short of 
 test('the language button keeps the bottom right of the map in both languages', () => {
   const corner = rules(
     dock,
-    'body:not(.mobile-shell):not(.cockpit-mode) #corner-actions',
+    'body:not(.mobile-shell) #corner-actions',
   );
   assert.ok(
     corner.some((body) => /right: 0\.9rem/.test(body)),
@@ -60,7 +60,7 @@ test('the language button keeps the bottom right of the map in both languages', 
   );
   assert.match(
     dock,
-    /#corner-actions, body:not\(\.mobile-shell\):not\(\.cockpit-mode\) \.locale-picker-popup \{ right: 0; left: auto; \}/,
+    /#corner-actions, body:not\(\.mobile-shell\) \.locale-picker-popup \{ right: 0; left: auto; \}/,
   );
 });
 
@@ -71,15 +71,16 @@ test('on a phone the line stops short of the language button', () => {
   );
 });
 
-test('the leftover Utilities and Authoring panels are never drawn', () => {
+test('the leftover Utilities panel is never drawn', () => {
   const hidden = /([^{}]*#command-dock,[^{}]*)\{\s*display: none !important;/.exec(
     sheet('region-focus.css'),
   );
   assert.ok(hidden, 'the hiding rule exists');
-  for (const id of ['#utilities-panel', '#scene-panel'])
-    assert.ok(hidden[1].split(',').some((s) => s.trim() === id), id);
+  assert.ok(
+    hidden[1].split(',').some((s) => s.trim() === '#utilities-panel'),
+  );
   // The phone Layers sheet shows the layer list alone.
   const phone = flat(sheet('mobile-shell.css'));
   assert.match(phone, /\[data-mobile-sheet='layers'\] #left-panel-stack > #data-panel/);
-  assert.doesNotMatch(phone, /#utilities-panel|#scene-panel/);
+  assert.doesNotMatch(phone, /#utilities-panel/);
 });

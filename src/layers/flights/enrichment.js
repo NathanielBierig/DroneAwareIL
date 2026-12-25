@@ -25,7 +25,6 @@ export function createEnrichment({
   resolveAsset,
 }) {
   const { isMilitaryIcao } = services.militaryRegistry;
-  const { isTr3b } = services.aircraftPresentation;
   /**
    * Whether `key` is answered, queued, or cooling down after a failure. A
    * key past its cool-down is released here so it can be asked again.
@@ -214,15 +213,15 @@ export function createEnrichment({
 
   /** The tracked plane's photo from Planespotters, asked once per hex at the
    *  front of the queue like its route. A miss is final; a temporary failure
-   *  is asked again after the cool-down. A military aircraft or a converted
-   *  TR-3B is never looked up. The answer is read with
+   *  is asked again after the cool-down. A military aircraft is
+   *  never looked up. The answer is read with
    *  `parsePlanespottersPhoto` whatever shape the source returns (the upstream
    *  answer, a server's cached shape, or an already-read photo), so only a
    *  checked photo is ever stored. */
   function _requestPhotoEnrichment(icao24) {
     if (!/^[0-9a-f]{6}$/i.test(icao24)) return;
     const id = icao24.toLowerCase();
-    if (isMilitaryIcao(id) || isTr3b(id)) return;
+    if (isMilitaryIcao(id)) return;
     _enqueueEnrich(
       `p:${id}`,
       { kind: 'photo', id },
@@ -237,51 +236,27 @@ export function createEnrichment({
     );
   }
 
-  /** QA seam: headless harnesses (scripts/qa-enrich-ambient.mjs) shrink the
-   *  bucket knobs via window.__GEV_ENRICH_AMBIENT_QA = {ceil, refillTokens,
-   *  windowMs} — they cannot wait out a real 5-minute window. Read lazily each
-   *  refill so a pre-boot override (or a mid-run windowMs swap) applies.
-   *  Production never sets this; the constants above are the defaults. */
-
-  function _ambientBudgetKnobs() {
-    const o =
-      (typeof window !== 'undefined' && window.__GEV_ENRICH_AMBIENT_QA) || null;
-    return {
-      ceil:
-        Number.isFinite(o?.ceil) && o.ceil > 0
-          ? o.ceil
-          : ENRICH_AMBIENT_BUDGET_CEIL,
-      refillTokens:
-        Number.isFinite(o?.refillTokens) && o.refillTokens > 0
-          ? o.refillTokens
-          : ENRICH_AMBIENT_REFILL_TOKENS,
-      windowMs:
-        Number.isFinite(o?.windowMs) && o.windowMs > 0
-          ? o.windowMs
-          : ENRICH_AMBIENT_REFILL_WINDOW_MS,
-    };
-  }
-
-  /** Advance the token bucket: add refillTokens per FULLY elapsed window since
+  /** Advance the token bucket: add the refill per FULLY elapsed window since
    *  the anchor, clamp at the ceiling, and move the anchor forward by the whole
    *  windows consumed (while the bucket sits full this still advances, so idle
    *  time never banks more than one bucket's worth of burst). */
 
   function _refillAmbientBudget(nowMs) {
-    const { ceil, refillTokens, windowMs } = _ambientBudgetKnobs();
     if (!flightState._enrichAmbientRefillAnchorMs) {
       flightState._enrichAmbientRefillAnchorMs = nowMs;
       return;
     }
     const windows = Math.floor(
-      (nowMs - flightState._enrichAmbientRefillAnchorMs) / windowMs,
+      (nowMs - flightState._enrichAmbientRefillAnchorMs) /
+        ENRICH_AMBIENT_REFILL_WINDOW_MS,
     );
     if (windows <= 0) return;
     flightState._enrichAmbientBudget = Math.min(
-      ceil,
-      flightState._enrichAmbientBudget + windows * refillTokens,
+      ENRICH_AMBIENT_BUDGET_CEIL,
+      flightState._enrichAmbientBudget + windows * ENRICH_AMBIENT_REFILL_TOKENS,
     );
-    flightState._enrichAmbientRefillAnchorMs += windows * windowMs;
+    flightState._enrichAmbientRefillAnchorMs +=
+      windows * ENRICH_AMBIENT_REFILL_WINDOW_MS;
   }
 
   function _sweepAmbientEnrichment() {
@@ -335,7 +310,6 @@ export function createEnrichment({
     _requestTypeEnrichment,
     _requestRouteEnrichment,
     _requestPhotoEnrichment,
-    _ambientBudgetKnobs,
     _refillAmbientBudget,
     _sweepAmbientEnrichment,
   };

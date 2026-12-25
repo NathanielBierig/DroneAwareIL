@@ -101,7 +101,7 @@ export function createCesiumRendererPlugin({
       clock,
     }) {
       signal?.throwIfAborted();
-      // Provider attribution stays visible, including clean-view and recording.
+      // Provider attribution stays visible, including clean view.
       const creditContainer = document.createElement('div');
       creditContainer.id = 'cesium-credits';
       document.body.appendChild(creditContainer);
@@ -215,9 +215,6 @@ export function createCesiumRendererPlugin({
         // Drops the draw commands the scene keeps after it stops drawing
         // them; run after a drawn frame (see sceneCommandRelease.js).
         trimStaleCommands: () => trimStaleSceneCommands(viewer.scene),
-        // Whether an entity is one of the viewer's own (Cockpit asks whether
-        // the aircraft it flies still draws).
-        viewerDrawsEntity: (entity) => viewer.entities.contains(entity),
         // An application drawing with Cesium itself beside the contract.
         engine: Object.freeze({ kind: 'cesium', viewer }),
         // QA scripts drive and read the viewer itself.

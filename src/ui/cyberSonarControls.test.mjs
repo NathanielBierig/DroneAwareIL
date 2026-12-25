@@ -87,11 +87,8 @@ test('works under every HUD layout and preserves off state and every omitted set
   assert.deepEqual(f.calls, [['rings', 12]]);
 });
 
-test('reports inactive map effects in Cockpit, hidden HUD, unsupported and uninitialized GPU', () => {
+test('reports inactive map effects with a hidden HUD, unsupported and uninitialized GPU', () => {
   const f = fixture();
-  f.flags.add('cockpit-mode');
-  assert.equal(getCyberSonarControlState(f.doc).mapSweepActive, false);
-  f.flags.clear();
   f.hudFlags.clear();
   assert.equal(getCyberSonarControlState(f.doc).contactSweepActive, false);
   f.hudFlags.add('active');

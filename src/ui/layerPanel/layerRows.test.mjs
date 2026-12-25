@@ -219,15 +219,12 @@ test('a row range renders start and end pickers and reports which end moved', ()
   render(null, container);
 });
 
-const libraryRow = (chips) => ({
+const chipRow = (chips) => ({
   ...row(false),
-  key: 'lib-night-lights',
-  id: 'lib-night-lights',
-  libraryEntry: 'nasa-black-marble',
   controls: { hidden: false, chips, legend: [], list: null },
 });
 
-test('a Data Library row names its entry and draws icon action chips', () => {
+test('a row draws icon action chips', () => {
   document.body.replaceChildren();
   const container = document.body.appendChild(document.createElement('div'));
   const zoom = {
@@ -236,9 +233,8 @@ test('a Data Library row names its entry and draws icon action chips', () => {
     action: true,
     label: 'Zoom to layer',
   };
-  render(h(LayerRows, { items: [libraryRow([zoom])] }), container);
-  const element = container.querySelector('[data-layer-id="lib-night-lights"]');
-  assert.equal(element.dataset.libraryEntry, 'nasa-black-marble');
+  render(h(LayerRows, { items: [chipRow([zoom])] }), container);
+  const element = container.querySelector('[data-layer-id="flights"]');
   const button = element.querySelector('[data-chip-id="zoom"]');
   const glyph = button.children[0];
   assert.ok(glyph.classList.contains('material-symbols-outlined'));
@@ -252,7 +248,7 @@ test('a Data Library row names its entry and draws icon action chips', () => {
   // The same id as a text toggle drops the icon semantics.
   render(
     h(LayerRows, {
-      items: [libraryRow([{ id: 'zoom', label: 'ZOOM', active: true }])],
+      items: [chipRow([{ id: 'zoom', label: 'ZOOM', active: true }])],
     }),
     container,
   );
@@ -261,15 +257,6 @@ test('a Data Library row names its entry and draws icon action chips', () => {
   assert.equal(toggle.getAttribute('aria-label'), null);
   assert.equal(toggle.getAttribute('aria-pressed'), 'true');
   assert.equal(toggle.classList.contains('chip-icon'), false);
-  render(null, container);
-});
-
-test('a core row carries no library entry attribute', () => {
-  document.body.replaceChildren();
-  const container = document.body.appendChild(document.createElement('div'));
-  render(h(LayerRows, { items: [row(false)] }), container);
-  const element = container.querySelector('[data-layer-id="flights"]');
-  assert.equal(element.hasAttribute('data-library-entry'), false);
   render(null, container);
 });
 

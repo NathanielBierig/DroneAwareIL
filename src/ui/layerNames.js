@@ -14,21 +14,12 @@ import { msg, t, translateKnown } from '../i18n/index.js';
 /** English module names (`layer.name`) by layer id. */
 export const LAYER_NAME_KEYS = Object.freeze({
   flights: msg('Live Flights'),
-  'local-datacenters': msg('Datacenters'),
-  'local-dams': msg('Dams'),
   'gnss-integrity': msg('GNSS Integrity'),
   'drone-airspace': msg('Drone Airspace Zones'),
   wind: msg('Wind'),
   'weather-radar': msg('Rain radar'),
   'weather-satellite': msg('Satellite clouds'),
   'weather-lightning': msg('Lightning density'),
-  'sea-marks': msg('Sea Marks'),
-  'ski-pistes': msg('Ski Pistes'),
-});
-
-/** The layer panel's own English names, where they differ from the module's. */
-export const PANEL_LABEL_KEYS = Object.freeze({
-  'local-datacenters': msg('Data Centers'),
 });
 
 /** What the loading status names for a load that is not a layer's. */
@@ -39,11 +30,9 @@ export const LOADING_NAME_KEYS = Object.freeze({
 // Looked up by the English text, so a surface that holds `layer.name` keeps
 // its English data and only the shown text translates.
 const MODULE_NAME_KEYS = new Map(
-  [
-    ...Object.values(LAYER_NAME_KEYS),
-    ...Object.values(PANEL_LABEL_KEYS),
-    ...Object.values(LOADING_NAME_KEYS),
-  ].map((key) => [key, key]),
+  [...Object.values(LAYER_NAME_KEYS), ...Object.values(LOADING_NAME_KEYS)].map(
+    (key) => [key, key],
+  ),
 );
 
 /**
@@ -64,11 +53,7 @@ export function localizeLayerName(name) {
  * @returns {string|null}
  */
 export function layerNameForId(id) {
-  const key = Object.hasOwn(LAYER_NAME_KEYS, id)
-    ? LAYER_NAME_KEYS[id]
-    : Object.hasOwn(PANEL_LABEL_KEYS, id)
-      ? PANEL_LABEL_KEYS[id]
-      : null;
+  const key = Object.hasOwn(LAYER_NAME_KEYS, id) ? LAYER_NAME_KEYS[id] : null;
   return key ? t(key) : null;
 }
 

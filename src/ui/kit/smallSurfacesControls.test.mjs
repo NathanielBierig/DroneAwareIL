@@ -1,7 +1,7 @@
 // The small surfaces' buttons and Material glyphs are the kit's: the locale
 // picker, the phone tab bar, the globe actions and compass,
 // the scene sharing dialog, the layer group index, the celestial
-// ring, the title logo, Exit clean view, the HUD's cockpit entry, the News
+// ring, the title logo, Exit clean view, the News
 // cards, the rail cards, the layer rows' toggles, and the credits line
 // hand-write no <button> and no Material Symbols
 // span.
@@ -30,15 +30,12 @@ const SURFACES = {
   'views/panels/GlobeCompass.vue': [1, 0, 1],
   // Clear, share, tilt and reset; the clear, tilt and reset glyphs.
   'views/panels/GlobeActions.vue': [4, 0, 3],
-  // The body's buttons and the footer's.
-  'views/panels/SceneDialog.vue': [2, 0, 0],
   'views/panels/LayerSectionIndex.vue': [1, 0, 0],
   // The sun and moon markers.
   'views/panels/CelestialRing.vue': [0, 0, 2],
   // The overlay targets' buttons and the title logo.
   'views/SceneChromeView.vue': [2, 0, 0],
   'views/DisplayControlsView.vue': [1, 0, 0],
-  'views/IntelHudView.vue': [1, 0, 1],
   'rail/RailCard.vue': [1, 0, 0],
   'layerPanel/LayerRows.vue': [1, 0, 0],
   'credits/CreditsView.vue': [1, 1, 0],

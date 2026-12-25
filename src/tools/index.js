@@ -17,7 +17,6 @@ import {
   getTerrainHeight,
   getWeather,
 } from './queries/environment.js';
-import { findInfrastructure } from './queries/infrastructure.js';
 import { placesNearby, searchPlaces } from './queries/places.js';
 import { panelRequest } from './queries/panelRequest.js';
 import { showInGodsEyeView } from './queries/share.js';
@@ -58,7 +57,6 @@ export const coreTools = Object.freeze([
   getWeather,
   getWeatherMap,
   getWind,
-  findInfrastructure,
   getRegionalBrief,
   getTerrainHeight,
   getMapFeatures,

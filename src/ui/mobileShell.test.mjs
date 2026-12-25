@@ -480,8 +480,8 @@ test('the backdrop closes the open sheet', () => {
   assert.equal(shell.getSheet(), null);
 });
 
-test('surfaces that own the screen close sheets; scene playback does not', () => {
-  for (const mode of ['cockpit-mode', 'recording-mode', 'ui-clean-view']) {
+test('surfaces that own the screen close sheets', () => {
+  for (const mode of ['ui-clean-view']) {
     const { shell, press, setBodyClass, collapsed } = fixture();
     press('layers');
     setBodyClass(mode);
@@ -490,11 +490,6 @@ test('surfaces that own the screen close sheets; scene playback does not', () =>
     press('layers');
     assert.equal(shell.getSheet(), null, `${mode} keeps sheets closed`);
   }
-  // Scene STOP lives in the Scenes panel of the Layers sheet.
-  const playback = fixture();
-  playback.setBodyClass('scene-playback-mode');
-  playback.press('layers');
-  assert.equal(playback.shell.getSheet(), 'layers');
 });
 
 test('desktop widths never see the shell; crossing to desktop restores it', () => {
@@ -583,11 +578,11 @@ test('the phone shell keeps the required attribution visible', () => {
   // Issue 64: the credit line sits still at the top of the screen, the same
   // with or without a sheet open, above every sheet and card.
   const idleCredit = rule(
-    'body.mobile-shell[data-mobile-sheet]:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view) #cesium-credits',
+    'body.mobile-shell[data-mobile-sheet]:not(.ui-clean-view) #cesium-credits',
   );
   assert.ok(
     css.includes(
-      'body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view) #cesium-credits, body.mobile-shell[data-mobile-sheet]',
+      'body.mobile-shell:not(.ui-clean-view) #cesium-credits, body.mobile-shell[data-mobile-sheet]',
     ),
     'one rule places the credit with and without a sheet',
   );
@@ -704,7 +699,7 @@ test('the phone bar is Layers, then the Help and History buttons', () => {
   );
   // Full-screen modes still hide both on a phone: the bar rule above would
   // otherwise outrank the shared hide rules.
-  for (const mode of ['ui-clean-view', 'recording-mode', 'cockpit-mode'])
+  for (const mode of ['ui-clean-view'])
     for (const button of ['side-replay-button', 'side-help-button'])
       assert.ok(
         dock.includes(`body.mobile-shell.${mode} .${button}`),

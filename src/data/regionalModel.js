@@ -1,5 +1,3 @@
-import { greatCircleMeters } from '../geoDistance.js';
-
 const MAX_ARTICLES = 5;
 
 function cleanText(value, maxLength = 180) {
@@ -20,7 +18,7 @@ function safeHttpUrl(value) {
   }
 }
 
-/** Normalize a Nominatim reverse-geocode response into cockpit-sized place context. */
+/** Normalize a Nominatim reverse-geocode response into a short place context. */
 export function normalizeRegionalPlace(payload) {
   const address = payload?.address || {};
   const locality = cleanText(
@@ -141,29 +139,4 @@ export function normalizeRegionalWeather(payload) {
     visibilityM: numberOrNull(current.visibility),
     weatherCode: numberOrNull(current.weather_code),
   };
-}
-
-/** Translate the WMO weather code used by Open-Meteo into concise cockpit copy. */
-export function weatherCodeLabel(code) {
-  const value = observedNumber(code);
-  if (value == null) return 'CONDITIONS UNKNOWN';
-  if (value === 0) return 'CLEAR';
-  if ([1, 2].includes(value)) return 'PARTLY CLOUDY';
-  if (value === 3) return 'OVERCAST';
-  if ([45, 48].includes(value)) return 'FOG';
-  if (value >= 51 && value <= 57) return 'DRIZZLE';
-  if (value >= 61 && value <= 67) return 'RAIN';
-  if (value >= 71 && value <= 77) return 'SNOW';
-  if (value >= 80 && value <= 82) return 'RAIN SHOWERS';
-  if (value >= 85 && value <= 86) return 'SNOW SHOWERS';
-  if (value >= 95) return 'THUNDERSTORM';
-  return 'MIXED CONDITIONS';
-}
-
-/** Great-circle distance used to avoid refetching a regional brief every animation frame. */
-export function regionalDistanceM(from, to) {
-  return greatCircleMeters(
-    { lat: from?.latitude, lon: from?.longitude },
-    { lat: to?.latitude, lon: to?.longitude },
-  );
 }

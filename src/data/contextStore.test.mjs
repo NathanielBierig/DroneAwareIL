@@ -6,8 +6,6 @@ import {
   getContextStore,
   getSelectedEntityContext,
   refreshTrackedSubjectContext,
-  registerEntityContext,
-  selectEntityContext,
   selectTrackedSubjectContext,
 } from './contextStore.js';
 
@@ -16,7 +14,7 @@ import {
  * lane, which the readout card and Contacts panel consume. These tests pin the
  * OTHER half of that contract: the same click must also reach the shared
  * selection slot, because voice's `get_entity_context {scope:'selected'}` and
- * the Cockpit's selected-target lookup read only this slot. When they did not,
+ * the selected-target lookup read only this slot. When they did not,
  * a plainly selected plane answered "there isn't a plane currently selected".
  */
 
@@ -96,16 +94,15 @@ test('a sibling tracking layer keeps its own subject slot', () => {
 test('the per-poll refresh updates values without stealing the selection', () => {
   withWindow(() => {
     selectTrackedSubjectContext(flightSubject('aaa001'));
-    const other = registerEntityContext({}, {
-      id: 'dc-7', layerId: 'local-datacenters', label: 'Datacenter 7',
+    selectTrackedSubjectContext({
+      id: 'zone-7', layerId: 'drone-airspace', label: 'Zone 7',
     });
-    selectEntityContext(other.entity);
-    assert.equal(getSelectedEntityContext()?.id, 'dc-7');
+    assert.equal(getSelectedEntityContext()?.id, 'zone-7');
 
     refreshTrackedSubjectContext(flightSubject('aaa001', { latitude: 31.5 }));
     assert.equal(
       getSelectedEntityContext()?.id,
-      'dc-7',
+      'zone-7',
       'a background position refresh must not resurrect a subject the operator replaced',
     );
     assert.equal(getContextStore().entities.get('aaa001').latitude, 31.5);
@@ -130,12 +127,11 @@ test('deselecting a contact releases the shared slot', () => {
 
 test('clearing one tracking layer leaves another layer selection alone', () => {
   withWindow(() => {
-    const other = registerEntityContext({}, {
-      id: 'dam-3', layerId: 'local-dams', label: 'Dam 3',
+    selectTrackedSubjectContext({
+      id: 'zone-3', layerId: 'drone-airspace', label: 'Zone 3',
     });
-    selectEntityContext(other.entity);
     clearTrackedSubjectContext('flights');
-    assert.equal(getSelectedEntityContext()?.id, 'dam-3');
+    assert.equal(getSelectedEntityContext()?.id, 'zone-3');
   });
 });
 

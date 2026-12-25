@@ -54,7 +54,7 @@ const dams = [
 ];
 const dm = manager({
   flights: { name: 'Live Flights', records: flights },
-  'local-dams': { name: 'Dams', records: dams },
+  'drone-airspace': { name: 'Dams', records: dams },
 });
 
 test('a click identity finds its record by key, past the first 2000 records', () => {
@@ -96,7 +96,7 @@ test('a card lists facts with units and keeps the title out of them', () => {
 
 test('nearby lists the closest of the same kind and one of each other layer', () => {
   const card = describeEntity(dm, {
-    layerId: 'local-dams',
+    layerId: 'drone-airspace',
     id: 'Grand Coulee Dam',
   });
   const { same, other } = nearbyEntities(dm, card, { radiusKm: 2000 });
@@ -235,7 +235,7 @@ test('a layer breakdown splits aircraft by status and type, inside a view when g
   ];
   const data = manager({
     flights: { name: 'Live Flights', records: craft },
-    'local-dams': { name: 'Dams', records: dams },
+    'drone-airspace': { name: 'Dams', records: dams },
   });
   const all = layerBreakdown(data, 'flights');
   assert.equal(all.total, 4);
@@ -251,7 +251,7 @@ test('a layer breakdown splits aircraft by status and type, inside a view when g
     rect: { west: 9, east: 13, south: 9, north: 11 },
   });
   assert.equal(near.total, 3);
-  assert.equal(layerBreakdown(data, 'local-dams'), null);
+  assert.equal(layerBreakdown(data, 'drone-airspace'), null);
 });
 
 test('a moving item with an unknown key is not matched to a craft right beside it', () => {
@@ -284,10 +284,10 @@ test('sites that share a key are told apart by where the identity says they are'
     },
   ];
   const data = manager({
-    'local-datacenters': { name: 'Datacenters', records: sites },
+    'drone-airspace': { name: 'Datacenters', records: sites },
   });
   const identity = {
-    layerId: 'local-datacenters',
+    layerId: 'drone-airspace',
     id: 'Amazon Web Services',
     label: 'Amazon Web Services',
     lat: -33.557,
@@ -308,9 +308,9 @@ test('a link is built only from a language code, and a level is not a warning', 
     lon: 1,
     wikipedia: 'evil.example/a#:Y',
   };
-  const data = manager({ 'local-dams': { name: 'Dams', records: [site] } });
+  const data = manager({ 'drone-airspace': { name: 'Dams', records: [site] } });
   assert.deepEqual(
-    describeEntity(data, { layerId: 'local-dams', id: 'X', lat: 1, lon: 1 })
+    describeEntity(data, { layerId: 'drone-airspace', id: 'X', lat: 1, lon: 1 })
       .links,
     [],
   );

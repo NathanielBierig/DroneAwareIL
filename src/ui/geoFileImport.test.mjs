@@ -2,8 +2,7 @@
 // fake DOM and viewer doubles with an injected loader, and its observable
 // effects are asserted — drawings mounted and removed, the rows and hint it
 // publishes, drop handling, the file limit, and what destroy() gives back.
-// The Display panel renders the published list (`displayPanel.test.mjs`);
-// real parsing and rendering run in `scripts/qa-geo-import.mjs`.
+// The Display panel renders the published list (`displayPanel.test.mjs`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -576,7 +575,7 @@ test('the camera settling and the terrain queue running dry refresh the ground, 
   assert.equal(listeners.progress.size, 0);
 });
 
-test('Fly to is an immediate navigation that Cockpit can refuse', async () => {
+test('Fly to is an immediate navigation that can be refused', async () => {
   const flown = [];
   const nav = navigationDouble({ immediate: false });
   const t = setup({ navigation: nav, flyToSource: (v, ds) => flown.push(ds) });
@@ -663,7 +662,7 @@ test('a queued import cannot fly over navigation that happened while it waited',
   assert.equal(flown.length, 0);
 });
 
-test('a refused deferred stamp (Cockpit) imports without flying', async () => {
+test('a refused deferred stamp imports without flying', async () => {
   const flown = [];
   const nav = navigationDouble();
   nav.beginDeferredLocationNavigation = () => false;

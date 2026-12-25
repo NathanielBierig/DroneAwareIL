@@ -205,7 +205,6 @@ test('ambient selection handlers never claim the pointer themselves', () => {
   // moment a user clicked anything. Only tools claim.
   for (const file of [
     'src/input/dispatcher.js',
-    'src/data/localGeojsonCore.js',
     'src/layers/flights/tracking.js',
   ]) {
     assert.doesNotMatch(

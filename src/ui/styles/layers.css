@@ -246,13 +246,11 @@
   inset-inline-end: calc(-1 * var(--panel-rail-clearance));
 }
 body.mobile-shell #left-panel-stack > .gev-panel-rail,
-body.mobile-shell #right-context-rail > .gev-panel-rail,
-body.cockpit-mode .gev-panel-rail {
+body.mobile-shell #right-context-rail > .gev-panel-rail {
   display: none;
 }
-/* Clean view and recording hide the panels one by one, not their stacks. */
-body.ui-clean-view .gev-panel-rail,
-body.recording-mode .gev-panel-rail {
+/* Clean view hides the panels one by one, not their stacks. */
+body.ui-clean-view .gev-panel-rail {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -343,90 +341,8 @@ body.recording-mode .gev-panel-rail {
   padding-right: 14px;
   padding-left: 14px;
 }
-.global-context-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 6px;
-  margin: 0 0 8px;
-}
-.global-context-actions:has(#cockpit-entry:not([hidden])) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.global-context-actions:has(#cockpit-entry[hidden]) {
-  grid-template-columns: 1fr;
-}
-/* TR-3B reclassify toggle rides an `auto` trailing column so the chip never
-   resizes the COCKPIT / SEARCH buttons beside it. */
-.global-context-actions:has(#tr3b-toggle:not([hidden])) {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-}
-.global-context-actions:has(#cockpit-entry[hidden]):has(
-    #tr3b-toggle:not([hidden])
-  ) {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.tr3b-toggle {
-  width: 26px;
-  min-height: 30px;
-  padding: 0;
-  border: 1px solid rgba(98, 181, 255, 0.22);
-  border-radius: 5px;
-  background: rgba(42, 113, 171, 0.08);
-  /* The saucer is a COLOR-font glyph: `color` and `text-shadow` cannot touch
-     it, so the dim/lit states are carried by `filter` alongside the border and
-     fill. 14px sits inside the 26px chip with breathing room. */
-  font:
-    14px/1 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
-  filter: grayscale(0.6) opacity(0.62);
-  cursor: pointer;
-  transition:
-    filter 160ms ease,
-    border-color 160ms ease,
-    background 160ms ease;
-}
-.tr3b-toggle[hidden] {
-  display: none;
-}
-.tr3b-toggle:hover,
-.tr3b-toggle:focus-visible {
-  border-color: rgba(127, 200, 255, 0.6);
-  background: rgba(66, 148, 211, 0.18);
-  filter: grayscale(0.15) opacity(0.95);
-  outline: none;
-}
-.tr3b-toggle[aria-pressed='true'] {
-  border-color: rgba(190, 220, 255, 0.75);
-  background: rgba(20, 23, 28, 0.9);
-  /* Active: full-colour saucer with a soft halo. drop-shadow works on an emoji
-     where text-shadow does not, so the glyph itself telegraphs the state
-     rather than relying on the chrome alone. */
-  filter: drop-shadow(0 0 5px rgba(150, 210, 255, 0.9));
-}
-#global-context-panel #cockpit-entry {
-  position: static;
-  z-index: auto;
-  width: 100%;
-  min-height: 32px;
-  padding: 5px 8px;
-  border-radius: 5px;
-  justify-content: center;
-  font-size: 10px;
-  box-shadow: none;
-}
-#global-context-panel #cockpit-entry .material-symbols-outlined {
-  font-size: 15px;
-}
-#global-context-panel #cockpit-entry kbd {
-  padding: 2px 4px;
-}
-
 body.ui-clean-view #right-context-rail,
-body.recording-mode #right-context-rail,
-body.ui-clean-view #right-context-rail > [data-panel-id],
-body.recording-mode #right-context-rail > [data-panel-id] {
+body.ui-clean-view #right-context-rail > [data-panel-id] {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;

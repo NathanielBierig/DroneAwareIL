@@ -4,7 +4,6 @@ import { placeAircraftAt } from './placed.js';
 import { motionCourse } from '../../render/motion/iconMotion.js';
 import { distanceSquared, norm180 } from '../../geo/vector.js';
 import {
-  COCKPIT_CONTACT_SIZE_PX,
   COURSE_MAX_DPS,
   FLOOR_FAR_EVERY_TICKS,
   FLOOR_NEAR_M,
@@ -31,7 +30,6 @@ export function createIcons({ flightState, services, parts }) {
     followsClock: () => followsClock(flightState),
     staleAlpha: STALE_ALPHA,
     courseMaxDps: COURSE_MAX_DPS,
-    cockpitContactSizePx: COCKPIT_CONTACT_SIZE_PX,
     // A host-supplied placement, if any, draws a live contact where it places it.
     placeAt: services.placement
       ? (icao24, wallMs, info, history, out) =>
@@ -44,9 +42,7 @@ export function createIcons({ flightState, services, parts }) {
             out,
           )
       : null,
-    holdsPlan: (icao24) =>
-      flightState._focusEvidenceIds.has(icao24) ||
-      flightState._floorPinned.has(icao24),
+    holdsPlan: (icao24) => flightState._floorPinned.has(icao24),
     // A pin stops at the last floor pass, which skips a tracked contact.
     beforeSettle: (icao24) => flightState._floorPinned.delete(icao24),
     // Straight onto the floor under where it is drawn, not its fix's floor

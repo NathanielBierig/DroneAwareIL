@@ -1,4 +1,4 @@
-import { entityRecord, readEntityRecord } from './entityRecords.js';
+import { entityRecord } from './entityRecords.js';
 
 const STORE_KEY = '__gevContextStore';
 
@@ -43,32 +43,16 @@ export function registerEntityContext(entity, metadata) {
   return record;
 }
 
-export function selectEntityContext(entity) {
-  const store = getContextStore();
-  const contextId = readEntityRecord(entity)?.contextId;
-  if (!contextId || !store.entities.has(contextId)) return null;
-  store.selectedEntityId = contextId;
-  store.selectedAt = Date.now();
-  const record = store.entities.get(contextId);
-  window.dispatchEvent(
-    new CustomEvent('gev:entity-selected', { detail: record }),
-  );
-  return record;
-}
-
 /**
  * Publish the live subject of a TRACKING layer (aircraft) into the shared
  * selection slot.
  *
  * Selecting a contact is a click-selection like any other — voice's
- * `scope:'selected'` and the Cockpit's selected-target lookup both read this
- * one slot, so a tracking layer that stays out of it is invisible to them
+ * `scope:'selected'` reads this one slot, so a tracking layer that stays out of it is invisible to it
  * even while its readout card is on screen.
  *
- * Deliberately does NOT dispatch `gev:entity-selected`: tracking layers own a
- * separate publication lane (`gev:awareness-subject-selected`) that the
- * readout and Contacts panel already consume, and a second event for the same
- * click would make those two surfaces fight over one subject.
+ * Dispatches no event of its own: tracking layers publish on
+ * `gev:awareness-subject-selected`, which the readout consumes.
  *
  * A tracking layer has at most one subject, so any earlier record it left
  * behind is dropped — its feed refreshes continuously and a frozen snapshot
@@ -141,55 +125,6 @@ export function getSelectedEntityContext({ dataManager = null } = {}) {
     return null;
   }
   return record;
-}
-
-/**
- * Drop the selected context record owned by a layer.
- * @param {string} layerId Owning layer.
- * @param {object} [options] Clear origin.
- * @param {boolean} [options.evicted=false] The record aged out of its feed
- *   rather than being deselected. Readouts that stay on screen hold their
- *   last-known values for an eviction and only tear down on a deliberate clear.
- */
-export function clearSelectedEntityContextForLayer(
-  layerId,
-  { evicted = false } = {},
-) {
-  const store = getContextStore();
-  if (!store.selectedEntityId) return;
-  const record = store.entities.get(store.selectedEntityId);
-  if (record?.layerId === layerId) {
-    store.selectedEntityId = null;
-    store.selectedAt = null;
-    window.dispatchEvent(
-      new CustomEvent('gev:entity-selection-cleared', {
-        detail: { layerId, reason: evicted ? 'evicted' : 'deliberate' },
-      }),
-    );
-  }
-}
-
-/**
- * Remove obsolete context records when a viewport-scoped layer refreshes.
- * Optional retainIds keeps surviving records and their current selection intact.
- */
-export function removeEntityContextsForLayer(layerId, { retainIds } = {}) {
-  const store = getContextStore();
-  for (const [id, record] of store.entities) {
-    if (record?.layerId === layerId && !retainIds?.has(id))
-      store.entities.delete(id);
-  }
-  if (store.selectedEntityId && !store.entities.has(store.selectedEntityId)) {
-    store.selectedEntityId = null;
-    store.selectedAt = null;
-    // A viewport refresh dropped the record out from under the selection —
-    // the user did not deselect anything.
-    window.dispatchEvent(
-      new CustomEvent('gev:entity-selection-cleared', {
-        detail: { layerId, reason: 'evicted' },
-      }),
-    );
-  }
 }
 
 export function isContextRecordActive(record, dataManager = null) {

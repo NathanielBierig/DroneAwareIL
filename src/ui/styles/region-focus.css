@@ -1,11 +1,10 @@
 /*
  * This fork is a drone airspace map, not the upstream sandbox. Hide the
- * upstream entry points that do not serve it: the Stories promo and button,
- * the API-key prompt chip, and the empty Context panel with its target button
+ * upstream entry points that do not serve it: the API-key
+ * prompt chip, and the empty Context panel with its target button
  * (#right-context-rail). They are hidden, not removed: the app's control
  * services still expect them to exist.
  */
-#gev-stories-host,
 #key-setup-chip,
 #right-context-rail {
   display: none !important;
@@ -16,22 +15,18 @@
  * practical-map-design.md): this is an Israel-only airspace map, not a world
  * app. Hide the leftovers that serve the old project: the search and presets
  * dock, the reset-to-globe button, the Utilities, Authoring and Visual rail
- * items, and the data library, finder and edge buttons in the layer panel.
+ * items, and the finder and edge buttons in the layer panel.
  * Hidden, not removed: the control services still expect them to exist.
  * The Utilities and Authoring panels go with their rail items (issue 67): the
  * phone Layers sheet stacked both on top of the layer list.
  */
 #command-dock,
 #utilities-panel,
-#scene-panel,
 #reset-globe-view,
 #style-indicator,
 #top-center-actions,
 .ui-rail__item[data-rail-item='utilities-panel'],
-.ui-rail__item[data-rail-item='scene-panel'],
 .ui-rail__item[data-rail-item='pp-toggles'],
-#data-library-browse,
-.data-library-footer,
 #layer-finder-search-btn,
 .layer-finder__filter,
 #data-panel .panel-edge-btn {

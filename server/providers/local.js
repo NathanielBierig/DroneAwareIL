@@ -26,7 +26,6 @@ import { aviationWeatherProxy } from './aviationWeather.js';
 import { openMeteoWindProxy } from './openMeteoWind.js';
 import { regionZonesProxy } from './regionZones.js';
 import { windProxy } from './wind.js';
-import { libraryProxy } from './library.js';
 
 /**
  * Construct the local provider plugins in their established order.
@@ -67,7 +66,6 @@ function localProviderPlugins({
     }),
     aviationWeatherProxy(),
     openMeteoWindProxy(),
-    libraryProxy(),
     regionZonesProxy(),
     keySetupEndpoint(),
   ];

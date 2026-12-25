@@ -264,13 +264,13 @@ body.gnss-replaying .gnss-note {
 /* Narrow desktop window: the Conditions sidebar leaves too little map beside
    the open layers dock, so the dock stops short and the note sits under it. */
 @media (min-width: 721px) and (max-width: 1023px) {
-  body:not(.mobile-shell):not(.cockpit-mode):not(.region-sidebar-collapsed):not(
+  body:not(.mobile-shell):not(.region-sidebar-collapsed):not(
       .gnss-replaying
     ):has(#data-panel.active:not(.collapsed)):has(#gnss-note:not([hidden]))
     #left-panel-stack {
     bottom: 112px !important;
   }
-  body:not(.mobile-shell):not(.cockpit-mode):not(.region-sidebar-collapsed):has(
+  body:not(.mobile-shell):not(.region-sidebar-collapsed):has(
       #data-panel.active:not(.collapsed)
     )
     .gnss-note {

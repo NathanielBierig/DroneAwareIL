@@ -23,17 +23,16 @@ import {
 } from '../cyberSonar.js';
 import { setCyberSonarControls } from './cyberSonarControls.js';
 import { VisualSettings } from './visualSettings.js';
-import { normalizeShot } from '../scenes/project.js';
-import {
-  SCENE_DOCUMENT_VERSION,
-  validateSceneDocument,
-} from '../director/document.js';
 import { decodeShareView, encodeShareView } from '../share/viewCodec.js';
 import { toLegacyShareState } from '../share/legacyShareState.js';
 import { STYLES } from './visualPresets.js';
 
+// Prettier may wrap a class inside `:not(…)`; read it on one line.
 const read = (relative) =>
-  readFileSync(new URL(relative, import.meta.url), 'utf8');
+  readFileSync(new URL(relative, import.meta.url), 'utf8').replace(
+    /:not\(\s+(\.[\w-]+)\s+\)/g,
+    ':not($1)',
+  );
 
 function cssRuleBody(styles, selector) {
   const match = styles.match(new RegExp(`${selector.source}\\s*\\{([^}]+)\\}`));
@@ -88,7 +87,6 @@ function styleOwner(t, initialVariant = 'tactical') {
     '_updateSliderPanel',
     '_updateHudButtonState',
     '_syncIrBoost',
-    '_syncCockpitInheritedStyle',
     '_syncCyberSonarControl',
     '_scheduleAdaptivePanelLayout',
     '_setDetectionFade',
@@ -112,7 +110,7 @@ test('Tactical and Minimal are the HUD layouts; Cyber is only a Sonar alias', ()
   assert.equal(isLegacySonarHudLayout('tactical'), false);
 });
 
-test('a share link, scene or saved view naming Cyber opens Tactical with Sonar on', async (t) => {
+test('a share link or saved view naming Cyber opens Tactical with Sonar on', async (t) => {
   const { owner, hud, root, calls } = styleOwner(t, 'minimal');
   assert.equal(isCyberSonarEnabled(root), false);
   await owner.restoreShareState({ hudVariant: 'cyber' });
@@ -130,7 +128,7 @@ test('a share link, scene or saved view naming Cyber opens Tactical with Sonar o
   assert.equal(hud.getVariant(), 'minimal');
   assert.equal(isCyberSonarEnabled(root), true);
   // A restored state is authoritative: one that does not name Cyber turns
-  // Sonar off, whether from a link or a scene shot.
+  // Sonar off, whether from a link or a saved view.
   await owner.restoreShareState({ hudVariant: 'tactical' });
   assert.equal(isCyberSonarEnabled(root), false);
   setCyberSonarEnabled(true, root);
@@ -142,7 +140,7 @@ test('a share link, scene or saved view naming Cyber opens Tactical with Sonar o
   assert.equal(isCyberSonarEnabled(root), true);
 });
 
-/** A styleOwner that can also read its share state and scene shot. */
+/** A styleOwner that can also read its share state and saved view. */
 function sharingOwner(t, initialVariant) {
   const fixture = styleOwner(t, initialVariant);
   Object.assign(fixture.owner.services, {
@@ -157,7 +155,7 @@ function sharingOwner(t, initialVariant) {
   return fixture;
 }
 
-test('links and scene shots record Tactical with Sonar as the Cyber code, and only that', (t) => {
+test('links and saved views record Tactical with Sonar as the Cyber code, and only that', (t) => {
   const { owner, root } = sharingOwner(t, 'tactical');
   const shared = () => {
     const { hudVariant, hudSonar } = owner._readShareState().options;
@@ -182,17 +180,11 @@ test('links and scene shots record Tactical with Sonar as the Cyber code, and on
   assert.equal(isCyberSonarEnabled(root), false);
 });
 
-test('Minimal with Sonar round-trips through a compact link and a scene shot', async (t) => {
+test('Minimal with Sonar round-trips through a compact link and a saved view', async (t) => {
   const { owner, hud, root } = sharingOwner(t, 'minimal');
   owner._setCyberSonarEnabled(true);
   const options = owner._readShareState().options;
-  const shot = normalizeShot(
-    JSON.parse(JSON.stringify({ visual: owner.getVisualState() })),
-  );
-  validateSceneDocument({
-    version: SCENE_DOCUMENT_VERSION,
-    scenes: [{ id: 'scene', title: 'Scene', shots: [shot] }],
-  });
+  const saved = JSON.parse(JSON.stringify(owner.getVisualState()));
   const code = encodeShareView({
     hudVariant: options.hudVariant,
     hudSonar: options.hudSonar,
@@ -211,18 +203,17 @@ test('Minimal with Sonar round-trips through a compact link and a scene shot', a
 
   owner._setHudVariant('tactical');
   owner._setCyberSonarEnabled(false);
-  // The saved shot's HUD, as the editor normalized and validated it.
-  assert.deepEqual(shot.visual.hud, {
+  assert.deepEqual(saved.hud, {
     visible: true,
     variant: 'minimal',
     sonar: true,
   });
-  await owner.applyVisualState({ hud: shot.visual.hud });
+  await owner.applyVisualState({ hud: saved.hud });
   assert.equal(hud.getVariant(), 'minimal');
   assert.equal(isCyberSonarEnabled(root), true);
 });
 
-test('a link or scene shot that does not mention Sonar restores as before', async (t) => {
+test('a link or saved view that does not mention Sonar restores as before', async (t) => {
   const { owner, hud, root } = sharingOwner(t, 'minimal');
   // Made before Sonar was carried: Minimal turns the viewer's Sonar off...
   setCyberSonarEnabled(true, root);
@@ -244,7 +235,7 @@ test('a link or scene shot that does not mention Sonar restores as before', asyn
   assert.equal(isCyberSonarEnabled(root), false);
 });
 
-test('Sonar is opt-in and gated on its toggle, the HUD, Cockpit and motion, not a theme', () => {
+test('Sonar is opt-in and gated on its toggle, the HUD and motion, not a theme', () => {
   const classes = new Set();
   const root = { dataset: {} };
   const body = { classList: { contains: (name) => classes.has(name) } };
@@ -272,10 +263,6 @@ test('Sonar is opt-in and gated on its toggle, the HUD, Cockpit and motion, not 
   // Reduced motion keeps the static treatment and stops the sweep.
   assert.equal(isCyberSonarActive(gate({ reducedMotion: true })), false);
   assert.equal(isCyberMapThemeActive(gate({ reducedMotion: true })), true);
-  classes.add('cockpit-mode');
-  assert.equal(isCyberSonarActive(gate()), false);
-  assert.equal(isCyberMapThemeActive(gate()), false);
-  classes.delete('cockpit-mode');
 
   assert.equal(setCyberSonarEnabled(false, root), false);
   assert.equal(root.dataset.cyberSonar, 'off');
@@ -394,11 +381,11 @@ test('stylesheets carry no Cyber theme and show the sweep only while Sonar is on
     ),
     /display: block;/,
   );
-  // Cockpit and a hidden HUD keep no sweep, not even an invisible one.
+  // A hidden HUD keeps no sweep, not even an invisible one.
   assert.match(
     cssRuleBody(
       sonar,
-      /:root\[data-cyber-sonar='on'\] body\.cockpit-mode #intel-hud \.hud-sonar,\s*:root\[data-cyber-sonar='on'\] #intel-hud:not\(\.active\) \.hud-sonar/,
+      /:root\[data-cyber-sonar='on'\] #intel-hud:not\(\.active\) \.hud-sonar/,
     ),
     /display: none;/,
   );
@@ -488,7 +475,7 @@ test('the desktop bottom row: credits on the Power Up baseline, the dock lifted,
       );
       assert.match(
         trays,
-        /:not\(\.recording-mode\)\s*#cesium-credits\s*\.cesium-widget-credits \{\s*width: max-content;\s*max-width: calc\(100vw - 1\.5rem - 26rem\);/,
+        /:not\(\s*\.ui-clean-view\s*\)\s*#cesium-credits\s*\.cesium-widget-credits \{\s*width: max-content;\s*max-width: calc\(100vw - 1\.5rem - 26rem\);/,
       );
       return anchor && box && [null, anchor[1], box[1]];
     })(),
@@ -517,18 +504,18 @@ test('the desktop bottom row: credits on the Power Up baseline, the dock lifted,
   // right, with the Minimal HUD too (its placement names #intel-hud).
   assert.match(
     trayWide,
-    /html\[dir='rtl'\]\s*body:not\(\.context-docked\):not\(\.ui-clean-view\):not\(\.recording-mode\)\s*:is\(#cesium-credits, #gev-credits\),\s*html\[dir='rtl'\]\s*body:not\(\.context-docked\):not\(\.ui-clean-view\):not\(\.recording-mode\):has\(\s*#intel-hud\[data-variant='minimal'\]\.active\s*\)\s*:is\(#cesium-credits, #gev-credits\) \{\s*right: 1\.5rem;\s*left: auto;/,
+    /html\[dir='rtl'\]\s*body:not\(\.context-docked\):not\(\.ui-clean-view\)\s*:is\(#cesium-credits, #gev-credits\),\s*html\[dir='rtl'\]\s*body:not\(\.context-docked\):not\(\.ui-clean-view\):has\(\s*#intel-hud\[data-variant='minimal'\]\.active\s*\)\s*:is\(#cesium-credits, #gev-credits\) \{\s*right: 1\.5rem;\s*left: auto;/,
   );
   // Its box hangs from the anchor's right edge there, and in the Omnibar
   // layout at every width; never in clean view or recording, where the
   // anchor stays on the left.
   assert.match(
     trayWide,
-    /body:not\(\.context-docked\):not\(\.ui-clean-view\):not\(\.recording-mode\)\s*#cesium-credits\s*\.cesium-widget-credits \{\s*right: 0;\s*left: auto;/,
+    /body:not\(\.context-docked\):not\(\.ui-clean-view\)\s*#cesium-credits\s*\.cesium-widget-credits \{\s*right: 0;\s*left: auto;/,
   );
   assert.match(
     trays,
-    /html\[dir='rtl'\]\s*body:not\(\.mobile-shell\)[^{]*:not\(\.recording-mode\):not\(\.context-docked\)[^{]*#cesium-credits\s*\.cesium-widget-credits \{\s*right: 0;\s*left: auto;/,
+    /html\[dir='rtl'\]\s*body:not\(\.mobile-shell\)[^{]*:not\(\.context-docked\)[^{]*#cesium-credits\s*\.cesium-widget-credits \{\s*right: 0;\s*left: auto;/,
   );
   // There the readout clears the row under it, however many lines it wraps
   // onto (--credit-line-height).
@@ -665,7 +652,7 @@ test('a shared scope opacity is restored and rides in the next share state', asy
   assert.equal(owner._readShareState().options.scopeOpacityPct, 50);
 });
 
-test('a scene shot saved with the retired Snow style plays on Normal', async (t) => {
+test('a saved view in the retired Snow style opens on Normal', async (t) => {
   const { owner } = styleOwner(t, 'tactical');
   owner.setStyle('noir');
   await owner.applyVisualState({ style: 'snow' });
@@ -694,7 +681,7 @@ test('shared panel hooks affect only opted-in rail surfaces without overriding d
   );
   assert.match(
     styles,
-    /body:is\(\.ui-clean-view, \.recording-mode\)[^{]+\{[^}]*visibility: hidden !important;[^}]*pointer-events: none !important;/,
+    /body\.ui-clean-view[^{]+\{[^}]*visibility: hidden !important;[^}]*pointer-events: none !important;/,
   );
 });
 

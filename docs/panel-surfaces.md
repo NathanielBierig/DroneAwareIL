@@ -111,10 +111,10 @@ rail can measure the panel in the same task). Dynamic
 content that changes size may require an owner-scheduled layout pass or an
 owned `ResizeObserver`; adding CSS attributes does not register new observers.
 
-Persisted/share-link state, pinning, provider loading, keyboard shortcuts and
-Cockpit-specific mounting still require deliberate integration with their
-current owners. This contract does not add entries to named persistence, dock,
-Cockpit or share-state policies. Dispose listeners, observers and timers,
+Persisted/share-link state, pinning, provider loading, and keyboard shortcuts
+still require deliberate integration with their
+current owners. This contract does not add entries to named persistence, dock
+or share-state policies. Dispose listeners, observers and timers,
 dismiss open popups/dialogs and restore focus before removing a dynamic panel.
 
 ## Decoration, popups and visibility
@@ -136,19 +136,17 @@ mask, clipping or stacking rules on an additional ancestor can still obstruct
 either an ordinary panel or its popup. Arbitrary future markup is not covered.
 
 `hidden`, a closed native dialog and collapsed bodies/popups remain hidden.
-Clean UI and recording conceal conforming surfaces, including outward popups;
-owners must close modal dialogs when entering these modes so an invisible
-modal cannot leave the application inert. Existing Cockpit rail and dock
-exclusions remain in force. New left-rail/Cockpit functionality needs an
-explicit product integration; the surface attribute grants no mode exception.
+Clean UI conceals conforming surfaces, including outward popups;
+owners must close modal dialogs when entering it so an invisible
+modal cannot leave the application inert. The surface
+attribute grants no mode exception.
 Never use theme styling to alter stored preferences or force hidden content
 visible.
 
 ## Check an addition
 
 Use the real application with the Tactical and Minimal HUD layouts. Check open,
-collapsed, hidden, disabled/error, layout round trips, clean UI/recording and
-the intended Cockpit behavior. Exercise keyboard focus, Escape, pointer input,
+collapsed, hidden, disabled/error, layout round trips, and clean UI. Exercise keyboard focus, Escape, pointer input,
 the last scrolling item, resize without reload and any pin/unpin controls.
 For an outward popup, test visible pixels and pointer hit-testing outside the
 surface; a positive bounding box alone does not prove it escaped clipping.

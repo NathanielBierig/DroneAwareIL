@@ -1,8 +1,7 @@
 /**
  * @module render/cesium/cardPreviews
  * @description The Context card's previews on the Cesium renderer: an
- * aircraft's model turning on its own, its route on a small globe, and the
- * view ahead from its cockpit. Each draws in a small Cesium scene of its own
+ * aircraft's model turning on its own and its route on a small globe. Each draws in a small Cesium scene of its own
  * inside the element it is given, and is torn down with the card. The
  * application reaches them through the `cardPreviews` application hook
  * (`render/applicationHooks.js`); the card's words, figures and HUD stay
@@ -15,7 +14,6 @@
  */
 import * as Cesium from 'cesium';
 import { webglContext } from './internals.js';
-import { createEsriImagery } from './mapImagery.js';
 
 /**
  * Destroy a preview's widget and free its WebGL context. A browser keeps
@@ -89,8 +87,6 @@ const reducedMotion = () =>
 const PLAIN_TURNS = 1;
 const SCAN_TURNS = 0.3;
 const REVEAL_TURNS = 0.07;
-/** How long (ms) the plain model holds after the reveal before a cycle ends. */
-const HOLD_MS = 700;
 /** How fast the model turns, in radians a millisecond (about 0.3 a second). */
 const TURN_PER_MS = 0.0003;
 
@@ -134,20 +130,18 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
  * model after it is ready does nothing in this Cesium. Under reduced motion
  * there is no scan.
  *
- * `onPhase('plain'|'scan')` says when the look changes; `onCycle(ms)` when a
- * look and its scan end, with the drawing time they took, so the card can
- * give another view the same time.
+ * `onPhase('plain'|'scan')` says when the look changes.
  * @param {HTMLElement} container
  * @param {{gltf: Uint8Array|ArrayBuffer, basePath?: string, heading?: number,
  *   viewRange?: number}} model The GLB's bytes; the heading (degrees) it
  *   starts facing; how far the camera stands, in bounding radii.
- * @param {{onPhase?: (phase: string) => void, onCycle?: (ms: number) => void,
+ * @param {{onPhase?: (phase: string) => void,
  *   onFailed?: () => void}} [events]
  */
 function modelPreview(
   container,
   { gltf, basePath, heading = 0, viewRange = 1.9 },
-  { onPhase = () => {}, onCycle = () => {}, onFailed = () => {} } = {},
+  { onPhase = () => {}, onFailed = () => {} } = {},
 ) {
   let widget = null;
   let model = null;
@@ -195,9 +189,7 @@ function modelPreview(
     const first = Cesium.Math.toRadians(heading + 140);
     let turn = first;
     let phase = 'plain';
-    let cycleMs = 0;
     let lastFrame = performance.now();
-    let holdMs = null;
     const still = reducedMotion();
     const range = sphere.radius * viewRange;
     const pitch = Cesium.Math.toRadians(-18);
@@ -222,18 +214,6 @@ function modelPreview(
         else reveal = 1;
       }
       const next = reveal > 0 && reveal < 2 ? 'scan' : 'plain';
-      cycleMs += drawn;
-      // The cycle ends once the reveal back to the model has finished and
-      // the plain model has held a moment, never mid-reveal.
-      if (phase === 'scan' && next === 'plain') holdMs = 0;
-      if (holdMs !== null && next === 'plain') {
-        holdMs += drawn;
-        if (holdMs >= HOLD_MS) {
-          onCycle(cycleMs);
-          cycleMs = 0;
-          holdMs = null;
-        }
-      }
       if (next !== phase) {
         phase = next;
         onPhase(phase);
@@ -650,104 +630,11 @@ function routePreview(container, route, { onFailed = () => {} } = {}) {
   };
 }
 
-// ── The cockpit view ───────────────────────────────────────────────────
-
-/** A floor for the eye, so a landed or taxiing craft is not underground. */
-const MIN_EYE_M = 60;
-
-/**
- * What the crew sees: the view ahead from the aircraft's own position,
- * height and heading, a little nose down, over Esri World Imagery (the
- * app's keyless basemap) on a plain ellipsoid with the sky's haze. It draws
- * only when asked: a still, moved along with the craft while it shows.
- * @param {HTMLElement} container
- * @param {{lat: number, lon: number, altitudeM?: number|null,
- *   heading?: number|null}} craft
- * @param {{onFailed?: () => void}} [events]
- */
-function cockpitPreview(container, craft, { onFailed = () => {} } = {}) {
-  let widget = null;
-  let loop = null;
-  let active = false;
-  let at = craft;
-  const place = () => {
-    if (!widget || !Number.isFinite(at?.lat) || !Number.isFinite(at?.lon))
-      return;
-    const height = Math.max(
-      MIN_EYE_M,
-      Number.isFinite(at.altitudeM) ? at.altitudeM : 0,
-    );
-    widget.camera.setView({
-      destination: Cesium.Cartesian3.fromDegrees(at.lon, at.lat, height),
-      orientation: {
-        heading: Cesium.Math.toRadians(
-          Number.isFinite(at.heading) ? at.heading : 0,
-        ),
-        pitch: Cesium.Math.toRadians(-9),
-        roll: 0,
-      },
-    });
-    widget.scene.requestRender();
-  };
-  try {
-    widget = createWidget(container, {
-      baseLayer: false,
-      requestRenderMode: true,
-      maximumRenderTimeChange: Infinity,
-      contextOptions: { webgl: { alpha: false, antialias: true } },
-    });
-    const { scene } = widget;
-    scene.globe.baseColor = Cesium.Color.fromCssColorString('#0b1820');
-    scene.globe.showGroundAtmosphere = true;
-    scene.fog.enabled = true;
-    scene.camera.frustum.fov = Cesium.Math.toRadians(70);
-    // Tiles arriving ask for a frame, so the still fills in as they load.
-    scene.globe.tileLoadProgressEvent.addEventListener(() =>
-      scene.requestRender(),
-    );
-    place();
-    // Hidden, it draws nothing at all, not even as tiles arrive.
-    loop = renderLoopSwitch(widget);
-    loop.set(active);
-  } catch {
-    onFailed();
-    return { setActive() {}, update() {}, destroy() {} };
-  }
-  createEsriImagery().then(
-    (imagery) => {
-      if (!widget) return;
-      widget.scene.imageryLayers.addImageryProvider(imagery);
-      widget.scene.requestRender();
-    },
-    () => widget && onFailed(),
-  );
-  return {
-    setActive(next) {
-      active = Boolean(next);
-      if (!widget) return;
-      loop.set(active);
-      if (active) place();
-    },
-    /** While it shows, the view keeps up with the craft. */
-    update(next) {
-      at = next;
-      if (active) place();
-    },
-    destroy() {
-      const gone = widget;
-      widget = null;
-      destroyWidget(gone);
-    },
-  };
-}
-
 /**
  * The card previews, as the `cardPreviews` application hook hands them.
- * @type {Readonly<{model: typeof modelPreview, route: typeof routePreview,
- *   cockpit: typeof cockpitPreview}>}
+ * @type {Readonly<{model: typeof modelPreview, route: typeof routePreview}>}
  */
 export const cesiumCardPreviews = Object.freeze({
   model: modelPreview,
   route: routePreview,
-  cockpit: cockpitPreview,
 });

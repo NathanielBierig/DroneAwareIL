@@ -16,12 +16,10 @@ export class NavigationController {
     settleSearch = () => {},
     interruptCameraMotion,
     interruptGlobeRotation = () => {},
-    isCockpitActive,
     clearLocation,
     cancelShareSelection,
     getDataManager,
     stopOrbit,
-    showToast,
     cancelOrientation = () => {},
   }) {
     Object.assign(this, {
@@ -30,12 +28,10 @@ export class NavigationController {
       settleSearch,
       interruptCameraMotion,
       interruptGlobeRotation,
-      isCockpitActive,
       clearLocation,
       cancelShareSelection,
       getDataManager,
       stopOrbit,
-      showToast,
       cancelOrientation,
     });
     this._navigationGeneration = 0;
@@ -114,12 +110,10 @@ export class NavigationController {
     }
   }
 
-  _runExplicitNavigation(noun, navigate, releaseOptions = undefined) {
+  /** `_noun` names the destination at the call site. */
+  _runExplicitNavigation(_noun, navigate, releaseOptions = undefined) {
     return runExplicitNavigation({
       disposed: this._disposed,
-      cockpitActive: this.isCockpitActive(),
-      noun,
-      showToast: (text) => this.showToast(text),
       stamp: () => this._stampNavigation(),
       release: () => this._releaseFollowCamera(releaseOptions),
       navigate,
@@ -127,12 +121,9 @@ export class NavigationController {
   }
 
   /** Change the viewing angle without clearing selection or follow ownership. */
-  runOrientation(noun, navigate) {
+  runOrientation(_noun, navigate) {
     return runExplicitNavigation({
       disposed: this._disposed,
-      cockpitActive: this.isCockpitActive(),
-      noun,
-      showToast: (text) => this.showToast(text),
       stamp: () =>
         this._stampNavigation({
           cancelPendingSelection: false,
@@ -148,14 +139,11 @@ export class NavigationController {
   }
 
   _beginDeferredNavigation(
-    noun = 'location',
+    _noun = 'location',
     { cancelPendingSelection = true } = {},
   ) {
     return beginDeferredNavigation({
       disposed: this._disposed,
-      cockpitActive: this.isCockpitActive(),
-      noun,
-      showToast: (text) => this.showToast(text),
       // The searched-location readout survives the STAMP; only a flight that
       // actually starts invalidates it (see the release hook below).
       stamp: () =>
@@ -170,12 +158,10 @@ export class NavigationController {
     return reassertNavigationHandoff({
       generation,
       currentGeneration: this._navigationGeneration,
-      cockpitActive: this.isCockpitActive(),
       disposed: this._disposed,
-      showToast: (text) => this.showToast(text),
       // Reached only once the handoff is granted, immediately before the
-      // deferred flight starts — so a lookup that failed, was superseded, or
-      // was refused by the cockpit leaves the old readout standing.
+      // deferred flight starts — so a lookup that failed or was superseded
+      // leaves the old readout standing.
       release: () => {
         this.clearLocation();
         return this._releaseFollowCamera({ trackingOrigin });

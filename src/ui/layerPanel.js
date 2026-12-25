@@ -4,11 +4,7 @@ import { layerFeedState } from '../data/feedState.js';
 export { layerFeedState } from '../data/feedState.js';
 import { GUIDANCE_STATUSES } from '../loadingFeedback.js';
 import { keyRequirementText } from './keyGuidance.js';
-import {
-  LAYER_NAME_KEYS,
-  PANEL_LABEL_KEYS as PANEL_LABELS,
-  sourceLabel,
-} from './layerNames.js';
+import { LAYER_NAME_KEYS, sourceLabel } from './layerNames.js';
 export { localizeLayerName } from './layerNames.js';
 import { createWeatherPanel } from './weatherPanel.js';
 import {
@@ -46,13 +42,7 @@ function lifecycleStateLabel(lifecycleState) {
 const PANEL_GROUPS = [
   {
     label: msg('Airspace'),
-    ids: [
-      'drone-airspace',
-      'local-datacenters',
-      'local-dams',
-      'sea-marks',
-      'ski-pistes',
-    ],
+    ids: ['drone-airspace'],
   },
   {
     label: msg('Navigation signals'),
@@ -73,25 +63,16 @@ const PANEL_ORDER = PANEL_GROUPS.flatMap(({ label, ids }) =>
 const PANEL_POSITIONS = new Map(
   PANEL_ORDER.map(({ id }, index) => [id, index]),
 );
-// Data Library layers follow every core group, in the order they were added.
-const LIBRARY_GROUP = msg('Library');
 const panelPosition = (layer) =>
-  layer.libraryEntryId
-    ? PANEL_ORDER.length + 1
-    : (PANEL_POSITIONS.get(layer.id) ?? PANEL_ORDER.length);
+  PANEL_POSITIONS.get(layer.id) ?? PANEL_ORDER.length;
 const panelGroup = (layer) =>
-  layer.libraryEntryId
-    ? LIBRARY_GROUP
-    : (PANEL_ORDER[PANEL_POSITIONS.get(layer.id)]?.label ??
-      msg('Other layers'));
+  PANEL_ORDER[PANEL_POSITIONS.get(layer.id)]?.label ?? msg('Other layers');
 
 function englishPanelLabel(layer) {
-  return PANEL_LABELS[layer.id] || LAYER_NAME_KEYS[layer.id] || layer.name;
+  return LAYER_NAME_KEYS[layer.id] || layer.name;
 }
 
-// PANEL_LABELS win over layer-name keys; otherwise the module's own name.
 function panelLabel(layer) {
-  if (PANEL_LABELS[layer.id]) return t(PANEL_LABELS[layer.id]);
   const key = LAYER_NAME_KEYS[layer.id];
   return key ? t(key) : layer.name;
 }
@@ -293,10 +274,6 @@ export class LayerPanel {
     this._groupContainers = new Map();
     this._toggleContainer = null;
   }
-  /** Rebuild the rows after the layer set changed (a Data Library add/remove). */
-  rerender() {
-    this._renderToggles();
-  }
   _renderToggles() {
     if (this._destroyed || !this._toggleContainer) return;
     this._releaseBindings();
@@ -392,7 +369,6 @@ export class LayerPanel {
       id: layer.id,
       // English name for voice tools, which must not receive translated text.
       englishName: englishPanelLabel(layer),
-      libraryEntry: layer.libraryEntryId || null,
       icon: layer.icon,
       name: panelLabel(layer),
       count: row.count ? presentLayerCount(layer.stats) : null,
@@ -412,12 +388,8 @@ export class LayerPanel {
    * controls for good, and a shown info line stays.
    */
   _presentControls(row, layer) {
-    // A quiet row stays quiet while off, except Data Library rows, whose
-    // actions (zoom, remove) work on a layer that is off.
-    const controls =
-      layer.enabled || layer.libraryEntryId
-        ? this._rowControlsFor(layer.id)
-        : null;
+    // A quiet row stays quiet while off.
+    const controls = layer.enabled ? this._rowControlsFor(layer.id) : null;
     if (controls?.readout) {
       // The row became a rail readout: its controls go for good.
       row.controls = false;

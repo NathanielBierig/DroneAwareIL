@@ -11,7 +11,6 @@
 import { createWeatherSource } from '../layers/weather/source.js';
 import { createWindSource } from '../layers/wind/source.js';
 import { createApplicationRequestServices } from '../services/requests.js';
-import { createInfrastructureSource } from '../sources/infrastructureData.js';
 import { createFlightSource } from '../sources/live/standalone.js';
 import {
   createGeocodePlaceService,
@@ -30,7 +29,6 @@ export function createToolServices({ fetchImpl, appUrl, panelKey }) {
     weather: requests.weather,
     weatherMaps: createWeatherSource({ fetchImpl }),
     wind: createWindSource({ fetchImpl }),
-    infrastructure: createInfrastructureSource({ fetchImpl }),
     regional: requests.regional,
     terrain: requests.terrain,
     features: requests.features,

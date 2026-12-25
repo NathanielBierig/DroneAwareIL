@@ -91,16 +91,16 @@ test('inline OSM attribution persists until its last display owner leaves', asyn
   assert.equal(visible.size, 2);
   hideOsmCredit(viewer, 'alpr');
   assert.equal(visible.size, 2, 'traffic still owns both credits');
-  showOsmCredit(viewer, 'datacenters');
+  showOsmCredit(viewer, 'places');
   hideOsmCredit(viewer, 'traffic');
   assert.equal(
     visible.size,
     1,
     'bundled data does not retain the tile distributor',
   );
-  hideOsmCredit(viewer, 'datacenters');
+  hideOsmCredit(viewer, 'places');
   assert.equal(visible.size, 0);
-  assert.equal(hideOsmCredit(viewer, 'datacenters'), false);
+  assert.equal(hideOsmCredit(viewer, 'places'), false);
   showOsmCredit(viewer, 'alpr');
   assert.equal(visible.size, 1, 'reenabling restores the short credit');
 });
@@ -184,10 +184,10 @@ test('data credits go through the renderer to the attribution list', async () =>
     },
   });
   const credits = DATA_CREDITS.filter((entry) =>
-    ['openstreetmap', 'dams'].includes(entry.key),
+    ['openstreetmap'].includes(entry.key),
   );
   registerDataCredits(viewer, credits);
-  assert.equal(shown.length, 3);
+  assert.equal(shown.length, 2);
   assert.ok(shown.every((credit) => !credit.showOnScreen));
   const odbl = shown.find((credit) => credit.html.includes('opendatacommons'));
   assert.match(odbl.html, /href="https:\/\/opendatacommons.org/);
@@ -195,7 +195,7 @@ test('data credits go through the renderer to the attribution list', async () =>
   assert.match(odbl.html, /\(<a [^>]*>ODbL<\/a>\)/);
   assert.equal(registerDynamicCredit(viewer, WOF_CREDIT), true);
   assert.equal(registerDynamicCredit(viewer, WOF_CREDIT), true);
-  assert.equal(shown.length, 5, 'a dynamic credit is added once');
-  assert.match(shown[3].html, /Neighborhood boundaries/);
+  assert.equal(shown.length, 4, 'a dynamic credit is added once');
+  assert.match(shown[2].html, /Neighborhood boundaries/);
   assert.equal(registerDynamicCredit({}, { key: 'none', html: 'x' }), false);
 });

@@ -243,20 +243,6 @@ test('style parameters are written through to the renderer', () => {
   f.effects.destroy();
 });
 
-test('direct Cockpit intensity writes are reconciled before rendering', () => {
-  const f = fixture();
-  f.effects.initStyles();
-  f.effects.stages.thermal.uniforms.intensity = 1;
-  f.effects.syncStagesEnabledFromIntensity();
-  assert.equal(f.effects.stages.thermal.enabled, true);
-  assert.equal(f.stage('thermal').enabled, true);
-  f.effects.stages.thermal.uniforms.intensity = 0;
-  f.effects.syncStagesEnabledFromIntensity();
-  assert.equal(f.effects.stages.thermal.enabled, false);
-  assert.equal(f.stage('thermal').enabled, false);
-  f.effects.destroy();
-});
-
 test('the anime stage fades the Milky Way out with its own intensity', () => {
   const f = fixture();
   const sky = new StarrySky({ requestRender: () => {} });
@@ -345,11 +331,7 @@ test('stop revokes pending work immediately but retains stages until final destr
   const staleFrame = [...f.frames.values()][0];
   f.effects.stop();
   assert.equal(f.frames.size, 0);
-  assert.equal(
-    f.stages.size,
-    6,
-    'Context and Cockpit may still be releasing these stages',
-  );
+  assert.equal(f.stages.size, 6, 'Context may still be releasing these stages');
   const intensity = f.effects.stages.retro.uniforms.intensity;
   staleFrame();
   f.effects.startTransition('retro', 0, 1);

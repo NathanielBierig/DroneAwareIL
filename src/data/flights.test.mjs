@@ -798,12 +798,7 @@ test('real civil track path creates no native label and publishes every cached h
       !(entity instanceof Cesium.Entity),
       'tracking draws through the draw port, not a viewer entity',
     );
-    assert.ok(entity.position, 'Cockpit sees a contact it can fly');
-    assert.equal(readEntityRecord(entity).drawn(), true);
-    assert.ok(
-      Array.isArray(readEntityRecord(entity).groundSets()),
-      'Cockpit asks which draw sets its ground probe sees through',
-    );
+    assert.ok(entity.position, 'the tracked contact has a position');
     assert.equal(entity.show, true);
     assert.equal(entity.label, undefined);
     assert.ok(
@@ -829,33 +824,6 @@ test('real civil track path creates no native label and publishes every cached h
       'same-target selection upgrades durable authority',
     );
     assert.equal(readEntityRecord(entity)?.selectionOrigin, 'user');
-    assert.equal(flightsLayer.refocusTrackedById('different-flight'), false);
-    assert.equal(
-      flightsLayer.refocusTrackedById(icao24, { origin: 'voice' }),
-      true,
-    );
-    assert.equal(
-      selectionEvents.at(-1)?.origin,
-      'voice',
-      'same-target refocus forwards explicit authority',
-    );
-    assert.equal(flightsLayer.refocusTrackedById(icao24), true);
-    viewer.scene.preUpdate.raiseEvent();
-    assert.equal(
-      followedOf(viewer)?.entity,
-      entity,
-      'refocus must retain the exact tracked entity',
-    );
-    assert.equal(
-      appliedFrames,
-      initialAppliedFrames + 1,
-      'repeated refocus keeps one camera-frame owner',
-    );
-    assert.equal(
-      cancelledFlights,
-      initialCancelledFlights + 2,
-      'only explicit refocus requests cancel camera flights',
-    );
     const publication = publications.at(-1);
     assert.equal(publication.sourceId, 'tracked');
     const entry = publication.entries[0];
@@ -1108,8 +1076,8 @@ test('civil label chain: no callsign and no registration still reads as the ICAO
   }
 });
 
-test('civil label chain: the cockpit descriptor exposes a trimmed registration', () => {
-  // ui.js builds the Cockpit callsign readout as
+test('civil label chain: the tracked descriptor exposes a trimmed registration', () => {
+  // The tracked readout names it as
   // `info.callsign || info.registration || info.icao24` off getTrackedInfo(),
   // so an untrimmed " N123AB " would render with its padding and a
   // whitespace-only value would win over the hex.
@@ -1122,7 +1090,7 @@ test('civil label chain: the cockpit descriptor exposes a trimmed registration',
 test('the tracked descriptor publishes the reported vertical rate', () => {
   // `mapAnalystRecord` has always published `verticalRateMps`; the tracked
   // seam did not, so a consumer that needs climb/descent (a flight-phase
-  // classifier, the cockpit) had to reach past getTrackedInfo() into the
+  // classifier) had to reach past getTrackedInfo() into the
   // raw record. Both seams now answer with the same field name and unit.
   seedLabelContact({
     callsign: 'SWA696',
@@ -1284,7 +1252,7 @@ test('civil tracked readout: a callsign-less enriched contact reads as its regis
 
 
 // ---------------------------------------------------------------------------
-// Display-time ground floor (2026-08-19 — qa-floor-verify FAIL at KAUS).
+// Display-time ground floor (2026-08-19, buried sprites at KAUS).
 //
 // A grounded contact's renderAltitudeM is chosen ONCE per poll from the floor
 // of the FIX's coarse cell. What actually renders is the dead-reckoned display

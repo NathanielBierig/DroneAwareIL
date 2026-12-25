@@ -1,12 +1,10 @@
 /* Ordinary actions share one surface; feature classes own placement and width.
- * Legacy scene-btn hooks keep untouched toggles/Street Level controls stable.
  * The kit's UiButton wears it as variant="action" (.ui-button--action) and
  * variant="primary" (.ui-button--primary); its resting rules select one kit
  * class, so a feature class loaded later still wins. */
 .ui-button--action,
 .ui-button--primary,
-.gev-action-button,
-.scene-btn {
+.gev-action-button {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 7px;
@@ -30,8 +28,7 @@
 .ui-button--primary:hover:not(:disabled),
 .ui-button--action.ui-button--pressed:not(:disabled),
 .ui-button--primary.ui-button--pressed:not(:disabled),
-.gev-action-button:hover:not(:disabled),
-.scene-btn:hover:not(:disabled) {
+.gev-action-button:hover:not(:disabled) {
   color: var(--accent);
   border-color: var(--accent);
   background: rgba(79, 140, 255, 0.14);
@@ -39,8 +36,7 @@
 
 .ui-button--action:disabled,
 .ui-button--primary:disabled,
-.gev-action-button:disabled,
-.scene-btn:disabled {
+.gev-action-button:disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -48,24 +44,21 @@
 /* tone="danger". */
 .ui-button--action.ui-button--danger:hover:not(:disabled),
 .ui-button--action.ui-button--danger.ui-button--pressed:not(:disabled),
-.gev-action-button--danger:hover:not(:disabled),
-.scene-btn-danger:hover:not(:disabled) {
+.gev-action-button--danger:hover:not(:disabled) {
   color: #ff7272;
   border-color: #ff7272;
   background: rgba(255, 88, 88, 0.15);
 }
 
-/* One primary action per group: Authoring's CAPTURE SHOT and PLAY. The panel
-   id keeps those above the shared surface; scenes.css keeps their hover. The
-   kit selector stays at one class's weight. */
-.ui-button--primary:where(:not(:disabled)),
-#scene-panel .scene-btn-primary:not(:disabled) {
+/* One primary action per group. The kit selector stays at one class's
+   weight. */
+.ui-button--primary:where(:not(:disabled)) {
   color: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
-/* Shot-row actions retain their smaller footprint and quieter hover treatment
+/* Row actions retain their smaller footprint and quieter hover treatment
    (size="compact", on the action variant only: :where keeps the kit
    selector at one class's weight). */
 .ui-button--compact:where(.ui-button--action),

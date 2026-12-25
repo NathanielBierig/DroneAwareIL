@@ -227,8 +227,8 @@ within the resulting scroll range. The left pass notifies its caller after
 alignment so the right pass can follow. Neither pass installs listeners, timers
 or observers; construction/import does no work. Scheduling, preference writes,
 share restoration and movement of controls between containers remain caller-owned.
-Existing helper imports from `cockpitMath.js` and `rightRailPolicy.js` remain
-compatible through re-exports.
+Existing helper imports from `rightRailPolicy.js` remain compatible through
+re-exports.
 
 ### Adding a right-rail readout panel
 
@@ -268,8 +268,7 @@ hint? }]` in a footer, using buttons or safe new-tab links.
   its accessible × button sits beside the title.
 
 Every block and control has a stable id. Lists, settings, actions and results
-can appear in any requested order, including a scene panel's rectangle action,
-results list, then selected-scene details. Chip/list/action `params` dispatch
+can appear in any requested order. Chip/list/action `params` dispatch
 through `onParams(cardId, params)`; the feature adapter supplies
 `setLayerParams(id, params, { origin: 'user' })`. Current descriptors and disabled
 state are read at dispatch. Identical updates do not move nodes or write DOM;
@@ -377,23 +376,6 @@ explicit visual/panel actions. `ui/context/policy` exposes the existing pure
 mode and restoration rules. No source transport or renderer is imported by
 these components; initial state and action results retain their existing shape.
 
-## Cockpit controls
-
-`ui/cockpit` supplies the Cockpit controller and Display portal. Camera updates,
-instruments, Context readouts, briefings, signals, layout and input have separate
-modules. Composition supplies the existing aircraft/awareness operations, terrain
-cache and sampling operations, continuous-render owner and regional briefing
-service. Pure math, utility layout and vision helpers have explicit exports.
-Disposal releases subscriptions and pending work; portal moves preserve the
-original Display groups, independent scroll positions and current focus owner.
-
-## Scene controls
-
-`ui/scenes` owns Scene prompts, panel input, project/shot rows, playback button and runtime
-presentation. It receives project reads and explicit actions, with no imports of
-the director, source modules, camera engine or storage. Replacement and disposal
-release listeners; pending action feedback is limited to its current owner.
-
 ## UI assembly and styles
 
 `ui/shell` assembles controls from supplied existing layer, navigation, terrain,
@@ -404,15 +386,13 @@ The shell reaches the renderer through its ports alone, and loads no
 renderer: given a viewer with no renderer bound, load
 `./render/cesium/unbound` once first, which also provides the celestial
 ring's precise ICRF rotation (`src/sky/icrf.js`; until then the ring uses
-the TEME approximation). Whether Cockpit's aircraft is an entity of the
-viewer's own is the `viewerDrawsEntity` service's to say; the application
-scene supplies it.
-Panel layout, position/drag, notices, recording and deferred UI work have separate
-owners with synchronous cleanup. Existing scene, share and HUD engines retain
+the TEME approximation).
+Panel layout, position/drag, notices and deferred UI work have separate
+owners with synchronous cleanup. Existing share and HUD engines retain
 their entry points. `ui/styles` loads the ordered stylesheet entry; component
 files retain the original cascade, including responsive and dock refinements.
 
-## UI state and Scene actions
+## UI state
 
 `StyleManager.subscribeShareState(listener)` supplies the current shareable
 visual preferences and subsequent settings changes. The built-in share manager
@@ -542,7 +522,7 @@ state subscriptions retain their existing event contract.
 ## UI state owners
 
 - `ui/navigation` owns navigation generations, pending search presentation and
-  tracking handoff. It reads Cockpit admission and uses supplied tracking operations.
+  tracking handoff. It uses supplied tracking operations.
 - `ui/share-restoration` owns the initial restore transaction, layer coordinator,
   status notices and gesture/timer cleanup.
 - `share/view-codec` is the share-link codec (`decodeShareView`,
@@ -551,8 +531,7 @@ state subscriptions retain their existing event contract.
   `share/link-path` reads and builds the `/share/<code>` address itself.
 - `ui/visual-settings` owns style preferences, detection overrides, display inputs
   and IR cleanup. Its engine services and panel operations are explicit.
-- `ui/panel-chrome` owns disclosure, docking, collapse preferences and temporary
-  Cockpit panel snapshots, composing the existing positioning/layout controllers.
+- `ui/panel-chrome` owns disclosure, docking, collapse preferences, composing the existing positioning/layout controllers.
 
 These package groups contain their own dependencies and exclude application
 assembly. `applicationShell` retains composition and compatibility methods;

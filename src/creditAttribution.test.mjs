@@ -242,10 +242,9 @@ const RULES = flattenRules(css);
 const RECOGNIZED = new Set([
   // credit
   '#cesium-credits',
-  'body:not(.ui-clean-view):not(.recording-mode) #cesium-credits',
-  "body:not(.ui-clean-view):not(.recording-mode):has(#intel-hud[data-variant='minimal'].active) #cesium-credits",
+  'body:not(.ui-clean-view) #cesium-credits',
+  "body:not(.ui-clean-view):has(#intel-hud[data-variant='minimal'].active) #cesium-credits",
   'body.ui-clean-view #cesium-credits',
-  'body.recording-mode #cesium-credits',
   // dock
   '#command-dock',
   '#command-dock:has(#location-bar:not(.collapsed))',
@@ -273,7 +272,7 @@ const DOCKED_RAIL = 'body.context-docked #right-context-rail';
 // It applies on the desktop shell (above the 720px phone breakpoint); outside
 // it the legacy layout below governs.
 const DESKTOP_SCOPE =
-  'body:not(.mobile-shell):not(.cockpit-mode):not(.scene-playback-mode):not(.ui-clean-view):not(.recording-mode)';
+  'body:not(.mobile-shell):not(.ui-clean-view)';
 const DESKTOP = Object.freeze({
   dock: `${DESKTOP_SCOPE} #command-dock`,
   credit: `${DESKTOP_SCOPE} :is(#cesium-credits, #gev-credits)`,
@@ -360,14 +359,6 @@ function ownBoxEntries() {
       // The phone shell is its own layout; mobileShell.test.mjs pins its
       // attribution clearance.
       if (part.startsWith('body.mobile-shell')) continue;
-      // So is Stories, with GEV's chrome stepped aside; storiesCredit.test.mjs
-      // pins its attribution placement.
-      if (
-        /^body\.stories-mode:not\(#gs-a\):not\(#gs-b\) #(cesium|gev)-credits$/.test(
-          part,
-        )
-      )
-        continue;
       entries.push({ rule, part });
     }
   }
@@ -514,10 +505,10 @@ const HEIGHTS = [500, 560, 640, 700, 800, 900, 1000, 1080, 1200, 1440, 1600];
 
 const CREDIT_SELECTORS = [
   '#cesium-credits',
-  'body:not(.ui-clean-view):not(.recording-mode) #cesium-credits',
+  'body:not(.ui-clean-view) #cesium-credits',
 ];
 const MINIMAL_HUD_CREDIT =
-  "body:not(.ui-clean-view):not(.recording-mode):has(#intel-hud[data-variant='minimal'].active) #cesium-credits";
+  "body:not(.ui-clean-view):has(#intel-hud[data-variant='minimal'].active) #cesium-credits";
 const TRAY_ORDINARY = [
   '#command-dock .dock-popover-content',
   '#command-dock #location-bar .dock-popover-content',
@@ -572,10 +563,7 @@ function trayBottomPx(scenario, width, height) {
 test('the specificity calculator itself is pinned', () => {
   const cases = [
     ['#cesium-credits', [1, 0, 0]],
-    [
-      'body:not(.ui-clean-view):not(.recording-mode) #cesium-credits',
-      [1, 2, 1],
-    ],
+    ['body:not(.ui-clean-view) #cesium-credits', [1, 1, 1]],
     ['#command-dock #location-bar .dock-popover-content', [2, 1, 0]],
     [
       '#command-dock.dock-has-pinned-tray #location-bar:not(.collapsed):not(.dock-pinned) .dock-popover-content',
@@ -1243,7 +1231,7 @@ test('the credit line is never suppressed to make room', () => {
   }
   assert.match(
     css,
-    /body\.ui-clean-view #cesium-credits,\s*\n\s*body\.recording-mode #cesium-credits \{[^}]*bottom: 36px;/,
+    /body\.ui-clean-view #cesium-credits \{[^}]*bottom: 36px;/,
   );
 });
 
@@ -1278,7 +1266,7 @@ test('expanded Context keeps the credits beside it right to left and with the mi
   // The minimal HUD puts the credits bottom right, where the column docks.
   assert.ok(
     rule(
-      "^.*body\\.context-docked:not\\(\\.ui-clean-view\\):not\\(\\.recording-mode\\):has\\( #intel-hud\\[data-variant='minimal'\\]\\.active \\)",
+      "^.*body\\.context-docked:not\\(\\.ui-clean-view\\):has\\( #intel-hud\\[data-variant='minimal'\\]\\.active \\)",
       'right: calc\\(36px \\+ var\\(--context-dock-width\\)\\)',
     ),
     'with the minimal HUD, the credits end before the expanded column',

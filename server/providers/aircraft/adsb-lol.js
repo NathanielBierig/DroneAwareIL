@@ -1,18 +1,41 @@
 import {
   coalesceProxyRequest,
-  readResponseTextCapped,
+  readResponseJsonCapped,
 } from '../common/http.js';
 import { isMilitaryRecord } from './regionFeed.js';
 import { adsbLolKeyFromEnv } from './adsbLolKey.js';
 
+const HEX_PATTERN = /^~?[0-9a-f]{6}$/;
+
+/**
+ * The only body this route may send: the ICAO ids the browser needs to hide
+ * these aircraft. Hard rule (CLAUDE.md): never a position, nor anything else
+ * the feed says about them. Built field by field, so a new upstream field
+ * cannot leak. A row without a usable id stays as an empty row and a payload
+ * without a list throws: neither may read as "no military aircraft".
+ */
+function militaryIdsBody(aircraft) {
+  if (!Array.isArray(aircraft)) throw new Error('invalid_snapshot');
+  return JSON.stringify({
+    ac: aircraft.map((row) => {
+      const hex = String(row?.hex ?? '')
+        .trim()
+        .toLowerCase();
+      return HEX_PATTERN.test(hex) ? { hex } : {};
+    }),
+  });
+}
+
 /**
  * Vite plugin: adsb.lol military aircraft proxy with 12 s response cache.
  *
- * Serves GET /api/military from https://api.adsb.lol/v2/mil. When upstream
+ * Serves GET /api/military from https://api.adsb.lol/v2/mil, reduced to
+ * aircraft ids before it is cached or sent (militaryIdsBody). When upstream
  * fails — a thrown fetch OR a non-OK status such as 429 — the proxy serves its
  * cached body as STALE instead of relaying the failure, and it backs off from
  * upstream for the Retry-After period (bounded) so a rate limit is never
- * hammered mid-cooldown. A failure with nothing cached is relayed as-is.
+ * hammered mid-cooldown. A failure with nothing cached relays the status with
+ * a body of our own.
  *
  * Why the non-OK case matters: the browser layer treats a relayed 429 as a
  * 45 s cooldown during which EVERY refresh (the 15 s poll and any tracking
@@ -22,7 +45,7 @@ import { adsbLolKeyFromEnv } from './adsbLolKey.js';
  * @returns {import('vite').Plugin}
  */
 export function adsbLolProxy({ regionFeed = null } = {}) {
-  /** @type {string|null} Cached upstream JSON body. */
+  /** @type {string|null} Cached JSON body, ids only. */
   let _cache = null;
   const inFlight = new Map();
   /** @type {number} Epoch-ms when the cache was populated. */
@@ -35,7 +58,7 @@ export function adsbLolProxy({ regionFeed = null } = {}) {
   const CACHE_MS = 12000;
   /** Upstream deadline (ms); the fetch previously had none and could hang a poll. */
   const UPSTREAM_TIMEOUT_MS = 12000;
-  /** /v2/mil measures ~67 KB; a relayed error page is bounded by the same cap. */
+  /** /v2/mil measures ~67 KB. */
   const ADSBLOL_MIL_MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
   /** Cooldown after a 429 when upstream sends no usable Retry-After (ms). */
   const RATE_LIMIT_COOLDOWN_MS = 30000;
@@ -100,10 +123,7 @@ export function adsbLolProxy({ regionFeed = null } = {}) {
           try {
             const { payload, at } = await regionFeed.read();
             const age = Math.max(0, Date.now() - at);
-            const body = JSON.stringify({
-              ...payload,
-              ac: payload.ac.filter(isMilitaryRecord),
-            });
+            const body = militaryIdsBody(payload.ac.filter(isMilitaryRecord));
             serve(
               res,
               200,
@@ -163,17 +183,20 @@ export function adsbLolProxy({ regionFeed = null } = {}) {
             signal,
           });
           if (upstream.ok) {
-            const body = await readResponseTextCapped(
+            const payload = await readResponseJsonCapped(
               upstream,
               ADSBLOL_MIL_MAX_RESPONSE_BYTES,
               signal,
             );
+            const body = militaryIdsBody(payload?.ac);
             _cache = body;
             _cacheAt = Date.now();
             _cooldownUntil = 0;
             _cooldownStatus = 0;
             return result(200, body, 'MISS');
           }
+          // An error body is never read or relayed: only its status matters.
+          upstream.body?.cancel().catch(() => {});
           if (upstream.status === 429 || upstream.status >= 500) {
             const failedAt = Date.now();
             _cooldownUntil = failedAt + cooldownFor(upstream, failedAt);
@@ -182,8 +205,6 @@ export function adsbLolProxy({ regionFeed = null } = {}) {
               `[adsb.lol Proxy] upstream ${upstream.status}; cooling down ${Math.round((_cooldownUntil - Date.now()) / 1000)} s${_cache ? ', serving stale' : ''}`,
             );
             if (_cache) {
-              // Do not wait for a failing response body before serving usable data.
-              upstream.body?.cancel().catch(() => {});
               return result(200, _cache, 'STALE', {
                 'X-ADS-B-Upstream-Status': String(upstream.status),
                 'X-ADS-B-Retry-After-Seconds': String(
@@ -192,14 +213,9 @@ export function adsbLolProxy({ regionFeed = null } = {}) {
               });
             }
           }
-          const body = await readResponseTextCapped(
-            upstream,
-            ADSBLOL_MIL_MAX_RESPONSE_BYTES,
-            signal,
-          );
           return result(
             upstream.status,
-            body,
+            JSON.stringify({ error: `adsb.lol HTTP ${upstream.status}` }),
             'MISS',
             _cooldownUntil > Date.now()
               ? {

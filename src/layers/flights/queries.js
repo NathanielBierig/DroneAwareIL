@@ -1,5 +1,3 @@
-import { cameraOf, findFrame } from '../../render/rendererOf.js';
-import { followedOf } from '../../data/followed.js';
 import { approxDistanceKm as _approxDistanceKm } from './recordPolicy.js';
 import { displayedKinematics } from '../../data/motionModel.js';
 import { toLonLatH } from '../../geo/ellipsoid.js';
@@ -15,8 +13,6 @@ import { aircraftIncludedInNearby } from '../../data/aircraftNearbyPolicy.js';
 import {
   LANDED_ALT_MAX_M,
   LANDED_SPEED_MAX_MPS,
-  FOCUS_EVIDENCE_DEV,
-  FLEET_DR_INTERVAL_MS,
   POLL_INTERVAL_MS,
   followsClock,
 } from './policy.js';
@@ -30,18 +26,8 @@ export function createQueries({
   layer,
   resolveAsset,
 }) {
-  const { isTr3b, tr3bTypeLabel, tr3bAircraftClass } =
-    services.aircraftPresentation;
   const { formatFlightLevel } = services.labels;
   const { isMilitaryIcao } = services.militaryRegistry;
-  const {
-    setFocusDeemphasisParams,
-    getFocusDeemphasisParams,
-    setFocusEvidenceNowMs,
-    advanceFocusEvidenceNowMs,
-  } = services.focus;
-  const { setAircraftRecessionParams, getAircraftRecessionParams } =
-    services.recession;
 
   /**
    * Cheap equirectangular distance (km) — plenty accurate for the ~150 km
@@ -129,7 +115,7 @@ export function createQueries({
     // lifts grounded contacts onto the visible mesh so the sprite you see is not
     // buried; that is a rendering correction, not a measurement. This descriptor
     // feeds query/analyst/subject APIs — `findByQuery` (voice track-by-name),
-    // `getTrackedInfo` (cockpit + readout altitude), `getTrackedSubject`
+    // `getTrackedInfo` (readout altitude), `getTrackedSubject`
     // (proximity counts and distances) — where the honest answer is what the
     // aircraft REPORTED, not where its icon was nudged to avoid clipping tiles.
     // `altitudeM` is therefore the barometric/aviation value and `renderAltitudeM`
@@ -157,7 +143,7 @@ export function createQueries({
       position: clone(basePos),
       latitude: carto.lat,
       longitude: carto.lon,
-      // The cockpit instrument reports aviation altitude, not the Cesium
+      // The readout reports aviation altitude, not the Cesium
       // ellipsoid height of the camera/ground-clamped render position. The
       // latter can be slightly negative over terrain near the surface.
       altitudeM: Number.isFinite(info?.altitude) ? info.altitude : carto.height,
@@ -185,14 +171,11 @@ export function createQueries({
       emergency: info?.emergency ? { ...info.emergency } : null,
       emergencyBroadcast: emergencyBroadcastPhrase(info?.emergency),
       airline: info?.airline ?? null,
-      // CLASS label follows the TR-3B conversion so every downstream card
-      // (cockpit, Contacts, analyst) agrees with the triangle on screen.
-      typeName: tr3bTypeLabel(icao24, info?.typeName ?? null),
-      typeCode: tr3bTypeLabel(icao24, info?.typeCode ?? null),
-      // IDENTITY, deliberately NOT converted: registration is the airframe's tail
-      // number and feeds `_contactLabel`'s callsign → registration → hex chain, so
-      // a converted contact keeps the label convention every other contact uses.
-      // Trimmed like `callsign` above so every consumer (cockpit readout, voice
+      typeName: info?.typeName ?? null,
+      typeCode: info?.typeCode ?? null,
+      // Registration is the airframe's tail number and feeds `_contactLabel`'s
+      // callsign → registration → hex chain.
+      // Trimmed like `callsign` above so every consumer (tracked card, voice
       // narration, getTrackedSubject) can use it as a label link without
       // re-guarding a whitespace-only enrichment value.
       registration: _toCleanText(info?.registration) || null,
@@ -212,11 +195,8 @@ export function createQueries({
             }
           : null,
       // The airframe's Planespotters photo for the Context panel; a military
-      // aircraft or a converted TR-3B (it would name the real one) shows none.
-      photo:
-        info?.photo && !isTr3b(icao24) && !isMilitaryIcao(icao24)
-          ? { ...info.photo }
-          : null,
+      // aircraft shows none.
+      photo: info?.photo && !isMilitaryIcao(icao24) ? { ...info.photo } : null,
     };
   }
 
@@ -287,9 +267,7 @@ export function createQueries({
       verticalRateMps: num(info?.verticalRate),
       onGround: info?.onGround === true,
       military,
-      // A converted contact reports the class it RENDERS as, so an analyst
-      // filter/superlative agrees with the triangle on screen.
-      aircraftClass: tr3bAircraftClass(icao24, text(info?.klass)),
+      aircraftClass: text(info?.klass),
       // What picks its fleet model, for the context card's turning model.
       typeCode: text(info?.typeCode),
       category: info?.category ?? null,
@@ -380,10 +358,6 @@ export function createQueries({
       ) {
         // The next fleet tick re-derives the eligible set under the new cap and releases the overflow.
         flightState._models3dMode = params.models3dMode;
-        if (flightState._cockpitContactMode) {
-          parts.tracking._refreshCockpitNearContacts();
-          flightState._lastFleetTickMs = 0;
-        }
       }
       if (
         typeof params.irBoost === 'boolean' &&
@@ -391,10 +365,6 @@ export function createQueries({
       ) {
         flightState._irBoost = params.irBoost;
         parts.rendering._reloadModelsForIrBoost();
-        // Sprites don't reload with the models — swap the TR-3B glyph between its
-        // cold and thermal-reactive variants directly. Bounded by the operator's
-        // own conversions, so this never touches the ordinary fleet.
-        parts.tracking._refreshTr3bForStyle();
       }
       if (Object.hasOwn(params, 'selectedFlightsTrackingId')) {
         const requested = _normalizeTrackedIcao(
@@ -431,16 +401,6 @@ export function createQueries({
     },
 
     /**
-     * Re-render a contact whose TR-3B conversion just flipped (Easter egg).
-     * Callers own the registry write; this only re-derives what renders.
-     * @param {string} icao24 - ICAO 24-bit address.
-     * @returns {boolean} True when this layer owns the contact.
-     */
-    refreshTr3b(icao24) {
-      return parts.tracking._refreshTr3bContact(icao24);
-    },
-
-    /**
      * Return a subsample of currently visible aircraft for detection overlay
      * rendering (e.g. bounding boxes drawn on-screen by the CCTV detection layer).
      *
@@ -473,11 +433,6 @@ export function createQueries({
       let view = null;
       for (let i = start; i < ids.length; i += stride) {
         const icao24 = ids[i];
-        if (
-          flightState._cockpitContactMode &&
-          icao24.toLowerCase() === flightState._cockpitSubjectId
-        )
-          continue;
         const isTracked = icao24 === flightState._trackedIcao;
         // Keep planes rendered as a 3D model (icon hidden) so the detection box
         // doesn't vanish on the 2D→3D handoff.
@@ -664,15 +619,10 @@ export function createQueries({
           callsign,
           position: pos,
           distance,
-          // Filter surface: the cockpit next/previous path matches on THIS field
-          // (militaryAwareness.aircraftClassMatchesFilter), so a converted contact
-          // has to report the class it renders as or a `tr3b` filter skips it.
-          aircraftClass: tr3bAircraftClass(
-            icao24,
+          aircraftClass:
             String(info?.klass || '')
               .trim()
               .toLowerCase() || null,
-          ),
           altitudeM: info?.altitude ?? null,
           velocityMps: info?.velocity ?? null,
           track: info?.true_track ?? null,
@@ -902,30 +852,6 @@ export function createQueries({
           };
     },
 
-    /** Reapply the canonical follow frame without recreating the selected flight. */
-    refocusTrackedById(icao24, { origin = 'programmatic' } = {}) {
-      if (
-        !icao24 ||
-        flightState._cockpitContactMode ||
-        !flightState._viewer ||
-        !flightState._trackedEntity
-      )
-        return false;
-      let id = String(icao24).trim();
-      if (!flightState._icons?.has(id)) id = id.toLowerCase();
-      if (
-        id !== flightState._trackedIcao ||
-        followedOf(flightState._viewer) !== flightState._followTarget
-      )
-        return false;
-      // Following the same target again frames it afresh.
-      const camera = cameraOf(flightState._viewer);
-      camera.cancelFlight();
-      camera.follow(flightState._followTarget);
-      parts.tracking._publishTrackedSelection(id, origin);
-      return true;
-    },
-
     /**
      * Stop tracking the currently followed aircraft (no-op if none).
      * @returns {boolean} Always true.
@@ -978,49 +904,6 @@ export function createQueries({
         photo: described.photo,
       };
     },
-
-    ...(FOCUS_EVIDENCE_DEV
-      ? {
-          __focusEvidence: Object.freeze({
-            setAircraft: parts.evidence._setFocusEvidenceAircraft,
-            moveAircraft: parts.evidence._moveFocusEvidenceAircraft,
-            snapshot: parts.evidence._focusEvidenceSnapshot,
-            setTuning({ focus = {}, horizon = {} } = {}) {
-              return {
-                focus: setFocusDeemphasisParams(focus),
-                horizon: setAircraftRecessionParams(horizon),
-              };
-            },
-            getTuning() {
-              return {
-                focus: { ...getFocusDeemphasisParams() },
-                horizon: { ...getAircraftRecessionParams() },
-              };
-            },
-            takeFrameClock(startMs = 1_000_000_000) {
-              if (!flightState._viewer || !Number.isFinite(startMs))
-                return { ok: false, nowMs: null };
-              // The loop stops ticking; evidence frames are drawn by hand.
-              findFrame(flightState._viewer)?.suspend(true);
-              setFocusEvidenceNowMs(startMs);
-              flightState._lastFleetTickMs = startMs - FLEET_DR_INTERVAL_MS;
-              // Cross a browser task boundary, so a loop callback already
-              // queued has seen the stopped loop before manual renders begin.
-              return new Promise((resolve) =>
-                setTimeout(() => resolve({ ok: true, nowMs: startMs }), 0),
-              );
-            },
-            advanceFrameClock(deltaMs = FLEET_DR_INTERVAL_MS) {
-              return advanceFocusEvidenceNowMs(deltaMs);
-            },
-            releaseFrameClock() {
-              setFocusEvidenceNowMs(null);
-              if (flightState._viewer)
-                findFrame(flightState._viewer)?.suspend(false);
-            },
-          }),
-        }
-      : {}),
 
     /**
      * Return layer health/status for the HUD stats chip.

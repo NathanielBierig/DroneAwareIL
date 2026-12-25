@@ -298,7 +298,6 @@ function panelChrome(store) {
     elements: {},
     operations: { _showToast() {}, _syncCctvPanelViewport() {} },
     readHud: () => ({ visible: false, getVariant: () => null }),
-    readCockpit: () => null,
     readShareLinks: () => null,
     readInitialShare: () => null,
     readScrollRestoreOwner: () => null,
@@ -392,50 +391,34 @@ test('a panel root draws its state at once, keeping classes others own', async (
   const store = mount(t, {
     render: () =>
       withDirectives(
-        h('div', { id: 'scene-panel', class: 'panel-collapsible collapsed' }),
-        [[vPanelState, 'scene-panel']],
+        h('div', { id: 'utilities-panel', class: 'panel-collapsible collapsed' }),
+        [[vPanelState, 'utilities-panel']],
       ),
   });
-  const panel = document.getElementById('scene-panel');
+  const panel = document.getElementById('utilities-panel');
   panel.classList.add('running');
   assert.equal(panel.classList.contains('collapsed'), true, 'markup stands');
   const token = store.connect({});
-  store.publish(token, 'scene-panel', { collapsed: true, auto: 'accordion' });
+  store.publish(token, 'utilities-panel', { collapsed: true, auto: 'accordion' });
   // No tick: a layout measures in the same task.
   assert.equal(panel.classList.contains('accordion-collapsed'), true);
-  store.publish(token, 'scene-panel', { collapsed: false, auto: null });
+  store.publish(token, 'utilities-panel', { collapsed: false, auto: null });
   assert.equal(panel.classList.contains('collapsed'), false);
   assert.equal(panel.classList.contains('accordion-collapsed'), false);
   assert.equal(panel.classList.contains('running'), true);
   assert.equal(panel.classList.contains('panel-collapsible'), true);
-  store.publish(token, 'scene-panel', { pinned: true, pinnedTop: true });
+  store.publish(token, 'utilities-panel', { pinned: true, pinnedTop: true });
   assert.ok(panel.classList.contains('dock-pinned'));
   assert.ok(panel.classList.contains('dock-pinned-top'));
-});
-
-test('destroying the chrome inside Cockpit puts back the panels its entry closed', () => {
-  document.body.innerHTML = `
-    <div id="data-panel"></div>
-    <div id="cctv-panel" class="collapsed"></div>`;
-  const store = usePanelChromeStore(createPinia());
-  const chrome = panelChrome(store);
-  const data = document.getElementById('data-panel');
-  followPanelState(store, 'data-panel', data);
-  chrome.enterCockpit();
-  assert.equal(data.classList.contains('collapsed'), true);
-  chrome.destroy();
-  assert.equal(data.classList.contains('collapsed'), false);
-  chrome.exitCockpit();
-  assert.equal(data.classList.contains('collapsed'), false);
 });
 
 test('the accordion closes peers through the real store, and opens them again', () => {
   document.body.innerHTML = `
     <div id="data-panel" data-panel-id="data-panel"></div>
-    <div id="scene-panel" data-panel-id="scene-panel"></div>`;
+    <div id="utilities-panel" data-panel-id="utilities-panel"></div>`;
   const store = usePanelChromeStore(createPinia());
   const chrome = panelChrome(store);
-  const panels = ['data-panel', 'scene-panel'].map((id) => {
+  const panels = ['data-panel', 'utilities-panel'].map((id) => {
     const panel = document.getElementById(id);
     followPanelState(store, id, panel);
     return panel;
@@ -444,7 +427,7 @@ test('the accordion closes peers through the real store, and opens them again', 
   settleSideAccordion({
     panels,
     enabled: true,
-    preferredPanelId: 'scene-panel',
+    preferredPanelId: 'utilities-panel',
     documentRef: document,
     onCollapse,
   });
@@ -456,7 +439,7 @@ test('the accordion closes peers through the real store, and opens them again', 
   });
   assert.equal(panels[0].className, 'collapsed accordion-collapsed');
   assert.equal(
-    store.panels['scene-panel'],
+    store.panels['utilities-panel'],
     undefined,
     'the owner is untouched',
   );
@@ -531,7 +514,6 @@ test('F that folds a focused peer hands the focus to a rail entry', (t) => {
     elements: { _leftPanelStack: stack },
     operations: { _showToast() {}, _syncCctvPanelViewport() {} },
     readHud: () => ({ visible: false, getVariant: () => null }),
-    readCockpit: () => null,
     readShareLinks: () => null,
     readInitialShare: () => null,
     readScrollRestoreOwner: () => null,

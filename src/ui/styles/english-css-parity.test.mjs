@@ -67,24 +67,6 @@ test('weather status line keeps its fixed English height', () => {
   assert.equal(declaration(rule, 'height'), '1.45em');
 });
 
-test('cockpit number separators keep the English cell width', () => {
-  assert.equal(
-    unguardedRules(css('cockpit.css'), '.cockpit-roll-token.is-separator')
-      .length,
-    0,
-  );
-});
-
-test('SCENES actions stay on one line in English', () => {
-  assert.equal(
-    unguardedRules(css('scenes.css'), '#scene-panel .scene-controls .scene-btn')
-      .length,
-    0,
-  );
-  const [select] = unguardedRules(css('scenes.css'), '#scene-select');
-  assert.equal(declaration(select, 'white-space'), undefined);
-});
-
 test('Display and parameter rows keep their English layout', () => {
   const source = css('controls.css');
   assert.equal(
@@ -104,13 +86,6 @@ test('weather setting rows keep the 56px English label column', () => {
     declaration(row, 'grid-template-columns'),
     '56px minmax(0, 1fr)',
   );
-});
-
-test('cockpit brief controls keep their English sizes', () => {
-  const source = css('cockpit.css');
-  const [auto] = unguardedRules(source, '#cockpit-brief-auto');
-  assert.equal(declaration(auto, 'width'), '50px');
-  assert.equal(unguardedRules(source, '.cockpit-brief-actions > *').length, 0);
 });
 
 test('the count-line class is set only outside English', async () => {

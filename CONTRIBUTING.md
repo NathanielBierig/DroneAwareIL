@@ -58,30 +58,26 @@ it is not a production server.
 
 ## Feature regression gates
 
-Those three are the baseline, not the whole story. Most features also have a
+Those three are the baseline, not the whole story. Some features also have a
 dedicated headless gate under `scripts/qa-*.mjs` that drives the real app and
-asserts that feature's contract. **Run the gate covering whatever you touched**,
+asserts that feature's contract. **If one covers what you touched, run it**,
 and say which one you ran in the PR.
 
 Feature gates and a few supporting modules live under the same filename pattern:
 
 ```bash
 ls scripts/qa-*.mjs            # gates and their supporting modules
-head -40 scripts/qa-stories.mjs  # what this runnable gate proves and how to run it
+head -40 scripts/qa-layer-visibility.mjs  # what this runnable gate proves and how to run it
 ```
 
 Runnable gate entrypoints document what they assert and how to invoke them.
 Most need a dev server; some also need a specific provider key or port. Follow
 the entrypoint's header rather than assuming every matching file accepts the
-same arguments. Some have an `npm run` alias, such as `qa:map-source-tray`.
-Some still name upstream layers this map removed (issue 68) and need updating
-before use.
+same arguments.
 
 If you aren't sure which gate covers your change, search `docs/CURRENT-STATE.md`
 for the feature: it names the gate for many of them, and it's the authoritative
-runtime reference either way. `scripts/qa-l9-matrix.mjs` aggregates the broader
-release-candidate checks and selected harnesses; it does not replace the focused
-gate for the feature you changed.
+runtime reference either way.
 
 > **CI covers only some of these for you.** The workflow runs the setup policy
 > checks, the formatting and package-boundary checks, the unit suite and the
@@ -126,7 +122,6 @@ prints anything; never fix that by renaming or deleting PR A's published token.
 
 The highest-leverage places to jump in:
 
-- **📚 Add a Data Library entry.** A regional or niche source that is not a core layer belongs in the Data Library: one JSON manifest pointing at a live API, provider-hosted file or tile endpoint, with its licence and attribution, and no JavaScript. See [docs/DATA-LIBRARY.md](docs/DATA-LIBRARY.md). Library entries use their own share-token ledger, not the layer tokens below.
 - **🛰️ Add or improve a data layer.** Layer factories live in `src/layers/<family>/`, with source, record, controller and renderer owners implementing the layer interface (`init/enable/disable/update/destroy/getStats`, optional `getDetectableObjects`/`getStats`). Use an existing layer as a template, and see [Adding a new layer](#adding-a-new-layer) for what the PR needs.
 - **🎨 Add a visual style.** Styles are GLSL post-process shaders in `src/styles/`.
 - **🐛 Fix bugs / improve the first-run experience.** See [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
@@ -172,7 +167,7 @@ are existing ones when a change converts them:
 - **Reuse the kit first.** `src/ui/kit/` has one component per control:
   `UiButton` (including pressed toggles and pressable chips), `UiSelect`,
   `UiSlider`, `UiSegmented`, `UiChip` (a label, not a control), `UiBadge`,
-  `UiEmpty`, `UiIcon`, `UiTooltip`, `UiPanel` and `UiRail`. Use these before
+  `UiIcon`, `UiTooltip`, `UiPanel` and `UiRail`. Use these before
   writing a control. When the kit lacks something, extend a kit component or
   add one that follows the kit's names, props, events and class names (see
   [Component kit](docs/VUE-MIGRATION.md#component-kit)), rather than
@@ -184,7 +179,7 @@ are existing ones when a change converts them:
   globe container, or a slot another surface opens), use `<Teleport>` to
   `body`, a fixed id or a container the owner publishes; don't move nodes by
   hand. What stays imperative: classes on `<body>` and `<head>`, which sit
-  outside Vue (`cockpit-mode`, `ui-clean-view`); focus moves; positions a
+  outside Vue (`mobile-shell`, `ui-clean-view`); focus moves; positions a
   layout pass measures in the same task that writes them; and surfaces an
   owner paints or plays, such as the Cesium canvas, overlay canvases and live
   video. A few existing surfaces keep listeners or bindings that
@@ -226,7 +221,7 @@ ownership and adoption process.
 1. Branch off `main`.
 2. Keep `npm run build`, `npm test`, and `npm run test:track` green and avoid new console errors, plus the [feature gate](#feature-regression-gates) for the area you touched.
 3. If you change runtime behavior, update `docs/CURRENT-STATE.md` in the same PR, and add your changelog entry as `changelog.d/<pr-number>-<slug>.md` instead of editing `CHANGELOG.md` — see [changelog.d/README.md](changelog.d/README.md). Distinct filenames don't conflict; a release assembles the directory into `CHANGELOG.md`. A documentation claim that needs a regression test should assert against `docs/CURRENT-STATE.md` or `README.md`, which a PR still edits directly.
-4. If you add or change a data source, update [DATA_SOURCES.md](DATA_SOURCES.md) with its license and attribution (for a Data Library entry, `npm run library:docs` writes its row). **Don't add data you don't have the right to redistribute** — fetch it at runtime instead.
+4. If you add or change a data source, update [DATA_SOURCES.md](DATA_SOURCES.md) with its license and attribution. **Don't add data you don't have the right to redistribute** — fetch it at runtime instead.
 5. Describe what you changed and how you verified it (screenshots welcome for anything visual).
 6. If you add a new layer, fill in the new-layer section of the PR template. See [Adding a new layer](#adding-a-new-layer).
 

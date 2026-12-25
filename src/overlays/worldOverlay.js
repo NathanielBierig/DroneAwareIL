@@ -95,7 +95,6 @@ const PAINT_LANE_INDEX = new Map(
 /**
  * @typedef {object} WorldOverlaySourceOptions
  * @property {boolean} [visible=true]
- * @property {boolean} [hideInCockpit=false]
  * @property {number} [alpha=1]
  * @property {number} [cohortLimit=256] Ambient surplus retained per domain.
  * @property {number} [collisionCapacity=96] Shared domain paint budget.
@@ -153,9 +152,7 @@ let _mutationObserver = null;
 let _observedOccluderElements = new WeakSet();
 let _occluderRefreshTimer = null;
 let _sonarRenderTimer = null;
-let _cockpitModeHandler = null;
 let _windowResizeHandler = null;
-let _cockpitActive = false;
 /**
  * Set by `destroyWorldOverlay` when it actually tore a host down, and cleared
  * by `initWorldOverlay`. A torn-down host must not be resurrected by a late
@@ -697,10 +694,6 @@ function normalizeSourceOptions(options = {}, previous = {}) {
       options.visible !== undefined
         ? options.visible !== false
         : previous.visible !== false,
-    hideInCockpit:
-      options.hideInCockpit !== undefined
-        ? options.hideInCockpit === true
-        : previous.hideInCockpit === true,
     alpha: clamp01(options.alpha, previous.alpha ?? 1),
     cohortLimit: Math.max(
       1,
@@ -788,9 +781,7 @@ export function selectBoundedOverlayCohort(
 }
 
 function sourceActive(source) {
-  return (
-    source.options.visible && !(_cockpitActive && source.options.hideInCockpit)
-  );
+  return source.options.visible;
 }
 
 function getOrCreateDomain(domainId) {
@@ -1507,8 +1498,7 @@ function refreshUiOccluders(timestamp, force = false) {
   // on) — and the host no longer punches holes in anything. As placement
   // geometry the unions were actively wrong: a chain of pairwise-overlapping
   // panels collapsed into one enormous rectangle that swept unrelated world
-  // space, jumped in size whenever a panel expanded, and in cockpit coalesced
-  // to 94-98 % of the viewport. Per-rect exclusions hug the real chrome.
+  // space, and jumped in size whenever a panel expanded. Per-rect exclusions hug the real chrome.
   _solveDirty = true;
   _layoutRevision++;
   return true;
@@ -2076,8 +2066,7 @@ function snapshotAndProject(entry, source, viewProjection, keyhole) {
   // a HARD VETO for chrome that composites below it.
   //
   // The soft half exists because deleting an entry whose every variant collides
-  // is what made cards hop between corners and then fade out near a panel, and
-  // what left cockpit with nothing. Keeping the placement is safe only when the
+  // is what made cards hop between corners and then fade out near a panel. Keeping the placement is safe only when the
   // chrome paints over the card anyway.
   //
   // That justification fails for chrome UNDER the host — `#intel-hud` is z2,
@@ -2537,9 +2526,7 @@ function paintCustomLane(lane) {
       // consumes `frame.uiRects` itself to keep its CALLOUT CARDS off solid
       // chrome, while brackets, labels, the focus ring, the banner and the
       // scanline wash cover the whole field. Clipping this surface punched
-      // hard-edged rectangular voids through the detection field, and in
-      // cockpit — where the exclusions coalesced to nearly the full viewport —
-      // blanked Panoptic entirely while it was still solving and painting.
+      // hard-edged rectangular voids through the detection field.
       record.painter(_customPaintFrame);
       if (detectionTarget) _detectionSurfaceNeedsClear = true;
     } finally {
@@ -2866,12 +2853,6 @@ export function initWorldOverlay(viewer) {
   _query = query;
   ensureOverlayDom();
   _occluder = _horizon;
-  _cockpitActive = !!document.body?.classList?.contains('cockpit-mode');
-  _cockpitModeHandler = (event) => {
-    _cockpitActive = event?.detail?.active === true;
-    invalidateHost();
-  };
-  window.addEventListener('gev:cockpit-mode-changed', _cockpitModeHandler);
   _removePostRender = frame.on('postRender', () => drawWorldOverlay());
   // Click handlers read the card painted on top through the pick registry.
   setClickCardHitTest(hitTestWorldOverlay);
@@ -2901,10 +2882,6 @@ export function destroyWorldOverlay() {
   _removePostRender = null;
   _removeMoveEnd?.();
   _removeMoveEnd = null;
-  if (_cockpitModeHandler && typeof window !== 'undefined') {
-    window.removeEventListener('gev:cockpit-mode-changed', _cockpitModeHandler);
-  }
-  _cockpitModeHandler = null;
   if (_windowResizeHandler && typeof window !== 'undefined') {
     window.removeEventListener('resize', _windowResizeHandler);
   }
@@ -2984,7 +2961,6 @@ export function destroyWorldOverlay() {
   _keyholeHeight = -1;
   _keyholeFadeRatio = Number.NaN;
   _keyholeOutsideOpacity = Number.NaN;
-  _cockpitActive = false;
   _resizeDirty = true;
   _occludersDirty = true;
   _solveDirty = true;

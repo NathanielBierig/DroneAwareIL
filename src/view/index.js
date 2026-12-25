@@ -158,12 +158,6 @@ export const VIEW_PROPERTIES = Object.freeze({
     properties: {
       kind: { type: 'string', enum: [...VIEW_FOLLOW_KINDS] },
       id: { type: 'string', pattern: '^[0-9A-Za-z~_-]{1,16}$' },
-      cockpit: {
-        type: 'boolean',
-        description:
-          "Show the aircraft's cockpit view instead of following it from " +
-          'outside. Links open the app following it.',
-      },
     },
     required: ['kind', 'id'],
     additionalProperties: false,
@@ -272,7 +266,6 @@ export function createView({
       ? Object.freeze({
           kind: follow.kind,
           id: String(follow.id).toLowerCase(),
-          ...(follow.cockpit === true ? { cockpit: true } : {}),
         })
       : null,
     annotations: Object.freeze(

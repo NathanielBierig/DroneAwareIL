@@ -6,8 +6,8 @@ import { findCredits } from '../render/rendererOf.js';
  *
  * Legal requirement (see DATA_SOURCES.md, findings H10/H11 in
  * docs/pre-ship-audit-2026-07-01.md): every third-party data layer this app can
- * display carries its own license and required attribution — ODbL (OSM
- * datacenters/dams, adsb.lol), NOAA, ECMWF (CC BY 4.0).
+ * display carries its own license and required attribution — ODbL (OSM,
+ * adsb.lol), NOAA, ECMWF (CC BY 4.0).
  * The MIT code license does NOT cover this data.
  *
  * These credits are registered ONCE at init as STATIC credits with
@@ -131,20 +131,6 @@ export const DATA_CREDITS = [
       '· each photo is © its photographer, credited beside it',
   },
   {
-    key: 'openseamap',
-    html:
-      'Sea marks overlay: ' +
-      '<a href="https://www.openseamap.org" target="_blank" rel="noopener">© OpenSeaMap contributors</a> (CC BY-SA 2.0) · ' +
-      'Data © OpenStreetMap contributors (ODbL)',
-  },
-  {
-    key: 'opensnowmap',
-    html:
-      'Ski pistes overlay: ' +
-      '<a href="https://www.opensnowmap.org" target="_blank" rel="noopener">© www.opensnowmap.org</a> (CC BY-SA) · ' +
-      'Data © OpenStreetMap contributors (ODbL)',
-  },
-  {
     key: 'faa-sua',
     html:
       'Prohibited & restricted airspace: ' +
@@ -160,21 +146,21 @@ export const DATA_CREDITS = [
   {
     key: 'open-meteo',
     html:
-      'Cockpit current conditions: ' +
+      'Current conditions: ' +
       '<a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> ' +
       '(CC BY 4.0)',
   },
   {
     key: 'google-news-rss',
     html:
-      'Cockpit regional headlines: ' +
+      'Regional headlines: ' +
       '<a href="https://policies.google.com/terms" target="_blank" rel="noopener">Google News RSS</a> ' +
       '(location-matched article links; publisher terms apply)',
   },
   {
     key: 'gdelt',
     html:
-      'Cockpit regional headlines: ' +
+      'Regional headlines: ' +
       '<a href="https://www.gdeltproject.org/about.html" target="_blank" rel="noopener">GDELT Project</a> ' +
       '(location-matched article links; publisher terms apply)',
   },
@@ -225,10 +211,6 @@ export const DATA_CREDITS = [
       'Stars: <a href="https://cdsarc.cds.unistra.fr/viz-bin/cat/V/50" target="_blank" rel="noopener">Yale Bright Star Catalogue</a> ' +
       '(Hoffleit &amp; Warren, via CDS). Milky Way: <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noopener">ESO/S. Brunier</a> ' +
       '(<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; stars removed, blurred and reprojected)',
-  },
-  {
-    key: 'dams',
-    html: 'Dams: Open Infrastructure Map',
   },
 ];
 

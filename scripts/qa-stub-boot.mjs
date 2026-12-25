@@ -39,18 +39,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** The data layers the stub must run, by catalog id. */
 export const STUB_BOOT_LAYERS = Object.freeze([
   'flights',
-  'military',
-  'transit',
-  'traffic',
-  'cctv',
-  'ais-live-vessels',
   'weather-radar',
   'weather-satellite',
   'wind',
-  'satellites',
-  'local-firms',
-  'wildlife-sightings',
-  'news',
 ]);
 
 /** A request that is Cesium: the package, its pre-bundle, or its assets. */

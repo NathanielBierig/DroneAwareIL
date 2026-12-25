@@ -806,7 +806,7 @@ function flatRules(block) {
 
 test('narrow-screen rails pin every hosted panel glow inside its panel box', () => {
   const css = readStylesheet(new URL('../../style.css', import.meta.url));
-  for (const panel of ['data-panel', 'utilities-panel', 'scene-panel']) {
+  for (const panel of ['data-panel', 'utilities-panel']) {
     // The glow rule may be shared: `#data-panel .panel-glow, #utilities-panel .panel-glow {`.
     assert.match(
       css,
@@ -934,37 +934,4 @@ test('right layout ignores a hidden panel: no lane, no gap, no auto-collapse', (
       f.first.style.getPropertyValue('--right-panel-allocated-height'),
     ) <= alone,
   );
-});
-
-test('left rail keeps collapsed panels shown beside Cockpit, still one open', () => {
-  const f = fixture('left');
-  f.options.documentRef.body = {
-    classList: { contains: (name) => name === 'cockpit-mode' },
-  };
-  f.expand(f.first, 250);
-  f.expand(f.second, 250);
-  f.options.preferredPanelId = f.second.id;
-  f.run();
-  assert.equal(f.first.classList.contains('accordion-collapsed'), true);
-  assert.equal(f.stack.classList.contains('layout-exclusive'), false);
-  assert.equal(f.first.getAttribute('aria-hidden'), undefined);
-});
-
-test('the right rail is laid out again when the Stories card can appear or go', async () => {
-  const { movesStoriesCard } = await import('./panelLayoutController.js');
-  const node = (id, inner = null) => ({
-    id,
-    querySelector: (selector) =>
-      inner && selector.split(', ').includes(`#${inner}`) ? {} : null,
-  });
-  const childList = (added = [], removed = []) => ({
-    type: 'childList',
-    addedNodes: added,
-    removedNodes: removed,
-  });
-  // The card itself, or a wrapper holding it, comes or goes.
-  assert.equal(movesStoriesCard(childList([node('hPop')])), true);
-  assert.equal(movesStoriesCard(childList([], [node('', 'hPop')])), true);
-  // Story playback's own changes do not lay the rail out.
-  assert.equal(movesStoriesCard(childList([node('story-frame')])), false);
 });

@@ -11,8 +11,6 @@
  *   (`src/maps/globeEngine.js`).
  * - `trimStaleCommands()`: drops the draw commands a renderer keeps for a
  *   while after it stops drawing them; run after a layer turns off.
- * - `viewerDrawsEntity(entity)`: whether an entity is one the renderer draws
- *   itself (Cockpit asks whether the aircraft it flies still draws).
  * - `qaHandles`: values QA scripts read from `window.__godsEyeView`.
  * - `engine`: the renderer's own engine, for an application that draws with
  *   it directly beside the contract: `kind` names it (`'cesium'`, with
@@ -26,8 +24,7 @@
  *   published to `store`, when the renderer stops drawing
  *   (`src/render/cesium/renderFailure.js`); returns its removal.
  * - `cardPreviews`: the Context card's previews of a picked aircraft (its
- *   model turning, its route on a small globe, the view from its cockpit),
- *   each drawn into an element the card gives it
+ *   model turning, its route on a small globe), each drawn into an element the card gives it
  *   (`src/render/cesium/cardPreviews.js`); without it the card shows its
  *   photo and figures only.
  *

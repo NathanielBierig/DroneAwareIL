@@ -8,7 +8,6 @@ body.ui-embed #key-setup,
 body.ui-embed #command-dock,
 body.ui-embed #left-panel-stack,
 body.ui-embed #right-context-rail,
-body.ui-embed #world-overlay-actions,
-body.ui-embed #view-switcher {
+body.ui-embed #world-overlay-actions {
   display: none !important;
 }

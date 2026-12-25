@@ -260,7 +260,7 @@ export function cameraChecks() {
           await h.frame(r);
         ok(!r.camera.flying, 'the flight ended');
         ok(!r.camera.controls.enabled, 'the drag hold survives the flight end');
-        const second = r.camera.controls.suspend('cockpit');
+        const second = r.camera.controls.suspend('second');
         release();
         release();
         ok(!r.camera.controls.enabled, 'one hold still out');

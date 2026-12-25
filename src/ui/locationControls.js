@@ -19,7 +19,7 @@ const LOCATION_MINI_SEARCHED_PLACEHOLDER = Object.freeze(
  * mini status, the search error and the ORBIT indicator are presented as a
  * plain view and handed to `publish`; Core's dock renders them and calls
  * `chooseCity()` and `choosePoi()`, and the scene chrome shows the indicator.
- * The globe actions and the cockpit call `reset()`. The search field's open
+ * The globe actions call `reset()`. The search field's open
  * and searching state is presented too, and the dock's toggle calls
  * `toggleSearch()`; the field keeps its own key, input and blur listeners.
  */

@@ -1,7 +1,7 @@
 import { msg } from '../i18n/index.js';
 
 // What is going on around one spot on the map: the weather there now and the
-// local headlines (the app's regional brief, the same one Cockpit shows). The
+// local headlines (the app's regional brief). The
 // brief is kept per spot for a few minutes.
 
 const BRIEF_TTL_MS = 10 * 60_000;

@@ -1,8 +1,8 @@
 /**
  * Which layers this fork shows, and which can never be turned on.
  *
- * The catalog still holds a few layers this list leaves out (data centres,
- * dams, sea marks and the like); they never reach the panel.
+ * The catalog still holds two layers this list leaves out (satellite clouds
+ * and lightning density); they never reach the panel.
  */
 
 /**

@@ -46,7 +46,7 @@ test('the scene runs on a renderer with only the required members', async (t) =>
     'isDestroyed',
   ]);
   // No hooks: each is left out, not faked.
-  for (const name of ['trimStaleCommands', 'viewerDrawsEntity', 'qaHandles'])
+  for (const name of ['trimStaleCommands', 'qaHandles'])
     assert.equal(scene[name], undefined, name);
   // What the renderer does through its ports.
   assert.equal(typeof scene.keepPanelRendering, 'function');
@@ -69,7 +69,6 @@ test('the scene runs on a renderer with only the required members', async (t) =>
     ),
     'Esri imagery through the port',
   );
-  assert.equal(scene.mapStackController.getDrapeSurface(), 'globe');
   // The credits show in the application's own line: the Esri base's on it,
   // the data credits in the list it opens.
   const line = document.getElementById('gev-credits');

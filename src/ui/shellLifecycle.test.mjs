@@ -7,7 +7,6 @@ import { followPanelState } from './rail/panelState.js';
 import { usePanelChromeStore } from './stores/panelChrome.js';
 import { PanelLayoutController } from './panelLayoutController.js';
 import { ShellFeedback } from './shellFeedback.js';
-import { RecordingControls } from './recordingControls.js';
 
 function fixture() {
   const saved = Object.fromEntries(
@@ -148,7 +147,6 @@ test('panel layout coalesces each rail and cannot rearm after destruction', () =
     let layouts = 0;
     const owner = new PanelLayoutController({
       readHud: () => ({}),
-      scheduleCockpitLayout() {},
       presentPanel() {},
       readDisplayScrollTop: () => 0,
     });
@@ -213,51 +211,6 @@ test('feedback disposal clears toast and polling work and rejects retained notic
   }
 });
 
-test('recording restores the original HUD after repeated entry and revokes retained controls', () => {
-  const f = fixture();
-  try {
-    let mode = 'auto',
-      variant = 'tactical';
-    const hudSyncs = [];
-    const frames = [];
-    const owner = new RecordingControls({
-      syncShareState() {},
-      syncHudControls: () => hudSyncs.push(variant),
-      publishSafeFrame: (frame) => frames.push(frame),
-    });
-    owner.hud = {
-      getMode: () => mode,
-      getVariant: () => variant,
-      setMode: (value) => {
-        mode = value;
-      },
-      setVariant: (value) => {
-        variant = value;
-      },
-      visible: true,
-    };
-    owner.setRecordingMode(true, { hudMode: 'minimal', safeFrame: '9:16' });
-    owner.setRecordingMode(true, { hudMode: 'off' });
-    owner.destroy();
-    owner.setRecordingMode(true);
-    assert.equal(mode, 'auto');
-    assert.equal(variant, 'tactical');
-    assert.deepEqual(
-      hudSyncs,
-      ['minimal', 'minimal', 'tactical'],
-      'each change shows the HUD layout it leaves',
-    );
-    assert.equal(document.body.classList.contains('recording-mode'), false);
-    assert.deepEqual(
-      frames,
-      ['9:16', '16:9', null],
-      'the safe frame follows each change and leaves with the recording',
-    );
-  } finally {
-    f.restore();
-  }
-});
-
 test('Context leads the right rail, weather follows Display, observes and presents chrome', (t) => {
   const f = fixture();
   const observed = new Set();
@@ -303,7 +256,6 @@ test('Context leads the right rail, weather follows Display, observes and presen
     const presented = [];
     const owner = new PanelLayoutController({
       readHud: () => ({}),
-      scheduleCockpitLayout() {},
       readDisplayScrollTop: () => 0,
       presentPanel(panel, patch) {
         presented.push(panel.id);

@@ -1,5 +1,4 @@
 import { followedOf } from '../data/followed.js';
-import { readEntityRecord } from '../data/entityRecords.js';
 import { nextTick } from 'vue';
 import { resolveImageryHost } from '../layers/weather/imageryHost.js';
 import { ShellFacade } from './shellFacade.js';
@@ -13,11 +12,8 @@ import { ShareRestoration } from './shareRestoration.js';
 import { DisplayBindings } from './displayBindings.js';
 import { createStateChannel } from '../app/stateChannel.js';
 import { UiLifetime } from './uiLifetime.js';
-import { RecordingControls } from './recordingControls.js';
 import { readShellElements } from './shellElements.js';
-import { CockpitCoordinator } from './cockpitCoordinator.js';
 import { LayerClearing } from './clearSelectedLayers.js';
-import { CockpitDisplayDisclosure } from './cockpitDisplayDisclosure.js';
 import { LocationNavigation } from './locationNavigation.js';
 import { bindCameraOrientationControls } from './cameraOrientationControls.js';
 import { createMapSourceControls } from './mapSource.js';
@@ -28,12 +24,10 @@ import {
   setCyberSonarControls,
 } from './cyberSonarControls.js';
 
-import { toDegrees, toRadians } from '../geo/index.js';
+import { toRadians } from '../geo/index.js';
 // A viewer with no renderer bound gets its ports (camera, effects, globe)
 // once its owner has loaded the package's `./render/cesium/unbound` export.
-import { cameraOf, canvasOf, findCamera } from '../render/rendererOf.js';
-
-import { aircraftTrackingTarget } from '../cockpitTracking.js';
+import { cameraOf, canvasOf } from '../render/rendererOf.js';
 
 import { ShellFeedback } from './shellFeedback.js';
 import {
@@ -61,9 +55,7 @@ import { useLocationStore } from './stores/location.js';
 import { useShellActionsStore } from './stores/shellActions.js';
 import { installEntityContext } from './entityContextBridge.js';
 import { installRailEdgeScroll } from './railEdgeScroll.js';
-import { useCockpitStore } from './stores/cockpit.js';
 import { useGlobeActionsStore } from './stores/globeActions.js';
-import { useRecordingStore } from './stores/recording.js';
 import { onPlacePacksLoadingChange } from '../data/placeBelow.js';
 import {
   hideOsmCredit,
@@ -83,7 +75,6 @@ import { withPlacePacks } from './placePacksLoading.js';
  * - Location bar with city/POI preset pills, QWERTY key navigation,
  *   geocoding search, and inter-city world-jump transitions.
  * - Orbit controller integration for POI fly-around.
- * - Recording mode with safe-frame overlay and HUD mode switching.
  * - Share link encoding/decoding (delegates to ShareLinkManager).
  * - Detection overlay mode cycling and density tuning.
  * - Toast notification system.
@@ -131,12 +122,6 @@ export class StyleManager extends ShellFacade {
     } = services;
     this.services = services;
     this._lifetime = new UiLifetime();
-    this._recording = new RecordingControls({
-      syncShareState: () => this._syncShareState(),
-      syncHudControls: () => this._visualSettings._syncHudControls(),
-      publishSafeFrame: (frame) =>
-        useRecordingStore(applicationPinia()).publishSafeFrame(frame),
-    });
     Object.assign(this, readShellElements());
     this._panelChrome = new PanelChrome({
       elements: {
@@ -149,11 +134,8 @@ export class StyleManager extends ShellFacade {
         _showToast: (...args) => this._showToast(...args),
       },
       readHud: () => this.hud,
-      readCockpit: () => this.cockpitView,
       readShareLinks: () => this.shareLinkManager,
       readInitialShare: () => this._initialShareState,
-      readScrollRestoreOwner: () => this._displayPortalScrollRestoreOwner,
-      readDisplayScrollTop: () => this._standardDisplayScrollTop,
       readSharedCollapsed: (panelId) =>
         this._mobileShell?.sharedCollapsed(panelId),
     });
@@ -170,8 +152,8 @@ export class StyleManager extends ShellFacade {
     this._feedback = new ShellFeedback({
       readLayers: () => withPlacePacks(this._dataManager?.getAll?.() || []),
     });
-    // The place names under a Cockpit load on its first lookup: the loading
-    // status names them meanwhile.
+    // The place names load on their first lookup: the loading status names
+    // them meanwhile.
     this._offPlacePacks = onPlacePacksLoadingChange(() =>
       this._updateGlobalLoadingFeedback(),
     );
@@ -194,13 +176,11 @@ export class StyleManager extends ShellFacade {
         this._locationNavigation?.settleSearch(options),
       interruptCameraMotion: services.interruptCameraMotion,
       interruptGlobeRotation: services.interruptGlobeRotation,
-      isCockpitActive: () => !!this.cockpitView?.active,
       clearLocation: () => this.clearSearchedLocation(),
       cancelShareSelection: () => this._shareRestoration.cancelSelection(),
       getDataManager: () => this._dataManager,
       stopOrbit: () => this._stopOrbit(),
       cancelOrientation: () => this._cameraOrientationControls?.cancel(),
-      showToast: (text) => this._showToast(text),
     });
     this._shareRestoration = new ShareRestoration({
       viewer,
@@ -253,20 +233,15 @@ export class StyleManager extends ShellFacade {
           this._scheduleAdaptivePanelLayout(...args),
         _scheduleRightPanelLayout: (...args) =>
           this._scheduleRightPanelLayout(...args),
-        _setCockpitDisplayOpen: (...args) =>
-          this._setCockpitDisplayOpen(...args),
-        _cockpitDisplayOpen: () => this._cockpitDisplayOpen(),
         _setMapStack: (...args) => this._setMapStack(...args),
         _presentPanel: (...args) => this._presentPanel(...args),
         _syncShareState: (...args) => this._syncShareState(...args),
         setPanelCollapsed: (...args) => this.setPanelCollapsed(...args),
       },
       readHud: () => this.hud,
-      readCockpit: () => this.cockpitView,
       readDataManager: () => this._dataManager,
       readShareLinks: () => this.shareLinkManager,
       readCelestialRing: () => this.celestialRing,
-      readDisplayPortalActive: () => this._cockpitDisplayPortalActive,
     });
 
     this._layerBindings = new LayerBindings({
@@ -290,8 +265,6 @@ export class StyleManager extends ShellFacade {
         runImmediateNavigation: (...args) =>
           this.runImmediateNavigation(...args),
         _showToast: (...args) => this._showToast(...args),
-        endCockpitWithoutLayer: () =>
-          this._cockpitCoordinator?.endWithoutLayer(),
       },
       feedback: this._feedback,
       shareRestoration: this._shareRestoration,
@@ -310,14 +283,11 @@ export class StyleManager extends ShellFacade {
 
     this._mapStackChangeHandler = null;
 
-    this._cockpitDisplayModeHandler = null;
-
     this._locationNavigation = new LocationNavigation({
       viewer,
       placeSearch,
       homeView,
       navigation: this._navigation,
-      readCockpit: () => this.cockpitView,
       services: {
         CITY_POIS: services.CITY_POIS,
         searchAndFlyTo: services.searchAndFlyTo,
@@ -361,77 +331,6 @@ export class StyleManager extends ShellFacade {
     this.hud = new IntelHUD(viewer, {
       publish: (view) => hudStore.publish(view),
     });
-    this._recording.hud = this.hud;
-    this._cockpitCoordinator = new CockpitCoordinator({
-      viewer,
-      services: {
-        flightsLayer: services.flightsLayer,
-        isTr3b: services.isTr3b,
-        toggleTr3b: services.toggleTr3b,
-        cachedGroundFloor: services.cachedGroundFloor,
-        cachedMeshFloor: services.cachedMeshFloor,
-        GROUND_FLOOR_LIFT_M: services.GROUND_FLOOR_LIFT_M,
-        meshFloorPreferred: services.meshFloorPreferred,
-        warmGroundFloor: services.warmGroundFloor,
-        sampleMeshFloorCells: services.sampleMeshFloorCells,
-        // Whether the aircraft Cockpit flies still draws: an entity of the
-        // viewer's own (the scene's `viewerDrawsEntity` says), or a tracked
-        // contact whose layer draws it through the draw port and says so in
-        // its entity record.
-        trackedEntityDrawn: (entity) =>
-          services.viewerDrawsEntity?.(entity) === true ||
-          readEntityRecord(entity)?.drawn?.() === true,
-        holdContinuousRender: services.holdContinuousRender,
-        releaseContinuousRender: services.releaseContinuousRender,
-        fetchRegionalBrief: services.fetchRegionalBrief,
-        regionalDistanceM: services.regionalDistanceM,
-        weatherCodeLabel: services.weatherCodeLabel,
-        // The application's own first-person subjects
-        // (src/cockpitSubjectProviders.js), checked by the coordinator.
-        cockpitSubjects: services.cockpitSubjects,
-      },
-      elements: {
-        _ppToggles: this._ppToggles,
-        _cockpitDisplayPanel: this._cockpitDisplayPanel,
-        _hudBtn: this._hudBtn,
-        _detectionBtn: this._detectionBtn,
-        _sliderPanel: this._sliderPanel,
-        _models3dBtn: this._models3dBtn,
-      },
-      operations: {
-        publishCockpit: {
-          presence: (view) =>
-            useCockpitStore(applicationPinia()).publishPresence(view),
-          brief: (view) =>
-            useCockpitStore(applicationPinia()).publishBrief(view),
-          instruments: (view) =>
-            useCockpitStore(applicationPinia()).publishInstruments(view),
-          route: (view) =>
-            useCockpitStore(applicationPinia()).publishRoute(view),
-          vision: (view) =>
-            useCockpitStore(applicationPinia()).publishVision(view),
-          signals: (rows) =>
-            useCockpitStore(applicationPinia()).publishSignals(rows),
-          utilityLayout: (layout) =>
-            useCockpitStore(applicationPinia()).publishUtilityLayout(layout),
-        },
-        publishCockpitPortal: (slots) =>
-          useDisplayStore(applicationPinia()).publishCockpitPortal(slots),
-        _layoutRightPanels: (...args) => this._layoutRightPanels(...args),
-        _setCockpitVision: (...args) => this._setCockpitVision(...args),
-        _stampNavigation: (...args) => this._stampNavigation(...args),
-        getAircraftTrackingTarget: (...args) =>
-          this.getAircraftTrackingTarget(...args),
-        _scheduleRightPanelLayout: (...args) =>
-          this._scheduleRightPanelLayout(...args),
-      },
-      readDataManager: () => this._dataManager,
-      readActiveStyle: () => this.activeStyle,
-      readUtilityDisclosureOpen: () => this._cockpitDisplayOpen(),
-      enterPanels: () => this._panelChrome.enterCockpit(),
-      exitPanels: () => this._panelChrome.exitCockpit(),
-    });
-
     // Full-globe sun/moon ring. It is a crisp screen-space overlay above the
     // Cesium canvas but below the HUD/detection/readout z ladder.
     this.celestialRing = new CelestialRing(viewer, {
@@ -589,7 +488,6 @@ export class StyleManager extends ShellFacade {
     this._sizeDisplayLabelColumn();
     this._initLeftPanelAdaptiveLayout();
     this._initRightPanelAdaptiveLayout();
-    this._initCockpitDisplayDisclosure();
     this._initLocationBar();
     this._initMobileShell();
     this._initShareButton();
@@ -599,7 +497,6 @@ export class StyleManager extends ShellFacade {
     this._initModels3dToggle();
     this._applyGlobalPostDefaults();
     this._initOrbit();
-    this._initRecordingOverlay();
     this._startAnimationLoop();
     this._startLoadingStatusTicker();
     this._publishActiveStyle();
@@ -622,7 +519,7 @@ export class StyleManager extends ShellFacade {
     this._layerBindings.observeCamera();
   }
 
-  // Compatibility reads for existing controls, scene snapshots and Cockpit.
+  // Compatibility reads for existing controls and scene snapshots.
 
   /** Advance camera authority and settle any older search UI immediately. */
   _stampNavigation({
@@ -671,21 +568,6 @@ export class StyleManager extends ShellFacade {
   /** Supersede deferred work when an owner-specific route handles release. */
   supersedeDeferredNavigation() {
     return this._stampNavigation();
-  }
-
-  /** Return the aircraft tracker owned before a multi-step Cockpit transaction. */
-  getAircraftTrackingTarget() {
-    return aircraftTrackingTarget(this.cockpitView?.readAircraftInfo?.());
-  }
-
-  /** Apply a temporary cockpit-only CRT/NVG/FLIR/NOIR post-process override. */
-  _setCockpitVision(mode, active, { revealParameters = false } = {}) {
-    return this._visualSettings._setCockpitVision(...arguments);
-  }
-
-  /** Reveal shared style parameters, optionally opening Cockpit Display first. */
-  _revealCockpitStyleParameters({ openDisplay = false } = {}) {
-    return this._visualSettings._revealCockpitStyleParameters(...arguments);
   }
 
   /**
@@ -886,24 +768,6 @@ export class StyleManager extends ShellFacade {
     { openDelayMs = 850, closeDelayMs = 1000 } = {},
   ) {
     return this._panelChrome._initAutoHoverPanel(...arguments);
-  }
-
-  /** The Cockpit's Display popover: its launcher and what closes it. */
-  _initCockpitDisplayDisclosure() {
-    this._cockpitDisplay?.destroy();
-    this._cockpitDisplay = new CockpitDisplayDisclosure({
-      root: this._cockpitUtilityControls,
-      toggleButton: this._cockpitDisplayToggleBtn,
-      actions: {
-        setPanelCollapsed: (...args) => this.setPanelCollapsed(...args),
-        revealStyleParameters: () => this._revealCockpitStyleParameters(),
-        setSignalCollapsed: (value) =>
-          this.cockpitView?.setSignalCollapsed(value),
-        isCockpitActive: () => this.cockpitView?.active,
-        signalUserCollapsed: () => this.cockpitView?.signalUserCollapsed,
-        layoutCockpit: () => this.cockpitView?.scheduleContextLayout(),
-      },
-    });
   }
 
   /**
@@ -1142,7 +1006,6 @@ export class StyleManager extends ShellFacade {
         enabled: !!this._models3dEnabled,
         mode: this._models3dMode || 'proximity',
       },
-      recording: !!this._recording._recordingMode,
       cleanView: document.body.classList.contains('ui-clean-view'),
     };
   }
@@ -1151,19 +1014,6 @@ export class StyleManager extends ShellFacade {
    * Captures the current camera position and orientation as a serializable object.
    * @returns {{lat: number, lon: number, alt: number, heading: number, pitch: number, roll: number}|null}
    */
-  getCameraState() {
-    const pose = findCamera(this.viewer)?.pose();
-    if (!pose || !Number.isFinite(pose.lat) || !Number.isFinite(pose.lon))
-      return null;
-    return {
-      lat: pose.lat,
-      lon: pose.lon,
-      alt: pose.height,
-      heading: toDegrees(pose.heading),
-      pitch: toDegrees(pose.pitch),
-      roll: toDegrees(pose.roll),
-    };
-  }
 
   /**
    * Flies the camera to a previously captured camera state using cubic ease-in-out.
@@ -1208,7 +1058,7 @@ export class StyleManager extends ShellFacade {
   }
 
   /**
-   * Applies recording-friendly post-processing and shader uniform overrides.
+   * Applies post-processing and shader uniform overrides.
    * @param {object} preset
    */
   applyCinematicPreset(preset = {}) {
@@ -1297,7 +1147,7 @@ export class StyleManager extends ShellFacade {
   }
 
   /**
-   * Answer the globe and cockpit reset buttons through the location controls,
+   * Answer the globe reset button through the location controls,
    * or stop answering them (null).
    */
   _connectGlobeReset(controls) {
@@ -1433,11 +1283,6 @@ export class StyleManager extends ShellFacade {
     this._setHudVariant('tactical');
     this.hud.setMode('on');
     this._updateHudButtonState();
-
-    this._lifetime.listen(this._cockpitDisplayToggleBtn, 'click', () => {
-      this._setCockpitDisplayOpen(!this._cockpitDisplayOpen());
-    });
-    this._initCockpitDisplayPortal();
   }
 
   /** Terminal result for the complete initial share restoration. */
@@ -1469,7 +1314,6 @@ export class StyleManager extends ShellFacade {
     this._locationNavigation.destroy();
     this._lifetime.destroy();
     useLocaleStore(applicationPinia()).publishPicker(null);
-    this._recording.destroy();
     this._mobileShell?.destroy();
     this._panelNavigation?.destroy();
     this._ui.destroy();
@@ -1483,9 +1327,7 @@ export class StyleManager extends ShellFacade {
     useDisplayStore(applicationPinia()).publishMapSource(null);
     this._cameraOrientationControls?.destroy();
     this._releaseGlobeActions();
-    this._cockpitDisplay?.destroy();
     this._layerClearing.destroy();
-    this._cockpitCoordinator.stop();
     this._visualSettings.stop();
     this.shareLinkManager?.destroy();
     this._layerBindings.stop();
@@ -1495,7 +1337,6 @@ export class StyleManager extends ShellFacade {
     // un-boost both aircraft layers so a surviving viewer or replacement
     // manager doesn't inherit sensor state (review P2, 2026-08-16).
     this._visualSettings.releaseIrBoost();
-    this._cockpitCoordinator.destroy();
     this._layerBindings.disconnect();
 
     if (this._windowResizeHandler) {

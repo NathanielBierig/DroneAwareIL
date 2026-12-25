@@ -66,8 +66,6 @@ export function installEntityContext({
     if (!key || !card) return false;
     return key === card.key || key === `${card.layerId}:${card.identity?.id}`;
   };
-  const inCockpit = () =>
-    Boolean(doc?.body?.classList.contains('cockpit-mode'));
 
   function openPanel() {
     const button = doc?.querySelector(
@@ -136,26 +134,6 @@ export function installEntityContext({
     if (andFollow && FOLLOWABLE.has(card.layerId)) follow(card);
   }
 
-  // Aircraft can be flown from: track the craft, then enter Cockpit on it.
-  // Only layers the tracking action can follow are offered.
-  async function cockpit(card) {
-    try {
-      await enterCockpit(card);
-    } catch {
-      // The craft left the feed or tracking failed; the card stays as it is.
-    }
-  }
-  async function enterCockpit(card) {
-    const run = shellActions.runner;
-    if (!run || !FOLLOWABLE.has(card.layerId)) return;
-    await run('track_entity', {
-      query: card.identity.id || card.title,
-      layerId: card.layerId,
-    });
-    if (disposed) return;
-    await run('control_cockpit', { action: 'enter' });
-  }
-
   store.connect({
     dataManager: getDataManager,
     openPanel,
@@ -174,9 +152,6 @@ export function installEntityContext({
     regionalBrief,
     // The renderer's card previews, when it has them.
     previews: () => applicationHooksOf(rendererOf(viewer)).cardPreviews ?? null,
-    cockpit,
-    canCockpit: (card) =>
-      Boolean(shellActions.runner) && FOLLOWABLE.has(card?.layerId),
     canFollow: (card) => FOLLOWABLE.has(card?.layerId),
     // Where the camera is, so a search prefers what is close by.
     here: () => {
@@ -277,9 +252,8 @@ export function installEntityContext({
   // dispatcher hands every subscriber the same click, picked once before
   // any layer acts on it, and only while no tool holds the pointer.
   const offClick = inputFor(viewer).onClick((event) => {
-    // Cockpit has its own picks, and Context is hidden while it runs. A
-    // camera drag never selects, even if it ends over something.
-    if (inCockpit() || !isTrackingSelectionGesture(event.gesture)) return;
+    // A camera drag never selects, even if it ends over something.
+    if (!isTrackingSelectionGesture(event.gesture)) return;
     // A card or label painted on top is its layer's click, read once per
     // click so every layer agrees: Context names nothing under it and keeps
     // its own card as it is.
@@ -301,19 +275,6 @@ export function installEntityContext({
     if (event.surface && isTrackingClickGesture(event.gesture)) store.clear();
   });
 
-  // Layers that select through the context store (GeoJSON sites) announce it; their selection opens the card too.
-  const onSelected = ({ detail: record }) => {
-    if (!record?.layerId || inCockpit()) return;
-    store.select({
-      layerId: record.layerId,
-      id: record.id,
-      label: record.label || record.properties?.name,
-      lat: record.latitude,
-      lon: record.longitude,
-    });
-  };
-  globalThis.addEventListener?.('gev:entity-selected', onSelected);
-
   return () => {
     disposed = true;
     clearTimeout(firstRead);
@@ -323,7 +284,6 @@ export function installEntityContext({
     offFollow();
     offChrome();
     clearTimeout(followCheck);
-    globalThis.removeEventListener?.('gev:entity-selected', onSelected);
     store.connect(null);
   };
 }

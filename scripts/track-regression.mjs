@@ -245,7 +245,7 @@ async function main() {
   const browser = await puppeteer.launch({
     headless: HEADFUL ? false : 'new',
     // This machine intermittently stalls single CDP calls past the 180 s
-    // default under SwiftShader load (same hardening as qa-focus-evidence).
+    // default under SwiftShader load.
     protocolTimeout: 300_000,
     ...(chromeExecutable ? { executablePath: chromeExecutable } : {}),
     args: [
@@ -255,8 +255,7 @@ async function main() {
       // point of --headful (real GPU). Diagnosed 2026-08-03: under this
       // machine's Chrome 145 SwiftShader, loading the tracked military GLB
       // kills frame production entirely (rAF stops while timers/evals stay
-      // alive), wedging any rAF-awaiting evaluation. Same policy as
-      // qa-focus-evidence: headful = real GPU.
+      // alive), wedging any rAF-awaiting evaluation. Headful = real GPU.
       ...(HEADFUL ? [] : ['--use-gl=angle', '--use-angle=swiftshader']),
       '--disable-dev-shm-usage',
       '--disable-web-security',
@@ -264,8 +263,7 @@ async function main() {
       '--disable-renderer-backgrounding',
       // macOS stops frame production for fully-occluded windows, which kills
       // rAF (and thus every rAF-awaiting evaluation) in headful runs whose
-      // window opens behind others — the qa-focus-evidence bringToFront
-      // lesson, enforced belt-and-braces here.
+      // window opens behind others.
       '--disable-backgrounding-occluded-windows',
       '--window-size=1280,800',
     ],
@@ -3139,8 +3137,7 @@ async function main() {
     // drifts across cells for the whole 30 s segment and, while a ground
     // contact coasts on a stale feed, for hundreds of metres more. On a graded
     // apron (KAUS spans ~119–140 m ellipsoidal) the sprite ends up under the
-    // mesh it taxied over; qa-floor-verify measured −15.5 m and reported
-    // VERDICT: FAIL on main.
+    // mesh it taxied over; it measured −15.5 m on main.
     //
     // Staged so ONLY the display path can produce the lift: the contact's own
     // fix cell is left COLD and the seeded floor is planted on the cells the

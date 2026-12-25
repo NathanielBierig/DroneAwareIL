@@ -227,7 +227,6 @@ html:not([lang='en']):not(:lang(zh)):not(:lang(ja))
     :where(
       .data-panel-inner,
       .utilities-panel-inner,
-      .scene-panel-inner,
       .weather-panel-inner,
       .global-context-panel-inner,
       #pp-toggles:not(.collapsed),
@@ -241,7 +240,6 @@ html:not([lang='en']):not(:lang(zh)):not(:lang(ja))
     :where(
       .data-panel-inner,
       .utilities-panel-inner,
-      .scene-panel-inner,
       .weather-panel-inner,
       .global-context-panel-inner,
       #pp-toggles:not(.collapsed),
@@ -1123,7 +1121,7 @@ body.gev-geo-import-drag #cesiumContainer {
   color: #000;
 }
 
-/* These controls also move into Cockpit Display; keep focus on the control
+/* These controls also move into Context's layer tabs; keep focus on the control
    itself and inside clipped button groups, independent of selection color. */
 .pp-toggle-btn:focus-visible,
 .pp-select:focus-visible,
@@ -1172,16 +1170,10 @@ body.ui-clean-view #control-panel,
 body.ui-clean-view #location-bar,
 body.ui-clean-view #data-panel,
 body.ui-clean-view #global-context-panel,
-body.ui-clean-view #utilities-panel,
-body.ui-clean-view #scene-panel {
+body.ui-clean-view #utilities-panel {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
-}
-
-body.ui-clean-view #scene-runtime.active {
-  opacity: 1;
-  visibility: visible;
 }
 
 /* ── Detection Toggle States ─────────────────── */

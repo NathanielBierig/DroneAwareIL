@@ -6,7 +6,6 @@ import {
 } from '../../data/followed.js';
 import { formatNumber, t } from '../../i18n/index.js';
 import { unitLabel } from '../../ui/unitLabels.js';
-import { nextCockpitNearContacts } from '../../data/cockpitAirLod.js';
 import {
   courseScreenRotation,
   stabilizeScreenRotation,
@@ -20,7 +19,7 @@ import {
 import { fromDegrees, toLonLatH } from '../../geo/ellipsoid.js';
 import { julianToEpochMs } from '../../geo/julian.js';
 import { renderedFrames } from '../../data/renderedFrames.js';
-import { clone, distanceSquared, vec } from '../../geo/vector.js';
+import { clone, vec } from '../../geo/vector.js';
 import { trailHeadLine } from '../../data/modelVisualAnchor.js';
 import { routePlausible } from '../../data/routePlausible.js';
 import {
@@ -29,10 +28,6 @@ import {
 } from '../../data/trackingClickGesture.js';
 import { inputFor } from '../../input/dispatcher.js';
 import {
-  COCKPIT_AIR_ALL_ADD_M,
-  COCKPIT_AIR_ALL_KEEP_M,
-  COCKPIT_AIR_PROX_ADD_M,
-  COCKPIT_AIR_PROX_KEEP_M,
   TRAIL_MAX_POINTS,
   TRAIL_COLOR,
   STALE_ALPHA,
@@ -77,8 +72,6 @@ export function createTracking({
     clearTrackedSubjectContext,
     refreshTrackedSubjectContext,
   } = services.context;
-  const { isTr3b, tr3bTypeLabel, tr3bConvertedIds } =
-    services.aircraftPresentation;
   const { createTrail } = services.trails;
   const { ensureGeoidReady, geoidHeight } = services.geoid;
   const { resolveGroundFloorCellsBounded, floorAltitudeM, cachedGroundFloor } =
@@ -138,8 +131,7 @@ export function createTracking({
   }
 
   /**
-   * Describe the selected contact for the shared context slot the voice tools
-   * and Cockpit read. Values are the LIVE descriptor, not a selection-time
+   * Describe the selected contact for the shared context slot. Values are the LIVE descriptor, not a selection-time
    * snapshot, so a long follow never narrates a position the plane has left.
    * @param {string} icao24 Contact identity.
    * @returns {object|null} Context metadata, or null when the contact is gone.
@@ -198,76 +190,6 @@ export function createTracking({
     return origin === 'user' || origin === 'voice' || origin === 'tool';
   }
 
-  /**
-   * Refresh the Cockpit AIR near/far band without consulting model state.
-   * Near contacts keep their 2D aircraft silhouette when 3D is off, loading, or
-   * capped; only a ready admitted model may take that silhouette over later.
-   */
-
-  function _refreshCockpitNearContacts() {
-    const eye = flightState._cockpitContactMode ? _pose()?.position : null;
-    if (!eye) {
-      if (flightState._cockpitNearContacts.size)
-        flightState._cockpitNearContacts = new Set();
-      return;
-    }
-    const previous = flightState._cockpitNearContacts;
-    const distancesSquared = [];
-    const icons = flightState._icons;
-    const t = parts.icons._displayMs();
-    for (const icao24 of icons?.ids() ?? []) {
-      if (icao24 === flightState._trackedIcao) continue;
-      const position = icons.position(
-        icao24,
-        t,
-        flightState._scratchCockpitPos,
-      );
-      distancesSquared.push([icao24, distanceSquared(eye, position)]);
-    }
-    // The AIR band follows the 3D mode, not the 3D model radius.
-    const all = flightState._models3dMode === 'all';
-    const next = nextCockpitNearContacts(
-      previous,
-      distancesSquared,
-      all ? COCKPIT_AIR_ALL_ADD_M : COCKPIT_AIR_PROX_ADD_M,
-      all ? COCKPIT_AIR_ALL_KEEP_M : COCKPIT_AIR_PROX_KEEP_M,
-    );
-    flightState._cockpitNearContacts = next;
-    for (const icao24 of previous)
-      if (!next.has(icao24)) parts.icons._applyIconPresentation(icao24);
-    for (const icao24 of next)
-      if (!previous.has(icao24)) parts.icons._applyIconPresentation(icao24);
-  }
-
-  /** Switch all current and future ambient contacts between silhouettes and cockpit pips. */
-
-  function _setCockpitContactMode(active) {
-    const next = active === true;
-    if (flightState._cockpitContactMode === next) return;
-    flightState._cockpitContactMode = next;
-    if (next) _refreshCockpitNearContacts();
-    else flightState._cockpitNearContacts = new Set();
-    // The collection stays visible in cockpit. Near AIR contacts retain their
-    // aircraft silhouette until a ready model takes over; far contacts are pips.
-    // Never destroy on entry: tearing down hundreds of live glTF instances
-    // synchronously blocked Chrome's renderer into Page Unresponsive.
-    parts.rendering._setModelsShown(true);
-    flightState._trail?.setVisible(!next);
-    for (const icao24 of flightState._icons?.ids() ?? [])
-      parts.icons._applyIconPresentation(icao24);
-    flightState._lastFleetTickMs = 0;
-  }
-
-  function _applyCockpitState(detail = {}) {
-    const active = detail?.active === true;
-    flightState._cockpitSubjectId = active
-      ? String(detail?.subjectId || '')
-          .trim()
-          .toLowerCase() || null
-      : null;
-    _setCockpitContactMode(active);
-  }
-
   /** Start a selection's tracked-model state afresh: the model it draws
    *  with (whatever the fleet drew it with, a model or its icon) and the
    *  load-failure budget. Called from each path that changes which contact
@@ -289,17 +211,10 @@ export function createTracking({
    * camera below the ceiling — and a place in the nearest-first cap, which
    * the fleet pass keeps in `_trackedModelEligible`). Selecting a contact
    * therefore never turns its icon into a model or its model into an icon.
-   * A converted TR-3B has no 3D asset, and in cockpit you sit in your own
-   * airframe, so neither draws one.
    */
 
   function _trackedModelRegimeActive() {
-    if (
-      !flightState._trackedIcao ||
-      flightState._cockpitContactMode ||
-      isTr3b(flightState._trackedIcao)
-    )
-      return false;
+    if (!flightState._trackedIcao) return false;
     return (
       flightState._trackedModelEligible === true &&
       parts.rendering._modelRegimeActive()
@@ -527,7 +442,7 @@ export function createTracking({
         width: 2.5,
       });
     }
-    flightState._trail?.setVisible(!flightState._cockpitContactMode);
+    flightState._trail?.setVisible(true);
     // Live head segment: last displayed body point → current dead-reckoned icon, drawn
     // again each frame before it draws, so it stays glued to the 12 Hz icon instead of
     // lagging ~1 s behind it. Only the head line is rebuilt; the body rebuilds on a real
@@ -706,7 +621,7 @@ export function createTracking({
    * @param {object} [options] - Clear origin.
    * @param {boolean} [options.evicted=false] - The contact aged out of the feed
    *   rather than being deselected. Consumers that keep a readout on screen
-   *   (the Cockpit Contact panel) hold last-known values for an eviction and
+   *   hold last-known values for an eviction and
    *   only tear down on a deliberate clear.
    */
 
@@ -895,13 +810,9 @@ export function createTracking({
       : '';
     const stale = _trackedStaleCue(icao24).text;
     const lines = [[cs, fl, spd, stale].filter(Boolean).join(' · ')];
-    // Converted contacts report their class as TR-3B and nothing else — the
-    // operator/type identity is exactly what the Easter egg is replacing.
-    const ident = isTr3b(icao24)
-      ? tr3bTypeLabel(icao24)
-      : [info.airline, info.typeName || info.typeCode]
-          .filter(Boolean)
-          .join(' · ');
+    const ident = [info.airline, info.typeName || info.typeCode]
+      .filter(Boolean)
+      .join(' · ');
     if (ident) lines.push(ident);
     if (info.route && _routeIsPlausible(icao24, info.route)) {
       lines.push(`${info.route.origin.code} → ${info.route.destination.code}`);
@@ -922,7 +833,7 @@ export function createTracking({
     refreshTrackedSubjectContext(_contextSubjectMetadata(icao24));
   }
 
-  /** The tracked billboard's images, from the current class/conversion: the
+  /** The tracked billboard's images, from the current class: the
    *  fleet icon's own (`_fleetLook`), so selecting it changes only its colour. */
   function _trackedBillboardLook() {
     return parts.icons._fleetLook(flightState._trackedIcao);
@@ -947,55 +858,12 @@ export function createTracking({
     };
   }
 
-  /** Re-image the tracked billboard from the current class/conversion. */
+  /** Re-image the tracked billboard from the current class. */
 
   function _syncTrackedBillboardImage() {
     if (!flightState._trackedIcao || !flightState._trackedEntity) return;
     const look = _trackedBillboardLook();
     trackedIcon.setImage(look.image, look.imageLod);
-  }
-
-  /**
-   * Re-render one contact after its TR-3B conversion (or the active IR style)
-   * changed. Converting drops any 3D model so the triangle owns the visual; the
-   * billboard image, tracked entity, and tracked card are all re-derived here.
-   * @param {string} icao24 - ICAO 24-bit address.
-   * @returns {boolean} True when the layer owns this contact.
-   */
-
-  function _refreshTr3bContact(icao24) {
-    const id = String(icao24 || '')
-      .trim()
-      .toLowerCase();
-    if (!id) return false;
-    if (isTr3b(id)) {
-      // Drop the 3D handoff for this contact — the fleet tick now skips it, so
-      // an already-loaded model would otherwise linger with the billboard hidden.
-      if (flightState._models.has(id)) parts.rendering._releaseModel(id);
-      if (flightState._icons?.has(id) && id !== flightState._trackedIcao)
-        flightState._icons.setShown(id, true);
-      if (id === flightState._trackedIcao) {
-        parts.rendering._releaseTrackedModel();
-        _syncTracked2dRotation();
-      }
-    }
-    parts.icons._applyIconPresentation(id);
-    if (id === flightState._trackedIcao) {
-      _syncTrackedBillboardImage();
-      _updateTrackedLabelModel(id);
-    }
-    if (flightState._viewer)
-      findFrame(flightState._viewer)?.requestRender('flights: TR-3B restyle');
-    return flightState._icons?.has(id) || id === flightState._trackedIcao;
-  }
-
-  /** Re-image every converted contact this layer owns (IR style flip). */
-
-  function _refreshTr3bForStyle() {
-    for (const id of tr3bConvertedIds()) {
-      if (flightState._icons?.has(id) || id === flightState._trackedIcao)
-        _refreshTr3bContact(id);
-    }
   }
 
   /** Plausibility check anchored to the plane's icon position (coarse is
@@ -1082,22 +950,14 @@ export function createTracking({
     // port, so nothing here frames the camera. The 3D model for the tracked plane is a draw-set
     // item driven by _updateTrackedModel() (see _trackedModel).
     const sprite = _trackedSprite(icao24);
-    // The tracked contact as its readers see it (the tracked card, Cockpit, share links): a
-    // plain holder of its entity record, drawn while it is the one tracked.
+    // The tracked contact as its readers see it (the tracked card, share links): a
+    // plain holder of its entity record.
     const holder = trackedContactHolder(
       `flights:${icao24}`,
       trackedIcon,
       parts.motion._trackedDisplayCached,
     );
     flightState._trackedEntity = holder;
-    entityRecord(holder).drawn = () => flightState._trackedEntity === holder;
-    // The draw sets a height sample under the contact sees through (its
-    // icons and models), for Cockpit's ground probe.
-    entityRecord(holder).groundSets = () => {
-      const sets = [...parts.rendering._groundSampleExclusions().sets];
-      if (trackedIcon.setId) sets.push(trackedIcon.setId);
-      return sets;
-    };
     trackedIcon.show({
       id: icao24,
       image: _trackedBillboardLook().image,
@@ -1259,10 +1119,6 @@ export function createTracking({
       // select/switch contacts; the destructive empty-space branch below applies
       // the full travel + duration click classifier.
       if (!isTrackingSelectionGesture(gesture)) return;
-      // Cockpit mode owns the camera and keeps the current aircraft as its
-      // first-person reference. A globe click must not fall through to the
-      // normal empty-space deselection path; cockpit has explicit exit controls.
-      if (document.body.classList.contains('cockpit-mode')) return;
       // Another layer's card or label painted on top takes the click: the item
       // under it does not act, and the click is not empty space either.
       if (isUnderOtherCard?.(event)) return;
@@ -1311,9 +1167,6 @@ export function createTracking({
     _publishTrackedSelection,
     _contextSubjectMetadata,
     _isExplicitTrackingOrigin,
-    _refreshCockpitNearContacts,
-    _setCockpitContactMode,
-    _applyCockpitState,
     _resetTrackedSelectionState,
     _trackedModelRegimeActive,
     _trackedBillboardLook,
@@ -1340,8 +1193,6 @@ export function createTracking({
     _staleCueTick,
     _updateTrackedLabelModel,
     _syncTrackedBillboardImage,
-    _refreshTr3bContact,
-    _refreshTr3bForStyle,
     _routeIsPlausible,
     _trackFlight,
     _onKeyDown,

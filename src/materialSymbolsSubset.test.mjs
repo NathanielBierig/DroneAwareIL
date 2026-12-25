@@ -122,8 +122,7 @@ test('every glyph the sources render is in the icon_names subset', () => {
 });
 
 test('the unused Material Icons Round family is not loaded', () => {
-  // A second icon font, 173 kB, for a family no source ever uses — and
-  // src/cockpitMarkup.test.mjs already asserts the markup must not use it.
+  // A second icon font, 173 kB, for a family no source ever uses.
   const html = readFileSync(INDEX_HTML, 'utf8');
   assert.doesNotMatch(
     html,

@@ -13,7 +13,6 @@ function services() {
     'picking',
     'sprites',
     'trails',
-    'aircraftPresentation',
     'camera',
     'militaryRegistry',
     'labels',
@@ -32,11 +31,10 @@ function services() {
   };
 }
 
-/** The services enrichment reads: which hexes are military or a TR-3B. */
-function enrichServices({ military = [], tr3b = [] } = {}) {
+/** The services enrichment reads: which hexes are military. */
+function enrichServices({ military = [] } = {}) {
   return {
     militaryRegistry: { isMilitaryIcao: (id) => military.includes(id) },
-    aircraftPresentation: { isTr3b: (id) => tr3b.includes(id) },
   };
 }
 
@@ -167,17 +165,13 @@ test('voice context reads a track that rounds to north as 0°, not 360°', () =>
   );
 });
 
-test('a flight layer without an icon set declines contact refreshes', () => {
-  // Before init and after destroy there are no icon rows: a TR-3B refresh
-  // reports that the layer owns no such contact instead of throwing.
+test('a flight layer without an icon set declines to follow', () => {
+  // Before init and after destroy there are no icon rows: following a contact
+  // is declined instead of throwing.
   const layer = createCivilFlightLayer({
     source: { label: 'Fixture aircraft', getSnapshot() {} },
-    services: {
-      ...services(),
-      aircraftPresentation: { isTr3b: () => true, tr3bConvertedIds: () => [] },
-    },
+    services: services(),
   });
-  assert.equal(layer.refreshTr3b('abc123'), false);
   assert.equal(layer.trackById('abc123'), false);
 });
 
@@ -213,7 +207,6 @@ test('the tracked trail head is drawn each frame while tracked and stops with th
     _trailFixes: [],
     _trailBackfillToken: 0,
     _trailHeadOff: null,
-    _cockpitContactMode: false,
     _positionHistory: new Map([
       [
         'abc123',
@@ -332,7 +325,7 @@ test('the tracked plane’s photo is asked once per hex and lands on its record'
   flightState.lifetime.abort();
 });
 
-test('a military aircraft or a converted TR-3B is never looked up for a photo', async () => {
+test('a military aircraft is never looked up for a photo', async () => {
   const queries = [];
   const flightState = createFlightState({
     services: services(),
@@ -345,13 +338,11 @@ test('a military aircraft or a converted TR-3B is never looked up for a photo', 
   });
   const enrichment = createEnrichment({
     flightState,
-    services: enrichServices({ military: ['ae1234'], tr3b: ['a0f1bb'] }),
+    services: enrichServices({ military: ['ae1234'] }),
     parts: {},
   });
-  for (const id of ['ae1234', 'a0f1bb']) {
-    flightState.records.data.set(id, {});
-    enrichment._requestPhotoEnrichment(id);
-  }
+  flightState.records.data.set('ae1234', {});
+  enrichment._requestPhotoEnrichment('ae1234');
   enrichment._requestPhotoEnrichment('AE1234');
   await new Promise((done) => setImmediate(done));
   assert.deepEqual(queries, []);

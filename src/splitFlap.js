@@ -47,11 +47,10 @@
  *    container only takes up the slack AFTER every flap has landed, as one
  *    smooth width ease.
  *
- * The motion vocabulary deliberately matches the cockpit odometer roll
- * (`cockpitRollingValue.js`, style.css `.cockpit-roll-token`): ~200 ms per
+ * The motion: ~200 ms per
  * character on `cubic-bezier(0.2, 0.75, 0.25, 1)`, reduced-motion collapsing
- * the duration rather than removing the animation. What this adds over the
- * odometer is the CASCADE — the left-to-right sweep that makes a departure
+ * the duration rather than removing the animation. What it adds is
+ * the CASCADE — the left-to-right sweep that makes a departure
  * board read as a departure board.
  */
 
@@ -239,7 +238,7 @@ export function prefersReducedMotion() {
 /**
  * Whether an element is actually on screen right now.
  *
- * `getClientRects()` alone is not enough: clean-UI and recording mode hide the
+ * `getClientRects()` alone is not enough: clean-UI mode hides the
  * chips with `opacity: 0 !important; visibility: hidden !important` on the
  * chip CONTAINER, and the traffic/CCTV chips sit at `opacity: 0` until they
  * get `.visible`. All of those still report client rects, so a naive check

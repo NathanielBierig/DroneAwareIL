@@ -6,8 +6,7 @@ import { readLayerSource } from '../testSupport/readLayerSource.mjs';
 // fleet's own model rule would draw the contact (3D on, below the ceiling, a
 // place in the nearest-first cap), at the fleet's scale and minimum pixel
 // size; otherwise the tracked icon carries it, drawn as its fleet icon is.
-// Both flight layers are pinned, with cockpit and TR-3B suppression, the
-// load-failure budget and the grounded snap.
+// Both flight layers are pinned, with the load-failure budget and the grounded snap.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as Cesium from 'cesium';
@@ -24,7 +23,6 @@ import flightsLayer, {
   _iconForTest as flightsIcon,
   _setIconForTest as flightsSetIcon,
 } from './flights.js';
-import { clearTr3bRegistry, setTr3b } from './tr3bRegistry.js';
 import {
   reportMeshFloorCell,
   _clearMeshFloorCellsForTest,
@@ -187,7 +185,6 @@ const LAYERS = [
 
 for (const fixture of LAYERS) {
   test(`${fixture.name}: production fleet admission keeps the model HIDDEN until it is ready and placed`, () => {
-    clearTr3bRegistry();
     fixture.layer.stopTracking();
     fixture.layer.setParams({ models3d: true });
 
@@ -283,7 +280,6 @@ for (const fixture of LAYERS) {
   });
 
   test(`${fixture.name}: a tracked model that fails to load is retried within a per-selection budget`, () => {
-    clearTr3bRegistry();
     fixture.layer.stopTracking();
     fixture.layer.setParams({ models3d: true });
     const realNow = Date.now;
@@ -386,7 +382,6 @@ for (const fixture of LAYERS) {
   });
 
   test(`${fixture.name}: the IR boost restyles a drawn model in place, flat white and unlit`, () => {
-    clearTr3bRegistry();
     fixture.layer.stopTracking();
     fixture.layer.setParams({ models3d: true, irBoost: false });
     const viewer = viewerAtHeight(30_000);
@@ -428,7 +423,6 @@ for (const fixture of LAYERS) {
   });
 
   test(`${fixture.name}: grounded fleet handoff waits through terrain load and keeps one visual owner`, () => {
-    clearTr3bRegistry();
     fixture.layer.stopTracking();
 
     const realNow = Date.now;
@@ -633,7 +627,6 @@ for (const fixture of LAYERS) {
     //
     // A at 120 m → taxi 202 m to B, whose measured skin is 150 m → resample
     // misses. The held 120 m must NOT be used to place a model at B.
-    clearTr3bRegistry();
     fixture.layer.stopTracking();
     fixture.layer.setParams({ models3d: false });
     _clearMeshFloorCellsForTest();
@@ -823,7 +816,6 @@ for (const fixture of LAYERS) {
   });
 
   test(`${fixture.name}: grounded tracked model waits for a valid terrain snap with no visual gap`, () => {
-    clearTr3bRegistry();
     fixture.layer.stopTracking();
     fixture.layer.setParams({ models3d: true });
 
@@ -1015,7 +1007,6 @@ for (const fixture of LAYERS) {
   });
 
   test(`${fixture.name}: the tracked contact draws as a model exactly when the fleet would`, () => {
-    clearTr3bRegistry();
     try {
       fixture.layer.setParams({ models3d: true });
       const viewer = viewerAtHeight(30_000);
@@ -1056,7 +1047,6 @@ for (const fixture of LAYERS) {
   });
 
   test(`${fixture.name}: selecting a contact keeps the form its fleet visual had`, () => {
-    clearTr3bRegistry();
     try {
       fixture.layer.setParams({ models3d: true });
       const viewer = viewerAtHeight(30_000);
@@ -1086,7 +1076,6 @@ for (const fixture of LAYERS) {
   });
 
   test(`${fixture.name}: the fleet model keeps drawing the selected contact until its tracked model draws`, () => {
-    clearTr3bRegistry();
     try {
       fixture.layer.setParams({ models3d: true });
       const viewer = viewerAtHeight(30_000);
@@ -1137,7 +1126,6 @@ for (const fixture of LAYERS) {
   });
 
   test(`${fixture.name}: deselecting hands the contact straight back to its loaded fleet model, with no icon flash`, () => {
-    clearTr3bRegistry();
     try {
       fixture.layer.setParams({ models3d: true });
       const viewer = viewerAtHeight(30_000);
@@ -1186,7 +1174,6 @@ for (const fixture of LAYERS) {
   });
 
   test(`${fixture.name}: deselecting shows the icon only when no fleet model is loaded`, () => {
-    clearTr3bRegistry();
     try {
       fixture.layer.setParams({ models3d: true });
       const viewer = viewerAtHeight(30_000);
@@ -1230,7 +1217,6 @@ for (const fixture of LAYERS) {
   });
 
   test(`${fixture.name}: the tracked model draws at the fleet's scale and minimum pixel size, even up close`, () => {
-    clearTr3bRegistry();
     try {
       fixture.layer.setParams({ models3d: true });
       const position = Cesium.Cartesian3.fromDegrees(-97.71, 30.21, 10_668);
@@ -1279,7 +1265,6 @@ for (const fixture of LAYERS) {
   });
 
   test(`${fixture.name}: the tracked icon is drawn as its fleet icon is`, () => {
-    clearTr3bRegistry();
     try {
       const viewer = viewerAtHeight(30_000);
       fixture.seed({ viewer });
@@ -1312,42 +1297,8 @@ for (const fixture of LAYERS) {
     }
   });
 
-  test(`${fixture.name}: a converted TR-3B never takes the model`, () => {
-    clearTr3bRegistry();
-    try {
-      fixture.layer.setParams({ models3d: true });
-      const viewer = viewerAtHeight(1); // as zoomed in as it gets
-      fixture.seed({ viewer });
-      assert.equal(
-        fixture.regimeActive(),
-        true,
-        'control: an unconverted contact does model',
-      );
-
-      setTr3b(ICAO, true);
-      fixture.seed({ viewer });
-      assert.equal(
-        fixture.regimeActive(),
-        false,
-        'there is no TR-3B GLB — the triangle billboard stays the visual all the way in',
-      );
-
-      setTr3b(ICAO, false);
-      fixture.seed({ viewer });
-      assert.equal(
-        fixture.regimeActive(),
-        true,
-        'un-converting restores the handoff',
-      );
-    } finally {
-      clearTr3bRegistry();
-      fixture.layer.setParams({ models3d: false });
-      fixture.layer.stopTracking();
-    }
-  });
 
   test(`${fixture.name}: deselecting drops the tracked model`, () => {
-    clearTr3bRegistry();
     try {
       fixture.layer.setParams({ models3d: true });
       const viewer = viewerAtHeight(1);

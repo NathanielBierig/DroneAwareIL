@@ -198,3 +198,143 @@ test('an unavailable repair lock falls back without hanging or removing its owne
     'mcp-panel-key.repair-lock',
   ]);
 });
+
+const BUSY_CODES = ['EPERM', 'EACCES', 'EBUSY'];
+const VALID_KEY = 'w'.repeat(43);
+
+/** Make `fs[method]` fail with `code` while `fails(args, n)` says so, where n
+ * is the number this failure would have. Returns the count of failures. */
+function injectFailure(t, method, code, fails) {
+  const original = fs[method];
+  let calls = 0;
+  t.mock.method(fs, method, function (...args) {
+    if (fails(args, calls + 1)) {
+      calls += 1;
+      throw Object.assign(new Error(`${code}: injected`), { code });
+    }
+    return original.apply(this, args);
+  });
+  return () => calls;
+}
+
+function malformedKeyFile(t) {
+  const file = tempKeyFile(t);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, 'not a key\n');
+  return { file, lock: `${file}.repair-lock` };
+}
+
+for (const code of BUSY_CODES) {
+  test(`repair retries a lock refused with ${code} while its owner deletes it`, (t) => {
+    const { file, lock } = malformedKeyFile(t);
+    const logged = [];
+    const failures = injectFailure(
+      t,
+      'openSync',
+      code,
+      ([target], call) => target === lock && call <= 3,
+    );
+    const key = sharedPanelKey({ file, log: (line) => logged.push(line) });
+    assert.equal(failures(), 3);
+    assert.equal(fs.readFileSync(file, 'utf8').trim(), key);
+    assert.deepEqual(logged, []);
+    assert.deepEqual(fs.readdirSync(path.dirname(file)), ['mcp-panel-key']);
+  });
+
+  test(`a repair whose lock is refused with ${code} takes the key the other process published`, (t) => {
+    const { file, lock } = malformedKeyFile(t);
+    injectFailure(t, 'openSync', code, ([target]) => {
+      if (target !== lock) return false;
+      fs.writeFileSync(file, `${VALID_KEY}\n`);
+      return true;
+    });
+    assert.equal(sharedPanelKey({ file }), VALID_KEY);
+  });
+
+  test(`repair retries a rename refused with ${code} while another process reads`, (t) => {
+    const { file } = malformedKeyFile(t);
+    const logged = [];
+    const failures = injectFailure(
+      t,
+      'renameSync',
+      code,
+      ([, target], call) => target === file && call <= 3,
+    );
+    const key = sharedPanelKey({ file, log: (line) => logged.push(line) });
+    assert.equal(failures(), 3);
+    assert.equal(fs.readFileSync(file, 'utf8').trim(), key);
+    assert.deepEqual(logged, []);
+    assert.deepEqual(fs.readdirSync(path.dirname(file)), ['mcp-panel-key']);
+  });
+
+  test(`a waiting repair survives ${code} from reading the key being replaced`, (t) => {
+    const { file, lock } = malformedKeyFile(t);
+    fs.writeFileSync(lock, 'held');
+    let waiting = false;
+    const openSync = fs.openSync;
+    t.mock.method(fs, 'openSync', function (target, ...args) {
+      if (target === lock && !waiting) {
+        // The owner publishes its key now; the first read of it is refused.
+        waiting = true;
+        fs.writeFileSync(file, `${VALID_KEY}\n`);
+      }
+      return openSync.call(this, target, ...args);
+    });
+    const failures = injectFailure(
+      t,
+      'readFileSync',
+      code,
+      ([target], call) => waiting && target === file && call <= 1,
+    );
+    assert.equal(sharedPanelKey({ file }), VALID_KEY);
+    assert.equal(failures(), 1);
+  });
+
+  test(`a lasting ${code} on the rename is reported and falls back in about two seconds`, (t) => {
+    const { file } = malformedKeyFile(t);
+    injectFailure(t, 'renameSync', code, () => true);
+    const logged = [];
+    const started = Date.now();
+    const key = sharedPanelKey({ file, log: (line) => logged.push(line) });
+    assert.ok(Date.now() - started < 10_000, 'the retry is bounded');
+    assert.match(key, /^[A-Za-z0-9_-]{43}$/);
+    assert.equal(logged.length, 1);
+    assert.match(logged[0], new RegExp(`not shared \\(${code}\\)`));
+    assert.equal(fs.readFileSync(file, 'utf8'), 'not a key\n');
+    assert.deepEqual(fs.readdirSync(path.dirname(file)), ['mcp-panel-key']);
+  });
+}
+
+test('a lasting EPERM on the repair lock is reported as itself, not as a timeout', (t) => {
+  const { file, lock } = malformedKeyFile(t);
+  injectFailure(t, 'openSync', 'EPERM', ([target]) => target === lock);
+  const logged = [];
+  sharedPanelKey({ file, log: (line) => logged.push(line) });
+  assert.equal(logged.length, 1);
+  assert.match(logged[0], /not shared \(EPERM\)/);
+});
+
+test('an error that is not a busy file is not retried', (t) => {
+  const { file } = malformedKeyFile(t);
+  const failures = injectFailure(t, 'renameSync', 'ENOSPC', () => true);
+  const logged = [];
+  sharedPanelKey({ file, log: (line) => logged.push(line) });
+  assert.equal(failures(), 1);
+  assert.match(logged[0], /ENOSPC/);
+});
+
+test('failing to delete the lock keeps the key another process published', (t) => {
+  const { file, lock } = malformedKeyFile(t);
+  const openSync = fs.openSync;
+  t.mock.method(fs, 'openSync', function (target, ...args) {
+    // The other repair finishes just before this one takes the lock.
+    if (target === lock) fs.writeFileSync(file, `${VALID_KEY}\n`);
+    return openSync.call(this, target, ...args);
+  });
+  injectFailure(t, 'rmSync', 'EPERM', ([target]) => target === lock);
+  const logged = [];
+  const key = sharedPanelKey({ file, log: (line) => logged.push(line) });
+  t.mock.restoreAll();
+  assert.equal(key, VALID_KEY);
+  assert.deepEqual(logged, ['panel key repair lock not removed (EPERM)']);
+});

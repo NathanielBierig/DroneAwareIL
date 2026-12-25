@@ -20,7 +20,6 @@ function motionFixture({ info, fixes, nowMs, ground = () => null }) {
   const flightState = {
     records: { data: new Map([['00a001', info]]) },
     _positionHistory: new Map([['00a001', fixes]]),
-    _focusEvidenceIds: new Set(),
     _scratchArc: {},
     _scratchOffset: new Cesium.Cartesian3(),
     _scratchRenderTime: new Cesium.JulianDate(),
@@ -247,7 +246,6 @@ function services(trail) {
   const names = [
     'picking',
     'sprites',
-    'aircraftPresentation',
     'camera',
     'militaryRegistry',
     'labels',

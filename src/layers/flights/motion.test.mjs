@@ -11,7 +11,6 @@ function fixture(placement = null) {
   const flightState = {
     records: { data: new Map() },
     _positionHistory: new Map(),
-    _focusEvidenceIds: new Set(),
     _scratchArc: {},
     _scratchOffset: { x: 0, y: 0, z: 0 },
     _scratchRenderTime: { dayNumber: 0, secondsOfDay: 0 },
@@ -191,7 +190,6 @@ function placedScenario(create, placement, record) {
   const flightState = {
     records: { data: new Map() },
     _positionHistory: new Map(),
-    _focusEvidenceIds: new Set(),
     _scratchArc: {},
     _scratchOffset: new Cesium.Cartesian3(),
     _scratchRenderTime: new Cesium.JulianDate(),
@@ -287,10 +285,6 @@ for (const [name, create, record, queriesOf] of [
       return queriesOf({
         flightState,
         services: {
-          aircraftPresentation: {
-            tr3bTypeLabel: (_, label) => label,
-            tr3bAircraftClass: () => null,
-          },
           labels: { formatFlightLevel: String },
           militaryRegistry: {},
           focus: {},

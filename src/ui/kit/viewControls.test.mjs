@@ -21,12 +21,7 @@ const REPO_ROOT = path.resolve(SRC_ROOT, '..');
 
 // The pressed toggles that still hand-write `aria-pressed`, by file: each
 // pattern matches exactly one of the file's tags, and no other tag may.
-const HAND_WRITTEN_PRESSED = {
-  // Explore's story cards are `role="button"` elements, not buttons.
-  'src/ui/views/stories/ExploreScreen.vue': [
-    /^<div class="card" role="button"/,
-  ],
-};
+const HAND_WRITTEN_PRESSED = {};
 
 /** Every SFC under src, outside the kit. */
 function sfcFiles(directory = SRC_ROOT) {

@@ -1,6 +1,5 @@
 import { LayerBindings } from './ui/layerBindings.js';
 import { readShellSource, shellMethod } from './testSupport/readShellSource.mjs';
-import { enter as cockpitEnter } from './ui/cockpitTrackingController.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ui = readShellSource();
-const cockpitTracking = fs.readFileSync(path.join(ROOT, 'src', 'cockpitTracking.js'), 'utf8');
 
 function body(source, pattern, label) {
   const name = pattern.source.match(/^(\w+)/)?.[1];
@@ -33,21 +31,6 @@ function ordered(source, needles, label) {
   }
 }
 
-test('Cockpit takeover invalidates deferred work before camera cancellation', () => {
-  const enter = cockpitEnter.toString();
-  ordered(enter, [
-    'if (!info || !entity?.position) return false;',
-    'this.onCameraTakeover?.();',
-    'cameraOf(this.viewer).cancelFlight();',
-    'stopFollowing(this.viewer);',
-  ], 'Cockpit takeover');
-  assert.match(
-    ui,
-    /onCameraTakeover: \(\) =>\s*this\._stampNavigation\(\{\s*cancelPendingSelection: false,?\s*\}\),/,
-    'Cockpit retires stale camera work without clearing the aircraft selection it adopts',
-  );
-});
-
 test('an explicit tracking selection publishes its durable flight id', () => {
   const persist = body(
     ui,
@@ -69,51 +52,6 @@ test('navigation clears dormant tracker IDs without aborting unrelated layer res
   assert.match(stamp, /if \(\s*!passivelyClearedShareSelection\s*&&\s*!flightsLayer\.getTrackedInfo\?\.\(\)\s*\)[\s\S]*?selectedFlightsTrackingId: null/);
 });
 
-test('Cockpit entry reaches the camera only through stamping seams', () => {
-  // Cockpit is the camera-authority VETO HOLDER, not a petitioner: routing
-  // entry through _runExplicitNavigation would make it refuse itself, because
-  // cockpitActive is the state entry is trying to reach. What entry owes the
-  // policy is the STAMP that retires deferred navigation — and it
-  // must not acquire the camera by any route that skips it.
-  //
-  // The transaction has exactly two camera-owner mutations, and each one
-  // stamps:
-  //   1. selectedLayer.trackById(id) -> viewer.trackedEntity
-  //        -> onFollowChanged(viewer) -> _stampNavigation()
-  //   2. cockpitView.enter() -> onCameraTakeover() -> _stampNavigation()
-  const transaction = body(
-    cockpitTracking,
-    /export function enterCockpitWithTracking\(\{[\s\S]*?\n\}\) \{([\s\S]*?)\n\}\n/,
-    'Cockpit entry transaction',
-  );
-  ordered(transaction, [
-    /if \(\s*!selectedLayer\.trackById\?\.\(selectedTarget\.id, \{\s*origin: selectionOrigin,?\s*\}\)\s*\) \{/,
-    "if (!entryError) entered = Boolean(cockpitView.enter({ kind: 'aircraft' }));",
-  ], 'Cockpit entry transaction');
-  // No direct camera control: every mutation goes through a layer tracker or
-  // the cockpit controller, both of which stamp.
-  assert.doesNotMatch(transaction, /\b(?:viewer\.)?camera\s*(?:\.|\[|=)/);
-  assert.doesNotMatch(cockpitTracking, /trackedEntity\s*=/);
-  assert.doesNotMatch(cockpitTracking, /flyTo/);
-
-  // Seam 1: any tracker handoff stamps, so the adoption step is covered.
-  assert.match(
-    ui,
-    /onFollowChanged\(\s*this\.viewer,\s*\(followed\) => \{\s*if \(followed && !this\._disposed\)\s*this\._stampNavigation\(\{\s*cancelPendingSelection: false,?\s*\}\);/,
-    'tracker handoff must stamp',
-  );
-  // Seam 2 is pinned by "Cockpit takeover invalidates deferred work" above.
-  const control = body(
-    ui,
-    /if \(normalized === 'enter'\) \{([\s\S]*?)\n    \}/,
-    'controlCockpit enter branch',
-  );
-  assert.match(control, /enterCockpitWithTracking\(\{/);
-  // A refused entry is reported as a failure, never as silent success.
-  assert.match(control, /ok: entry\.entered,/);
-  assert.match(control, /error: entry\.error,/);
-});
-
 test('accepted navigation releases through PR15-aware ownership before flight', () => {
   const run = body(
     ui,
@@ -121,7 +59,6 @@ test('accepted navigation releases through PR15-aware ownership before flight', 
     'explicit navigation',
   );
   ordered(run, [
-    'cockpitActive: this.isCockpitActive()',
     'stamp: () => this._stampNavigation()',
     'release: () => this._releaseFollowCamera(releaseOptions)',
     'navigate,',
@@ -186,7 +123,7 @@ test('a direct globe gesture retires delayed camera and selection restore only',
   assert.doesNotMatch(stamp, /cancelPendingRestores\(\)/);
 });
 
-test('newer navigation, reset, Cockpit, and teardown share one generation', () => {
+test('newer navigation, reset, and teardown share one generation', () => {
   assert.equal((ui.match(/_navigationGeneration \+= 1/g) || []).length, 1);
   const reset = body(ui, /resetToGlobeView\(\) \{([\s\S]*?)\n  \}/, 'reset');
   ordered(reset, [

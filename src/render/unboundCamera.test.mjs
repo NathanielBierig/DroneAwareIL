@@ -139,7 +139,7 @@ const DRAW_FROM_CALLER = new Set([
   // eye and shade the globe through the ports alone.
   './application/layers',
   './standalone/catalog',
-  // The application's tools (scene director, annotations, embed views,
+  // The application's tools (annotations, embed views,
   // Import): they draw, fly and take clicks through the ports.
   './application/tools',
 ]);
@@ -154,10 +154,6 @@ const CAMERA_FROM_CALLER = new Set([
   // The click dispatcher: it takes input, picks and grounds through
   // `findInput`, `findQuery` and the adapter's native clicks.
   './input',
-  // It loads no factory: Cockpit moves the camera on the frame port's
-  // preUpdate, and
-  // `frameOf` throws, naming the export, until the caller has loaded it.
-  './ui/cockpit',
   './ui/navigation',
   // Its Quebec camera overlay reads the eye, projects and redraws through
   // `findCamera`, `findQuery` and `findFrame`, and shows nothing without them.

@@ -100,7 +100,7 @@ const PREVIEW = DRAW_COLOR_CSS;
  * marks }`) to `publish`, which the view renders, and answers the controls
  * through the actions it gives `connect`, which returns their disconnect.
  * A row's fly-to is an immediate navigation through `navigation`, like
- * Import's, so Cockpit can refuse it and a running orbit or follow lets go.
+ * Import's, so a running orbit or follow lets go.
  * `markActions` are the application's own buttons on an area's or a line's
  * row (drawMarks.js `drawMarkActions`); a press runs the action with the
  * shape's id, kind, name and geometry (drawMarks.js `drawMarkGeometry`).
@@ -469,8 +469,8 @@ export function initDrawTool({
   }
 
   /**
-   * Frame one drawn shape: an immediate navigation, so Cockpit can refuse it
-   * and the current orbit, follow or track lets go first.
+   * Frame one drawn shape: an immediate navigation, so
+   * the current orbit, follow or track lets go first.
    */
   function flyToMark(id) {
     if (typeof navigation?.runImmediateNavigation === 'function')

@@ -223,10 +223,8 @@
    short of the right edge, clear of the corner row (Power Up and the language
    picker), and wraps rather than running under it. Below 1200px the dock
    keeps to the bottom edge and the row sits above it. */
-body:not(.ui-clean-view):not(.recording-mode) #cesium-credits,
-body:not(.ui-clean-view):not(.recording-mode):has(
-    #intel-hud[data-variant='minimal'].active
-  )
+body:not(.ui-clean-view) #cesium-credits,
+body:not(.ui-clean-view):has(#intel-hud[data-variant='minimal'].active)
   #cesium-credits {
   right: auto;
   bottom: 1rem;
@@ -236,10 +234,8 @@ body:not(.ui-clean-view):not(.recording-mode):has(
   text-align: left;
 }
 
-body:not(.ui-clean-view):not(.recording-mode) #gev-credits,
-body:not(.ui-clean-view):not(.recording-mode):has(
-    #intel-hud[data-variant='minimal'].active
-  )
+body:not(.ui-clean-view) #gev-credits,
+body:not(.ui-clean-view):has(#intel-hud[data-variant='minimal'].active)
   #gev-credits {
   right: auto;
   bottom: 1rem;
@@ -281,15 +277,11 @@ body:not(.ui-clean-view):not(.recording-mode):has(
 }
 
 @media (max-width: 1199px) {
-  body:not(.ui-clean-view):not(.recording-mode) #cesium-credits,
-  body:not(.ui-clean-view):not(.recording-mode):has(
-      #intel-hud[data-variant='minimal'].active
-    )
+  body:not(.ui-clean-view) #cesium-credits,
+  body:not(.ui-clean-view):has(#intel-hud[data-variant='minimal'].active)
     #cesium-credits,
-  body:not(.ui-clean-view):not(.recording-mode) #gev-credits,
-  body:not(.ui-clean-view):not(.recording-mode):has(
-      #intel-hud[data-variant='minimal'].active
-    )
+  body:not(.ui-clean-view) #gev-credits,
+  body:not(.ui-clean-view):has(#intel-hud[data-variant='minimal'].active)
     #gev-credits {
     bottom: calc(2vh + 5rem + var(--world-timeline-lift, 0px));
     width: auto !important;
@@ -302,9 +294,7 @@ body:not(.ui-clean-view):not(.recording-mode):has(
    #cesium-credits anchor, so the cap and the wrapping go on that box: from
    1200px, and in the desktop layout at every width, whose attribution row
    shares the bottom edge with the corner row (desktop-dock.css). */
-body:not(.mobile-shell):not(.cockpit-mode):not(.scene-playback-mode):not(
-    .ui-clean-view
-  ):not(.recording-mode)
+body:not(.mobile-shell):not(.ui-clean-view)
   #cesium-credits
   .cesium-widget-credits {
   width: max-content;
@@ -315,9 +305,7 @@ body:not(.mobile-shell):not(.cockpit-mode):not(.scene-playback-mode):not(
 /* Right to left that layout puts the row at the bottom right at every
    width, so the box hangs from the anchor's right edge. */
 html[dir='rtl']
-  body:not(.mobile-shell):not(.cockpit-mode):not(.scene-playback-mode):not(
-    .ui-clean-view
-  ):not(.recording-mode):not(.context-docked)
+  body:not(.mobile-shell):not(.ui-clean-view):not(.context-docked)
   #cesium-credits
   .cesium-widget-credits {
   right: 0;
@@ -337,10 +325,10 @@ html[dir='rtl']
   /* The Minimal HUD's placement above names #intel-hud too: matched here,
      so right to left wins over it. */
   html[dir='rtl']
-    body:not(.context-docked):not(.ui-clean-view):not(.recording-mode)
+    body:not(.context-docked):not(.ui-clean-view)
     :is(#cesium-credits, #gev-credits),
   html[dir='rtl']
-    body:not(.context-docked):not(.ui-clean-view):not(.recording-mode):has(
+    body:not(.context-docked):not(.ui-clean-view):has(
       #intel-hud[data-variant='minimal'].active
     )
     :is(#cesium-credits, #gev-credits) {
@@ -350,7 +338,7 @@ html[dir='rtl']
   }
 
   html[dir='rtl']
-    body:not(.context-docked):not(.ui-clean-view):not(.recording-mode)
+    body:not(.context-docked):not(.ui-clean-view)
     #cesium-credits
     .cesium-widget-credits {
     right: 0;
@@ -359,20 +347,16 @@ html[dir='rtl']
 }
 
 @media (max-width: 900px) {
-  body:not(.ui-clean-view):not(.recording-mode) #cesium-credits,
-  body:not(.ui-clean-view):not(.recording-mode):has(
-      #intel-hud[data-variant='minimal'].active
-    )
+  body:not(.ui-clean-view) #cesium-credits,
+  body:not(.ui-clean-view):has(#intel-hud[data-variant='minimal'].active)
     #cesium-credits {
     bottom: calc(2vh + 5rem + var(--world-timeline-lift, 0px));
     left: 0.75rem;
     max-width: calc(100vw - 1.5rem);
   }
 
-  body:not(.ui-clean-view):not(.recording-mode) #gev-credits,
-  body:not(.ui-clean-view):not(.recording-mode):has(
-      #intel-hud[data-variant='minimal'].active
-    )
+  body:not(.ui-clean-view) #gev-credits,
+  body:not(.ui-clean-view):has(#intel-hud[data-variant='minimal'].active)
     #gev-credits {
     bottom: calc(2vh + 5rem + var(--world-timeline-lift, 0px));
     left: 0.75rem;

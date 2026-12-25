@@ -1,24 +1,8 @@
 # Third-party software notices
 
 The project depends on third-party npm packages whose own licenses apply. This
-file records the packages added for the Data Library's GeoParquet reader and the
-GNSS Integrity layer's hexagon grid; the complete resolved dependency inventory
+file records packages such as the GNSS Integrity layer's hexagon grid; the complete resolved dependency inventory
 remains in `package-lock.json`.
-
-## hyparquet
-
-- Package: `hyparquet` 1.31.2 (loaded on demand when a Data Library
-  GeoParquet entry is switched on)
-- Author: Hyperparam
-- Source: <https://github.com/hyparam/hyparquet>
-- License: MIT
-
-## fzstd (hyparquet ZSTD decompressor)
-
-- Package: `fzstd` 0.1.1
-- Author: Copyright (c) 2020 Arjun Barrett
-- Source: <https://github.com/101arrowz/fzstd>
-- License: MIT
 
 ## kdbush
 

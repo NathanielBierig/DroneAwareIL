@@ -32,7 +32,6 @@ test('following the world clock, contacts draw at the world’s time on the scen
     renderDelaySec: 30,
     followsClock: () => following,
     courseMaxDps: 3,
-    cockpitContactSizePx: 8,
   });
   icons._createIcons(viewer);
   const set = draw.find('flights-icons:');
@@ -64,7 +63,6 @@ test('as the display delay moves, the renderer’s live clock and the layer’s 
     displayDelay: delay,
     followsClock: () => following,
     courseMaxDps: 3,
-    cockpitContactSizePx: 8,
   });
   icons._createIcons(viewer);
   const set = draw.find('flights-icons:');
@@ -131,7 +129,6 @@ test('a coasting icon is kept above rising ground, as the CPU coast is', () => {
     renderDelaySec: 30,
     followsClock: () => true,
     courseMaxDps: 3,
-    cockpitContactSizePx: 8,
   });
   state._icons.put(
     {
@@ -216,7 +213,6 @@ test('only airborne helicopters in view turn their rotor, written when the frame
     now: () => Date.now(),
     _icons: createContactIcons(),
     _positionHistory: new Map(),
-    _cockpitNearContacts: new Set(),
     records: { data: records, missingPolls: new Map() },
   };
   const icons = createAircraftIcons({
@@ -224,14 +220,12 @@ test('only airborne helicopters in view turn their rotor, written when the frame
     services: { focus: { focusPassIsNeeded: () => false } },
     parts: {
       rendering: {
-        _iconKind: (_id, klass) => klass,
         _fleetBillboardColor: () => [1, 1, 1, 1],
         _fleetBillboardScale: () => 1,
       },
     },
     layerId: 'flights',
     courseMaxDps: 3,
-    cockpitContactSizePx: 8,
   });
   for (const id of records.keys()) {
     state._icons.put(
@@ -297,7 +291,6 @@ function rotorFixture(records, positions, tracking = {}) {
     now: () => Date.now(),
     _icons: createContactIcons(),
     _positionHistory: new Map(),
-    _cockpitNearContacts: new Set(),
     records: { data: records, missingPolls: new Map() },
   };
   const icons = createAircraftIcons({
@@ -305,7 +298,6 @@ function rotorFixture(records, positions, tracking = {}) {
     services: { focus: { focusPassIsNeeded: () => false } },
     parts: {
       rendering: {
-        _iconKind: (_id, klass) => klass,
         _fleetBillboardColor: () => [1, 1, 1, 1],
         _fleetBillboardScale: () => 1,
       },
@@ -313,7 +305,6 @@ function rotorFixture(records, positions, tracking = {}) {
     },
     layerId: 'flights',
     courseMaxDps: 3,
-    cockpitContactSizePx: 8,
   });
   for (const id of records.keys()) {
     state._icons.put(
@@ -423,7 +414,6 @@ test('back at live, a placed contact eases from where it is drawn over a recover
       },
       layerId: 'flights',
       courseMaxDps: 3,
-      cockpitContactSizePx: 8,
       placeAt: (_id, wallMs, _info, _history, out) => {
         Object.assign(out, placedAt(wallMs));
         return { courseDeg: 90, speedMps: SPEED };

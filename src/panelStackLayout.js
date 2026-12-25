@@ -47,8 +47,8 @@ export function allocatePanelStackHeights({
  * Solves the accordion corridor's bottom boundary against the obstacles that
  * still limit it.
  *
- * Every painted obstacle limits the corridor. This includes Cockpit CONTACT
- * and peripheral HUD surfaces, so reopening a map panel cannot cover them.
+ * Every painted obstacle limits the corridor. This includes the
+ * peripheral HUD surfaces, so reopening a map panel cannot cover them.
  *
  * @param {object} input Corridor measurements.
  * @param {number} input.baseBottom Viewport-inset bottom boundary, in px.

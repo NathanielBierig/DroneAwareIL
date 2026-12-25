@@ -9,13 +9,7 @@ import { bandBesideMidpointObstacles } from './panelRailGeometry.js';
 import { settleSideAccordion } from './panelAccordion.js';
 
 /** Modes that lay the desktop controls out their own way (desktop-dock.css). */
-const OWN_LAYOUT = [
-  'mobile-shell',
-  'cockpit-mode',
-  'scene-playback-mode',
-  'ui-clean-view',
-  'recording-mode',
-];
+const OWN_LAYOUT = ['mobile-shell', 'ui-clean-view'];
 const desktopLayout = (documentRef) =>
   !OWN_LAYOUT.some((name) => documentRef?.body?.classList?.contains?.(name));
 
@@ -84,8 +78,7 @@ export function layoutLeftPanelRail({
   }
 
   // One panel is open per desktop side, and the panel rail lists the others,
-  // so collapsed panels are hidden. Cockpit keeps its collapsed Data Layers
-  // strip, which its layout aligns to, and shows no rail.
+  // so collapsed panels are hidden.
   settleSideAccordion({
     panels,
     enabled: true,
@@ -93,8 +86,7 @@ export function layoutLeftPanelRail({
     documentRef,
     onCollapse,
   });
-  const exclusive =
-    !isMobile && !documentRef?.body?.classList?.contains('cockpit-mode');
+  const exclusive = !isMobile;
   stack.classList.toggle('layout-exclusive', exclusive);
   const laidOutPanels = panels.filter(
     (panel) => !exclusive || !panel.classList.contains('collapsed'),
@@ -206,7 +198,7 @@ export function layoutLeftPanelRail({
   // Auto-collapse is a presentation fallback, not permission to undo the
   // user's newest disclosure. Measure and allocate that explicitly opened
   // panel first so an older expanded sibling yields when the corridor cannot
-  // usefully present both (for example Map Stack followed by Scenes).
+  // usefully present both.
   const expandedPanels = preferredExpandedPanel
     ? [
         preferredExpandedPanel,
@@ -376,11 +368,6 @@ export function layoutLeftPanelRail({
     100
   ).toFixed(2);
   stack.dataset.expandedCount = String(expandedPanels.length);
-
-  // Cockpit Display/Radio live in the opposite margin and no longer borrow
-  // this corridor: the left accordion's top is solved against left-lane
-  // obstacles, which put the strip straight through the briefing card.
-  // CockpitView.syncSignalLayout() owns `--cockpit-utility-top` instead.
 
   for (const panel of panels) {
     if (exclusive && panel.classList.contains('collapsed'))

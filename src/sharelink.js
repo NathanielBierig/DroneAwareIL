@@ -18,7 +18,6 @@ import {
   SHARE_VIEW_STYLE_PARAMS,
   decodeShareView,
   encodeShareView,
-  normalizeLibraryTokens,
 } from './share/viewCodec.js';
 import {
   fromLegacyShareState,
@@ -118,11 +117,6 @@ export class ShareLinkManager {
     this._scopeTerminusPct = null;
     this._mapStack = 'photoreal';
     this._layerStateProvider = null;
-    this._libraryParamsEncoder = null;
-    this._libraryShareListener = null;
-    // The opening share's Data Library tokens: null when the page opened
-    // without a share, [] for a share that switches no library entry on.
-    this._initialLibraryTokens = null;
     this._panelStateProvider = null;
     this._styleParamStateProvider = null;
     this._initialRestorePending = false;
@@ -176,30 +170,8 @@ export class ShareLinkManager {
     const state =
       code === null ? this._parseShareHash(hash) : this._parseShareCode(code);
     if (!state) return null;
-    // A share decides which library entries are on, as it does for core
-    // layers: one without `lib` switches none on.
-    this._initialLibraryTokens = state.library ?? [];
     this._beginIncomingRestore(state);
     return state;
-  }
-
-  /**
-   * The Data Library tokens of the share this page opened with, or null when
-   * it opened without one. Read by the library once it knows its entries.
-   * @returns {string[]|null}
-   */
-  get initialLibraryTokens() {
-    return this._initialLibraryTokens ? [...this._initialLibraryTokens] : null;
-  }
-
-  /**
-   * Install the Data Library's listener for shares opened in this tab after
-   * start-up. It receives the share's tokens ([] when it switches none on).
-   * @param {((tokens: string[]) => void) | null} listener
-   */
-  setLibraryShareListener(listener) {
-    this._libraryShareListener =
-      typeof listener === 'function' ? listener : null;
   }
 
   /**
@@ -317,7 +289,6 @@ export class ShareLinkManager {
         params.has('l') &&
         decodedLayerState === null,
       panelState: decodePanelStateParams(params),
-      library: normalizeLibraryTokens(params.get('lib')),
       sharedAtMs: decodeShareCreatedAtMs(params),
     };
     return state;
@@ -350,35 +321,13 @@ export class ShareLinkManager {
     const target = globalThis.window;
     if (typeof target?.addEventListener !== 'function') return;
     const handler = () => this._handleLocationChange(onNavigate);
-    this._onNavigate = onNavigate;
     target.addEventListener('hashchange', handler);
     target.addEventListener('popstate', handler);
     this._unwatchNavigation = () => {
       target.removeEventListener('hashchange', handler);
       target.removeEventListener('popstate', handler);
       this._unwatchNavigation = null;
-      this._onNavigate = null;
     };
-  }
-
-  /**
-   * Restore a share hash now, even when it is the one the address already
-   * shows: an owner that changed the view under it (Stories, after a GEV
-   * scene) hands the person's view back this way. Navigation must be watched.
-   * @param {string} hash Without the leading `#`.
-   * @returns {boolean} Whether a restore began: false when the hash is not a
-   *   share state, which a later hashchange may then try again.
-   */
-  restore(hash) {
-    if (this._destroyed || !this._onNavigate || typeof hash !== 'string')
-      return false;
-    const url = new URL(window.location.href);
-    url.hash = hash;
-    history.replaceState(history.state, '', url.href);
-    this._knownHash = null;
-    if (this._handleLocationChange(this._onNavigate)) return true;
-    this._knownHash = null;
-    return false;
   }
 
   /** @returns {boolean} Whether a restore began. */
@@ -392,11 +341,6 @@ export class ShareLinkManager {
     if (!state) return false;
     this._beginIncomingRestore(state);
     onNavigate(state);
-    try {
-      this._libraryShareListener?.(state.library ?? []);
-    } catch (error) {
-      console.warn('[ShareLink] library restore failed:', error);
-    }
     return true;
   }
 
@@ -545,20 +489,6 @@ export class ShareLinkManager {
   /** Install the finalized durable layer-state source used by URL generation. */
   setLayerStateProvider(provider) {
     this._layerStateProvider = typeof provider === 'function' ? provider : null;
-  }
-
-  /**
-   * Install the Data Library's `lib=` writer. Library selections travel in
-   * their own field and never touch the core layer-token ledger.
-   * @param {((params: URLSearchParams) => void) | null} encoder
-   */
-  setLibraryParamsEncoder(encoder) {
-    this._libraryParamsEncoder = typeof encoder === 'function' ? encoder : null;
-  }
-
-  /** Called when the Data Library selection changes. */
-  onLibraryStateChange() {
-    this._scheduleUpdate();
   }
 
   /**
@@ -723,28 +653,8 @@ export class ShareLinkManager {
     }
   }
 
-  /**
-   * Hold the address's hash writes, for an owner that covers the view and
-   * keeps the person's camera and layers out of the address while it does
-   * (Stories). Releasing writes the current view again.
-   * @param {boolean} held
-   */
-  holdWrites(held) {
-    if (held && !this._writesHeld && this._debounceTimer) {
-      // A view change still waiting for its debounce is written first, so
-      // the address the owner saves is the live view.
-      clearTimeout(this._debounceTimer);
-      this._debounceTimer = null;
-      this._updateHash();
-    }
-    this._writesHeld = !!held;
-    if (!held) this._scheduleUpdate();
-    else clearTimeout(this._debounceTimer);
-  }
-
   _scheduleUpdate() {
-    if (this._destroyed || this._initialRestorePending || this._writesHeld)
-      return;
+    if (this._destroyed || this._initialRestorePending) return;
     clearTimeout(this._debounceTimer);
     this._debounceTimer = setTimeout(() => this._updateHash(), DEBOUNCE_MS);
   }
@@ -762,14 +672,9 @@ export class ShareLinkManager {
       : new URL(window.location.href);
     url.hash = params.toString();
     this._knownHash = url.hash.slice(1);
-    // Keep the entry's state: another owner (Stories) may have stored its
+    // Keep the entry's state: another owner may have stored its
     // place there, and a hash update is not a new place.
     history.replaceState(history.state, '', url.href);
-  }
-
-  /** Capture the live share hash without changing the current history entry. */
-  snapshotHash() {
-    return this._buildHashParams()?.toString() ?? null;
   }
 
   /** Build a deterministic snapshot without mutating history. */
@@ -815,7 +720,6 @@ export class ShareLinkManager {
     params.set('map', this._mapStack);
     const layerState = this._layerStateProvider?.();
     if (layerState) encodeLayerStateParams(params, layerState);
-    this._libraryParamsEncoder?.(params);
     this._encodePanelStateParam(params, this._panelStateProvider?.());
     encodeStyleParamState(
       params,
@@ -848,8 +752,6 @@ export class ShareLinkManager {
     for (const off of this._cameraOffs.splice(0)) off();
     this._unwatchNavigation?.();
     this._layerStateProvider = null;
-    this._libraryParamsEncoder = null;
-    this._libraryShareListener = null;
     this._panelStateProvider = null;
     this._styleParamStateProvider = null;
     this._followSubjectProvider = null;

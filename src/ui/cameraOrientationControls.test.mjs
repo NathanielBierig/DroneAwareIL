@@ -660,17 +660,14 @@ test('orientation navigation preserves follow and selection; new navigation canc
       on: () => () => {},
     },
   });
-  let cockpit = false;
   const navigation = new NavigationController({
     viewer,
     tracking: {},
-    isCockpitActive: () => cockpit,
     cancelOrientation: () => calls.push('cancel-orientation'),
     clearLocation: () => calls.push('clear-location'),
     cancelShareSelection: () => calls.push('clear-selection'),
     interruptCameraMotion: () => calls.push('interrupt-motion'),
     stopOrbit: () => calls.push('stop-orbit'),
-    showToast: () => calls.push('toast'),
   });
   assert.equal(
     navigation.runOrientation('camera', () => 'animated'),
@@ -686,15 +683,6 @@ test('orientation navigation preserves follow and selection; new navigation canc
   calls.length = 0;
   navigation._stampNavigation({ cancelPendingSelection: false });
   assert.deepEqual(calls, ['cancel-orientation', 'clear-location']);
-  calls.length = 0;
-  cockpit = true;
-  assert.equal(
-    navigation.runOrientation('camera', () =>
-      assert.fail('cockpit should refuse'),
-    ),
-    false,
-  );
-  assert.deepEqual(calls, ['toast']);
 });
 
 test('rapid tilt presses reverse direction and north-up keeps the requested tilt', (t) => {

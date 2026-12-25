@@ -438,7 +438,7 @@ export class IntelHUD {
 
     // Altitude — reported as height above MEAN SEA LEVEL. `altM` is the raw
     // ellipsoidal camera height, which reads far below zero wherever the geoid
-    // sits under the ellipsoid: a cockpit parked on the SFO deck (N ≈ -32 m)
+    // sits under the ellipsoid: a camera on the SFO deck (N ≈ -32 m)
     // showed "ALT: -15m", and JFK "ALT: -18m". Subtracting N restores the
     // number a viewer expects without touching the camera or any render path.
     const geoidN = this._geoidUndulationM(latDeg, lonDeg);
@@ -840,7 +840,7 @@ export class IntelHUD {
   }
 
   /**
-   * Explicit HUD mode control for scene/recording playback.
+   * Explicit HUD mode control for the HUD toggle and restored views.
    * @param {'auto'|'on'|'off'} mode - `'auto'` re-enables style-driven
    *   show/hide; `'on'`/`'off'` force visibility and disable auto-mode.
    */
