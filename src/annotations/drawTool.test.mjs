@@ -201,9 +201,8 @@ test('the docs do not promise a vertex height the renderer would discard', () =>
 
 test('draped marks classify onto terrain as well as 3D tiles', () => {
   // CESIUM_3D_TILE alone rendered nothing on a keyless boot, where Cesium's own
-  // globe carries the imagery and there are no tiles to classify against. The
-  // rendered proof is in scripts/qa-draw-tool.mjs, which counts stroke pixels
-  // against a keyless server; this stops the constant being narrowed again.
+  // globe carries the imagery and there are no tiles to classify against.
+  // This stops the constant being narrowed again.
   const renderer = read('src/annotations/worldAnnotationRenderer.js');
   assert.match(renderer, /const CLAMP_TO = 'both';/);
   assert.doesNotMatch(renderer, /clampTo: '(tiles|terrain)'/);

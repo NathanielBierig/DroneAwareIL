@@ -2,8 +2,7 @@
 // fake DOM and viewer doubles with an injected loader, and its observable
 // effects are asserted — drawings mounted and removed, the rows and hint it
 // publishes, drop handling, the file limit, and what destroy() gives back.
-// The Display panel renders the published list (`displayPanel.test.mjs`);
-// real parsing and rendering run in `scripts/qa-geo-import.mjs`.
+// The Display panel renders the published list (`displayPanel.test.mjs`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

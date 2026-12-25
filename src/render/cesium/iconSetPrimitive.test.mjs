@@ -65,7 +65,7 @@ test('an over-depth row writes a depth of exactly 0, which a depth pick ignores'
   // source. A depth past the near plane (as 1.0001 through
   // czm_writeLogDepth was) is a surface to Cesium's depth pick, a near
   // plane's distance from the camera, and the wheel stops zooming with an
-  // icon under the canvas centre (scripts/qa-zoom-under-icon.mjs).
+  // icon under the canvas centre.
   const source = fs.readFileSync(
     new URL('./iconSetPrimitive.js', import.meta.url),
     'utf8',
