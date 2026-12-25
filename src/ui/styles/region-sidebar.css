@@ -66,6 +66,12 @@
   display: grid;
   grid-template-columns: 1fr;
 }
+/* "Other coordinates" needs the whole row, on a phone too; latitude and
+   longitude then share the next one. */
+#region-sidebar .controls:has(.custom:not([hidden])) label:has(> #place) {
+  grid-column: 1 / -1;
+  flex-basis: 100%;
+}
 #region-sidebar .tiles {
   grid-template-columns: 1fr;
 }
@@ -200,11 +206,6 @@ body.region-sidebar-collapsed #region-sidebar {
     grid-template-columns: 1fr 1fr;
     gap: 12px;
   }
-  /* "Other coordinates" needs the whole row; latitude and longitude then
-     share the next one. */
-  #region-sidebar
-    .controls:has(.custom:not([hidden]))
-    label:has(> #place),
   #region-sidebar .controls .aircraft-picker,
   #region-sidebar .controls #go {
     grid-column: 1 / -1;
