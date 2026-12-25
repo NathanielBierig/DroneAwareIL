@@ -1,4 +1,9 @@
-import { REGION_BBOX, regionCenter, regionFramingHeightM } from './region.js';
+import {
+  METERS_PER_DEGREE,
+  REGION_BBOX,
+  regionCenter,
+  regionFramingHeightM,
+} from './region.js';
 
 /**
  * The camera lock (practical map design, step 3): the camera stays over the
@@ -24,6 +29,58 @@ export function lockBox(bbox = REGION_BBOX, marginDeg = LOCK_MARGIN_DEG) {
  */
 export function lockMaxHeightM(box = lockBox()) {
   return Math.ceil(regionFramingHeightM(box) / 1000) * 1000;
+}
+
+/**
+ * Up to this height the camera may pan over the whole lock box, in metres: the
+ * highest home view (a phone's, `homeView.js`).
+ */
+export const FULL_PAN_HEIGHT_M = 330_000;
+
+/**
+ * Where the camera may be for the view it has. Zoom holds the ground under
+ * the pointer still, so zooming out off-centre slides the middle of the map
+ * away; with the whole box open at every height, that ended with Israel at
+ * the screen's edge. Above `FULL_PAN_HEIGHT_M` the room to pan narrows
+ * steadily, and at the ceiling the view stays within the box (or centred on
+ * it, where the view is the larger of the two).
+ *
+ * An estimate, like the ceiling: flat ground, camera looking straight down.
+ *
+ * @param {{height: number, fovy?: number, aspectRatio?: number,
+ *   heading?: number}} view Angles in radians, `height` metres.
+ * @returns {{south: number, north: number, west: number, east: number}}
+ */
+export function lockBoxForView(
+  { height, fovy, aspectRatio, heading },
+  box = lockBox(),
+) {
+  const ceiling = lockMaxHeightM(box);
+  const climb = Math.min(
+    1,
+    (height - FULL_PAN_HEIGHT_M) / (ceiling - FULL_PAN_HEIGHT_M),
+  );
+  if (!(climb > 0)) return box;
+  const up =
+    height * Math.tan((Number.isFinite(fovy) ? fovy : Math.PI / 3) / 2);
+  const across = up * (Number.isFinite(aspectRatio) ? aspectRatio : 1);
+  const turn = Number.isFinite(heading) ? heading : 0;
+  const cos = Math.abs(Math.cos(turn));
+  const sin = Math.abs(Math.sin(turn));
+  const { lat, lon } = regionCenter(box);
+  const seenLat = (cos * up + sin * across) / METERS_PER_DEGREE;
+  const seenLon =
+    (cos * across + sin * up) /
+    (METERS_PER_DEGREE * Math.cos((lat * Math.PI) / 180));
+  const room = (half, seen) => half - climb * Math.min(half, seen);
+  const roomLat = room((box.north - box.south) / 2, seenLat);
+  const roomLon = room((box.east - box.west) / 2, seenLon);
+  return {
+    south: lat - roomLat,
+    north: lat + roomLat,
+    west: lon - roomLon,
+    east: lon + roomLon,
+  };
 }
 
 /**
