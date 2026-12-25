@@ -33,7 +33,8 @@ export function regionCenter(bbox = REGION_BBOX) {
   };
 }
 
-const METERS_PER_DEGREE = 111_320;
+/** Metres in one degree of latitude, roughly. */
+export const METERS_PER_DEGREE = 111_320;
 
 /**
  * Camera height (metres) that frames the whole region, looking straight down.

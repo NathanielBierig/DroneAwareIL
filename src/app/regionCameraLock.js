@@ -1,15 +1,24 @@
 import {
   clampToLockBox,
   lockBox,
+  lockBoxForView,
   lockMaxHeightM,
 } from '../config/cameraLock.js';
 
 /**
+ * How much of a view change the lock answers: small, so a zoom out glides to
+ * the middle of the region instead of jumping there when it stops.
+ */
+const WATCH = Object.freeze({ threshold: 0.01 });
+
+/**
  * Lock the camera to the region plus a margin (practical map design, step 3):
  * zoom in and out and pan inside the box, but never tilt, never reach a globe
- * view, never leave the box. Renderer-neutral: it speaks only the camera
- * port. A camera command in flight, a followed contact and a moved reference
- * frame are left alone, so the flight tracker keeps working.
+ * view, never leave the box. The room to pan narrows as the camera climbs
+ * (`lockBoxForView`), so fully zoomed out the region is what is on screen.
+ * Renderer-neutral: it speaks only the camera port. A camera command in
+ * flight, a followed contact and a moved reference frame are left alone, so
+ * the flight tracker keeps working.
  *
  * @param {import('../render/contract/camera').CameraPort} camera
  * @returns {() => void} Undo the lock.
@@ -31,10 +40,14 @@ export function installRegionCameraLock(camera, { box = lockBox() } = {}) {
     if (inside || camera.flying || camera.followed) return;
     const pose = camera.pose();
     if (!pose.frameIsIdentity) return;
-    const spot = clampToLockBox(pose.lat, pose.lon, box);
     const height = Number.isFinite(pose.height)
       ? Math.min(pose.height, maxHeight)
       : maxHeight;
+    const spot = clampToLockBox(
+      pose.lat,
+      pose.lon,
+      lockBoxForView({ ...pose, height }, box),
+    );
     if (!spot.moved && height === pose.height) return;
     inside = true;
     try {
@@ -50,7 +63,7 @@ export function installRegionCameraLock(camera, { box = lockBox() } = {}) {
       inside = false;
     }
   };
-  const offChanged = camera.on('changed', enforce);
+  const offChanged = camera.on('changed', enforce, WATCH);
   const offMoveEnd = camera.on('moveEnd', enforce);
   return () => {
     offChanged();
