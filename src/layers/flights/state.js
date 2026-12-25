@@ -97,10 +97,6 @@ export function createFlightState({ source, services }) {
 
   flightState._detectionObjects = new Map();
 
-  /** DEV-only explicit-position contacts for focus evidence. */
-
-  flightState._focusEvidenceIds = new Set();
-
   /** @type {Map<string, Array<{time:object, position:{x: number, y: number, z: number}}>>} */
 
   flightState._positionHistory = new Map();

@@ -1,3 +1,4 @@
+import { ENRICH_AMBIENT_BUDGET_CEIL } from './policy.js';
 import { findCamera, findFrame } from '../../render/rendererOf.js';
 import { loadFleetModelSet } from '../../data/fleetModels.js';
 import { forgetPlacedAircraft } from './placed.js';
@@ -47,7 +48,6 @@ export function createLifecycle({
       if (flightState.lifetime.signal.aborted)
         flightState.lifetime = new AbortController();
       clearFocusTarget('flights');
-      flightState._focusEvidenceIds.clear();
       flightState._viewer = viewer;
       parts.icons._createIcons(viewer);
       // The models' draw sets. Every fleet model loads once, up front, for
@@ -82,8 +82,7 @@ export function createLifecycle({
       parts.tracking._resetTrackedSelectionState();
       flightState._trackedEntity = null;
       // Fresh session — full bucket, anchor re-seeded on the first sweep.
-      flightState._enrichAmbientBudget =
-        parts.enrichment._ambientBudgetKnobs().ceil;
+      flightState._enrichAmbientBudget = ENRICH_AMBIENT_BUDGET_CEIL;
       flightState._enrichAmbientRefillAnchorMs = 0;
 
       parts.tracking._installClickHandler(viewer);
@@ -243,7 +242,6 @@ export function createLifecycle({
         flightState._enrichDripTimer = null;
       }
       flightState.records.missingPolls.clear();
-      flightState._focusEvidenceIds.clear();
       flightState.feed._count = 0;
       flightState.feed._lastUpdate = null;
       flightState.feed._trackingRefreshEpoch += 1;

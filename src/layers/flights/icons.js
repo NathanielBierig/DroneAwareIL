@@ -42,9 +42,7 @@ export function createIcons({ flightState, services, parts }) {
             out,
           )
       : null,
-    holdsPlan: (icao24) =>
-      flightState._focusEvidenceIds.has(icao24) ||
-      flightState._floorPinned.has(icao24),
+    holdsPlan: (icao24) => flightState._floorPinned.has(icao24),
     // A pin stops at the last floor pass, which skips a tracked contact.
     beforeSettle: (icao24) => flightState._floorPinned.delete(icao24),
     // Straight onto the floor under where it is drawn, not its fix's floor

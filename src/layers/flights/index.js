@@ -8,7 +8,6 @@ import { createController } from './controller.js';
 import { createEnrichment } from './enrichment.js';
 import { createIngestion } from './ingestion.js';
 import { createLifecycle } from './lifecycle.js';
-import { createEvidence } from './evidence.js';
 import { createTesting } from './testing.js';
 import { createQueries } from './queries.js';
 import { createClockFollow } from './clockFollow.js';
@@ -34,7 +33,6 @@ export function createCivilFlightLayer({
   parts.controller = createController(context);
   parts.enrichment = createEnrichment(context);
   parts.lifecycle = createLifecycle(context);
-  parts.evidence = createEvidence(context);
   parts.testing = createTesting(context);
   parts.queries = createQueries(context);
   parts.clockFollow = createClockFollow(context);

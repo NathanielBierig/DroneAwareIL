@@ -113,7 +113,7 @@ export function createAircraftModels({
   onModelEligible = () => {},
   afterReplan = () => {},
 }) {
-  const { focusNowMs, getFocusTarget } = services.focus;
+  const { getFocusTarget } = services.focus;
   const writeEpsilon = DEFAULT_AIRCRAFT_RECESSION_PARAMS.writeEpsilon;
   let instances = 0;
   /** The fleet items this tick wrote, sent together when it ends. */
@@ -954,7 +954,7 @@ export function createAircraftModels({
     if (!state._viewer || !icons || !icons.show) return;
     // Following the world clock, the icons move on its time.
     parts.icons._syncMotionClock?.();
-    const nowMs = focusNowMs(Date.now());
+    const nowMs = Date.now();
 
     if (nowMs - state._lastFleetTickMs < policy.FLEET_DR_INTERVAL_MS) return;
     state._lastFleetTickMs = nowMs;
