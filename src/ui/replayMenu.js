@@ -64,19 +64,21 @@ export function replayMenuOptions(days, state) {
 
 /**
  * The quick picks (issue 38), in this menu only. `recent` is the server's answer, or null while
- * it has not been read: then a pick says nothing about its record.
+ * it has not been read: then a pick says nothing about its record. Once read, a day the server
+ * holds nothing for is no pick: `recentGapText` names it in one line instead.
  */
 export function recentMenuOptions(nowMs, recent, state) {
   const names = [t('Yesterday'), t('2 days ago'), t('3 days ago')];
-  return recentDayPicks(nowMs, recent).map(({ back, day, hours, total }) => {
+  const picks = recentDayPicks(nowMs, recent).filter(
+    ({ hours }) => !recent || hours.length > 0,
+  );
+  return picks.map(({ back, day, hours, total }) => {
     const date = recentDateText(day);
     const held = !recent
       ? ''
-      : hours.length === 0
-        ? t('no record')
-        : hours.length < total
-          ? `${t('{count} of {total} hours', { count: hours.length, total })} (${isolate(recordedRanges(hours))})`
-          : t('full day');
+      : hours.length < total
+        ? `${t('{count} of {total} hours', { count: hours.length, total })} (${isolate(recordedRanges(hours))})`
+        : t('full day');
     return {
       id: `recent-${back}`,
       day,
@@ -87,6 +89,22 @@ export function recentMenuOptions(nowMs, recent, state) {
       active: state?.day === day,
     };
   });
+}
+
+/**
+ * One line for the recent days the server holds nothing for, never worded as clear; '' when
+ * there are none, or while the server has not been read.
+ */
+export function recentGapText(nowMs, recent) {
+  if (!recent) return '';
+  const days = recentDayPicks(nowMs, recent)
+    .filter(({ hours }) => hours.length === 0)
+    .map(({ day }) => recentDateText(day));
+  return days.length
+    ? t('No record for {days}. No record does not mean it was clear.', {
+        days: days.join(', '),
+      })
+    : '';
 }
 
 /**
@@ -143,10 +161,12 @@ export function bindReplayMenu({
   heading.className = 'side-replay-heading';
   const list = doc.createElement('div');
   list.className = 'side-replay-options';
+  const gap = doc.createElement('p');
+  gap.className = 'side-replay-gap';
   const status = doc.createElement('p');
   status.className = 'side-replay-status';
   status.setAttribute('role', 'status');
-  menu.append(heading, list, status);
+  menu.append(heading, list, gap, status);
 
   // The phone's one-tap language toggle switches in place: relabel.
   function label() {
@@ -180,6 +200,8 @@ export function bindReplayMenu({
         return item;
       }),
     );
+    gap.textContent = loadRecent ? recentGapText(now(), recent) : '';
+    gap.hidden = !gap.textContent;
     status.textContent = busyDay
       ? t('Loading the recorded day…')
       : failed
