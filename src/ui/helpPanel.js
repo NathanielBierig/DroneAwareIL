@@ -266,7 +266,10 @@ export function renderHelpContent(doc) {
     'help-note help-aip-edition',
     `${editionLine()} `,
   );
-  edition.append(aipLink);
+  edition.append(
+    aipLink,
+    ` ${t('The zones are a snapshot of that one edition. Consult NOTAM.')}`,
+  );
   body.append(edition);
   return body;
 }

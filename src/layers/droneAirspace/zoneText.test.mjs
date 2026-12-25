@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { AIP_STATUS } from '../../data/zones/aipEdition.js';
 import { setLocale } from '../../i18n/index.js';
 import { normalizeDroneAirspaceSnapshot } from './records.js';
 import { buildDroneAirspaceCard } from './cards.js';
-import { zoneNameText, zoneSourceText } from './zoneText.js';
+import { aipSnapshotLine, zoneNameText, zoneSourceText } from './zoneText.js';
 
 const rows = normalizeDroneAirspaceSnapshot(
   JSON.parse(
@@ -87,7 +88,69 @@ test('Hebrew: a community zone card says Unofficial, with a Hebrew name and sour
   assert.ok(row, 'the shipped data has a community zone');
   inHebrew(() => {
     const card = buildDroneAirspaceCard(row);
-    assert.match(card.title, /^אזור לא רשמי · מרחב אווירי/);
+    assert.match(card.title, /^מרחב אווירי ללא שם · אזור לא רשמי/);
     assert.ok(card.details.some((line) => /^מקור: OpenAIP/.test(strip(line))));
+  });
+});
+
+const lead = (row) => strip(buildDroneAirspaceCard(row).details[0]);
+
+test('every official zone popup opens with the AIP edition, snapshot and Consult NOTAM (issue 75)', () => {
+  const amendment = AIP_STATUS.edition.amendment.replace('AIRAC ', '');
+  assert.match(amendment, /^AMDT \d+\/\d+$/);
+  for (const row of official)
+    assert.ok(
+      lead(row).endsWith(`\nAIP snapshot, ${amendment}. Consult NOTAM.`),
+      row.name,
+    );
+  inHebrew(() => {
+    for (const row of official) {
+      const line = lead(row).split('\n')[1];
+      assert.match(line, hebrew);
+      for (const kept of [amendment, 'snapshot', 'Consult NOTAM'])
+        assert.ok(line.includes(kept), `${row.name}: ${kept}`);
+    }
+  });
+});
+
+test('the popup line takes the edition from the zone, not from the code', () => {
+  const zone = (edition) => ({
+    typeCode: 'C',
+    agency: `Source: AIP Israel ENR 5.1, Civil Aviation Authority of Israel, ${edition}effective 2027-02-18.`,
+  });
+  assert.equal(
+    aipSnapshotLine(zone('AIRAC AMDT 001/2027, ')),
+    'AIP snapshot, AMDT 001/2027. Consult NOTAM.',
+  );
+  assert.equal(
+    aipSnapshotLine(zone('')),
+    'AIP snapshot, effective 2027-02-18. Consult NOTAM.',
+  );
+  assert.equal(
+    aipSnapshotLine({ typeCode: 'C', agency: null }),
+    'AIP snapshot. Consult NOTAM.',
+  );
+});
+
+test('no community zone popup carries the AIP line, even when its source names the AIP', () => {
+  assert.ok(unofficial.some((row) => /AIP Israel/.test(row.agency)));
+  for (const row of unofficial) {
+    assert.equal(aipSnapshotLine(row), null);
+    assert.doesNotMatch(lead(row), /snapshot|NOTAM/);
+  }
+});
+
+test('Hebrew: an official zone has a Hebrew label with its ID, and its English name in the source line', () => {
+  inHebrew(() => {
+    for (const row of official) {
+      const id = row.stableId.replace('aip:', '');
+      const label = /^Prohibited/.test(row.name) ? 'אזור אסור' : 'אזור מוגבל';
+      const card = buildDroneAirspaceCard(row);
+      assert.ok(strip(card.title).startsWith(`${label} ${id} · `), card.title);
+      assert.ok(
+        card.details.some((d) => strip(d) === `${row.name} · ${row.agency}`),
+        row.name,
+      );
+    }
   });
 });

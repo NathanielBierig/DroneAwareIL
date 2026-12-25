@@ -162,7 +162,7 @@ test('clicking a zone publishes its card; empty space clears it', async () => {
   const entries = h.overlay.entries.get('drone-airspace');
   assert.equal(entries.length, 1);
   assert.equal(entries[0].id, 'drone-airspace-card:310');
-  assert.equal(entries[0].title, 'Prohibited · P-56');
+  assert.equal(entries[0].title, 'P-56 · Prohibited');
   assert.ok(entries[0].position, 'card must carry a world anchor');
 
   pickResult = { id: 'other-layer:aircraft-1' };

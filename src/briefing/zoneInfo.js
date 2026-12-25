@@ -224,9 +224,9 @@ function zoneItem(zone, now) {
   const limits = t('Limits: {limits}', {
     limits: `${altitudeText(zone)}${altitudeHelp(altitudeText(zone))}`,
   });
-  // The zone name and its source line stay as published (AIP edition, gov.il
+  // The source line stays as published (English zone name, AIP edition, gov.il
   // link, "Consult NOTAM"), left to right inside a right-to-left page.
-  return `<li class="zone-item"><p><strong dir="auto">${esc(zoneNameText(zone.name))}</strong> <span class="tag">${esc(official ? t('Official restriction') : t('Unofficial'))}</span></p><p>${esc(zoneMeaning(zone))}</p><p>${esc(where)} ${esc(limits)}.${esc(active)}</p>${zone.source ? `<p class="evidence">${esc(t('Where this comes from:'))} ${esc(zoneSourceText(zone.source.replace(/^Source: /, '')))}</p>` : ''}${newerEditionHtml(zone, now)}</li>`;
+  return `<li class="zone-item"><p><strong dir="auto">${esc(zoneNameText(zone.name))}</strong> <span class="tag">${esc(official ? t('Official restriction') : t('Unofficial'))}</span></p><p>${esc(zoneMeaning(zone))}</p><p>${esc(where)} ${esc(limits)}.${esc(active)}</p>${zone.source ? `<p class="evidence">${esc(t('Where this comes from:'))} ${esc(zoneSourceText(zone.source.replace(/^Source: /, ''), zone.name))}</p>` : ''}${newerEditionHtml(zone, now)}</li>`;
 }
 
 /** How strict a zone is, for picking the one to name first. */
@@ -273,8 +273,9 @@ function sourceText(zone) {
   const text = (zone.source ?? '').replace(/^Source: /, '');
   // A source line without the link does not carry the whole wording.
   if (!isOfficial(zone)) return zoneSourceText(text);
-  if (text.includes('gov.il/en/pages/electronic-aip')) return text;
-  return `${text} ${aipNote()}`.trim();
+  const line = zoneSourceText(text, zone.name);
+  if (text.includes('gov.il/en/pages/electronic-aip')) return line;
+  return `${line} ${aipNote()}`.trim();
 }
 
 /** The verdict's reasons for the zones the spot is inside (issue 46). */

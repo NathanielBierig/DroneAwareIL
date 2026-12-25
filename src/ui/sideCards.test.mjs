@@ -216,3 +216,11 @@ test('the cards move aside when they would cover the clicked point', () => {
     HTMLElement.prototype.getBoundingClientRect = original;
   }
 });
+
+test('the AIP line and link stay readable, and a folded title keeps two lines (issue 75)', () => {
+  assert.match(rule('.side-card-detail'), /white-space: pre-line;/);
+  assert.match(rule('.side-card-detail'), /overflow-wrap: anywhere;/);
+  const folded = rule(".side-card[data-mode='collapsed'] .side-card-fold");
+  assert.match(folded, /-webkit-line-clamp: 2;/);
+  assert.doesNotMatch(folded, /nowrap/);
+});
