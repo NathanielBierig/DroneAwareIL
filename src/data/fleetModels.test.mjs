@@ -216,7 +216,7 @@ test('aircraft specs: by type, then class for an unlisted type, then emitter cat
     aircraftModelSpec(set, { typeCode: 'ZZZZ', category: 'A5' }).model,
     'b77w',
   );
-  // OpenSky's integer category: 8 is rotorcraft (A7), 2 light (A1).
+  // A state vector's integer category: 8 is rotorcraft (A7), 2 light (A1).
   assert.equal(emitterCategory(8), 'A7');
   assert.equal(emitterCategory('a3'), 'A3');
   assert.equal(emitterCategory(1), undefined);

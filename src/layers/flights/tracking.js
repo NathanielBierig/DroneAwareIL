@@ -409,7 +409,7 @@ export function createTracking({
   /**
    * Start the trail for a newly tracked aircraft: seed it with the short
    * dead-reckoning history (chronological), render immediately, then
-   * fire-and-forget an OpenSky track backfill.
+   * fire-and-forget a track backfill, where the source has history.
    * @param {string} icao24 - ICAO 24-bit transponder address being tracked.
    */
 
@@ -460,7 +460,8 @@ export function createTracking({
   }
 
   /**
-   * Fire-and-forget OpenSky /tracks backfill (PRD F1). On success, splices
+   * Fire-and-forget history backfill (PRD F1), for a source with the optional
+   * `getTrack`; the standalone feed has none. On success, splices
    * waypoints strictly older than the oldest seeded fix AHEAD of the locally
    * accumulated fine segment, capped at TRAIL_MAX_POINTS (newest kept). Any
    * failure (404/429/timeout/malformed) silently keeps the local-only trail.
@@ -494,9 +495,7 @@ export function createTracking({
     )
       return;
 
-    // OpenSky track waypoints: [time, latitude, longitude, baro_altitude, true_track, on_ground]
-    // Height-datum fix (Task 6): /tracks only ever reports barometric/MSL altitude
-    // (no per-waypoint geo_altitude in this endpoint), so waypoint render height is
+    // Height-datum fix (Task 6): waypoints only carry barometric/MSL altitude, so waypoint render height is
     // the documented visual FALLBACK baroM + geoidHeight(waypointLat, waypointLon)
     // — geometrically approximate, not exact, same honesty caveat as the live
     // baro-fallback branch of pickRenderAltitudeM.

@@ -44,7 +44,7 @@ export function acceptsGzip(request) {
 }
 
 /**
- * Gzip a body once for a caller that caches it. Async, so the ~860 KB OpenSky
+ * Gzip a body once for a caller that caches it. Async, so a large
  * snapshot does not block other requests while it compresses.
  *
  * Returns null, meaning "serve identity", when the body is under 1 KiB or gzip

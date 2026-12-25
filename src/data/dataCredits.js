@@ -98,14 +98,6 @@ export function hideOsmCredit(viewer, owner) {
 export const DATA_CREDITS = [
   // ── Live sources ────────────────────────────────────────────────
   {
-    key: 'opensky',
-    html:
-      'Flights: OpenSky Network — Schäfer et al., ' +
-      '“Bringing Up OpenSky”, IPSN 2014 · ' +
-      '<a href="https://opensky-network.org" target="_blank" rel="noopener">opensky-network.org</a> ' +
-      '(non-commercial)',
-  },
-  {
     key: 'adsblol',
     html:
       'Military classification filter, aircraft traces, bounded regional flight fallback &amp; GNSS navigation integrity: ' +

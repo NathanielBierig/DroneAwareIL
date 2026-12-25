@@ -34,8 +34,8 @@ const CLASS_MODELS = Object.freeze({
   uav: 'mq9',
 });
 
-/** OpenSky's integer aircraft category (state vector index 17) → ADS-B emitter category. */
-const OPENSKY_EMITTER_CATEGORY = Object.freeze({
+/** A state vector's integer aircraft category (index 17) → ADS-B emitter category. */
+const STATE_VECTOR_EMITTER_CATEGORY = Object.freeze({
   2: 'A1',
   3: 'A2',
   4: 'A3',
@@ -129,17 +129,17 @@ export function aircraftModelByCallsign(types, type) {
 
 /**
  * An aircraft category as an ADS-B emitter category: an emitter string as
- * given ("A3"), or OpenSky's integer category mapped to one.
+ * given ("A3"), or a state vector's integer category mapped to one.
  * @param {string|number|null|undefined} category
  * @returns {string|undefined}
  */
 export function emitterCategory(category) {
   if (typeof category === 'number')
-    return OPENSKY_EMITTER_CATEGORY[category] || undefined;
+    return STATE_VECTOR_EMITTER_CATEGORY[category] || undefined;
   const text = String(category ?? '')
     .trim()
     .toUpperCase();
-  if (/^\d+$/.test(text)) return OPENSKY_EMITTER_CATEGORY[Number(text)];
+  if (/^\d+$/.test(text)) return STATE_VECTOR_EMITTER_CATEGORY[Number(text)];
   return /^[A-D][0-7]$/.test(text) ? text : undefined;
 }
 

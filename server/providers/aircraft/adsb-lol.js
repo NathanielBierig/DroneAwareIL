@@ -117,8 +117,8 @@ export function adsbLolProxy({ regionFeed = null } = {}) {
           res.end(JSON.stringify({ error: 'Method Not Allowed' }));
           return;
         }
-        // OpenSky off: the military list comes from the same snapshot as the
-        // civil aircraft, so it costs no extra read and matches what is drawn.
+        // The military list comes from the same snapshot as the civil aircraft,
+        // so it costs no extra read and matches what is drawn.
         if (regionFeed) {
           try {
             const { payload, at } = await regionFeed.read();

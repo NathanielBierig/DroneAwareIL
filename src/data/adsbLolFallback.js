@@ -33,11 +33,12 @@ function emitterCategory(value) {
 }
 
 /**
- * Convert one adsb.lol v2 aircraft record into the OpenSky state-vector shape
- * consumed by the existing Flights renderer.
+ * Convert one adsb.lol v2 aircraft record into a state vector: the row format
+ * of /api/flights, which the Flights renderer consumes. The format, including
+ * its integer category, follows the OpenSky Network's REST API.
  * @param {object} aircraft adsb.lol aircraft record.
  * @param {number} nowSeconds Feed response time in epoch seconds.
- * @returns {Array|null} OpenSky-compatible state vector, or null when invalid.
+ * @returns {Array|null} State vector, or null when invalid.
  */
 export function normalizeAdsbLolAircraftState(aircraft, nowSeconds) {
   const hex = String(aircraft?.hex || '')
@@ -95,7 +96,7 @@ export function normalizeAdsbLolAircraftState(aircraft, nowSeconds) {
 }
 
 /**
- * Normalize an adsb.lol point response to an OpenSky-compatible response.
+ * Normalize an adsb.lol point response to a state-vector response.
  * Invalid rows and positionless contacts are intentionally excluded.
  * @param {object} payload adsb.lol v2 response.
  * @returns {{time:number,states:Array[],emergencyByIcao?:object,typeByIcao?:object}}
@@ -110,7 +111,7 @@ export function normalizeAdsbLolPointResponse(payload) {
         );
   const aircraft = Array.isArray(payload?.ac) ? payload.ac : [];
   const states = [];
-  // Keep the OpenSky vectors unchanged. The regional fallback's extra readsb
+  // Keep the state vectors unchanged. adsb.lol's extra readsb
   // status and type travel alongside them, keyed only to admitted aircraft.
   const admitted = new Set();
   const statuses = [];

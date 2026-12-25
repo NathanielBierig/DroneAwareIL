@@ -70,7 +70,7 @@ export function shownLayerName(name, id) {
   return layerNameForId(id || text) || text || String(id ?? '');
 }
 
-// Layer-declared source names. Provider names (OpenSky, adsb.lol…)
+// Layer-declared source names. Provider names (adsb.lol, Open-Meteo…)
 // are not listed and pass through unchanged unless the catalog knows them.
 const SOURCE_LABEL_KEYS = new Map(
   [
@@ -84,7 +84,7 @@ const SOURCE_LABEL_KEYS = new Map(
 
 /**
  * A layer's declared source name as shown.
- * @param {string} source English source name, e.g. `Flights` or `OpenSky`.
+ * @param {string} source English source name, e.g. `Flights` or `adsb.lol`.
  * @returns {string}
  */
 export function sourceLabel(source) {

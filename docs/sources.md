@@ -10,7 +10,7 @@ Verified = confirmed by us on the date shown. Anything "no" must not ship until 
 | AIN article on 2023 spoofing | https://ainonline.com/aviation-news/air-transport/2023-11-08/gps-spoofing-incidents-increase-middle-east | Press, cite only | n/a | 2026-11-22 | Yes (read) |
 | Stanford/ION Denver 2022 paper | https://web.stanford.edu/group/scpnt/gpslab/pubs/papers/Liu_ION_ITM_2022_ADSB.pdf | Paper, cite only | n/a | 2026-11-22 | Yes (found); ADS-B data for it not in free archive |
 | Incheon NOTAM paper (RKRR Z1401/25) | https://arxiv.org/pdf/2607.09700 | arXiv | n/a | 2026-11-22 | No (date and data coverage unconfirmed) |
-| OpenSky | https://opensky-network.org | OAuth2 (basic auth retired Mar 2026) per CLAUDE.md | re-verify | not checked | No |
+| OpenSky (removed 2026-12-25, not used) | https://opensky-network.org | A live product needs a written agreement with them; records carry no military mark. See DECISIONS.md. | n/a | n/a | No |
 | airplanes.live | https://airplanes.live | free tier about 1 req/s per CLAUDE.md | re-verify | not checked | No |
 | Open-Meteo forecast API | https://open-meteo.com/en/terms | Free tier is non-commercial only, CC BY 4.0 (attribution required). Private or non-profit apps with no ads or subscriptions qualify; "commercial products or promotional activities" do not, so keep this project private and unmonetised. Model output: a forecast, never an observation. Terms read in full. | Under 10,000 calls per day, 5,000 per hour, 600 per minute, 300,000 per month; limits are per IP and application. | 2026-11-22 | Yes (terms read on the page) |
 | AviationWeather.gov | https://aviationweather.gov | no key per CLAUDE.md | re-verify | not checked | No |

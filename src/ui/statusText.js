@@ -18,15 +18,6 @@ const STATUS_SEPARATOR = ' · ';
 // standalone.js, flights and military ingestion), some with a source name or a
 // number in them; the row shows them in the UI language. Keep these in step
 // with the producers. Anything else shows its catalog entry, or as it came.
-const FEED_ERRORS = new Set([
-  msg('OpenSky OAuth client missing/invalid'),
-  msg('OpenSky OAuth rejected credentials'),
-  msg('OpenSky username/password rejected'),
-  msg('OpenSky auth missing'),
-  msg('OpenSky auth required'),
-  msg('OpenSky auth invalid'),
-  msg('OpenSky auth failed'),
-]);
 const PLAIN_FEED_ERROR_PATTERNS = [
   // GNSS and flights come from adsb.lol through our server. When it is slow
   // or briefly refuses us, say so in plain words, not as a server status
@@ -74,11 +65,6 @@ const FEED_ERROR_PATTERNS = [
     ([, minutes]) => t('Source snapshot {minutes} min old', { minutes }),
   ],
   [
-    /^(.+) rate limited \(anonymous\)$/,
-    ([, source]) =>
-      t('{source} rate limited (anonymous)', { source: sourceLabel(source) }),
-  ],
-  [
     /^(.+) rate limited$/,
     ([, source]) => t('{source} rate limited', { source: sourceLabel(source) }),
   ],
@@ -110,7 +96,6 @@ function feedErrorText(text) {
     const match = pattern.exec(text);
     if (match) return format(match);
   }
-  if (FEED_ERRORS.has(text)) return t(text);
   const known = translateKnown(text);
   if (known !== text) return known;
   for (const [pattern, format] of FEED_ERROR_PATTERNS) {
@@ -121,7 +106,7 @@ function feedErrorText(text) {
 }
 
 /**
- * A layer's error text in the UI language (see FEED_ERRORS). An error made of
+ * A layer's error text in the UI language (see FEED_ERROR_PATTERNS). An error made of
  * several statuses joined by " · " translates piece by piece.
  */
 export function translateFeedError(text) {

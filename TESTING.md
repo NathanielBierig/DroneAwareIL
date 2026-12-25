@@ -118,7 +118,7 @@ While recording, call out anything in these areas — this is the feedback I mos
 ## If something looks off
 
 - **Grey globe / slow tiles:** wait a few seconds after a camera flight; photoreal streams in.
-- **No planes:** OpenSky data may be momentarily sparse; scroll out or wait a poll cycle.
+- **No planes:** adsb.lol may be busy or momentarily sparse; wait a poll cycle. No planes does not mean clear airspace.
 
 ## Browser harness renderers
 
