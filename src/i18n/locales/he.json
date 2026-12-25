@@ -1975,7 +1975,7 @@
   "A replayed day uses the score key instead: solid for a score over 10%, dots for 2 to 10%, an outline below 2%.": "יום מוקלט בהפעלה חוזרת משתמש במקרא הציון: מלא לציון מעל 10%, נקודות ל-2 עד 10%, מסגרת מתחת ל-2%.",
   "What \"no data\" means": "מה פירוש \"אין נתונים\"",
   "We hold nothing for that place or time: no zone data, too few aircraft for the GNSS check, or a feed that did not answer. No data is not the same as clear.": "אין בידינו נתונים למקום או לזמן הזה: אין נתוני אזורים, יש מעט מדי כלי טיס לבדיקת GNSS, או שפיד לא הגיב. היעדר נתונים אינו אותו דבר כמו תקין.",
-  "Press the clock button in the side strip (on a phone, the clock tile at the top left) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.": "לחצו על כפתור השעון בפס הצד (בטלפון, אריח השעון בפינה השמאלית העליונה) ובחרו יום. כל עוד יום מוקלט מוצג, מופיע פס הודעה. בחרו \"בזמן אמת\" כדי לחזור.",
+  "Press the clock button in the side strip (on a phone, History in the bottom bar) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.": "לחצו על כפתור השעון בפס הצד (בטלפון, \"היסטוריה\" בסרגל התחתון) ובחרו יום. כל עוד יום מוקלט מוצג, מופיע פס הודעה. בחרו \"בזמן אמת\" כדי לחזור.",
   "How we tested the GNSS warning": "איך בדקנו את אזהרת ה-GNSS",
   "No interference indicators seen in the last {hours} h. Not a clearance.": "לא נראו אינדיקציות להפרעה ב-{hours} השעות האחרונות. זה לא אישור טיסה.",
   "{count} areas with interference indicators in the last {hours} h": {
