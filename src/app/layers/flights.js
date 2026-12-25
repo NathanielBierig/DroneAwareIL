@@ -15,8 +15,11 @@ import * as render from '../../renderGovernor.js';
 export function createApplicationFlights({
   surface,
   source,
-  militaryRegistry,
-  // Optional (observation) => boolean policy; null shows every observation.
+  // Optional (snapshot) => boolean policy: a snapshot it refuses counts as a
+  // failed feed, and every aircraft goes. null takes every snapshot.
+  acceptSnapshot = null,
+  // Optional (observation, snapshot) => boolean policy; null shows every
+  // observation.
   acceptObservation = null,
   placement = null,
   resolveAsset = (url) =>
@@ -31,7 +34,7 @@ export function createApplicationFlights({
       sprites,
       trails,
       camera,
-      militaryRegistry,
+      acceptSnapshot,
       acceptObservation,
       labels,
       groundFloor,

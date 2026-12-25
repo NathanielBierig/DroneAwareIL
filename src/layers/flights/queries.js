@@ -27,7 +27,6 @@ export function createQueries({
   resolveAsset,
 }) {
   const { formatFlightLevel } = services.labels;
-  const { isMilitaryIcao } = services.militaryRegistry;
 
   /**
    * Cheap equirectangular distance (km) — plenty accurate for the ~150 km
@@ -194,9 +193,8 @@ export function createQueries({
               destination: { ...info.route.destination },
             }
           : null,
-      // The airframe's Planespotters photo for the Context panel; a military
-      // aircraft shows none.
-      photo: info?.photo && !isMilitaryIcao(icao24) ? { ...info.photo } : null,
+      // The airframe's Planespotters photo for the Context panel.
+      photo: info?.photo ? { ...info.photo } : null,
     };
   }
 
@@ -722,7 +720,6 @@ export function createQueries({
           !!info?.route && parts.tracking._routeIsPlausible(icao24, info.route);
         result.push(
           mapAnalystRecord(icao24, info, {
-            military: isMilitaryIcao(icao24),
             routeOk,
           }),
         );

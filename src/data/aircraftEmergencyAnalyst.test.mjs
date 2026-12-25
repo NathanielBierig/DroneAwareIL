@@ -207,7 +207,6 @@ function renderHarness(factory) {
   const rendering = factory({
     flightState,
     services: {
-      militaryRegistry: { isMilitaryIcao: (id) => id === 'mil' },
       camera: {},
       focus: {},
       recession: {},

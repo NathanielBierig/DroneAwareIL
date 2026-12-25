@@ -1,76 +1,85 @@
-// Hard rule: no military aircraft on the map. The real classification registry
-// feeds the real filter here; the military layer itself is gone, so this is the
-// only thing between a military aircraft in the civil feed and the map.
+// Hard rule: no military aircraft on the map. The server takes them out of
+// /api/flights and states so in the answer; the browser is never told which
+// they were. The real source, the real filter and the real server body run
+// here: without that statement nothing may be drawn.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createMilitaryRegistry } from '../aircraft/classification.js';
+import { civilSnapshot } from '../../../server/providers/aircraft/militaryFilter.js';
+import { createFlightSource } from '../../sources/live/standalone.js';
 import { createCivilRegionPolicy } from './regionFilter.js';
 
-const at = (id) => ({
-  id,
-  latitude: 32,
-  longitude: 34.9,
-  baroAltitudeM: 900,
+const row = (hex, extra = {}) => ({
+  hex,
+  lat: 32,
+  lon: 34.9,
+  alt_baro: 3000,
+  seen_pos: 1,
+  ...extra,
 });
-const civil = at('738abc');
-const military = at('AE0001');
+const body = () =>
+  civilSnapshot(
+    { now: Date.now(), ac: [row('738abc'), row('AE0001', { dbFlags: 1 })] },
+    Date.now(),
+  );
 
-function setup(getIdentities) {
-  let time = 10_000_000;
-  const registry = createMilitaryRegistry({
-    now: () => time,
-    source: { getSnapshot: async () => ({ records: [] }), getIdentities },
-  });
-  return {
-    shown: createCivilRegionPolicy(registry),
-    poll: () => registry.refreshMilitaryRegistryIfStale(),
-    pass: (ms) => (time += ms),
-  };
+/** The aircraft the map may draw from this answer. */
+async function shown(payload) {
+  const { acceptSnapshot, acceptObservation } = createCivilRegionPolicy();
+  const snapshot = await createFlightSource({
+    fetchImpl: async () => Response.json(payload),
+  }).getSnapshot();
+  const ids = snapshot.records
+    .filter((record) => acceptObservation(record, snapshot))
+    .map((record) => record.id);
+  assert.equal(acceptSnapshot(snapshot), ids.length > 0);
+  return ids;
 }
 
-test('loaded: the civil aircraft shows, the military one stays hidden', async () => {
-  const { shown, poll } = setup(async () => ['ae0001']);
-  await poll();
-  assert.equal(shown(civil), true);
-  assert.equal(shown(military), false);
+test('filtered: the civil aircraft shows, the military one never reaches the browser', async () => {
+  const payload = body();
+  assert.equal(/ae0001/i.test(JSON.stringify(payload)), false);
+  assert.deepEqual(await shown(payload), ['738abc']);
 });
 
-test('not loaded yet: nothing shows', () => {
-  const { shown } = setup(async () => ['ae0001']);
-  assert.equal(shown(military), false);
-  assert.equal(shown(civil), false);
+test('no statement, or one that does not hold for this snapshot: nothing shows', async () => {
+  const good = body();
+  const { time } = good;
+  for (const civilOnly of [
+    undefined,
+    null,
+    true,
+    {},
+    { applied: true },
+    { readTime: time },
+    { applied: false, readTime: time },
+    { applied: 'true', readTime: time },
+    { applied: true, readTime: String(time) },
+    { applied: true, readTime: null },
+    // A statement about another read says nothing about this one.
+    { applied: true, readTime: time - 60 },
+  ])
+    assert.deepEqual(
+      await shown({ ...good, civilOnly }),
+      [],
+      JSON.stringify(civilOnly),
+    );
+  // Nor does one on a snapshot that does not say when it was read.
+  assert.deepEqual(await shown({ ...good, time: undefined }), []);
+  assert.deepEqual(
+    await shown({
+      ...good,
+      time: null,
+      civilOnly: { applied: true, readTime: null },
+    }),
+    [],
+  );
 });
 
-test('the classification fails to load: nothing shows, however often it is tried', async () => {
-  const { shown, poll, pass } = setup(async () => {
-    throw new Error('down');
-  });
-  for (let i = 0; i < 3; i++) {
-    await poll();
-    assert.equal(shown(military), false);
-    assert.equal(shown(civil), false);
-    pass(10 * 60_000);
-  }
-});
-
-test('it loaded once and then keeps failing: nothing shows after 15 minutes', async () => {
-  let down = false;
-  const { shown, poll, pass } = setup(async () => {
-    if (down) throw new Error('down');
-    return ['ae0001'];
-  });
-  await poll();
-  down = true;
-  pass(15 * 60_000);
-  await poll();
-  assert.equal(shown(civil), true, 'still recent at 15 minutes');
-  assert.equal(shown(military), false);
-  pass(1);
-  assert.equal(shown(civil), false);
-  assert.equal(shown(military), false);
-  down = false;
-  pass(60_000);
-  await poll();
-  assert.equal(shown(civil), true, 'back once it loads again');
-  assert.equal(shown(military), false);
+test('the statement is the same whether or not military aircraft were taken out', () => {
+  const now = 1_900_000_000_000;
+  const keys = (ac) => civilSnapshot({ now, ac }, now);
+  assert.deepEqual(
+    keys([row('738abc'), row('ae0009', { dbFlags: 1 })]),
+    keys([row('738abc')]),
+  );
 });

@@ -4,6 +4,5 @@ export {
   normalizeReadsbAircraft,
   stateVectorSnapshot,
   readsbSnapshot,
-  readsbIdentities,
 } from './aircraft.js';
-export { createFlightSource, createMilitarySource } from './standalone.js';
+export { createFlightSource } from './standalone.js';

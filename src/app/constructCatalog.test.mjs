@@ -11,21 +11,7 @@ const flush = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 
-function fixtureSources(ids, calls) {
-  const sources = createStandaloneLayerSources();
-  sources.military = {
-    getSnapshot: async () => {
-      throw new Error('Use identity acquisition');
-    },
-    async getIdentities(_query, { signal }) {
-      calls.push(signal);
-      return ids;
-    },
-  };
-  return sources;
-}
-
-test('catalogs construct distinct layers and classification from their supplied source', async (t) => {
+test('catalogs construct distinct layers from their supplied sources', async (t) => {
   const a = new AbortController();
   const b = new AbortController();
   t.after(() => {
@@ -33,15 +19,13 @@ test('catalogs construct distinct layers and classification from their supplied 
     b.abort();
     worldClock.goLive();
   });
-  const callsA = [];
-  const callsB = [];
   const first = createApplicationCatalog({
-    sources: fixtureSources(['abc123'], callsA),
+    sources: createStandaloneLayerSources(),
     signal: a.signal,
     surface: fixtureSurface(a.signal),
   });
   const second = createApplicationCatalog({
-    sources: fixtureSources(['def456'], callsB),
+    sources: createStandaloneLayerSources(),
     signal: b.signal,
     surface: fixtureSurface(b.signal),
   });
@@ -82,12 +66,6 @@ test('catalogs construct distinct layers and classification from their supplied 
     catalogControlServices(first).flightsLayer,
     first.get('flights'),
   );
-  assert.equal(callsA.length, 0, 'construction must not acquire');
-  await first.militaryRegistry.refreshMilitaryRegistryIfStale();
-  await second.militaryRegistry.refreshMilitaryRegistryIfStale();
-  assert.equal(first.militaryRegistry.isMilitaryIcao('abc123'), true);
-  assert.equal(first.militaryRegistry.isMilitaryIcao('def456'), false);
-  assert.equal(second.militaryRegistry.isMilitaryIcao('def456'), true);
   a.abort();
   worldClock.seek(Date.parse('2026-09-21T13:00:00.000Z'));
   await flush();
@@ -100,13 +78,9 @@ test('catalogs construct distinct layers and classification from their supplied 
     second.weatherClock.getState().target,
     '2026-09-21T13:00:00.000Z',
   );
-  assert.equal(callsA[0].aborted, true);
-  assert.equal(first.militaryRegistry.isMilitaryIcao('abc123'), false);
-  assert.equal(callsB[0].aborted, false);
-  assert.equal(second.militaryRegistry.isMilitaryIcao('def456'), true);
 });
 
-test('invalid or already cancelled construction fails before classification can acquire', () => {
+test('invalid or already cancelled construction fails', () => {
   const lifetime = new AbortController();
   assert.throws(
     () =>
@@ -140,7 +114,7 @@ test('a GNSS integrity source can set the layer evidence window', (t) => {
   const lifetime = new AbortController();
   t.after(() => lifetime.abort());
   const gnssLayer = (descriptor) => {
-    const sources = fixtureSources([], []);
+    const sources = createStandaloneLayerSources();
     sources['gnss-integrity'] = {
       getSnapshot: async () => ({}),
       ...descriptor,

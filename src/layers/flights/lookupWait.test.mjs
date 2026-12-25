@@ -1,11 +1,10 @@
-// The first flight snapshot can arrive before the military lookup has loaded.
-// The filter hides every aircraft until it has, so once it has, the layer
-// judges the snapshot it holds again instead of waiting for the next poll.
-// The real layer, registry and region filter run here; only the two sources
-// and the scene are stubs.
+// The military filter runs on the server, and every /api/flights answer states
+// it. There is no second lookup to wait for: a snapshot with the statement is
+// drawn at once, and one without it takes every aircraft off the map and
+// counts as a failed feed. The real layer and region filter run here; only the
+// source and the scene are stubs.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createMilitaryRegistry } from '../aircraft/classification.js';
 import { createCivilFlightLayer } from './index.js';
 import { createCivilRegionPolicy } from './regionFilter.js';
 import { bindRenderer } from '../../render/rendererOf.js';
@@ -62,19 +61,9 @@ const aircraft = (id, fields = {}) => ({
 
 function setup(t, { timeline } = {}) {
   let time = Date.now();
-  const lookups = [];
-  const registry = createMilitaryRegistry({
-    now: () => time,
-    source: {
-      getSnapshot: async () => ({ records: [] }),
-      getIdentities: () => {
-        const lookup = deferred();
-        lookups.push(lookup);
-        return lookup.promise;
-      },
-    },
-  });
-  const feed = { calls: 0, records: [aircraft(CIVIL), aircraft(MILITARY)] };
+  t.mock.method(Date, 'now', () => time);
+  t.mock.method(console, 'warn', () => {});
+  const feed = { calls: 0, filtered: true, records: [aircraft(CIVIL)] };
   // Every fix the layer takes, by aircraft.
   const fixes = [];
   const layer = createCivilFlightLayer({
@@ -84,8 +73,10 @@ function setup(t, { timeline } = {}) {
       getSnapshot: async (query) => {
         feed.calls += 1;
         await feed.hold?.promise;
+        if (feed.down) throw new Error('down');
         return {
           records: feed.records,
+          militaryFiltered: feed.filtered,
           complete: true,
           observedAtMs: query.atMs ?? Date.now(),
           source: 'Fixture',
@@ -115,8 +106,7 @@ function setup(t, { timeline } = {}) {
         allocateCorridorCells: () => [],
       }),
       placement: stub({ observe: (id) => fixes.push(id) }),
-      militaryRegistry: registry,
-      acceptObservation: createCivilRegionPolicy(registry),
+      ...createCivilRegionPolicy(),
     }),
   });
   const viewer = {};
@@ -134,122 +124,161 @@ function setup(t, { timeline } = {}) {
     viewer,
     feed,
     fixes,
-    lookups,
     destroy,
     poll: () => layer.update(viewer),
     pass: (ms) => (time += ms),
-    /** The lookup out now answers with these military aircraft. */
-    async answer(ids = [MILITARY]) {
-      lookups.at(-1).resolve(ids);
-      await flush();
-    },
     shown: () =>
       [CIVIL, SECOND, MILITARY].filter((id) => layer.hasContact(id)),
   };
 }
 
-test('a slow lookup: nothing shows while it is out, the civil aircraft as soon as it answers, with no second feed request', async (t) => {
+/** The page must say the feed is unavailable, never show an empty sky as fine. */
+function assertUnavailable(h) {
+  const stats = h.layer.getStats();
+  assert.equal(stats.count, 0);
+  assert.equal(stats.error, 'Live data unavailable');
+  assert.equal(stats.stale, true);
+}
+
+test('a filtered snapshot is drawn at once, with one request', async (t) => {
   const h = setup(t);
   await h.poll();
-  await flush();
-  assert.equal(h.lookups.length, 1);
-  assert.deepEqual(h.shown(), [], 'nothing shows before the lookup answers');
-  assert.equal(h.layer.getStats().count, 0);
-
-  await h.answer();
   assert.deepEqual(h.shown(), [CIVIL]);
   assert.equal(h.layer.getStats().count, 1);
+  assert.equal(h.layer.getStats().error, null);
   assert.equal(h.feed.calls, 1, 'the flight feed was asked once');
-  assert.equal(h.lookups.length, 1, 'the lookup was asked once');
 });
 
-test('a lookup that spans two polls shows the newest snapshot, not the one it was asked with', async (t) => {
+test('a slow feed: nothing shows while it is out', async (t) => {
   const h = setup(t);
-  await h.poll();
-  h.feed.records = [aircraft(SECOND), aircraft(MILITARY)];
-  await h.poll();
+  h.feed.hold = deferred();
+  const poll = h.poll();
   await flush();
-  assert.deepEqual(h.shown(), []);
-  await h.answer();
-  assert.deepEqual(h.shown(), [SECOND]);
-});
-
-test('a failed lookup shows nothing, and the next one that answers does', async (t) => {
-  const h = setup(t);
-  await h.poll();
-  h.lookups[0].reject(new Error('down'));
-  await flush();
-  assert.deepEqual(h.shown(), []);
+  assert.deepEqual(h.shown(), [], 'nothing shows before the feed answers');
   assert.equal(h.layer.getStats().count, 0);
-
-  await h.poll();
-  await flush();
-  assert.equal(h.lookups.length, 2);
-  assert.deepEqual(h.shown(), []);
-  await h.answer();
+  h.feed.hold.resolve();
+  await poll;
   assert.deepEqual(h.shown(), [CIVIL]);
-  assert.equal(h.feed.calls, 2, 'one feed request per poll');
 });
 
-test('a malformed lookup answer shows nothing', async (t) => {
-  const h = setup(t);
-  await h.poll();
-  await h.answer(null);
-  assert.deepEqual(h.shown(), []);
+test('a snapshot without the statement shows nothing and says the feed is unavailable, and the next good one shows', async (t) => {
+  for (const filtered of [false, undefined, null, 'true', 1]) {
+    const h = setup(t);
+    h.feed.filtered = filtered;
+    await h.poll();
+    assert.deepEqual(h.shown(), []);
+    assertUnavailable(h);
+
+    h.feed.filtered = true;
+    h.pass(61_000);
+    await h.poll();
+    assert.deepEqual(h.shown(), [CIVIL]);
+    assert.equal(h.layer.getStats().error, null);
+    assert.equal(h.feed.calls, 2, 'one feed request per poll');
+    h.destroy();
+  }
 });
 
-test('a lookup that newly names a drawn aircraft takes it off at once', async (t) => {
+test('an empty snapshot without the statement is unavailable too, not an empty sky', async (t) => {
   const h = setup(t);
+  h.feed.records = [];
+  h.feed.filtered = undefined;
   await h.poll();
-  await h.answer([]);
-  assert.deepEqual(h.shown(), [CIVIL, MILITARY]);
+  assertUnavailable(h);
+});
+
+test('losing the statement takes every drawn aircraft off at once, a followed one too', async (t) => {
+  const h = setup(t);
+  h.feed.records = [aircraft(CIVIL), aircraft(SECOND)];
+  await h.poll();
+  assert.equal(h.layer.trackById(SECOND), true);
+  assert.deepEqual(h.shown(), [CIVIL, SECOND]);
+  h.feed.filtered = undefined;
   h.pass(61_000);
   await h.poll();
-  await h.answer([MILITARY]);
+  assert.deepEqual(h.shown(), []);
+  assert.equal(h.layer.getTrackedSubject(), null);
+  assertUnavailable(h);
+});
+
+test('the feed worked once and then keeps failing: nothing shows after 15 minutes', async (t) => {
+  const h = setup(t);
+  await h.poll();
+  h.feed.down = true;
+  h.pass(15 * 60_000);
+  await h.poll();
+  assert.deepEqual(h.shown(), [CIVIL], 'still recent at 15 minutes');
+  h.pass(61_000);
+  await h.poll();
+  assert.deepEqual(h.shown(), []);
+  assertUnavailable(h);
+  h.feed.down = false;
+  h.feed.records = [aircraft(CIVIL)];
+  h.pass(61_000);
+  await h.poll();
+  assert.deepEqual(h.shown(), [CIVIL], 'back once it answers again');
+});
+
+test('a drawn aircraft the server newly takes out goes at once, not after missed polls', async (t) => {
+  const h = setup(t);
+  h.feed.records = [aircraft(CIVIL), aircraft(MILITARY)];
+  await h.poll();
+  assert.deepEqual(h.shown(), [CIVIL, MILITARY]);
+  h.feed.records = [aircraft(CIVIL)];
+  h.pass(61_000);
+  await h.poll();
   assert.deepEqual(h.shown(), [CIVIL]);
   assert.equal(h.layer.getStats().count, 1);
 });
 
-test('judging the snapshot again takes no fix of a drawn aircraft twice', async (t) => {
+test('a followed aircraft the server newly takes out is let go: no followed icon or selection stays behind', async (t) => {
+  const h = setup(t);
+  h.feed.records = [aircraft(CIVIL), aircraft(MILITARY)];
+  await h.poll();
+  assert.equal(h.layer.trackById(MILITARY), true);
+  assert.ok(h.layer.getTrackedSubject());
+  h.feed.records = [aircraft(CIVIL)];
+  h.pass(61_000);
+  await h.poll();
+  assert.deepEqual(h.shown(), [CIVIL]);
+  assert.equal(h.layer.getTrackedSubject(), null);
+  assert.equal(h.layer.getParams().selectedFlightsTrackingId, null);
+});
+
+test('each poll takes one fix of a drawn aircraft', async (t) => {
   const h = setup(t);
   await h.poll();
-  await h.answer();
   assert.deepEqual(h.fixes, [CIVIL]);
   h.pass(61_000);
   await h.poll();
-  await flush();
-  assert.deepEqual(h.fixes, [CIVIL, CIVIL], 'one fix from the second poll');
-  await h.answer();
-  assert.deepEqual(h.fixes, [CIVIL, CIVIL], 'none from judging it again');
+  assert.deepEqual(h.fixes, [CIVIL, CIVIL]);
 });
 
-test('the layer is off when the lookup answers: nothing is drawn, nor when it is on again before a poll', async (t) => {
-  const h = setup(t);
-  await h.poll();
-  h.layer.disable(h.viewer);
-  await h.answer();
-  assert.deepEqual(h.shown(), []);
-  h.layer.enable(h.viewer);
-  await flush();
-  assert.deepEqual(h.shown(), []);
-  await h.poll();
-  assert.deepEqual(h.shown(), [CIVIL]);
-});
+for (const [name, again] of [
+  ['off', false],
+  ['off and on again', true],
+])
+  test(`the layer is ${name} when the feed answers: the old snapshot is not drawn`, async (t) => {
+    const h = setup(t);
+    h.feed.hold = deferred();
+    const poll = h.poll().catch((error) => error);
+    h.layer.disable(h.viewer);
+    if (again) h.layer.enable(h.viewer);
+    h.feed.hold.resolve();
+    assert.equal((await poll).name, 'AbortError');
+    assert.deepEqual(h.shown(), []);
+    if (!again) h.layer.enable(h.viewer);
+    await h.poll();
+    assert.deepEqual(h.shown(), [CIVIL]);
+  });
 
-test('off and on again while the lookup is out: the old snapshot is not drawn', async (t) => {
+test('the layer is destroyed when the feed answers: nothing is drawn, nor in its next lifetime', async (t) => {
   const h = setup(t);
-  await h.poll();
-  h.layer.disable(h.viewer);
-  h.layer.enable(h.viewer);
-  await h.answer();
-  assert.deepEqual(h.shown(), []);
-});
-
-test('the layer is destroyed when the lookup answers: nothing is drawn, nor in its next lifetime', async (t) => {
-  const h = setup(t);
-  await h.poll();
+  h.feed.hold = deferred();
+  const poll = h.poll().catch((error) => error);
   h.layer.destroy(h.viewer);
-  await h.answer();
+  h.feed.hold.resolve();
+  assert.equal((await poll).name, 'AbortError');
   assert.deepEqual(h.shown(), []);
   assert.equal(h.layer.getStats().count, 0);
   h.layer.init(h.viewer);
@@ -264,38 +293,54 @@ const timeline = () => ({
   coverage: () => ({ start: Date.now() - 86_400_000, end: Date.now() }),
 });
 
-test('the clock is in History when the lookup answers: the live snapshot is not drawn', async (t) => {
+test('the clock is in History when the live feed answers: the live snapshot is not drawn', async (t) => {
   t.after(() => worldClock.goLive());
   const h = setup(t, { timeline: timeline() });
-  await h.poll();
+  const live = deferred();
+  h.feed.hold = live;
+  const poll = h.poll().catch(() => {});
+  h.feed.hold = null;
   h.feed.records = [];
   worldClock.seek(Date.now() - 3_600_000);
   await flush();
   assert.equal(h.feed.calls, 2, 'the snapshot at that time loaded');
-  await h.answer();
+  h.feed.records = [aircraft(CIVIL)];
+  live.resolve();
+  await poll;
   assert.deepEqual(h.shown(), []);
   assert.equal(h.layer.getStats().count, 0);
 });
 
-test('to History and back while the lookup is out: the snapshot from before is not drawn', async (t) => {
+test('a History snapshot without the statement draws nothing either', async (t) => {
   t.after(() => worldClock.goLive());
   const h = setup(t, { timeline: timeline() });
   await h.poll();
-  // From here the feed does not answer.
+  h.feed.filtered = undefined;
+  worldClock.seek(Date.now() - 3_600_000);
+  await flush();
+  assert.equal(h.feed.calls, 2);
+  assert.deepEqual(h.shown(), []);
+  assertUnavailable(h);
+});
+
+test('to History and back while the feed does not answer: the snapshot from before is not drawn', async (t) => {
+  t.after(() => worldClock.goLive());
+  const h = setup(t, { timeline: timeline() });
   h.feed.hold = deferred();
+  const poll = h.poll().catch(() => {});
   worldClock.seek(Date.now() - 3_600_000);
   await flush();
   worldClock.goLive();
   await flush();
-  await h.answer();
   assert.deepEqual(h.shown(), [], 'nothing until the live feed answers');
   h.feed.records = [aircraft(SECOND)];
   h.feed.hold.resolve();
+  await poll;
   await flush();
   assert.deepEqual(h.shown(), [SECOND]);
 });
 
-test('to a time with no data and back while the lookup is out: the snapshot from before is not drawn', async (t) => {
+test('to a time with no data and back: the snapshot from before is not drawn', async (t) => {
   t.after(() => worldClock.goLive());
   const h = setup(t, { timeline: timeline() });
   await h.poll();
@@ -305,31 +350,18 @@ test('to a time with no data and back while the lookup is out: the snapshot from
   assert.equal(h.feed.calls, 1, 'nothing loads outside the coverage');
   worldClock.goLive();
   await flush();
-  await h.answer();
   assert.deepEqual(h.shown(), []);
   h.feed.hold.resolve();
 });
 
-test('a followed aircraft the lookup newly names is let go: no followed icon or selection stays behind', async (t) => {
-  const h = setup(t);
-  await h.poll();
-  await h.answer([]);
-  assert.equal(h.layer.trackById(MILITARY), true);
-  assert.ok(h.layer.getTrackedSubject());
-  h.pass(61_000);
-  await h.poll();
-  await h.answer([MILITARY]);
-  assert.deepEqual(h.shown(), [CIVIL]);
-  assert.equal(h.layer.getTrackedSubject(), null);
-  assert.equal(h.layer.getParams().selectedFlightsTrackingId, null);
-});
-
-test('in History with the coverage not known yet, the lookup draws nothing', async (t) => {
+test('in History with the coverage not known yet, the live feed draws nothing', async (t) => {
   t.after(() => worldClock.goLive());
   const h = setup(t, { timeline: { ...timeline(), coverage: () => null } });
-  await h.poll();
+  h.feed.hold = deferred();
+  const poll = h.poll().catch(() => {});
   worldClock.seek(Date.now() - 3_600_000);
   await flush();
-  await h.answer();
+  h.feed.hold.resolve();
+  await poll;
   assert.deepEqual(h.shown(), []);
 });

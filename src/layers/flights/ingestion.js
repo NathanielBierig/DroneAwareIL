@@ -1,4 +1,7 @@
-import { ERROR_BACKOFF_INTERVAL } from './recordPolicy.js';
+import {
+  ERROR_BACKOFF_INTERVAL,
+  FILTERED_SNAPSHOT_MAX_AGE_MS,
+} from './recordPolicy.js';
 
 // Marks English the Layers panel translates when it shows the error. Kept
 // local: this module stays free of browser globals (package boundaries).
@@ -13,7 +16,14 @@ export function createIngestion({
   applyPendingTrackingRestore,
   followsClock = () => false,
   timedAnswer = () => true,
+  // Optional (snapshot) => boolean: the feed must state it is filtered.
+  acceptSnapshot = null,
+  // Takes every contact off the map.
+  dropContacts = () => {},
 }) {
+  /** When a snapshot was last accepted; no contact outlives it for long. */
+  let acceptedAtMs = 0;
+
   const methods = {
     async update(viewer, { signal = null } = {}) {
       // Following the world clock, the layer shows the snapshots loadAt
@@ -45,7 +55,6 @@ export function createIngestion({
      * @returns {Promise<boolean|{reachMs: number}>}
      */
     async loadAt(atMs, { signal = null, replace = false, viewer = null } = {}) {
-      feed._liveSnapshot = null;
       // Whatever polls or loads for another time no longer applies.
       if (replace)
         for (const controller of feed._activeUpdateControllers)
@@ -87,6 +96,12 @@ export function createIngestion({
       updateSignal.throwIfAborted();
       // The clock left the live edge while this poll was out.
       if (!timed && followsClock()) return;
+      if (acceptSnapshot && !acceptSnapshot(snapshot)) {
+        acceptedAtMs = 0;
+        // Shown as "Live data unavailable", never as an empty sky.
+        throw new Error('The feed does not state it was filtered');
+      }
+      acceptedAtMs = Date.now();
       feed._lastStatus = snapshot.status ?? 200;
       const sourceEpochMs = snapshot.observedAtMs;
       const sourceAgeMs = snapshot.ageMs;
@@ -108,7 +123,6 @@ export function createIngestion({
           ? applySnapshot(snapshot, viewer, { handover: true })
           : applySnapshot(snapshot, viewer);
       feed._count = accepted.count;
-      if (!timed) feed._liveSnapshot = snapshot;
       // Freshness belongs to the source snapshot, not the moment this browser
       // received a cached 200 response.
       feed._lastUpdate = sourceEpochMs;
@@ -128,6 +142,11 @@ export function createIngestion({
         throw new DOMException('Flights update aborted', 'AbortError');
       }
       console.warn('[Data:Flights] Fetch error:', e);
+      if (
+        acceptSnapshot &&
+        Date.now() - acceptedAtMs > FILTERED_SNAPSHOT_MAX_AGE_MS
+      )
+        dropContacts();
       feed._backoff = true;
       // A snapshot at a time is asked again by the clock's follower.
       if (!timed)
@@ -148,20 +167,7 @@ export function createIngestion({
     }
   }
 
-  /**
-   * Judge the live snapshot shown again, without asking the feed: the military
-   * lookup has loaded since. Does nothing once the layer is off or the clock
-   * has left live.
-   */
-  function recheckLive(viewer) {
-    if (!feed._liveSnapshot || followsClock()) return;
-    feed._count = applySnapshot(feed._liveSnapshot, viewer, {
-      recheck: true,
-    }).count;
-    applyPendingTrackingRestore();
-  }
-
-  return { methods, recheckLive };
+  return { methods };
 }
 
 /** Construct a fresh source lifetime and its refresh status. */
@@ -174,8 +180,6 @@ export function createFlightFeed(source) {
   feed._retryAt = 0;
   feed._lastError = null;
   feed._activeUpdateControllers = new Set();
-  /** The live snapshot applied last, while the layer is on and live. */
-  feed._liveSnapshot = null;
   feed._lastStatus = null;
   feed._lastSource = source?.label || 'Aircraft';
   feed._lastCoverage = 'upstream snapshot';

@@ -1,7 +1,4 @@
-import {
-  createFlightSource,
-  createMilitarySource,
-} from '../sources/live/standalone.js';
+import { createFlightSource } from '../sources/live/standalone.js';
 import { createWeatherSource } from '../layers/weather/source.js';
 import { createWindSource } from '../layers/wind/source.js';
 import { createReferenceSources } from '../sources/reference.js';
@@ -14,7 +11,6 @@ export function createStandaloneLayerSources(overrides = {}) {
   const defaults = {
     ...createReferenceSources(),
     flights: createFlightSource(),
-    military: createMilitarySource(),
     wind: createWindSource(),
     weather: createWeatherSource(),
   };

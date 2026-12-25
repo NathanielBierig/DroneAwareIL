@@ -1,7 +1,8 @@
 import { readResponseJsonCapped } from '../common/http.js';
+import { rememberMilitary } from './militaryFilter.js';
 
 // One adsb.lol read of the whole coverage region, shared by the flights layer,
-// the military filter and the GNSS layer, so the number of upstream reads
+// its military filter and the GNSS layer, so the number of upstream reads
 // depends on the clock and never on visitors.
 
 const TIMEOUT_MS = 10_000;
@@ -61,6 +62,7 @@ export function createRegionFeed({
     }
     const payload = await readResponseJsonCapped(response, MAX_BYTES, signal);
     if (!Array.isArray(payload?.ac)) throw new Error('invalid_snapshot');
+    rememberMilitary(payload.ac);
     return { payload, at: now() };
   }
 
@@ -89,6 +91,3 @@ export function createRegionFeed({
 
   return { read, ttlMs };
 }
-
-/** adsb.lol marks military aircraft in bit 1 of `dbFlags`. */
-export const isMilitaryRecord = (aircraft) => (aircraft?.dbFlags & 1) === 1;

@@ -7,6 +7,7 @@ import {
   finite,
 } from './contract.js';
 import { readAdsbVerticalRateFpm } from '../adsbFields.js';
+import { statesMilitaryFilter } from './militaryFilter.js';
 
 const stateVectorId = (row) =>
   Array.isArray(row) ? cleanText(row[0]).toLowerCase() : '';
@@ -141,6 +142,8 @@ export function stateVectorSnapshot(
   const ageMs = observedAtMs == null ? null : Math.max(0, now - observedAtMs);
   return {
     ...admitted,
+    // Whether the server states it took military aircraft out of this snapshot.
+    militaryFiltered: statesMilitaryFilter(payload),
     source,
     coverage,
     observedAtMs,
@@ -194,17 +197,4 @@ export function readsbSnapshot(
     stale,
     freshness: observedAtMs == null ? 'unknown' : stale ? 'stale' : 'current',
   };
-}
-
-/** Known source identities are useful for classification even without positions. */
-export function readsbIdentities(payload) {
-  const admitted = admitRecords(
-    payload?.ac,
-    (row) => {
-      const id = cleanText(row?.hex).toLowerCase();
-      return id ? { id } : null;
-    },
-    'aircraft identities',
-  );
-  return admitted.records.map((record) => record.id);
 }

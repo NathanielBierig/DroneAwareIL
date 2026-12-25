@@ -265,34 +265,3 @@ test('back at live, a tracked aircraft is kept only while its newest fix is rece
     assert.equal(h.iconIds.has('a00001'), kept, label);
   }
 });
-
-test('a live snapshot judged again leaves drawn contacts, missed polls and the display delay as they were', () => {
-  const h = harness();
-  h.flightState.timeline = null;
-  h.apply([['a00001', 35_000], 'a00002']);
-  const snapshot = h.snapshot([['a00001', 5_000], 'a00003']);
-  h.applySnapshot(snapshot, null);
-  // A course that no longer matches the newest fix would add a synthetic one.
-  snapshot.records[0] = { ...snapshot.records[0], courseDeg: 140 };
-  const kept = () => ({
-    history: ['a00001', 'a00002', 'a00003'].map((id) => [
-      ...h.flightState._positionHistory.get(id),
-    ]),
-    missed: [...h.flightState.records.missingPolls],
-    repeated: [...h.flightState.records.fixRepeated],
-    lags: h.flightState._displayDelay.lagCount,
-    aimMs: h.flightState._displayDelay.aimMs,
-    delayMs: h.flightState._displayDelay.currentMs,
-  });
-  const before = kept();
-  assert.deepEqual(before.missed, [['a00002', 1]]);
-  assert.equal(before.history[0].length, 2);
-  assert.equal(before.lags, 1);
-
-  const added = h.snapshot([['a00004', 200_000]]).records[0];
-  snapshot.records.push(added);
-  const accepted = h.applySnapshot(snapshot, null, { recheck: true });
-  assert.deepEqual(kept(), before);
-  assert.equal(accepted.count, 4);
-  assert.equal(h.flightState._positionHistory.get('a00004').length, 1);
-});

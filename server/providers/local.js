@@ -50,7 +50,7 @@ function localProviderPlugins({
     regionalBriefProxy(),
     geocodeProxy({ storageDir: nominatimStorageDir }),
     weatherEffectsProxy(),
-    adsbLolProxy({ regionFeed }),
+    adsbLolProxy(),
     militaryTrackProxy(),
     googlePlacesContextProxy(),
     windProxy(),

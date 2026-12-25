@@ -8,10 +8,6 @@ const rgba = (css, alpha) =>
     alpha === undefined ? cssColor(css) : [...cssColor(css).slice(0, 3), alpha],
   );
 
-/** Amber tint for known-military aircraft rendered by this layer (matches the military layer's icon color). */
-
-export const MIL_TINT = rgba('#FFB800');
-
 /** Amber tint for airport vehicles (type ZVEH, emitter C1/C2), apart from aircraft. */
 
 export const VEHICLE_TINT = rgba(VEHICLE_TINT_CSS);

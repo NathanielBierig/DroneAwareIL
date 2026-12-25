@@ -21,9 +21,6 @@ import flightsLayer, {
   mapAnalystRecord,
 } from './flights.js';
 import {
-  registerMilitaryIcaos,
-} from './militaryRegistry.js';
-import {
   GROUND_FLOOR_LIFT_M,
   reportMeshFloorCell,
   reportValidatedMeshFloorCell,
@@ -570,105 +567,6 @@ test('a tracked plane whose photo lookup failed asks again on the first poll aft
     // future; reset before the real clock comes back.
     _resetEnrichmentForTest();
     t.mock.restoreAll();
-  }
-});
-
-test('a known-military aircraft tracked in the flights layer is never looked up and shows no photo', async () => {
-  const icao24 = 'ae5e01';
-  // The registry has no way to forget one hex (only a whole-registry reset,
-  // which would also drop its source), so the test uses a hex no other test
-  // reads and restores the layer-active flag it changes.
-  registerMilitaryIcaos([icao24]);
-  const viewer = { camera: { positionCartographic: null }, scene: {} };
-  _setTrackedFlightRefreshStateForTest({
-    icao24,
-    entity: { gevLabelModel: { title: 'OLD', details: [] } },
-    billboard: {
-      position: Cesium.Cartesian3.fromDegrees(-97.7, 30.2, 9_000),
-      color: Cesium.Color.WHITE,
-      show: false,
-    },
-    billboardCollection: { show: false, remove() {} },
-    viewer,
-    meta: {
-      callsign: 'RCH123',
-      altitude: 9_000,
-      renderAltitudeM: 9_050,
-      velocity: 180,
-      true_track: 80,
-      klass: 'airliner',
-      onGround: false,
-      wasAirborne: true,
-      turnRateDps: 0,
-      rawLat: 30.2,
-      rawLon: -97.7,
-      // Even a photo already on the record is never shown.
-      photo: {
-        src: 'https://t.plnspttrs.net/1/ae5e01_280.jpg',
-        width: 280,
-        height: 186,
-        photographer: 'Jane Doe',
-        link: 'https://www.planespotters.net/photo/1/x',
-      },
-    },
-  });
-  const photoRequests = [];
-  const routeRequests = [];
-  const guardFetch = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    url = String(url);
-    if (url.startsWith('https://api.planespotters.net/')) {
-      photoRequests.push(url);
-      return { ok: false, status: 503, json: async () => ({}) };
-    }
-    if (url.startsWith('/api/adsbdb/route/')) routeRequests.push(url);
-    if (!url.startsWith('/api/flights'))
-      return { ok: true, status: 200, json: async () => ({ found: false }) };
-    const nowSec = Math.floor(Date.now() / 1000);
-    return {
-      ok: true,
-      status: 200,
-      headers: { get: () => null },
-      json: async () => ({
-        time: nowSec,
-        states: [
-          [
-            icao24,
-            'RCH123 ',
-            'United States',
-            nowSec,
-            nowSec,
-            -97.6,
-            30.3,
-            10_668,
-            false,
-            250,
-            95,
-            5,
-            null,
-            10_700,
-            null,
-            null,
-            null,
-            5,
-          ],
-        ],
-      }),
-    };
-  };
-  try {
-    await flightsLayer.update(viewer);
-    // A photo lookup would go out ahead of the route; wait for the route.
-    const deadline = Date.now() + 5_000;
-    while (!routeRequests.length && Date.now() < deadline)
-      await new Promise((done) => setTimeout(done, 20));
-    assert.deepEqual(routeRequests, ['/api/adsbdb/route/RCH123']);
-    assert.deepEqual(photoRequests, [], 'no photo lookup for a military hex');
-    assert.equal(flightsLayer.getTrackedInfo()?.icao24, icao24);
-    assert.equal(flightsLayer.getTrackedInfo()?.photo, null);
-    assert.equal(flightsLayer.getTrackedSubject()?.photo, null);
-  } finally {
-    globalThis.fetch = guardFetch;
   }
 });
 

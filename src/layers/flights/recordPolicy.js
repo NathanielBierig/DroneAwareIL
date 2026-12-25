@@ -14,6 +14,10 @@ export const MISSING_POLL_LIMIT = 3;
  *  coasting, then five stopped as SIGNAL LOST. */
 export const TRACKED_RETENTION_MS = 10 * 60_000;
 
+/** With the military filter, contacts go once the last filtered snapshot is
+ *  older than this. */
+export const FILTERED_SNAPSHOT_MAX_AGE_MS = 15 * 60_000;
+
 /** Cooldown in milliseconds after a transient source error. */
 export const ERROR_BACKOFF_INTERVAL = 20000;
 

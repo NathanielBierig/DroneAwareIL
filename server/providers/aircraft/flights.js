@@ -1,5 +1,4 @@
-import { normalizeAdsbLolPointResponse } from '../../../src/data/adsbLolFallback.js';
-import { isMilitaryRecord } from './regionFeed.js';
+import { civilSnapshot } from './militaryFilter.js';
 import { adsbLolKeyFromEnv } from './adsbLolKey.js';
 import { encodedBody, gzipBody } from '../common/compress.js';
 import {
@@ -9,15 +8,18 @@ import {
 import { requiredFiniteQueryNumber } from '../common/query.js';
 
 // GET /api/flights: civil aircraft from adsb.lol, as state vectors (the row
-// format of src/data/adsbLolFallback.js). adsb.lol marks military aircraft, and
-// both reads below drop them before anything is sent. Never add a source here
-// that carries no such mark (docs/DECISIONS.md, 2026-12-25).
+// format of src/data/adsbLolFallback.js). adsb.lol marks military aircraft;
+// civilSnapshot drops them before anything is cached or sent, and says so in
+// the answer. Never add a source here that carries no such mark
+// (docs/DECISIONS.md, 2026-12-25).
 
 /** Per-view reads, keyed by a coarse 0.25° view anchor. */
 const _adsbLolPointCache = new Map();
 /** Per-anchor single-flight map for concurrent per-view reads. */
 const _adsbLolPointInFlight = new Map();
 const ADSBLOL_POINT_CACHE_MS = 12000;
+/** A read older than this is not served when upstream fails. */
+const ADSBLOL_POINT_KEEP_MS = 15 * 60_000;
 const ADSBLOL_POINT_CACHE_MAX = 80;
 const ADSBLOL_POINT_RADIUS_NM = 250;
 const ADSBLOL_POINT_MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
@@ -33,14 +35,6 @@ export function adsbLolFallbackAnchor(req) {
     return null;
   return { latitude, longitude };
 }
-
-/** The adsb.lol payload without the records it marks military. */
-const withoutMilitary = (payload) => ({
-  ...payload,
-  ac: Array.isArray(payload?.ac)
-    ? payload.ac.filter((aircraft) => !isMilitaryRecord(aircraft))
-    : [],
-});
 
 async function fetchAdsbLolPointFallback(req) {
   const anchor = adsbLolFallbackAnchor(req);
@@ -78,9 +72,7 @@ async function fetchAdsbLolPointFallback(req) {
           upstream,
           ADSBLOL_POINT_MAX_RESPONSE_BYTES,
         );
-        const normalized = normalizeAdsbLolPointResponse(
-          withoutMilitary(payload),
-        );
+        const normalized = civilSnapshot(payload, Date.now());
         const body = JSON.stringify(normalized);
         const record = {
           body,
@@ -108,7 +100,9 @@ async function fetchAdsbLolPointFallback(req) {
     if (!request.shared && error?.name !== 'AbortError') {
       console.warn('[adsb.lol Flights Fallback]', error?.message || error);
     }
-    return cached ? { ...cached, cacheStatus: 'STALE' } : null;
+    return cached && Date.now() - cached.cachedAt <= ADSBLOL_POINT_KEEP_MS
+      ? { ...cached, cacheStatus: 'STALE' }
+      : null;
   }
 }
 
@@ -137,13 +131,13 @@ function serveUnavailable(res, status) {
 
 /** The shared region read, as the site runs. */
 async function serveRegion(req, res, regionFeed) {
-  let payload;
+  let payload, at;
   try {
-    ({ payload } = await regionFeed.read());
+    ({ payload, at } = await regionFeed.read());
   } catch (error) {
     return serveUnavailable(res, error.status === 429 ? 429 : 502);
   }
-  const normalized = normalizeAdsbLolPointResponse(withoutMilitary(payload));
+  const normalized = civilSnapshot(payload, at);
   serveSnapshot(req, res, {
     body: JSON.stringify(normalized),
     gzip: null,

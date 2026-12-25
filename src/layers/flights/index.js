@@ -40,9 +40,10 @@ export function createCivilFlightLayer({
     flightState,
     placement: services.placement ?? null,
     records: flightState.records,
-    militaryRegistry: services.militaryRegistry,
     acceptObservation: services.acceptObservation ?? null,
-    onClassified: () => parts.ingestion.recheckLive(flightState._viewer),
+    // A plane newly marked military only goes missing from the feed, which
+    // must not say why. So with the filter, every absent contact goes at once.
+    keepsAbsent: !services.acceptSnapshot,
     groundFloor: services.groundFloor,
     rendering: parts.rendering,
     tracking: parts.tracking,
@@ -67,6 +68,8 @@ export function createCivilFlightLayer({
       }
       return applySnapshot(snapshot, viewer, options);
     },
+    acceptSnapshot: services.acceptSnapshot ?? null,
+    dropContacts: () => parts.clockFollow.clear(),
     followsClock: () => flightState.timeline.active(),
     timedAnswer: snapshotAnswer,
     setSourceLabel: (source) => {

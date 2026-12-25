@@ -96,7 +96,7 @@ test('real dev and built-preview servers serve provider JSON and terminate unkno
       for (const [route, status] of [
         ['/api/flights', 200],
         ['/api/flights/track?icao24=abc123', 404],
-        ['/api/military', 200],
+        ['/api/military', 410],
         ['/api/adsbdb/type/invalid', 400],
         ['/api/gnss-integrity?lat=invalid', 400],
         ['/api/terrain/heights?points=invalid', 400],

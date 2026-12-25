@@ -14,7 +14,6 @@ function services() {
     'sprites',
     'trails',
     'camera',
-    'militaryRegistry',
     'labels',
     'groundFloor',
     'meshFloor',
@@ -28,13 +27,6 @@ function services() {
   return {
     ...Object.fromEntries(names.map((name) => [name, {}])),
     groundSnap: { createGroundSnap: () => ({ clear() {} }) },
-  };
-}
-
-/** The services enrichment reads: which hexes are military. */
-function enrichServices({ military = [] } = {}) {
-  return {
-    militaryRegistry: { isMilitaryIcao: (id) => military.includes(id) },
   };
 }
 
@@ -102,7 +94,7 @@ test('aborted enrichment cannot write into a later lifecycle or decrement its ac
   const flightState = createFlightState({ source, services: services() });
   const enrichment = createEnrichment({
     flightState,
-    services: enrichServices(),
+    services: services(),
     parts: {},
   });
   let writes = 0;
@@ -134,7 +126,7 @@ test('a synchronous enrichment failure stays bounded and releases its slot', asy
   });
   const enrichment = createEnrichment({
     flightState,
-    services: enrichServices(),
+    services: services(),
     parts: {},
   });
   assert.doesNotThrow(() =>
@@ -293,7 +285,7 @@ test('the tracked plane’s photo is asked once per hex and lands on its record'
   });
   const enrichment = createEnrichment({
     flightState,
-    services: enrichServices(),
+    services: services(),
     parts: {},
   });
   flightState.records.data.set('a0f1bb', { callsign: 'AAL1' });
@@ -322,31 +314,6 @@ test('the tracked plane’s photo is asked once per hex and lands on its record'
   assert.equal(flightState.records.data.get('abc123').photo, undefined);
   enrichment._requestPhotoEnrichment('not-hex');
   assert.equal(queries.length, 2);
-  flightState.lifetime.abort();
-});
-
-test('a military aircraft is never looked up for a photo', async () => {
-  const queries = [];
-  const flightState = createFlightState({
-    services: services(),
-    source: {
-      async getEnrichment(query) {
-        queries.push(query);
-        return { found: false };
-      },
-    },
-  });
-  const enrichment = createEnrichment({
-    flightState,
-    services: enrichServices({ military: ['ae1234'] }),
-    parts: {},
-  });
-  flightState.records.data.set('ae1234', {});
-  enrichment._requestPhotoEnrichment('ae1234');
-  enrichment._requestPhotoEnrichment('AE1234');
-  await new Promise((done) => setImmediate(done));
-  assert.deepEqual(queries, []);
-  assert.equal(flightState._enrichSeen.size, 0);
   flightState.lifetime.abort();
 });
 
@@ -383,7 +350,7 @@ test('a photo answer in the upstream shape or a server’s cached shape lands ch
   });
   const enrichment = createEnrichment({
     flightState,
-    services: enrichServices(),
+    services: services(),
     parts: {},
   });
   const ids = Object.keys(answers);
@@ -423,7 +390,7 @@ function enrichmentClock(t, answer) {
   });
   const enrichment = createEnrichment({
     flightState,
-    services: enrichServices(),
+    services: services(),
     parts: { tracking: { _updateTrackedLabelModel() {} } },
   });
   const settle = () => new Promise((done) => setImmediate(done));
@@ -683,7 +650,7 @@ test("a type lookup overrides the feed's type and fills the type name", async ()
   const synced = [];
   const enrichment = createEnrichment({
     flightState,
-    services: enrichServices(),
+    services: services(),
     parts: {
       icons: { _applyIconPresentation: (id) => restyled.push(id) },
       rendering: { _syncModelToClass: (id) => synced.push(id) },

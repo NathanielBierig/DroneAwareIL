@@ -6,7 +6,6 @@ import { createWindLayer } from '../layers/wind/index.js';
 import { createLayerCatalog } from './catalog.js';
 import { layerPlacement } from '../data/placementProvider.js';
 import { LAYER_STATE_REGISTRY } from '../data/layerState.js';
-import { createMilitaryRegistry } from '../layers/aircraft/classification.js';
 import { createApplicationFlights } from './layers/flights.js';
 import { createCivilRegionPolicy } from '../layers/flights/regionFilter.js';
 import { REGION_BBOX } from '../config/region.js';
@@ -38,26 +37,21 @@ export function createApplicationCatalog({
 
   const sourceComposition = resolveCatalogSources(sources);
   sources = sourceComposition.sources;
-  const militaryRegistry = createMilitaryRegistry();
   const weatherClock = createWeatherClock({ world: worldClock });
   const dispose = () => {
     signal.removeEventListener('abort', dispose);
-    militaryRegistry.dispose();
     weatherClock.destroy();
   };
   signal.addEventListener('abort', dispose, { once: true });
   try {
-    if (sourceComposition.isConfigured('military'))
-      militaryRegistry.configureSource(sources.military, { signal });
     const flights = createApplicationFlights({
       surface,
       source: sources.flights,
       placement: layerPlacement(placement, 'aircraft'),
-      militaryRegistry,
       // Region fork: only low-altitude civil aircraft inside the coverage region.
-      // Fails closed: no aircraft are drawn until the military classification
-      // has loaded and is recent (hard rule: no military positions).
-      acceptObservation: createCivilRegionPolicy(militaryRegistry),
+      // Fails closed: no aircraft are drawn from a snapshot that does not state
+      // the server took military aircraft out (hard rule: no military positions).
+      ...createCivilRegionPolicy(),
       resolveAsset,
     });
     const catalog = createLayerCatalog(
@@ -96,7 +90,6 @@ export function createApplicationCatalog({
       getSourceAvailability: sourceComposition.createAvailabilityLookup(
         catalog.layers,
       ),
-      militaryRegistry,
       surface,
       weatherClock,
     });

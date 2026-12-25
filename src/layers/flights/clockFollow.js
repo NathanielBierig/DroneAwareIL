@@ -81,7 +81,8 @@ export function createClockFollow({ flightState, services, parts }) {
     }
   }
 
-  /** Drop every contact: the time has none to show, or the clock went live. */
+  /** Drop every contact: the time has none to show, the clock went live, or
+   *  the feed no longer states that it is filtered. */
   function clear() {
     if (flightState._trackedIcao)
       parts.tracking._clearTracking(false, { evicted: true });
@@ -90,7 +91,6 @@ export function createClockFollow({ flightState, services, parts }) {
     for (const icao24 of [...(flightState._icons?.ids() ?? [])])
       parts.icons._forgetContact(icao24);
     flightState._detectionObjects.clear();
-    flightState.feed._liveSnapshot = null;
     flightState.feed._count = 0;
     flightState.feed._lastUpdate = null;
   }

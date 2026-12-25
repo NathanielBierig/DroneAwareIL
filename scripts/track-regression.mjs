@@ -478,7 +478,11 @@ async function main() {
             f.track,           // 10 true_track (deg)
             0, null, null, null, false, 0, // padding to match state-vector length
           ]));
-          return Promise.resolve(jsonResponse({ time: Math.floor(Date.now() / 1000), states }));
+          // The layer draws nothing from an answer that does not state it is filtered.
+          const time = Math.floor(Date.now() / 1000);
+          return Promise.resolve(jsonResponse({
+            time, states, civilOnly: { applied: true, readTime: time },
+          }));
         }
         // Trail backfill (fires on trackById). Stub with valid-but-empty
         // payloads so the deterministic run never 404s against the dev proxy.

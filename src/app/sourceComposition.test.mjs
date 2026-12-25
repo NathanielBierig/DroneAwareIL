@@ -77,11 +77,11 @@ test('standalone defaults allow exact replacements and explicit removal, and rej
   const source = { getSnapshot: async () => [] };
   const sources = createStandaloneLayerSources({
     flights: source,
-    military: null,
+    wind: null,
   });
   assert.equal(sources.flights, source);
-  assert.equal(sources.military, null);
-  assert.equal(typeof sources.wind.getSnapshot, 'function');
+  assert.equal(sources.wind, null);
+  assert.equal(typeof sources.weather.getSnapshot, 'function');
   assert.throws(
     () => createStandaloneLayerSources({ fligts: source }),
     /Unknown source/,
@@ -110,21 +110,4 @@ test('availability lookup accepts frozen layers and uses their display names', (
     manager.getAll()[0].stats.error,
     'Rain radar: data source not configured',
   );
-});
-
-test('absent military acquisition does not poll or erase supplied classification', async (t) => {
-  let fetches = 0;
-  t.mock.method(globalThis, 'fetch', async () => {
-    fetches++;
-    throw new Error('Unexpected fallback acquisition');
-  });
-  const actual = catalog(createStandaloneLayerSources({ military: null }), t);
-  const registry = actual.militaryRegistry;
-  assert.equal(actual.getSourceAvailability('flights').available, true);
-  assert.equal(registry.isMilitaryIcao('abc123'), false);
-  registry.registerMilitaryIcaos([' ABC123 ']);
-  await registry.refreshMilitaryRegistryIfStale();
-  assert.equal(registry.isMilitaryIcao('abc123'), true);
-  assert.equal(registry.isMilitaryIcao('def456'), false);
-  assert.equal(fetches, 0);
 });

@@ -7,9 +7,6 @@ const contract = (layers, methods) =>
 /** Acquisition contracts and their consumers; records remain family-specific. */
 export const CATALOG_SOURCE_CONTRACTS = Object.freeze({
   flights: contract(['flights'], ['getSnapshot']),
-  // Read only by the classification that hides military aircraft; no layer
-  // draws it.
-  military: contract([], ['getSnapshot']),
   wind: contract(['wind'], ['getSnapshot']),
   weather: contract(
     ['weather-radar', 'weather-satellite', 'weather-lightning'],

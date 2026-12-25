@@ -42,13 +42,12 @@ export function createFlightSnapshotRenderer({
   flightState,
   placement = null,
   records,
-  militaryRegistry,
-  // Optional host policy: (observation) => boolean. A rejected observation is
+  // Optional host policy: (observation, snapshot) => boolean. A rejected observation is
   // dropped like a suppressed duplicate. The region fork uses it to keep only
   // low-altitude civil aircraft inside its coverage region.
   acceptObservation = null,
-  // Called once a military lookup a snapshot asked for has loaded.
-  onClassified = () => {},
+  // Whether a contact the snapshot lacks gets the missed-poll grace.
+  keepsAbsent = true,
   groundFloor,
   rendering,
   tracking,
@@ -57,7 +56,6 @@ export function createFlightSnapshotRenderer({
   enrichment,
   queries,
 }) {
-  const { refreshMilitaryRegistryIfStale } = militaryRegistry;
   const { warmGroundFloor, cachedGroundFloor } = groundFloor;
   /**
    * `replace`: the snapshot is the world at another time (the world clock
@@ -66,15 +64,11 @@ export function createFlightSnapshotRenderer({
    * stands in for every contact too, and those it has keep their icon and
    * model and ease on from where they are drawn; of those it lacks, only
    * those absence keeps (judged by their newest fix) stay.
-   * `recheck`: the snapshot applied last, judged again now that the military
-   * lookup has loaded. Only what the filter now decides otherwise changes: a
-   * contact already drawn takes no fix twice and none is counted as missed,
-   * and the display delay does not hear of the delivery again.
    */
   return function applySnapshot(
     snapshot,
     viewer,
-    { replace = false, handover = false, recheck = false } = {},
+    { replace = false, handover = false } = {},
   ) {
     // Before init (or after destroy) there is no icon set to draw into.
     if (!flightState._icons) return { count: 0, ids: new Set() };
@@ -91,21 +85,15 @@ export function createFlightSnapshotRenderer({
     const floorWarmPoints = [];
     records.beginSnapshot(snapshot.observedAtMs);
     // Live, the display delay follows how late this delivery's reports are.
-    if (!replace && !recheck && !followsClock(flightState))
+    if (!replace && !followsClock(flightState))
       noteDelivery(flightState, snapshot);
 
     // Classification and display policy consume source-independent observations.
-    // The lookup is not waited for: until it has loaded the filter hides every
-    // aircraft, and once it has, `onClassified` has the snapshot judged again.
-    if (!recheck)
-      void refreshMilitaryRegistryIfStale()?.then((loaded) => {
-        if (loaded) onClassified();
-      });
     for (const observation of snapshot.records) {
       const icao24 = observation.id;
       acceptedSnapshotIcaos.add(icao24);
 
-      if (acceptObservation && !acceptObservation(observation)) {
+      if (acceptObservation && !acceptObservation(observation, snapshot)) {
         // A followed aircraft is let go first: its icon, model, label and
         // trail are drawn apart from the fleet's and would stay behind.
         if (icao24 === flightState._trackedIcao)
@@ -115,7 +103,6 @@ export function createFlightSnapshotRenderer({
       }
 
       currentIcaos.add(icao24);
-      if (recheck && flightState._icons.has(icao24)) continue;
       const { prevMeta, meta, groundFlipped, fixEpochMs } = records.receive(
         observation,
         {
@@ -335,22 +322,22 @@ export function createFlightSnapshotRenderer({
         : judged;
     };
     const absentIds = [];
-    if (!recheck)
-      for (const icao24 of flightState._icons.ids()) {
-        if (!currentIcaos.has(icao24)) absentIds.push(icao24);
-      }
+    for (const icao24 of flightState._icons.ids()) {
+      if (!currentIcaos.has(icao24)) absentIds.push(icao24);
+    }
     for (const icao24 of absentIds) {
-      const absence = replace
-        ? 'remove'
-        : handover
-          ? absenceAtHandover(icao24)
-          : records.absence(icao24, {
-              complete: snapshot.complete,
-              retainIds: snapshot.retainIds,
-              likelyLanded: queries._likelyLanded(icao24),
-              tracked: icao24 === flightState._trackedIcao,
-              nowMs: flightState.now?.(),
-            });
+      const absence =
+        replace || !keepsAbsent
+          ? 'remove'
+          : handover
+            ? absenceAtHandover(icao24)
+            : records.absence(icao24, {
+                complete: snapshot.complete,
+                retainIds: snapshot.retainIds,
+                likelyLanded: queries._likelyLanded(icao24),
+                tracked: icao24 === flightState._trackedIcao,
+                nowMs: flightState.now?.(),
+              });
       if (absence === 'retain') continue;
       if (absence === 'stale') {
         icons._applyIconPresentation(icao24); // the faded freshness alpha
