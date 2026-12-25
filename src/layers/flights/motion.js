@@ -48,7 +48,6 @@ import {
   modelAnchorWorld,
 } from '../../data/modelVisualAnchor.js';
 import {
-  FOCUS_EVIDENCE_DEV,
   TRACKED_BILLBOARD_SCALE_BY_DISTANCE,
   DR_CORRECTION_MS,
   COURSE_SLEW_DT_MAX_SEC,
@@ -217,15 +216,6 @@ export function createMotion({
   function _deadReckon(icao24, result, sampledRenderTime) {
     const info = flightState.records.data.get(icao24);
     flightState._drUnseen = false;
-    if (FOCUS_EVIDENCE_DEV && flightState._focusEvidenceIds.has(icao24)) {
-      const position = parts.icons._iconPosition(icao24, vec());
-      flightState._drCourseDeg = info?.true_track || 0;
-      flightState._drSpeedMps = info?.velocity || 0;
-      flightState._drCourseHold =
-        flightState._drSpeedMps < COURSE_HOLD_SPEED_MPS;
-      flightState._drExtrapolating = false;
-      return position ? copyInto(position, result || vec()) : null;
-    }
     const history = flightState._positionHistory.get(icao24);
     if (!history || history.length === 0) {
       flightState._drCourseDeg = null;
@@ -920,8 +910,7 @@ export function createMotion({
    * from that fix for the whole segment — and for up to 300 s / several hundred
    * metres while a ground contact coasts through its stale-feed grace. Across a
    * graded apron (KAUS spans ~119–140 m ellipsoidal) that drift buries the
-   * sprite under the mesh it is now over; `scripts/qa-floor-verify.mjs` measured
-   * −15.5 m. A second, smaller share comes from the fix-time floor itself: a
+   * sprite under the mesh it is now over (measured −15.5 m). A second, smaller share comes from the fix-time floor itself: a
    * taxiing contact whose current cell is still cold falls back to the PREVIOUS
    * fix's cell (see the grounded `surfaceM` chain) and nothing revisits that
    * height once the cell warms — the stale re-floor sweep deliberately skips

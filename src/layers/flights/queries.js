@@ -1,4 +1,3 @@
-import { findFrame } from '../../render/rendererOf.js';
 import { approxDistanceKm as _approxDistanceKm } from './recordPolicy.js';
 import { displayedKinematics } from '../../data/motionModel.js';
 import { toLonLatH } from '../../geo/ellipsoid.js';
@@ -14,8 +13,6 @@ import { aircraftIncludedInNearby } from '../../data/aircraftNearbyPolicy.js';
 import {
   LANDED_ALT_MAX_M,
   LANDED_SPEED_MAX_MPS,
-  FOCUS_EVIDENCE_DEV,
-  FLEET_DR_INTERVAL_MS,
   POLL_INTERVAL_MS,
   followsClock,
 } from './policy.js';
@@ -31,14 +28,6 @@ export function createQueries({
 }) {
   const { formatFlightLevel } = services.labels;
   const { isMilitaryIcao } = services.militaryRegistry;
-  const {
-    setFocusDeemphasisParams,
-    getFocusDeemphasisParams,
-    setFocusEvidenceNowMs,
-    advanceFocusEvidenceNowMs,
-  } = services.focus;
-  const { setAircraftRecessionParams, getAircraftRecessionParams } =
-    services.recession;
 
   /**
    * Cheap equirectangular distance (km) — plenty accurate for the ~150 km
@@ -915,49 +904,6 @@ export function createQueries({
         photo: described.photo,
       };
     },
-
-    ...(FOCUS_EVIDENCE_DEV
-      ? {
-          __focusEvidence: Object.freeze({
-            setAircraft: parts.evidence._setFocusEvidenceAircraft,
-            moveAircraft: parts.evidence._moveFocusEvidenceAircraft,
-            snapshot: parts.evidence._focusEvidenceSnapshot,
-            setTuning({ focus = {}, horizon = {} } = {}) {
-              return {
-                focus: setFocusDeemphasisParams(focus),
-                horizon: setAircraftRecessionParams(horizon),
-              };
-            },
-            getTuning() {
-              return {
-                focus: { ...getFocusDeemphasisParams() },
-                horizon: { ...getAircraftRecessionParams() },
-              };
-            },
-            takeFrameClock(startMs = 1_000_000_000) {
-              if (!flightState._viewer || !Number.isFinite(startMs))
-                return { ok: false, nowMs: null };
-              // The loop stops ticking; evidence frames are drawn by hand.
-              findFrame(flightState._viewer)?.suspend(true);
-              setFocusEvidenceNowMs(startMs);
-              flightState._lastFleetTickMs = startMs - FLEET_DR_INTERVAL_MS;
-              // Cross a browser task boundary, so a loop callback already
-              // queued has seen the stopped loop before manual renders begin.
-              return new Promise((resolve) =>
-                setTimeout(() => resolve({ ok: true, nowMs: startMs }), 0),
-              );
-            },
-            advanceFrameClock(deltaMs = FLEET_DR_INTERVAL_MS) {
-              return advanceFocusEvidenceNowMs(deltaMs);
-            },
-            releaseFrameClock() {
-              setFocusEvidenceNowMs(null);
-              if (flightState._viewer)
-                findFrame(flightState._viewer)?.suspend(false);
-            },
-          }),
-        }
-      : {}),
 
     /**
      * Return layer health/status for the HUD stats chip.

@@ -8,8 +8,6 @@ const rgba = (css, alpha) =>
     alpha === undefined ? cssColor(css) : [...cssColor(css).slice(0, 3), alpha],
   );
 
-export const FOCUS_EVIDENCE_DEV = import.meta.env?.DEV === true;
-
 /** Amber tint for known-military aircraft rendered by this layer (matches the military layer's icon color). */
 
 export const MIL_TINT = rgba('#FFB800');

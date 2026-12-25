@@ -1252,7 +1252,7 @@ test('civil tracked readout: a callsign-less enriched contact reads as its regis
 
 
 // ---------------------------------------------------------------------------
-// Display-time ground floor (2026-08-19 — qa-floor-verify FAIL at KAUS).
+// Display-time ground floor (2026-08-19, buried sprites at KAUS).
 //
 // A grounded contact's renderAltitudeM is chosen ONCE per poll from the floor
 // of the FIX's coarse cell. What actually renders is the dead-reckoned display

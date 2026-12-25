@@ -633,10 +633,6 @@ retries Re:Earth in the background (30 s, doubling to a 10-minute cap, each
 attempt abandoned after 60 s) and installs the real terrain without waiting
 for a map switch or an imagery retry. Behind a 3D tileset it neither retries
 nor installs; the next globe activation does.
-`scripts/qa-terrain-429.mjs` reproduces the burst against a keyless
-dev server, counts real throttles with their headers as evidence, synthesises
-throttles with `--inject N` when the upstream is not throttling, and fails if
-a throttled tile never loads.
 
 Contacts nearest-aircraft follow-ups retain the snapshot's distance basis even
 after the camera moves. An explicit new scope replaces that basis. Provider
@@ -1202,8 +1198,6 @@ bands; the catalogue stars remain. A separate black 1×1 cube map preserves
 model environment lighting independently of the visible sky. The adapter
 is validated against Cesium 1.138.0 and must be revalidated on upgrades.
 
-`scripts/qa-anime-sky.mjs` checks asset readiness, visible Normal sky and
-Anime band coverage against a Vite dev server.
 `scripts/qa-sky-model-lighting.mjs` compares a lit fleet airliner
 (`public/models/fleet/aircraft/a320.glb`) against black and white environment
 maps in isolated scenes.
@@ -2044,10 +2038,8 @@ This is the current runtime/source-of-truth snapshot for the project.
 >   against a real GPU with the proxy down, it recorded a coarse-LOD 20.6 m for
 >   ground that is really ~122 m; `tilesLoaded` goes true while coarse tiles are
 >   what is loaded, so without a DEM prior there is nothing to tell a surface
->   from a mis-hit. Gates: `scripts/qa-floorhold-mutations.mjs` (22 named
->   defects, each reverted individually and required to go red) and
->   `scripts/qa-floor-hold.mjs` (live, real GPU — the proxy is failed mid-run and
->   the contact is measured against `scene.sampleHeight`). This floor-hold path
+>   from a mis-hit. Gate: `scripts/qa-floorhold-mutations.mjs` (named
+>   defects, each reverted individually and required to go red). This floor-hold path
 >   currently applies to `flights.js`; `militaryFlights.js` does not use it.
 > - **Screen picks are validated before conversion (2026-08-21):** anything that
 >   comes back from `scene.pickPosition()` must clear
@@ -2703,14 +2695,13 @@ isCurrent })` gates BOTH halves of the map-stack switch, which is its only
 >   records the subsystem's architecture, invariants, residuals, and verification.
 > - **Height-datum test surface:** `npm test` 184 unit · `npm run
 test:track` 43 tracking invariants · headless QA harnesses under
->   `scripts/qa-*.mjs` incl. `qa-height-datum.mjs` (numeric heights) and
->   `qa-floor-verify.mjs` (any-airport ground-truth oracle).
+>   `scripts/qa-*.mjs`.
 > - **2026-08-19 — display-time ground floor (flights layer).** A grounded
 >   contact's render height is picked once per poll from the floor of its FIX
 >   cell, but what renders is the dead-reckoned position, which drifts across
 >   cells for the whole segment and for hundreds of metres while a contact
 >   coasts on a stale feed. On a graded apron that buried sprites under the
->   mesh (measured −15.5 m at KAUS; `qa-floor-verify` reported FAIL). The fleet
+>   mesh (measured −15.5 m at KAUS). The fleet
 >   pass and the tracked display path now re-floor the DISPLAYED coordinate
 >   against `cachedGroundFloor` — read-only, grounded contacts only, and never
 >   while a 3D model owns the visual (T7 ground-snap one-shot). The poll's floor
@@ -2740,10 +2731,7 @@ test:track` 43 tracking invariants · headless QA harnesses under
 >   icon was nudged to clear the tiles. Residual, unchanged by this
 >   work: the floor is a ~111 m cell, so intra-cell relief (terminals, jet
 >   bridges) and contacts moving faster than the 30 s warm batch can still read
->   metres low. `qa-floor-verify.mjs` now **exits non-zero on FAIL** (1 = FAIL,
->   2 = INCONCLUSIVE); it previously exited 0 on every verdict, which is how the
->   burial stayed invisible. It also honours `QA_BASE_URL` and puppeteer's
->   pinned Chrome-for-Testing, like the other harnesses. The viewer-distance
+>   metres low. The viewer-distance
 >   gate, the corridor walk and cell hysteresis take the short way across 180°
 >   (`src/data/approxDistance.js` is the one distance both the flights records
 >   and the mesh-floor sampler use), so contacts just across the antimeridian
@@ -2868,9 +2856,6 @@ Disable/destroy cancels pending requests, timers, subscriptions and primitives.
 The GEV classifier remains unvalidated; anomalies do not confirm interference.
 See [method, provenance and limits](../DATA_SOURCES.md#gnss-integrity), including
 MLAT-positioned GPS loss, derived-field exclusions and the NIC 0 exception.
-`scripts/qa-gnss.mjs` covers live freshness, bands, built primitives, camera/globe
-anchors, recovery, keyboard and mobile states. It accepts `--timeout-ms` for
-slow boot.
 
 Fire Perimeters uses capped, timed server reads with stale-on-error caching and a per-client limit. A stale snapshot is served for at most 24 hours; the layer row then reads STALE, dated by that snapshot's fetch, and `get_fire_perimeters` returns `stale` and `retrieved_at` with "(data may be stale)" in its summary. Unchanged snapshots retain geometry; link checks cancel on disable or selection change, and the row legend shows reported containment.
 
@@ -4251,8 +4236,7 @@ request viewbox and continues searching without that geographic preference.
   pack before any Overpass query (a US county first, so "New York County" is
   Manhattan). Outlines keep every part and hole (`anno.polygons`: Hawaii's islands,
   Berlin inside Brandenburg). Each pack loads on the first ask that needs it,
-  never at start-up; the analyst region lookup uses the same packs. Gate:
-  `scripts/qa-admin-outlines.mjs`.
+  never at start-up; the analyst region lookup uses the same packs.
 - Bundled place and neighborhood outlines (`src/data/placeBoundaries.js`):
   US Census places (`src/data/local_data/us_census_places/`, one file per
   state, public domain, `scripts/build-census-places.mjs`) and Who's On First
@@ -4309,7 +4293,7 @@ request viewbox and continues searching without that geographic preference.
 - **Bounds.** File size ≤50 MiB; inflated KMZ ≤120 MiB; ≤20,000 entities (including multipart children and Folder containers); ≤250,000 positions; ≤2,000 normalized style definitions and distinct image links; ≤12 files per session. Exact repeated styles share definitions without changing inheritance or inline overrides. Files of 20–30 MB fit the byte budget, subject to geometry/image limits. Refusals name a reason and batches continue; with multiple failures the hint shows the first reason.
 - **Code layout.** `src/data/geoFileImport.js` reads, bounds and sanitizes the files. `src/data/geoImportFeatures.js` turns the sanitized KML or GeoJSON into plain features (pins, lines, walls, polygons and ground overlays) with the styles Cesium's KML and GeoJSON loaders gave them: icon, scale, colour, heading and hot spot; line and polygon colours and widths; extruded or clamped geometry. `src/data/geoImportPins.js` draws those features through the renderer's draw port (`drawOf`), settles ground pins through the height service and frames the file for Fly-to. None of the three reaches Cesium, so the Cesium allow-list is empty. `src/data/geoImportShared.js` holds the error, limits, deadline and feature names they use.
 - **Lifecycle and keyboard.** `createApplicationTools` wires `initGeoFileImport` with viewer, navigation, ground services and map-source subscription. Destroy aborts pending work, unsubscribes, removes each file's draw sets, revokes blob URLs, removes document/canvas listeners and releases `window.__gevGeoImport`. List rebuilds retain keyboard focus; removing a row hands focus to the next row, else the previous row, else Import.
-- **Validation.** Run `node scripts/qa-geo-import-regressions.mjs` against both dev and preview for XYZ/track heights, failure recovery, namespace/BOM support, portrait framing and panel drops. `node scripts/qa-geo-import-large.mjs [--file /absolute/path/sample.kml] [--expect-local-pins]` checks a 27.6 MB repeated-style file, that what the import draws matches Cesium's own `KmlDataSource` reading of the same file (positions, scale, heading, colours, widths, fills), large-file painted output and frame times. The QA scripts read what a file drew through `window.__gevGeoImport.drawn(id)`. It records the WebGL renderer; software-rendered runs do not establish GPU performance. Unit tests live beside the data/controller/framing modules.
+- **Validation.** `node scripts/qa-geo-import-large.mjs [--file /absolute/path/sample.kml] [--expect-local-pins]` checks a 27.6 MB repeated-style file, that what the import draws matches Cesium's own `KmlDataSource` reading of the same file (positions, scale, heading, colours, widths, fills), large-file painted output and frame times. The QA scripts read what a file drew through `window.__gevGeoImport.drawn(id)`. It records the WebGL renderer; software-rendered runs do not establish GPU performance. Unit tests live beside the data/controller/framing modules.
 
 ### 3D Aircraft + Tracking (June 2026)
 

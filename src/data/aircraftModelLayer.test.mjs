@@ -134,7 +134,7 @@ function fleetFixture(positions, { eyeM = EYE_M } = {}) {
     state,
     services: {
       camera: { trackedModelScaleForPixelCap: ({ baseScale }) => baseScale },
-      focus: { focusNowMs: () => now, getFocusTarget: () => null },
+      focus: { getFocusTarget: () => null },
     },
     parts,
     resolveAsset: (url) => url,
@@ -170,6 +170,7 @@ function fleetFixture(positions, { eyeM = EYE_M } = {}) {
     /** One fleet tick, past the tick interval. */
     tick() {
       now += 1000;
+      state._lastFleetTickMs = 0; // every tick here is due
       models._fleetTick();
     },
   };

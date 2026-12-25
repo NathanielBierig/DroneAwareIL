@@ -497,27 +497,6 @@ export function nearFarScalarValueAtDistance(scalar, cameraDistanceM) {
   return scalar.nearValue + (scalar.farValue - scalar.nearValue) * t;
 }
 
-/** Shared virtual time used only by the DEV evidence seam. */
-let _focusEvidenceNowMs = null;
-
-/** Resolve production time unless deterministic evidence capture owns it. */
-export function focusNowMs(productionNowMs) {
-  return _focusEvidenceNowMs ?? productionNowMs;
-}
-
-/** Set deterministic evidence time; called only through development seams. */
-export function setFocusEvidenceNowMs(nowMs) {
-  _focusEvidenceNowMs = Number.isFinite(nowMs) ? nowMs : null;
-  return _focusEvidenceNowMs;
-}
-
-/** Advance deterministic evidence time without consulting a wall clock. */
-export function advanceFocusEvidenceNowMs(deltaMs) {
-  if (_focusEvidenceNowMs === null) return null;
-  _focusEvidenceNowMs += Math.max(0, Number.isFinite(deltaMs) ? deltaMs : 0);
-  return _focusEvidenceNowMs;
-}
-
 /**
  * True when a sprite holds no dimming state, or has settled at full emphasis
  * with nothing pending. Advancing such a sprite without a screen position (a

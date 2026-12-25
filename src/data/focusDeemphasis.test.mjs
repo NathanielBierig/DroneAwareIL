@@ -2,12 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_FOCUS_DEEMPHASIS_PARAMS,
-  advanceFocusEvidenceNowMs,
   advanceSpriteFocus,
-  focusNowMs,
   focusTargetEmphasis,
   nearFarScalarValueAtDistance,
-  setFocusEvidenceNowMs,
   smoothFocusEmphasis,
 } from './focusDeemphasis.js';
 
@@ -131,28 +128,6 @@ test('advanceSpriteFocus returns its documented module singleton', () => {
   const second = advanceSpriteFocus(sprite, { ...input, nowMs: params.attackMs });
   assert.strictEqual(first, second);
   assert.equal(first.factor, params.dimFloor, 'the prior reference reflects the next call');
-});
-
-test('evidence clock produces identical alpha sequences across repeated captures', () => {
-  const sequenceOffsets = [0, 80, 160, 240, 320, 400, 560, 720, 880, 1040];
-  const capture = (productionClockBase, productionClockStep) => {
-    setFocusEvidenceNowMs(10_000);
-    const sprite = {};
-    const sequence = sequenceOffsets.map((offset, index) => {
-      if (index > 0) advanceFocusEvidenceNowMs(offset - sequenceOffsets[index - 1]);
-      const nowMs = focusNowMs(productionClockBase + index * productionClockStep);
-      return advanceSpriteFocus(sprite, {
-        screenPosition: { x: 50, y: 50 },
-        cameraDistance: 1200,
-        target: offset <= 320 ? target : null,
-        params,
-        nowMs,
-      }).factor;
-    });
-    setFocusEvidenceNowMs(null);
-    return sequence;
-  };
-  assert.deepEqual(capture(1_000, 1), capture(1_000_000, 9_999));
 });
 
 test('NearFarScalar rendered-size interpolation matches Cesium clamp endpoints', () => {

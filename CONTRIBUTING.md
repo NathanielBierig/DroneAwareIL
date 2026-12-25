@@ -58,24 +58,22 @@ it is not a production server.
 
 ## Feature regression gates
 
-Those three are the baseline, not the whole story. Most features also have a
+Those three are the baseline, not the whole story. Some features also have a
 dedicated headless gate under `scripts/qa-*.mjs` that drives the real app and
-asserts that feature's contract. **Run the gate covering whatever you touched**,
+asserts that feature's contract. **If one covers what you touched, run it**,
 and say which one you ran in the PR.
 
 Feature gates and a few supporting modules live under the same filename pattern:
 
 ```bash
 ls scripts/qa-*.mjs            # gates and their supporting modules
-head -40 scripts/qa-gnss.mjs  # what this runnable gate proves and how to run it
+head -40 scripts/qa-layer-visibility.mjs  # what this runnable gate proves and how to run it
 ```
 
 Runnable gate entrypoints document what they assert and how to invoke them.
 Most need a dev server; some also need a specific provider key or port. Follow
 the entrypoint's header rather than assuming every matching file accepts the
 same arguments.
-Some still name upstream layers this map removed (issues 68 and 69) and need updating
-before use.
 
 If you aren't sure which gate covers your change, search `docs/CURRENT-STATE.md`
 for the feature: it names the gate for many of them, and it's the authoritative

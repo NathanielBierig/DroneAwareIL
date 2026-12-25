@@ -15,7 +15,7 @@ function rendering(create) {
     flightState: { records: { data } },
     services: {
       militaryRegistry: { isMilitaryIcao: () => false },
-      focus: { focusNowMs: () => 0, getFocusTarget: () => null },
+      focus: { getFocusTarget: () => null },
     },
     parts: {},
     layer: {},

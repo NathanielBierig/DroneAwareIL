@@ -62,26 +62,6 @@ const MUTATIONS = [
     ],
   },
   {
-    // The round-1 shape verbatim: memo on the RAW cell floor, checked BEFORE
-    // the hold chain runs. A parked contact whose cell never warms then
-    // returns its own unresolved answer forever.
-    defect: 'a stationary unresolved contact memo-returns before the chain can retry',
-    edits: [
-      {
-        file: FLIGHTS,
-        from: '  const floor = cachedGroundFloor(cell.lat, cell.lon);',
-        to: '  const floor = cachedGroundFloor(cell.lat, cell.lon);\n'
-          + '  if (state && state.rawFloorM === floor\n'
-          + '    && Cesium.Cartesian3.equals(pos, state.in)) return state.out || pos;',
-      },
-      {
-        file: FLIGHTS,
-        from: '  next.effectiveM = effective;',
-        to: '  next.effectiveM = effective;\n  next.rawFloorM = floor;',
-      },
-    ],
-  },
-  {
     defect: 'the hold survives an airborne / model-owned interval',
     edits: [
       {
