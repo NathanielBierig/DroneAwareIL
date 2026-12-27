@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { REGION_BBOX } from '../config/region.js';
-import { lockMaxHeightM } from '../config/cameraLock.js';
+import {
+  LOCK_MIN_HEIGHT_M,
+  lockMaxHeightM,
+} from '../config/cameraLock.js';
 import { installRegionCameraLock } from './regionCameraLock.js';
 
 function fakeCamera(pose = {}) {
@@ -24,6 +27,7 @@ function fakeCamera(pose = {}) {
     enableTilt: true,
     enableRotate: true,
     enableZoom: true,
+    minDistance: 1,
     maxDistance: Infinity,
     keepEarthFramed: true,
   };
@@ -95,6 +99,24 @@ test('zooming past the ceiling is held at the ceiling', () => {
   assert.equal(f.pose().height, lockMaxHeightM());
 });
 
+test('zooming in stops while the street tiles are still sharp (issue 98)', () => {
+  // OpenStreetMap's deepest level (19) is about 0.25 m a pixel here. On a
+  // laptop or a phone this floor shows it at about its own size.
+  assert.equal(LOCK_MIN_HEIGHT_M, 200);
+  const f = fakeCamera();
+  installRegionCameraLock(f.camera);
+  assert.equal(f.controls.minDistance, LOCK_MIN_HEIGHT_M, 'wheel and pinch');
+});
+
+test('a shared link, a flight or a command below the floor is lifted to it', () => {
+  const f = fakeCamera();
+  installRegionCameraLock(f.camera);
+  f.move({ lat: 32.1, lon: 34.8, height: 5 }, 'moveEnd');
+  assert.equal(f.pose().height, LOCK_MIN_HEIGHT_M);
+  assert.equal(f.pose().lat, 32.1);
+  assert.equal(f.pose().lon, 34.8);
+});
+
 test('zooming out off-centre ends over Israel, not in a corner of the box', () => {
   // Zoom holds the ground under the pointer still, so a pointer up and to the
   // left pushes the middle of the map down and to the right on every step.
@@ -136,6 +158,7 @@ test('dispose restores the controls and stops listening', () => {
   off();
   assert.equal(f.controls.enableTilt, true);
   assert.equal(f.controls.keepEarthFramed, true);
+  assert.equal(f.controls.minDistance, 1);
   assert.equal(f.controls.maxDistance, Infinity);
   assert.equal(f.count('changed') + f.count('moveEnd'), 0);
   f.move({ lat: 60 });

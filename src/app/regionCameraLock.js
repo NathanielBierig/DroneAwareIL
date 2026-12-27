@@ -1,4 +1,5 @@
 import {
+  LOCK_MIN_HEIGHT_M,
   clampToLockBox,
   lockBox,
   lockBoxForView,
@@ -14,7 +15,7 @@ const WATCH = Object.freeze({ threshold: 0.01 });
 /**
  * Lock the camera to the region plus a margin (practical map design, step 3):
  * zoom in and out and pan inside the box, but never tilt, never reach a globe
- * view, never leave the box. The room to pan narrows as the camera climbs
+ * view, never leave the box, and never zoom into a blur (issue 98). The room to pan narrows as the camera climbs
  * (`lockBoxForView`), so fully zoomed out the region is what is on screen.
  * Renderer-neutral: it speaks only the camera port. A camera command in
  * flight, a followed contact and a moved reference frame are left alone, so
@@ -29,10 +30,14 @@ export function installRegionCameraLock(camera, { box = lockBox() } = {}) {
   const before = {
     enableTilt: controls.enableTilt,
     keepEarthFramed: controls.keepEarthFramed,
+    minDistance: controls.minDistance,
     maxDistance: controls.maxDistance,
   };
   controls.enableTilt = false;
   if ('keepEarthFramed' in controls) controls.keepEarthFramed = false;
+  // The floor: wheel and pinch stop there, and `enforce` lifts a shared link
+  // or a flight that ends below it.
+  controls.minDistance = LOCK_MIN_HEIGHT_M;
   controls.maxDistance = maxHeight;
 
   let inside = false;
@@ -41,7 +46,7 @@ export function installRegionCameraLock(camera, { box = lockBox() } = {}) {
     const pose = camera.pose();
     if (!pose.frameIsIdentity) return;
     const height = Number.isFinite(pose.height)
-      ? Math.min(pose.height, maxHeight)
+      ? Math.max(LOCK_MIN_HEIGHT_M, Math.min(pose.height, maxHeight))
       : maxHeight;
     const spot = clampToLockBox(
       pose.lat,
@@ -71,6 +76,7 @@ export function installRegionCameraLock(camera, { box = lockBox() } = {}) {
     controls.enableTilt = before.enableTilt;
     if ('keepEarthFramed' in controls)
       controls.keepEarthFramed = before.keepEarthFramed;
+    controls.minDistance = before.minDistance;
     controls.maxDistance = before.maxDistance;
   };
 }
