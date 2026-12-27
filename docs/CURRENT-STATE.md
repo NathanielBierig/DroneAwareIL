@@ -68,6 +68,11 @@ pinching traverses globe and street scales with fewer gestures. Cesium retains
 its distance-aware zoom, collision handling and minimum/maximum distance limits.
 Fine-pointer desktop mouse and trackpad sensitivity is unchanged.
 
+The Israel map's region lock (`src/app/regionCameraLock.js`) also keeps the
+camera at least 200 m above the ground, where OpenStreetMap's deepest tiles (level 19) are
+still sharp: wheel, pinch and follow zoom stop there (a followed plane, 200 m
+from it), and a shared link or flight that ends lower is lifted to it.
+
 User zoom is capped at 40,000 km (or a stricter host limit). Explicit camera
 flight, share-link and story destinations can go farther; from there, user zoom
 can't climb any higher and zooms in gradually from the current height, with no
