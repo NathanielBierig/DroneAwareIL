@@ -396,9 +396,9 @@ test('on a phone the help says tap and names the panel and bar on screen', async
   await setLocale('he');
   try {
     const hebrew = renderHelpContent(document).textContent;
-    assert.match(hebrew, /הקישו בכל מקום על המפה/);
-    assert.match(hebrew, /חלונית התנאים בתחתית המסך/);
-    assert.doesNotMatch(hebrew, /לחצו|בסרגל התנאים|בפס הצד/);
+    assert.match(hebrew, /חפשו מקום בחלונית התנאים למטה/);
+    assert.match(hebrew, /לחצו על "היסטוריה" למטה/);
+    assert.doesNotMatch(hebrew, /בסרגל התנאים|בפס הצד/);
   } finally {
     await setLocale('en');
     document.body.className = '';
