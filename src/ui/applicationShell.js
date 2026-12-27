@@ -57,6 +57,7 @@ import { installEntityContext } from './entityContextBridge.js';
 import { installRailEdgeScroll } from './railEdgeScroll.js';
 import { useGlobeActionsStore } from './stores/globeActions.js';
 import { onPlacePacksLoadingChange } from '../data/placeBelow.js';
+import { showShareLink } from './shareFallback.js';
 import {
   hideOsmCredit,
   registerDynamicCredit,
@@ -1240,6 +1241,7 @@ export class StyleManager extends ShellFacade {
     if (this._disposed) return;
     const share = this.services.shareLink;
     let result;
+    let unCopied = null;
     if (typeof share === 'function') {
       // A host's hook may return a plain value or throw; both are answers.
       result = await Promise.resolve()
@@ -1250,8 +1252,11 @@ export class StyleManager extends ShellFacade {
         .catch(() => false);
     } else {
       result = (await this.shareLinkManager.copyLink()) ? 'copied' : false;
+      // The clipboard refused: show the link, to be copied by hand.
+      if (!result) unCopied = this.shareLinkManager.buildLink();
     }
     if (this._disposed || result === 'cancelled') return;
+    if (unCopied) showShareLink(unCopied);
     this._showToast(
       result === 'shared'
         ? t('Link shared')
