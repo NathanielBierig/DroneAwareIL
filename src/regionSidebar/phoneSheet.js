@@ -32,6 +32,21 @@ const HANDLE_PX = 24;
 const NOT_A_PULL =
   'input, select, textarea, label, a, [contenteditable]:not([contenteditable="false"]), [role="slider"]';
 
+/**
+ * Where the raised sheet's top edge is (or is heading), in viewport px; null
+ * when it covers no map (desktop, or the sheet is down). Worked out from the
+ * sheet's set height, so it is right while the sheet is still moving.
+ * @param {Window} win @param {Document} doc
+ */
+export function raisedSheetTop(win, doc) {
+  if (win.innerWidth > PHONE_MAX_PX || snapOf(doc.body) === 'peek') return null;
+  const sidebar = doc.getElementById('region-sidebar');
+  const grab = doc.getElementById('region-sidebar-toggle');
+  const height = parseFloat(doc.body.style.getPropertyValue(HEIGHT_VAR));
+  if (!sidebar || !grab || !Number.isFinite(height)) return null;
+  return sidebar.getBoundingClientRect().bottom - height - grab.offsetHeight;
+}
+
 /** @param {HTMLElement} body */
 export function snapOf(body) {
   if (body.classList.contains(COLLAPSED_CLASS)) return 'peek';

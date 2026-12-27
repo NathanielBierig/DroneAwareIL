@@ -1,5 +1,5 @@
 import { fromDegrees, toLonLatH } from '../../geo/ellipsoid.js';
-import { drawOf, findCamera } from '../../render/rendererOf.js';
+import { canvasOf, drawOf, findCamera } from '../../render/rendererOf.js';
 import { mergeByTier } from './merge.js';
 import { cssColor } from '../../render/color.js';
 import { inputFor as defaultInputFor } from '../../input/dispatcher.js';
@@ -11,6 +11,7 @@ import {
   droneAirspaceAccent,
 } from './cards.js';
 import { zoneIdFromPickId, ZONE_CATEGORIES } from './records.js';
+import { cameraForSpotAt, spotOnScreen, visibleSpotY } from './spotView.js';
 import { ZONE_COVERAGE } from '../../data/zones/zoneCoverage.js';
 import {
   NO_DATA_COLOR,
@@ -640,15 +641,60 @@ export function createDroneAirspaceLayer({
     /**
      * Fly the camera over a spot, looking straight down (the default
      * orientation). The region camera lock still holds, so a spot outside the
-     * region cannot pull the view out of it.
+     * region cannot pull the view out of it. `coveredTop` is the canvas y
+     * from which the map is hidden (the phone sheet): the spot is then put
+     * above it, not in the middle.
      */
-    flyToSpot(spot, heightM = SPOT_FLY_HEIGHT_M) {
+    flyToSpot(spot, heightM = SPOT_FLY_HEIGHT_M, { coveredTop = null } = {}) {
       const camera = _viewer ? findCamera(_viewer) : null;
       if (!camera || !Number.isFinite(spot?.lat) || !Number.isFinite(spot?.lon))
         return false;
+      const canvasHeight = canvasOf(_viewer)?.clientHeight;
+      const at =
+        coveredTop != null && canvasHeight
+          ? cameraForSpotAt(spot, {
+              height: heightM,
+              fovy: camera.pose().fovy,
+              canvasHeight,
+              y: visibleSpotY(coveredTop),
+            })
+          : spot;
       camera.flyTo(
-        { lon: spot.lon, lat: spot.lat, height: heightM },
+        { lon: at.lon, lat: at.lat, height: heightM },
         { durationS: 1.4 },
+      );
+      return true;
+    },
+
+    /**
+     * Slide the map so a spot hidden at or below `coveredTop` (canvas px) sits
+     * above it, at the same height and angle. A spot already clear stays put.
+     */
+    keepSpotAbove(spot, coveredTop) {
+      const camera = _viewer ? findCamera(_viewer) : null;
+      const canvasHeight = camera && canvasOf(_viewer)?.clientHeight;
+      if (coveredTop == null || !canvasHeight || camera.followed) return false;
+      const pose = camera.pose();
+      if (!pose.frameIsIdentity) return false;
+      const view = { ...pose, canvasHeight };
+      const { y, across } = spotOnScreen(spot, view);
+      if (!(y > coveredTop - CLICK_RETICLE_PX / 2)) return false;
+      const at = cameraForSpotAt(spot, {
+        ...view,
+        y: visibleSpotY(coveredTop),
+        across,
+      });
+      camera.flyTo(
+        { lon: at.lon, lat: at.lat, height: pose.height },
+        {
+          durationS: 0.6,
+          maxHeight: pose.height,
+          orientation: {
+            heading: pose.heading,
+            pitch: pose.pitch,
+            roll: pose.roll,
+          },
+        },
       );
       return true;
     },

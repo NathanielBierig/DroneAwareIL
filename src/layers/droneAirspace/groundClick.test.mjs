@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDroneAirspaceLayer } from './index.js';
+import { spotOnScreen } from './spotView.js';
 import { fromDegrees } from '../../geo/ellipsoid.js';
 import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
 
@@ -145,6 +146,64 @@ test('place search: flyToSpot asks the camera for a straight-down flight over th
   assert.equal(flights[0][1].orientation, undefined, 'default orientation: straight down');
   assert.equal(layer.flyToSpot({ lat: 'x', lon: 1 }), false);
   assert.equal(flights.length, 1, 'bad input flies nowhere');
+});
+
+function phoneView() {
+  const flights = [];
+  const pose = {
+    height: 330_000,
+    lat: 31.8,
+    lon: 34.9,
+    fovy: Math.PI / 3,
+    heading: 0,
+    pitch: -Math.PI / 2,
+    roll: 0,
+    frameIsIdentity: true,
+  };
+  const camera = {
+    flyTo: (...args) => flights.push(args),
+    pose: () => pose,
+    on: () => () => {},
+    followed: null,
+  };
+  const viewer = { scene: { pick: () => null, canvas: { clientHeight: 844 } } };
+  viewer.canvas = viewer.scene.canvas;
+  bindFakeDraw(viewer, { camera });
+  const layer = createDroneAirspaceLayer({
+    source: { getSnapshot: async () => [] },
+  });
+  layer.init(viewer);
+  return { layer, flights, camera, pose };
+}
+const screenY = (spot, at) =>
+  spotOnScreen(spot, { ...at, fovy: Math.PI / 3, canvasHeight: 844 }).y;
+
+test('phone: a spot under the sheet slides above it, at the same height (issue 87)', () => {
+  const { layer, flights, pose } = phoneView();
+  const spot = { lat: 30.9, lon: 34.9 };
+  assert.ok(screenY(spot, pose) > 310, 'it starts hidden');
+  assert.equal(layer.keepSpotAbove(spot, 310), true);
+  const [to, options] = flights[0];
+  assert.equal(to.height, 330_000);
+  assert.equal(options.maxHeight, 330_000, 'no zoom arc on the way');
+  assert.ok(screenY(spot, to) < 310 - 28, 'the whole reticle is above');
+});
+
+test('phone: a spot already clear, or no sheet, or a followed aircraft, stays put', () => {
+  const { layer, flights, camera } = phoneView();
+  assert.equal(layer.keepSpotAbove({ lat: 32.6, lon: 35 }, 310), false);
+  assert.equal(layer.keepSpotAbove({ lat: 30.9, lon: 35 }, null), false);
+  camera.followed = {};
+  assert.equal(layer.keepSpotAbove({ lat: 30.9, lon: 35 }, 310), false);
+  assert.equal(flights.length, 0);
+});
+
+test('phone: a searched or briefed place is flown to above the sheet', () => {
+  const { layer, flights } = phoneView();
+  const spot = { lat: 29.5577, lon: 34.9519 };
+  layer.flyToSpot(spot, undefined, { coveredTop: 310 });
+  const y = screenY(spot, flights[0][0]);
+  assert.ok(Math.abs(y - 310 * 0.72) < 0.5, `y ${y}`);
 });
 
 test('without the option, clicks behave as before', () => {

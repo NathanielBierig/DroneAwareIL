@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bindPhoneSheet } from './phoneSheet.js';
+import { bindPhoneSheet, raisedSheetTop } from './phoneSheet.js';
 import { PHONE_MAX_PX } from './collapse.js';
 
 // A <body> that reports class writes the way a browser does: once it has a
@@ -84,3 +84,31 @@ for (const [name, width] of [
     assert.ok(f.drain() <= 2, 'the observer must settle');
   });
 }
+
+const sheetDoc = (classes, height) => ({
+  body: {
+    classList: { contains: (name) => classes.includes(name) },
+    getAttribute: () => null,
+    style: { getPropertyValue: () => height },
+  },
+  getElementById: (id) =>
+    id === 'region-sidebar'
+      ? { getBoundingClientRect: () => ({ bottom: 773 }) }
+      : { offsetHeight: 24 },
+});
+
+test('the raised sheet covers the map from its grab bar down, on a phone only', () => {
+  const phone = { innerWidth: PHONE_MAX_PX };
+  assert.equal(raisedSheetTop(phone, sheetDoc([], '439px')), 310);
+  assert.equal(
+    raisedSheetTop(phone, sheetDoc(['region-sidebar-collapsed'], '52px')),
+    null,
+    'down: nothing to move out from under',
+  );
+  assert.equal(raisedSheetTop(phone, sheetDoc([], '')), null);
+  assert.equal(
+    raisedSheetTop({ innerWidth: PHONE_MAX_PX + 1 }, sheetDoc([], '439px')),
+    null,
+    'desktop',
+  );
+});
