@@ -24,17 +24,44 @@ export const CIVIL_STATION_IDS = Object.freeze([
 ]);
 
 const METERS_PER_STATUTE_MILE = 1609.344;
+const CEILING_COVERS = new Set(['BKN', 'OVC', 'OVX']);
 
-/** Lowest broken or overcast layer base in feet, or null when there is none. */
+/**
+ * Lowest broken, overcast or obscured (OVX: vertical visibility) layer base in
+ * feet, or null when there is none.
+ */
 function ceilingOf(clouds) {
   if (!Array.isArray(clouds)) return null;
   const bases = clouds
-    .filter(
-      (c) =>
-        (c.cover === 'BKN' || c.cover === 'OVC') && Number.isFinite(c.base),
-    )
+    .filter((c) => CEILING_COVERS.has(c.cover) && Number.isFinite(c.base))
     .map((c) => c.base);
   return bases.length ? Math.min(...bases) : null;
+}
+
+/**
+ * Whether the report says enough about the sky to read a missing ceiling as
+ * "no ceiling". False with no cloud group at all, or with a broken, overcast or
+ * obscured layer whose height is not given.
+ */
+function skyKnownOf(r, ceilingFt) {
+  const layers = Array.isArray(r.clouds) ? r.clouds : [];
+  const covers = [r.cover, ...layers.map((c) => c?.cover)].filter(
+    (c) => typeof c === 'string' && c,
+  );
+  if (!covers.length) return false;
+  if (
+    layers.some((c) => CEILING_COVERS.has(c?.cover) && !Number.isFinite(c.base))
+  )
+    return false;
+  // An overcast or obscured sky named with no layer to give its height.
+  if (covers.some((c) => CEILING_COVERS.has(c)) && ceilingFt === null)
+    return false;
+  if (typeof r.rawOb !== 'string' || !r.rawOb) return true;
+  // The observation itself, before the remarks and the trend forecast.
+  const body = r.rawOb.split(/\s(?:RMK|TEMPO|BECMG)\b/)[0];
+  if (/\b(?:BKN|OVC|VV)\/{3}|\s\/{6}/.test(body)) return false;
+  if (/\b(?:BKN|OVC|VV)\d{3}/.test(body)) return ceilingFt !== null;
+  return /\b(?:CAVOK|SKC|CLR|NSC|NCD|(?:FEW|SCT)(?:\d{3}|\/{3}))/.test(body);
 }
 
 /** Visibility in metres from the feed's statute miles, with a lower-bound flag for "6+". */
@@ -107,6 +134,7 @@ export function normalizeMetars(payload) {
       visibilityM,
       visibilityAtLeast,
       ceilingFt,
+      skyKnown: skyKnownOf(r, ceilingFt),
       tempC: finite(r.temp),
       dewpointC: finite(r.dewp),
       altimeterHpa: finite(r.altim),
