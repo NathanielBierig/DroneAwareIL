@@ -2834,6 +2834,14 @@ Historical planning documents may not match runtime behavior.
 | Fire Perimeters 🔥                   | NIFC WFIGS current interagency perimeters (keyless, paged past the 2000-record cap); InciWeb catalog + incident page origin and update time checks for verified incident-page links                                                                                                                                                                                                                                                                                                                                                                                                                        | `src/layers/perimeters/` via `src/app/layers/perimeters.js`                                                                                               | `/api/fire-perimeters` + `/api/fire-perimeters/inciweb/*`                                                                    | 5 min (server caches: catalog 1 h; publication 30 min)                                                                      |
 | Prohibited & Restricted Airspace 🚫  | FAA Special Use Airspace prohibited (P) and restricted (R) zones (keyless FeatureServer, simplified geometry)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `src/layers/droneAirspace/` via `src/app/layers/droneAirspace.js`                                                                                         | `/api/drone-airspace`                                                                                                        | 1 h (server cache 1 h; stale-on-error)                                                                                      |
 
+While a recorded day is replayed, the live flights layer draws nothing: no
+icons, models, trails, labels or selection, and no click picks a plane. The
+switch and share link are unchanged, the feed keeps polling, and the Flights row
+says why (`setReplayHidden`, wired in `src/app/constructCatalog.js`). Popups
+start under the REPLAY banner (`--replay-banner-space`, measured in
+`src/ui/replayBanner.js`), a GNSS hex card closes when the replay starts, changes
+hour or ends, and the replay date switch wraps.
+
 GNSS Integrity samples a 250 nm circle around the Earth point under the screen
 centre. Camera reads debounce for 600 ms with a monotonic 2.5 s minimum gap;
 nearby views share whole-degree cache keys, and a minute poll refreshes data.

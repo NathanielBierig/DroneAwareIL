@@ -662,7 +662,7 @@ export function createQueries({
 
     getAllPositions(maxCount = 500) {
       const icons = flightState._icons;
-      if (!icons || icons.count === 0) return [];
+      if (!icons || icons.count === 0 || flightState._replayHidden) return [];
       const limit = Number.isFinite(maxCount)
         ? Math.max(1, Math.floor(maxCount))
         : 500;
@@ -790,6 +790,8 @@ export function createQueries({
       let id = String(icao24).trim();
       if (!flightState._icons?.has(id)) id = id.toLowerCase();
       if (!flightState._icons?.has(id)) return false;
+      // No plane can be picked while a recorded day is shown (issue 83).
+      if (flightState._replayHidden) return false;
       if (parts.tracking._isExplicitTrackingOrigin(origin))
         parts.tracking._cancelPendingTrackingRestore();
       if (flightState._trackedIcao === id)
@@ -914,7 +916,9 @@ export function createQueries({
           )
         : 0;
       return {
-        count: flightState.feed._count,
+        // Nothing is drawn during a recorded day, and the row says why.
+        ...(flightState._replayHidden && { replayHidden: true }),
+        count: flightState._replayHidden ? 0 : flightState.feed._count,
         lastUpdate: flightState.feed._lastUpdate,
         stale: flightState.feed._backoff,
         error: flightState.feed._lastError,

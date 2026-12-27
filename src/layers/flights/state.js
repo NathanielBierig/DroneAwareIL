@@ -134,6 +134,10 @@ export function createFlightState({ source, services }) {
   /** @type {object|null} Cached viewer reference */
 
   flightState._viewer = null;
+  /** The layer is on (the visitor's choice). */
+  flightState._enabled = false;
+  /** A recorded day is on the map, so nothing live is drawn (issue 83). */
+  flightState._replayHidden = false;
 
   /** @type {{setPositions: Function, clear: Function, destroy: Function}|null} Shared fading-trail renderer */
 
