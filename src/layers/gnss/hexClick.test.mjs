@@ -215,3 +215,61 @@ test('on a recorded day a purple hex answers with the recorded hour, still no ca
   assert.match(card.details.join(' '), /13 Jun 2025, 07:00 UTC/);
   assert.match(card.details.join(' '), /not a diagnosis/);
 });
+
+test('a hex card closes when a replay starts, changes hour or ends (issue 84)', async () => {
+  const viewer = {};
+  const { unbind } = bindFakeDraw(viewer);
+  let handler = null;
+  const published = [];
+  const busy = smallReplayCellIds().indexOf(gnssCellKey(32, 35, 5));
+  const layer = createGnssIntegrityLayer({
+    source: {
+      getSnapshot: async () => ({
+        rows: [],
+        ageMs: 0,
+        stale: false,
+        window: { windowMs: 24 * HOUR, filledMs: 24 * HOUR, filling: false, cells: cells() },
+      }),
+    },
+    viewAnchor: () => anchor,
+    coverageBbox: REGION_BBOX,
+    createCanvas: fakeCanvas,
+    replay: {
+      days: [{ day: '2025-06-13', label: '13 Jun 2025', kind: 'comparison' }],
+      loadPack: async () => ({
+        ...replayPackGrid(),
+        day: '2025-06-13',
+        hours: { 7: [[busy, 12, 6, 0]], 8: [[busy, 12, 6, 0]] },
+      }),
+    },
+    overlayHost: {
+      setEntries: (source, entries) => published.push(entries),
+      setVisible() {},
+      clearSource() {},
+    },
+    inputFor: () => ({ onClick: (fn) => ((handler = fn), () => (handler = null)) }),
+    picking: { clickCard: () => null },
+  });
+  layer.init(viewer);
+  layer.enable();
+  await layer.update(viewer);
+  const open = () => {
+    handler({ screenPosition: { x: 1, y: 1 }, ground: () => fromDegrees(35, 32, 0) });
+    assert.equal(published.at(-1).length, 1, 'a card is open');
+  };
+
+  open(); // on live data
+  layer.setReplay({ day: '2025-06-13', hour: 7 });
+  await layer.whenReplayIdle();
+  assert.equal(published.at(-1).length, 0, 'closed when the replay starts');
+
+  open();
+  layer.setParams({ replayHour: 8 });
+  assert.equal(published.at(-1).length, 0, 'closed when the hour changes');
+
+  open();
+  await layer.clearReplay();
+  assert.equal(published.at(-1).length, 0, 'closed when the replay ends');
+  layer.disable();
+  unbind();
+});

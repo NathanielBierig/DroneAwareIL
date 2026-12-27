@@ -128,3 +128,49 @@ test('the card note sits in the conditions sidebar, hidden until a replay, with 
   );
   assert.match(he[text] ?? '', /בזמן אמת/);
 });
+
+test('the banner publishes where it ends, for the popups under it (issue 84)', () => {
+  const style = new Map();
+  let observed = null;
+  const view = {
+    ResizeObserver: class {
+      constructor(fn) {
+        observed = fn;
+      }
+      observe() {}
+      disconnect() {
+        observed = null;
+      }
+    },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  let bottom = 81.4;
+  const banner = {
+    ...fakeBanner(),
+    ownerDocument: {
+      defaultView: view,
+      documentElement: {
+        style: {
+          setProperty: (name, value) => style.set(name, value),
+          removeProperty: (name) => style.delete(name),
+        },
+      },
+    },
+    getBoundingClientRect: () => ({ bottom }),
+  };
+  const layer = fakeLayer();
+  const stop = bindReplayBanner(layer, banner);
+  layer.emit({ day: '2025-06-13', hour: 7 });
+  observed();
+  assert.equal(style.get('--replay-banner-space'), '90px');
+  bottom = 130;
+  observed();
+  assert.equal(style.get('--replay-banner-space'), '138px');
+  layer.emit(null);
+  observed();
+  assert.equal(style.has('--replay-banner-space'), false);
+  stop();
+  assert.equal(observed, null);
+  assert.equal(layer.hasListener(), false);
+});
