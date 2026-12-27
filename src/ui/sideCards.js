@@ -294,6 +294,14 @@ export function createSideCards({
       slot(sourceId).visible = visible !== false;
       render();
     },
+    /** The map slid under the last click: its spot is now here (client px). */
+    moveTap(x, y) {
+      if (!tap) return;
+      // The same object: a new one would read as a fresh click and reopen cards.
+      tap.x = x;
+      tap.y = y;
+      place();
+    },
     /** The cards are page elements, not drawn on the map: a map click never hits one. */
     hitTest() {
       return null;

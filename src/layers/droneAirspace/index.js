@@ -694,11 +694,13 @@ export function createDroneAirspaceLayer({
       const side = coveredLeft != null;
       const x = canvas.clientWidth / 2 + across;
       if (side && !(x > coveredLeft - CLICK_RETICLE_PX / 2)) return false;
-      const at = cameraForSpotAt(spot, {
-        ...view,
+      const to = {
         y: side ? y : visibleSpotY(coveredTop),
         across: side ? (coveredLeft - canvas.clientWidth) / 2 : across,
-      });
+      };
+      const at = cameraForSpotAt(spot, { ...view, ...to });
+      // The zone card steps off where the spot will be, not where it was.
+      overlayHost?.moveTap?.(canvas.clientWidth / 2 + to.across, to.y);
       camera.flyTo(
         { lon: at.lon, lat: at.lat, height: pose.height },
         {
