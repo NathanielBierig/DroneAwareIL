@@ -2,13 +2,20 @@ import { createDroneAirspaceLayer } from '../../layers/droneAirspace/index.js';
 import * as picking from '../../data/pickRegistry.js';
 import { sideCards } from '../../ui/sideCards.js';
 import { BRIEF_AT_EVENT, GO_TO_EVENT } from '../../regionSidebar/briefAt.js';
-import { raisedSheetTop } from '../../regionSidebar/phoneSheet.js';
+import {
+  raisedSheetLeft,
+  raisedSheetTop,
+} from '../../regionSidebar/phoneSheet.js';
 
 /** Wire FAA special-use airspace into the application catalog. */
 export function createApplicationDroneAirspace(options) {
   const sheetTop = () =>
     globalThis.document
       ? raisedSheetTop(globalThis.window, globalThis.document)
+      : null;
+  const sheetLeft = () =>
+    globalThis.document
+      ? raisedSheetLeft(globalThis.window, globalThis.document)
       : null;
   const layer = createDroneAirspaceLayer({
     // The zone card attaches to the side dock, not to the map (ticket 19).
@@ -20,7 +27,7 @@ export function createApplicationDroneAirspace(options) {
         new CustomEvent(BRIEF_AT_EVENT, { detail: spot }),
       );
       // On a phone that raised the sheet, which takes its height a tick later.
-      setTimeout(() => layer.keepSpotAbove(spot, sheetTop()), 0);
+      setTimeout(() => layer.keepSpotAbove(spot, sheetTop(), sheetLeft()), 0);
     },
     ...options,
   });
@@ -28,7 +35,10 @@ export function createApplicationDroneAirspace(options) {
   // there, then fly over it (above the raised sheet on a phone).
   globalThis.window?.addEventListener(GO_TO_EVENT, (event) => {
     layer.markSpot(event.detail);
-    layer.flyToSpot(event.detail, undefined, { coveredTop: sheetTop() });
+    layer.flyToSpot(event.detail, undefined, {
+      coveredTop: sheetTop(),
+      coveredLeft: sheetLeft(),
+    });
   });
   return layer;
 }

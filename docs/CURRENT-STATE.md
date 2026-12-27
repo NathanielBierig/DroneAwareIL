@@ -1396,7 +1396,8 @@ A phone is a narrow window, or a touch screen at most 960px wide and 500px high
 (a phone held sideways). `src/config/phone.js` holds the rule and the style
 sheets repeat it. Held sideways, the conditions sheet stands on the right with
 its three heights, and the hint, replay banner and map cards keep to the map's
-side. A mouse window and a tablet keep the desktop layout.
+side. A mouse window and a tablet keep the desktop layout. A tapped
+or searched spot the side sheet would cover is slid sideways into view.
 
 The phone logo is 58px wide (about 39px high), aligned with the top controls.
 The shared contact picker preserves exact picks. For a coarse primary pointer

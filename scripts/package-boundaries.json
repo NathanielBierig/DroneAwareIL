@@ -1132,6 +1132,7 @@
   "render-cesium-unbound": {
     "exports": ["./render/cesium/unbound"],
     "modules": [
+      "src/config/phone.js",
       "src/maps/streetDetail.js",
       "src/i18n/index.js",
       "src/i18n/locale.js",
@@ -1260,6 +1261,7 @@
       "./maps/defaults"
     ],
     "modules": [
+      "src/config/phone.js",
       "src/maps/streetDetail.js",
       "src/i18n/marker.js",
       "src/maps/availability.js",
@@ -1973,6 +1975,7 @@
   "application-layer-construction": {
     "exports": ["./application/layers"],
     "modules": [
+      "src/config/phone.js",
       "src/layers/droneAirspace/zoneText.js",
       "src/maps/streetDetail.js",
       "src/data/zones/aipEdition.js",

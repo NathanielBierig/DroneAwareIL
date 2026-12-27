@@ -645,18 +645,27 @@ export function createDroneAirspaceLayer({
      * from which the map is hidden (the phone sheet): the spot is then put
      * above it, not in the middle.
      */
-    flyToSpot(spot, heightM = SPOT_FLY_HEIGHT_M, { coveredTop = null } = {}) {
+    flyToSpot(
+      spot,
+      heightM = SPOT_FLY_HEIGHT_M,
+      { coveredTop = null, coveredLeft = null } = {},
+    ) {
       const camera = _viewer ? findCamera(_viewer) : null;
       if (!camera || !Number.isFinite(spot?.lat) || !Number.isFinite(spot?.lon))
         return false;
-      const canvasHeight = canvasOf(_viewer)?.clientHeight;
+      const canvas = canvasOf(_viewer);
+      const canvasHeight = canvas?.clientHeight;
+      // A sheet at the side (coveredLeft) leaves the whole height: the spot
+      // goes to the middle of the strip left of it.
+      const side = coveredLeft != null;
       const at =
-        coveredTop != null && canvasHeight
+        (side || coveredTop != null) && canvasHeight
           ? cameraForSpotAt(spot, {
               height: heightM,
               fovy: camera.pose().fovy,
               canvasHeight,
-              y: visibleSpotY(coveredTop),
+              y: side ? canvasHeight / 2 : visibleSpotY(coveredTop),
+              across: side ? (coveredLeft - canvas.clientWidth) / 2 : 0,
             })
           : spot;
       camera.flyTo(
@@ -669,20 +678,26 @@ export function createDroneAirspaceLayer({
     /**
      * Slide the map so a spot hidden at or below `coveredTop` (canvas px) sits
      * above it, at the same height and angle. A spot already clear stays put.
+     * With `coveredLeft` the sheet stands at the side instead: only a spot under
+     * it moves, sideways to the middle of the map left of it.
      */
-    keepSpotAbove(spot, coveredTop) {
+    keepSpotAbove(spot, coveredTop, coveredLeft = null) {
       const camera = _viewer ? findCamera(_viewer) : null;
-      const canvasHeight = camera && canvasOf(_viewer)?.clientHeight;
+      const canvas = camera && canvasOf(_viewer);
+      const canvasHeight = canvas?.clientHeight;
       if (coveredTop == null || !canvasHeight || camera.followed) return false;
       const pose = camera.pose();
       if (!pose.frameIsIdentity) return false;
       const view = { ...pose, canvasHeight };
       const { y, across } = spotOnScreen(spot, view);
       if (!(y > coveredTop - CLICK_RETICLE_PX / 2)) return false;
+      const side = coveredLeft != null;
+      const x = canvas.clientWidth / 2 + across;
+      if (side && !(x > coveredLeft - CLICK_RETICLE_PX / 2)) return false;
       const at = cameraForSpotAt(spot, {
         ...view,
-        y: visibleSpotY(coveredTop),
-        across,
+        y: side ? y : visibleSpotY(coveredTop),
+        across: side ? (coveredLeft - canvas.clientWidth) / 2 : across,
       });
       camera.flyTo(
         { lon: at.lon, lat: at.lat, height: pose.height },

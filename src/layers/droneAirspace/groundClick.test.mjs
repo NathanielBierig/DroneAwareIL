@@ -110,15 +110,30 @@ test('place search: markSpot draws the reticle without a click, and bad input is
   const { draw } = bindFakeDraw(viewer);
   const layer = createDroneAirspaceLayer({
     source: { getSnapshot: async () => [] },
-    overlayHost: { setEntries() {}, setVisible() {}, clearSource() {}, hitTest: () => null },
+    overlayHost: {
+      setEntries() {},
+      setVisible() {},
+      clearSource() {},
+      hitTest: () => null,
+    },
     inputFor: () => ({ onClick: () => () => {} }),
-    picking: { resolvePickId: () => 'x', isOwnedByOtherLayer: () => false, clickCard: () => null },
+    picking: {
+      resolvePickId: () => 'x',
+      isOwnedByOtherLayer: () => false,
+      clickCard: () => null,
+    },
   });
   layer.init(viewer);
   layer.enable(viewer);
   assert.equal(layer.markSpot({ lat: 31.78, lon: 35.22 }), true);
-  const set = [...draw.sets.values()].find((s) => [...s.items.keys()].includes('drone-airspace-click-mark'));
-  assert.ok(Math.abs(new Map(set.items).get('drone-airspace-click-mark').pos.lat - 31.78) < 0.001);
+  const set = [...draw.sets.values()].find((s) =>
+    [...s.items.keys()].includes('drone-airspace-click-mark'),
+  );
+  assert.ok(
+    Math.abs(
+      new Map(set.items).get('drone-airspace-click-mark').pos.lat - 31.78,
+    ) < 0.001,
+  );
   assert.equal(layer.markSpot({ lat: NaN, lon: 1 }), false);
   assert.equal(layer.markSpot(null), false);
 });
@@ -128,22 +143,40 @@ test('place search: flyToSpot asks the camera for a straight-down flight over th
   const camera = {
     flyTo: (...args) => flights.push(args),
     // The layer also reads the camera height and listens for moves.
-    pose: () => ({ height: 100_000, lat: 31.4, lon: 34.9, frameIsIdentity: true }),
+    pose: () => ({
+      height: 100_000,
+      lat: 31.4,
+      lon: 34.9,
+      frameIsIdentity: true,
+    }),
     on: () => () => {},
   };
   const viewer = { scene: { pick: () => null } };
   bindFakeDraw(viewer, { camera });
   const layer = createDroneAirspaceLayer({
     source: { getSnapshot: async () => [] },
-    overlayHost: { setEntries() {}, setVisible() {}, clearSource() {}, hitTest: () => null },
+    overlayHost: {
+      setEntries() {},
+      setVisible() {},
+      clearSource() {},
+      hitTest: () => null,
+    },
     inputFor: () => ({ onClick: () => () => {} }),
-    picking: { resolvePickId: () => 'x', isOwnedByOtherLayer: () => false, clickCard: () => null },
+    picking: {
+      resolvePickId: () => 'x',
+      isOwnedByOtherLayer: () => false,
+      clickCard: () => null,
+    },
   });
   layer.init(viewer);
   assert.equal(layer.flyToSpot({ lat: 31.78, lon: 35.22 }), true);
   assert.equal(flights.length, 1, 'the camera was asked to fly');
   assert.deepEqual(flights[0][0], { lon: 35.22, lat: 31.78, height: 40000 });
-  assert.equal(flights[0][1].orientation, undefined, 'default orientation: straight down');
+  assert.equal(
+    flights[0][1].orientation,
+    undefined,
+    'default orientation: straight down',
+  );
   assert.equal(layer.flyToSpot({ lat: 'x', lon: 1 }), false);
   assert.equal(flights.length, 1, 'bad input flies nowhere');
 });
@@ -166,7 +199,12 @@ function phoneView() {
     on: () => () => {},
     followed: null,
   };
-  const viewer = { scene: { pick: () => null, canvas: { clientHeight: 844 } } };
+  const viewer = {
+    scene: {
+      pick: () => null,
+      canvas: { clientHeight: 844, clientWidth: 390 },
+    },
+  };
   viewer.canvas = viewer.scene.canvas;
   bindFakeDraw(viewer, { camera });
   const layer = createDroneAirspaceLayer({
@@ -259,18 +297,52 @@ test('a zone card is anchored where the zone was clicked, so a big zone whose ce
   layer.init(viewer);
   layer.enable(viewer);
   await layer.update(viewer);
-  const fills = [...draw.sets.values()].find((s) => s.spec.id.endsWith(':fills'));
-  const hit = { set: fills.spec.id, id: 'drone-airspace:aip:LLR90:0', surface: false };
-  handler(event({ topHit: hit, drawHit: hit, ground: () => fromDegrees(34.6, 31.1, 0) }));
+  const fills = [...draw.sets.values()].find((s) =>
+    s.spec.id.endsWith(':fills'),
+  );
+  const hit = {
+    set: fills.spec.id,
+    id: 'drone-airspace:aip:LLR90:0',
+    surface: false,
+  };
+  handler(
+    event({
+      topHit: hit,
+      drawHit: hit,
+      ground: () => fromDegrees(34.6, 31.1, 0),
+    }),
+  );
   const card = published.at(-1)[0];
   assert.equal(card.id, 'drone-airspace-card:aip:LLR90');
   const at = fromDegrees(34.6, 31.1, 0);
   assert.ok(
-    Math.hypot(card.position.x - at.x, card.position.y - at.y, card.position.z - at.z) < 1,
+    Math.hypot(
+      card.position.x - at.x,
+      card.position.y - at.y,
+      card.position.z - at.z,
+    ) < 1,
     'the card sits at the click, not at the zone centre',
   );
   // A later refresh keeps the card where it was clicked.
   await layer.update(viewer);
   const again = published.at(-1)[0];
-  assert.ok(Math.hypot(again.position.x - at.x, again.position.y - at.y, again.position.z - at.z) < 1);
+  assert.ok(
+    Math.hypot(
+      again.position.x - at.x,
+      again.position.y - at.y,
+      again.position.z - at.z,
+    ) < 1,
+  );
+});
+
+test('phone held sideways: only a spot under the side sheet moves, and sideways', () => {
+  const { layer, flights } = phoneView();
+  // The fake canvas is 390 px wide; the sheet stands from x 200, its top at 90.
+  const clear = { lat: 31.0, lon: 33.9 };
+  assert.equal(layer.keepSpotAbove(clear, 90, 200), false);
+  const under = { lat: 31.0, lon: 35.6 };
+  assert.equal(layer.keepSpotAbove(under, 90, 200), true);
+  const [to] = flights[0];
+  assert.ok(to.lon > 34.9, 'the view slides east');
+  assert.ok(Math.abs(to.lat - 31.8) < 0.01, 'not up or down');
 });

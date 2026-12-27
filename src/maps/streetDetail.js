@@ -16,6 +16,7 @@
  * matrix, so every browser draws it the same (Safari's canvas has no
  * `filter`).
  */
+import { isPhoneWindow } from '../config/phone.js';
 
 /** The first outline level drawn from OpenStreetMap tiles, by screen. */
 export const STREET_MIN_LEVEL = Object.freeze({ phone: 10, desktop: 11 });
@@ -26,8 +27,10 @@ export const PHONE_MAX_WIDTH = 768;
  * The first street level for a screen width.
  * @param {number} [widthPx] The window's CSS width; unknown counts as desktop.
  */
-export function streetMinLevel(widthPx) {
-  return Number.isFinite(widthPx) && widthPx < PHONE_MAX_WIDTH
+export function streetMinLevel(widthPx, win) {
+  // A phone held sideways is wider than that and still a phone.
+  return Number.isFinite(widthPx) &&
+    isPhoneWindow(widthPx, PHONE_MAX_WIDTH - 1, win)
     ? STREET_MIN_LEVEL.phone
     : STREET_MIN_LEVEL.desktop;
 }
