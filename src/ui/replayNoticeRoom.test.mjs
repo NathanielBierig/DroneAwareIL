@@ -2,10 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 
-const css = readFileSync(
-  new URL('./styles/mobile-shell.css', import.meta.url),
-  'utf8',
-);
+const read = (name) =>
+  readFileSync(new URL(`./styles/${name}`, import.meta.url), 'utf8');
+const css = read('mobile-shell.css');
 
 test('on a phone the status notice stands under the REPLAY banner (issue 108)', () => {
   const rule =
@@ -26,5 +25,24 @@ test('on a phone the status notice stands under the REPLAY banner (issue 108)', 
       css,
     )[0],
     /display|visibility|opacity/,
+  );
+});
+
+test('on a computer the notice only moves down, and only during a replay', () => {
+  const rules = [
+    ...read('side-dock.css').matchAll(
+      /body:not\(\.mobile-shell\):has\(#replay-banner:not\(\[hidden\]\)\)\s+#global-loading-status \{\s*top: max\(\s*([^;]+?),\s*var\(--replay-banner-space/g,
+    ),
+  ].map((match) => match[1].trim());
+  // Each starts from the usual place in status.css and desktop-dock.css.
+  assert.deepEqual(rules, [
+    '74px',
+    'calc(clamp(86px, 9.55vh, 108px) + 42px)',
+  ]);
+  assert.match(read('status.css'), /#global-loading-status \{[^}]*top: 74px;/);
+  assert.ok(
+    read('desktop-dock.css').includes(
+      'top: calc(clamp(86px, 9.55vh, 108px) + 42px);',
+    ),
   );
 });

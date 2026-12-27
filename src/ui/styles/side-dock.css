@@ -125,6 +125,23 @@ body:not(.mobile-shell):not(.ui-clean-view)
   right: auto !important;
 }
 
+/* While a recorded day is on screen the status chip never starts above where
+   its banner ends (issue 108). The first value of each max() is the chip's
+   usual place (status.css, desktop-dock.css), so it only moves down. */
+body:not(.mobile-shell):has(#replay-banner:not([hidden]))
+  #global-loading-status {
+  top: max(74px, var(--replay-banner-space, 74px));
+}
+@media (max-width: 1179px) {
+  body:not(.mobile-shell):has(#replay-banner:not([hidden]))
+    #global-loading-status {
+    top: max(
+      calc(clamp(86px, 9.55vh, 108px) + 42px),
+      var(--replay-banner-space, 0px)
+    );
+  }
+}
+
 /*
  * The credit line's slot (issue 67; OpenStreetMap's licence needs the line
  * visible). The anchor spans the map between the panels, in both languages,
