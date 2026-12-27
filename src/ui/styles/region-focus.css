@@ -82,6 +82,9 @@
   margin: -4px 0 0;
   color: #e3b341;
   font-size: 13px;
+  /* The note repeats what was typed, which may have no space to break at. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 #region-sidebar .place-search-note[hidden] {
   display: none;
