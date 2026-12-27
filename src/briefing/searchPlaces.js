@@ -7,6 +7,10 @@
  *
  * A separate list from `PLACES` in places.js: that one drives the dropdown and
  * "Near X (n km)" in briefings and must not change with the search.
+ *
+ * `aka` spellings are found from their first letters too, like the names.
+ * `also` spellings are found only when typed in full, so that "עיר" (city) or
+ * "kh" does not move the map.
  */
 export const SEARCH_PLACES = Object.freeze(
   [
@@ -24,15 +28,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'תל אביב',
       lat: 32.0853,
       lon: 34.7818,
-      aka: [
-        'tel aviv yafo',
-        'tel aviv-jaffa',
-        'jaffa',
-        'yafo',
-        'יפו',
-        'תל אביב יפו',
-        'ת״א',
-      ],
+      aka: ['tel aviv yafo', 'tel aviv-jaffa', 'jaffa', 'yafo'],
+      also: ['יפו', 'תל אביב יפו', 'ת״א'],
     },
     { id: 'haifa', name: 'Haifa', he: 'חיפה', lat: 32.8191, lon: 34.9984 },
     {
@@ -57,7 +54,7 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'נתניה',
       lat: 32.3286,
       lon: 34.8566,
-      aka: ['natanya', 'nathanya'],
+      also: ['natanya', 'nathanya'],
     },
     { id: 'ashdod', name: 'Ashdod', he: 'אשדוד', lat: 31.7977, lon: 34.653 },
     {
@@ -74,7 +71,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'ראשון לציון',
       lat: 31.9636,
       lon: 34.8101,
-      aka: ['rishon le zion', 'rishon', 'rishon le tsiyon', 'ראשל״צ'],
+      aka: ['rishon le zion', 'rishon'],
+      also: ['rishon le tsiyon', 'ראשל״צ'],
     },
     {
       id: 'petah-tikva',
@@ -82,14 +80,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'פתח תקווה',
       lat: 32.0878,
       lon: 34.886,
-      aka: [
-        'petach tikva',
-        'petah tiqwa',
-        'petah tiqva',
-        'petach tikvah',
-        'petah tikvah',
-        'פתח תקוה',
-      ],
+      aka: ['petach tikva', 'petah tiqwa'],
+      also: ['petah tiqva', 'petach tikvah', 'petah tikvah', 'פתח תקוה'],
     },
     { id: 'holon', name: 'Holon', he: 'חולון', lat: 32.0193, lon: 34.7804 },
     {
@@ -98,7 +90,7 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'רחובות',
       lat: 31.8953,
       lon: 34.8106,
-      aka: ['rehovoth'],
+      also: ['rehovoth'],
     },
     {
       id: 'herzliya',
@@ -106,7 +98,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'הרצליה',
       lat: 32.1656,
       lon: 34.8469,
-      aka: ['herzlia', 'herzliyya', 'הרצלייה'],
+      aka: ['herzlia'],
+      also: ['herzliyya', 'הרצלייה'],
     },
     {
       id: 'kfar-saba',
@@ -114,7 +107,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'כפר סבא',
       lat: 32.1773,
       lon: 34.9075,
-      aka: ['kfar sava', 'kefar sava'],
+      aka: ['kfar sava'],
+      also: ['kefar sava'],
     },
     {
       id: 'ra-anana',
@@ -130,7 +124,7 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'חדרה',
       lat: 32.437,
       lon: 34.9198,
-      aka: ['khadera'],
+      also: ['khadera'],
     },
     {
       id: 'nazareth',
@@ -146,7 +140,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'טבריה',
       lat: 32.7938,
       lon: 35.5329,
-      aka: ['tveria', 'tveriya', 'teverya', 'טבריא'],
+      aka: ['tveria'],
+      also: ['tveriya', 'teverya', 'טבריא'],
     },
     {
       id: 'safed',
@@ -154,7 +149,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'צפת',
       lat: 32.9662,
       lon: 35.4962,
-      aka: ['tzfat', 'zefat', 'tsfat', 'zfat'],
+      aka: ['tzfat', 'zefat', 'tsfat'],
+      also: ['zfat'],
     },
     {
       id: 'acre',
@@ -170,7 +166,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'נהריה',
       lat: 33.0066,
       lon: 35.0984,
-      aka: ['nahariyya', 'nahariah', 'nahariyah', 'נהרייה'],
+      aka: ['nahariyya', 'nahariah'],
+      also: ['nahariyah', 'נהרייה'],
     },
     {
       id: 'karmiel',
@@ -178,7 +175,7 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'כרמיאל',
       lat: 32.9159,
       lon: 35.2934,
-      aka: ['carmiel'],
+      also: ['carmiel'],
     },
     {
       id: 'afula',
@@ -186,7 +183,7 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'עפולה',
       lat: 32.6076,
       lon: 35.2891,
-      aka: ['afulah'],
+      also: ['afulah'],
     },
     {
       id: 'kiryat-shmona',
@@ -194,13 +191,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'קריית שמונה',
       lat: 33.2075,
       lon: 35.5708,
-      aka: [
-        'qiryat shemona',
-        'kiryat shemona',
-        'qiryat shmona',
-        'kiryat shmonah',
-        'קרית שמונה',
-      ],
+      aka: ['qiryat shemona', 'kiryat shemona'],
+      also: ['qiryat shmona', 'kiryat shmonah', 'קרית שמונה'],
     },
     {
       id: 'beit-she-an',
@@ -208,7 +200,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'בית שאן',
       lat: 32.4967,
       lon: 35.4973,
-      aka: ['beit shean', 'bet shean', 'beth shean'],
+      aka: ['beit shean', 'bet shean'],
+      also: ['beth shean'],
     },
     { id: 'dimona', name: 'Dimona', he: 'דימונה', lat: 31.0687, lon: 35.0367 },
     { id: 'arad', name: 'Arad', he: 'ערד', lat: 31.2612, lon: 35.2146 },
@@ -218,7 +211,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'מצפה רמון',
       lat: 30.612,
       lon: 34.8012,
-      aka: ['mitspe ramon', 'mizpe ramon'],
+      aka: ['mitspe ramon'],
+      also: ['mizpe ramon'],
     },
     {
       id: 'sderot',
@@ -226,7 +220,7 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'שדרות',
       lat: 31.5265,
       lon: 34.597,
-      aka: ['sederot'],
+      also: ['sederot'],
     },
     {
       id: 'beit-shemesh',
@@ -234,7 +228,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'בית שמש',
       lat: 31.7462,
       lon: 34.9887,
-      aka: ['bet shemesh', 'beth shemesh'],
+      aka: ['bet shemesh'],
+      also: ['beth shemesh'],
     },
     {
       id: 'modi-in',
@@ -242,7 +237,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'מודיעין',
       lat: 31.9086,
       lon: 35.0069,
-      aka: ['modiin', 'modiin maccabim reut', 'מודיעין מכבים רעות'],
+      aka: ['modiin', 'modiin maccabim reut'],
+      also: ['מודיעין מכבים רעות'],
     },
     {
       id: 'ramallah',
@@ -250,7 +246,7 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'רמאללה',
       lat: 31.9031,
       lon: 35.1952,
-      aka: ['רמאלה', 'רמללה'],
+      also: ['רמאלה', 'רמללה'],
     },
     {
       id: 'nablus',
@@ -258,7 +254,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'שכם',
       lat: 32.2205,
       lon: 35.2568,
-      aka: ['shechem', 'nabulus', 'נבלוס'],
+      aka: ['shechem', 'nabulus'],
+      also: ['נבלוס'],
     },
     {
       id: 'hebron',
@@ -291,7 +288,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'קלקיליה',
       lat: 32.1881,
       lon: 34.9679,
-      aka: ['qalqiliya', 'qalqilyah'],
+      aka: ['qalqiliya'],
+      also: ['qalqilyah'],
     },
     {
       id: 'gaza-city',
@@ -299,7 +297,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'העיר עזה',
       lat: 31.5129,
       lon: 34.4581,
-      aka: ['gaza', 'עזה', 'עיר עזה'],
+      aka: ['gaza'],
+      also: ['עזה', 'עיר עזה'],
     },
     {
       id: 'deir-al-balah',
@@ -307,7 +306,8 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'דיר אל-בלח',
       lat: 31.4184,
       lon: 34.3503,
-      aka: ['deir el balah', 'deir al balah', 'דיר אלבלח'],
+      aka: ['deir el balah', 'deir al balah'],
+      also: ['דיר אלבלח'],
     },
   ].map((place) => Object.freeze(place)),
 );
@@ -331,7 +331,9 @@ const findByName = (key) =>
       normalizeSearch(place.name) === key ||
       normalizeSearch(place.he) === key ||
       place.id.replace(/-/g, '') === key ||
-      (place.aka ?? []).some((other) => normalizeSearch(other) === key),
+      [...(place.aka ?? []), ...(place.also ?? [])].some(
+        (other) => normalizeSearch(other) === key,
+      ),
   );
 
 /**
