@@ -1367,6 +1367,7 @@
   "Military aircraft are not shown.": "כלי טיס צבאיים אינם מוצגים.",
   "Brief a place": "תדריך למקום",
   "Click anywhere on the map, or search a place in the Conditions sidebar. The sidebar then shows a verdict for that spot, with its reasons.": "לחצו בכל מקום על המפה, או חפשו מקום בסרגל התנאים. הסרגל יציג אז הערכה לנקודה הזאת, עם הסיבות לה.",
+  "Tap anywhere on the map, or search a place in the Conditions panel at the bottom of the screen. The panel then shows a verdict for that spot, with its reasons.": "הקישו בכל מקום על המפה, או חפשו מקום בחלונית התנאים בתחתית המסך. החלונית תציג אז הערכה לנקודה הזאת, עם הסיבות לה.",
   "What the verdict means": "מה פירוש ההערכה",
   "No check reached its caution limit for the chosen aircraft and altitude.": "אף בדיקה לא הגיעה לסף הזהירות שלה עבור כלי הטיס והגובה שנבחרו.",
   "At least one check reached its caution limit, or a reading is missing or old. A forecast can raise the verdict to CAUTION, never to NO-GO.": "לפחות בדיקה אחת הגיעה לסף הזהירות שלה, או שקריאה חסרה או ישנה. תחזית יכולה להעלות את ההערכה ל\"זהירות\", אך לעולם לא ל\"אין טיסה\".",
@@ -1375,6 +1376,7 @@
   "Partial data: no GNSS reading and no weather station nearby.": "נתונים חלקיים: אין קריאת GNSS ואין תחנת מזג אוויר קרובה.",
   "Inside:": "בתוך:",
   "The limits depend on the aircraft you pick in the sidebar.": "הספים תלויים בכלי הטיס שבוחרים בסרגל.",
+  "The limits depend on the aircraft you pick in the Conditions panel.": "הספים תלויים בכלי הטיס שבוחרים בחלונית התנאים.",
   "Zone colours": "צבעי האזורים",
   "Grey area: we hold no zone data there": "אזור אפור: אין בידינו שם נתוני אזורים",
   "GNSS hexes": "משושי GNSS",
@@ -1382,6 +1384,7 @@
   "What \"no data\" means": "מה פירוש \"אין נתונים\"",
   "We hold nothing for that place or time: no zone data, too few aircraft for the GNSS check, or a feed that did not answer. No data is not the same as clear.": "אין בידינו נתונים למקום או לזמן הזה: אין נתוני אזורים, יש מעט מדי כלי טיס לבדיקת GNSS, או שמקור נתונים לא הגיב. היעדר נתונים אינו אותו דבר כמו תקין.",
   "Press the clock button in the side strip (on a phone, History in the bottom bar) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.": "לחצו על כפתור השעון בפס הצד (בטלפון, \"היסטוריה\" בסרגל התחתון) ובחרו יום. כל עוד יום מוקלט מוצג, מופיע פס הודעה. בחרו \"בזמן אמת\" כדי לחזור.",
+  "Tap History in the bottom bar and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.": "הקישו על \"היסטוריה\" בסרגל התחתון ובחרו יום. כל עוד יום מוקלט מוצג, מופיע פס הודעה. בחרו \"בזמן אמת\" כדי לחזור.",
   "How we tested the GNSS warning": "איך בדקנו את אזהרת ה-GNSS",
   "No interference indicators seen in the last {hours} h. Not a clearance.": "לא נראו מדדי הפרעה ב-{hours} השעות האחרונות. זה לא אומר שהאזור תקין.",
   "{count} areas with interference indicators in the last {hours} h": {

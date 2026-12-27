@@ -146,6 +146,8 @@ export function renderHelpContent(doc) {
     GNSS_RECENT_MS / 3_600_000,
   );
   const body = el(doc, 'div', 'help-body');
+  // A phone is tapped, and has no side bar (issue 94).
+  const phone = doc.body?.classList.contains('mobile-shell');
 
   const disclaimer = el(doc, 'div', 'help-disclaimer');
   disclaimer.setAttribute('role', 'note');
@@ -184,9 +186,13 @@ export function renderHelpContent(doc) {
         doc,
         'p',
         null,
-        t(
-          'Click anywhere on the map, or search a place in the Conditions sidebar. The sidebar then shows a verdict for that spot, with its reasons.',
-        ),
+        phone
+          ? t(
+              'Tap anywhere on the map, or search a place in the Conditions panel at the bottom of the screen. The panel then shows a verdict for that spot, with its reasons.',
+            )
+          : t(
+              'Click anywhere on the map, or search a place in the Conditions sidebar. The sidebar then shows a verdict for that spot, with its reasons.',
+            ),
       ),
     ),
     section(
@@ -197,7 +203,11 @@ export function renderHelpContent(doc) {
         doc,
         'p',
         'help-note',
-        t('The limits depend on the aircraft you pick in the sidebar.'),
+        phone
+          ? t(
+              'The limits depend on the aircraft you pick in the Conditions panel.',
+            )
+          : t('The limits depend on the aircraft you pick in the sidebar.'),
       ),
     ),
     section(
@@ -245,9 +255,13 @@ export function renderHelpContent(doc) {
         doc,
         'p',
         null,
-        t(
-          'Press the clock button in the side strip (on a phone, History in the bottom bar) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.',
-        ),
+        phone
+          ? t(
+              'Tap History in the bottom bar and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.',
+            )
+          : t(
+              'Press the clock button in the side strip (on a phone, History in the bottom bar) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.',
+            ),
       ),
     ),
     el(doc, 'p', 'help-link-row'),

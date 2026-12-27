@@ -383,3 +383,27 @@ test('Escape that something else took, or an open dialog, leaves the help open',
   assert.equal(panel.hidden, true);
   stop();
 });
+
+// Issue 94: a phone is tapped, and has no side bar.
+test('on a phone the help says tap and names the panel and bar on screen', async () => {
+  fresh();
+  document.body.classList.add('mobile-shell');
+  const phone = renderHelpContent(document).textContent;
+  assert.match(phone, /Tap anywhere on the map/);
+  assert.match(phone, /Conditions panel at the bottom of the screen/);
+  assert.match(phone, /Tap History in the bottom bar/);
+  assert.doesNotMatch(phone, /click|sidebar|side strip|Press/i);
+  await setLocale('he');
+  try {
+    const hebrew = renderHelpContent(document).textContent;
+    assert.match(hebrew, /הקישו בכל מקום על המפה/);
+    assert.match(hebrew, /חלונית התנאים בתחתית המסך/);
+    assert.doesNotMatch(hebrew, /לחצו|בסרגל התנאים|בפס הצד/);
+  } finally {
+    await setLocale('en');
+    document.body.className = '';
+  }
+  const desktop = renderHelpContent(document).textContent;
+  assert.match(desktop, /Click anywhere on the map/);
+  assert.match(desktop, /in the side strip/);
+});
