@@ -2,8 +2,8 @@
 // events.js, over the server's last 24 hours (live) or a replayed day.
 // Interference indicators, not a diagnosis; no events is not a clearance.
 import { formatNumber, getLocale, t, tn } from '../../i18n/index.js';
-import { findEvents } from './events.js';
-import { REPLAY_STRIP_MIN_OBSERVED, hourShares } from './replay.js';
+import { checkedHours, findEvents } from './events.js';
+import { REPLAY_HOURS } from './replay.js';
 import { GNSS_RECENT_MS } from './look.js';
 
 /** The last 24 hours change slowly: ask the server this often at most. */
@@ -59,15 +59,12 @@ const eventText = (event) =>
  * aircraft to be checked: no data is never "no event".
  */
 function noEventText(pack, replayed) {
-  const hours = hourShares(pack);
-  const checked = hours.filter(
-    (hour) => hour.observed >= REPLAY_STRIP_MIN_OBSERVED,
-  ).length;
+  const checked = checkedHours(pack);
   if (!checked)
     return t(
       'Not enough aircraft to say anything here. Not the same as clear.',
     );
-  if (checked < hours.length) {
+  if (checked < REPLAY_HOURS) {
     const params = { count: formatNumber(checked) };
     return replayed
       ? t(

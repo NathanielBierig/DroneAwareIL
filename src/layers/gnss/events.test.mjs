@@ -199,3 +199,15 @@ test('the empty line claims only the hours that had data: none, some, all (issue
     /^No widespread event found on this day\./,
   );
 });
+
+test('an hour that itself saw very little is not counted as checked (issue 107)', async () => {
+  // Fifty hexes in the first hour, then one more aircraft in one hex each hour.
+  const busy = blob(50);
+  const hours = {};
+  for (let hour = 0; hour < 24; hour += 1)
+    hours[hour] = busy.map((i, n) => [i, n ? 6 : 6 + hour, 0]);
+  assert.equal(
+    await emptyLine({ ...replayPackGrid(), hours }),
+    'No widespread event found in the hours checked (1 of 24). The map may still show flagged hexes. Not a clearance.',
+  );
+});

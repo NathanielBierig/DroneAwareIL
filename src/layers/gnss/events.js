@@ -69,6 +69,17 @@ function hourFlags(pack) {
   return { flagged, observed, shares };
 }
 
+/**
+ * Hours that on their own had enough hexes to check. A pack's counts run from
+ * the start of the day, so a running total would pass an hour that saw almost
+ * nothing.
+ */
+export function checkedHours(pack) {
+  if (!pack?.hours) return 0;
+  return hourFlags(pack).observed.filter((n) => n >= REPLAY_STRIP_MIN_OBSERVED)
+    .length;
+}
+
 /** Touching flagged hexes, biggest patch first. */
 function patches(cells) {
   const left = new Set(cells);
