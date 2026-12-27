@@ -83,6 +83,19 @@
   font-size: 10.5px !important;
 }
 
+/* Replay dates wrap to a second line instead of being cut off (issue 85). The
+   1px gap with a shadow round each date draws the dividers on both axes. */
+.data-toggle-controls .data-toggle-segmented[data-segmented-id='replay-day'] {
+  flex-wrap: wrap;
+  gap: 1px;
+  max-width: none;
+}
+[data-segmented-id='replay-day'] > .data-toggle-segment {
+  flex: 1 0 auto;
+  border: 0;
+  box-shadow: 0 0 0 1px var(--glass-border);
+}
+
 /* The click cue: quiet glass, no outline. */
 .click-hint {
   border: 1px solid var(--glass-border);
