@@ -171,7 +171,12 @@ test('every town is found by each of its spellings, in any case and spacing', ()
 test('no spelling in the list belongs to two towns', () => {
   const owner = new Map();
   for (const place of SEARCH_PLACES)
-    for (const name of [place.name, place.he, ...(place.aka ?? [])]) {
+    for (const name of [
+      place.name,
+      place.he,
+      ...(place.aka ?? []),
+      ...(place.also ?? []),
+    ]) {
       const key = normalizeSearch(name);
       assert.equal(owner.get(key) ?? place.id, place.id, name);
       owner.set(key, place.id);
@@ -259,6 +264,25 @@ test('partial names: one town or none, never a pick between two', () => {
     assert.equal(id(text), null, text);
   // The Israel suffix needs a whole town name before it.
   for (const text of ['jerus Israel', 'tel Israel', 'Israel', 'ישראל'])
+    assert.equal(id(text), null, text);
+});
+
+// Starts of spellings added for issue 106: they count only when typed in full.
+test('an unfinished word does not move the map', () => {
+  for (const text of [
+    'עי',
+    'עיר',
+    'עז',
+    'ke',
+    'kef',
+    'ca',
+    'car',
+    'se',
+    'sed',
+    'kh',
+    'kha',
+    'zf',
+  ])
     assert.equal(id(text), null, text);
 });
 
