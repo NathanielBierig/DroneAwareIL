@@ -106,7 +106,7 @@ test('a recorded day reads as a UTC range, area first', () => {
 
 test('an empty recorded day is not called clear', () => {
   const list = createEventsList({}).list({ pack: packOf({ 3: 0 }), local: true });
-  assert.equal(list.items.at(-1).text, 'No events found. This is not the same as clear.');
+  assert.equal(list.items.at(-1).text, 'No widespread event found on this day. Flagged hexes in smaller areas are not listed. This is not the same as clear.');
 });
 
 /** A live pack: hours 0 to 23 back from now, with Israel clock hours. */
@@ -159,5 +159,15 @@ test('a recent live event gets no striped note, and an empty 24 h is not a clear
   assert.equal(events.list(null).items.length, 1);
   const empty = createEventsList({ now: () => t, loadLast24: async () => live({ 3: 0 }, t) });
   await empty.refresh();
-  assert.equal(empty.list(null).items.at(-1).text, 'No events in the last 24 h. Not a clearance.');
+  assert.equal(empty.list(null).items.at(-1).text, 'No widespread event in the last 24 h. Flagged hexes in smaller areas are not listed. Not a clearance.');
+});
+
+test('an empty list beside flagged hexes does not contradict the count (issue 97)', async () => {
+  const t = 1_000_000_000_000;
+  // Twelve flagged hexes: real, but below what counts as an event.
+  const events = createEventsList({ now: () => t, loadLast24: async () => live({ 22: 12, 23: 24 }, t) });
+  await events.refresh();
+  const { items } = events.list(null);
+  assert.equal(items.length, 1);
+  assert.match(items[0].text, /^No widespread event .* Flagged hexes in smaller areas are not listed\. Not a clearance\.$/);
 });

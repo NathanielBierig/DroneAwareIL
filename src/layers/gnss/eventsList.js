@@ -138,8 +138,12 @@ export function createEventsList({
         items.push({
           id: 'gnss-events-none',
           text: replayed
-            ? t('No events found. This is not the same as clear.')
-            : t('No events in the last 24 h. Not a clearance.'),
+            ? t(
+                'No widespread event found on this day. Flagged hexes in smaller areas are not listed. This is not the same as clear.',
+              )
+            : t(
+                'No widespread event in the last 24 h. Flagged hexes in smaller areas are not listed. Not a clearance.',
+              ),
           disabled: true,
         });
       return {
