@@ -1,3 +1,4 @@
+import { phoneQuery } from '../config/phone.js';
 import {
   allocatePanelStackHeights,
   panelStackAutoCollapseIndices,
@@ -58,7 +59,7 @@ export function layoutLeftPanelRail({
 
   // The existing narrow-screen composition has its own full-width stack.
   // Keep this desktop lane engine from fighting those dedicated rules.
-  const isMobile = windowRef.matchMedia('(max-width: 720px)').matches;
+  const isMobile = windowRef.matchMedia(phoneQuery(720)).matches;
   if (isMobile) {
     stack.classList.remove('layout-focus');
     stack.classList.remove('layout-tail');

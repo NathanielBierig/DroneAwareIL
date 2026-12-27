@@ -3,6 +3,7 @@
 import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { phoneQuery } from '../config/phone.js';
 import { createApp, h, nextTick } from 'vue';
 import { createPinia } from 'pinia';
 import { useLocaleStore } from './stores/locale.js';
@@ -359,7 +360,7 @@ test('on a phone the button switches between two languages in one tap (issue 64)
   };
   const before = globalThis.matchMedia;
   globalThis.matchMedia = (text) => {
-    assert.equal(text, '(max-width: 720px)');
+    assert.equal(text, phoneQuery(720));
     return query;
   };
   t.after(() => {
@@ -389,7 +390,10 @@ test('on a phone the button switches between two languages in one tap (issue 64)
   assert.equal(button.title, 'Language: English, tap for עברית');
   assert.equal(button.hasAttribute('aria-haspopup'), false);
   assert.equal(button.classList.contains('locale-picker-toggle'), true);
-  assert.equal(document.querySelector('.locale-picker-current').textContent, 'EN');
+  assert.equal(
+    document.querySelector('.locale-picker-current').textContent,
+    'EN',
+  );
   assert.equal(document.getElementById('locale-picker-popup'), null);
   button.click();
   await nextTick();
@@ -426,7 +430,10 @@ test('on a Hebrew page the phone toggle shows עב and offers English', async (t
   });
   app.mount(host);
   t.after(() => app.unmount());
-  assert.equal(document.querySelector('.locale-picker-current').textContent, 'עב');
+  assert.equal(
+    document.querySelector('.locale-picker-current').textContent,
+    'עב',
+  );
   document.querySelector('.locale-picker-button').click();
   await nextTick();
   await nextTick();

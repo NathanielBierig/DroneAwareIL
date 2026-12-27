@@ -2,6 +2,7 @@
   "application": {
     "exports": ["./application"],
     "modules": [
+      "src/config/phone.js",
       "src/ui/mobileShell.js",
       "src/app/application.js",
       "src/ui/vueRuntime.js",
@@ -390,6 +391,7 @@
     "exports": ["./ui/layout"],
     "modules": [
       "src/ui/panelRails.js",
+      "src/config/phone.js",
       "src/ui/leftPanelRail.js",
       "src/ui/rightPanelRail.js",
       "src/ui/panelMeasurement.js",
@@ -542,6 +544,7 @@
       "src/data/headingDegrees.js",
       "src/data/distanceFormat.js",
       "src/i18n/marker.js",
+      "src/config/phone.js",
       "src/ui/mobileShell.js",
       "src/ui/mobileSheets.js",
       "src/exclusiveSurfaces.js",
@@ -1665,6 +1668,7 @@
       "src/styles/thermal.js",
       "src/ui/applicationShell.js",
       "src/ui/railEdgeScroll.js",
+      "src/config/phone.js",
       "src/ui/mobileShell.js",
       "src/ui/mobileSheets.js",
       "src/ui/localePicker.js",
@@ -2614,6 +2618,7 @@
     "exports": ["./ui/panel-chrome"],
     "modules": [
       "src/panelStackLayout.js",
+      "src/config/phone.js",
       "src/ui/leftPanelRail.js",
       "src/ui/panelChrome.js",
       "src/ui/panelDisclosure.js",

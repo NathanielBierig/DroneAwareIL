@@ -17,7 +17,9 @@
 //   top lowers it, a push up from half raises it to full. Everything else is
 //   ordinary scrolling.
 import { COLLAPSED_CLASS, PHONE_MAX_PX } from './collapse.js';
+import { isPhoneWindow, LANDSCAPE_PHONE_QUERY } from '../config/phone.js';
 import {
+  SIDE_TOP_GAP_PX,
   TAP_SLOP_PX,
   clampHeight,
   snapAfterDrag,
@@ -51,7 +53,7 @@ export function setSnapOn(body, snap) {
  */
 export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
   const body = doc.body;
-  const isPhone = () => win.innerWidth <= PHONE_MAX_PX;
+  const isPhone = () => isPhoneWindow(win.innerWidth, PHONE_MAX_PX, win);
   const heights = () => {
     // The raised sheet stands on the credit line, which stands on the phone
     // tab bar (issues 63 and 72); ui/creditLineHeight.js measures the line.
@@ -62,7 +64,13 @@ export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
       parseFloat(
         doc.documentElement?.style?.getPropertyValue('--credit-line-height'),
       ) || 0;
-    return snapHeights(win.innerHeight, bottom + credits, HANDLE_PX);
+    const side = win.matchMedia?.(LANDSCAPE_PHONE_QUERY)?.matches;
+    return snapHeights(
+      win.innerHeight,
+      bottom + credits,
+      HANDLE_PX,
+      side ? SIDE_TOP_GAP_PX : undefined,
+    );
   };
 
   let drag = null;

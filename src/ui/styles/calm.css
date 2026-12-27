@@ -207,7 +207,8 @@
 
 /* Phone: the language button sits at the top right and covered the hint's
    close button, so the hint stops short of it (UX review 2026-12-13). */
-@media (max-width: 720px) {
+@media (max-width: 720px),
+  (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
   html[dir='ltr'] .click-hint,
   html:not([dir='rtl']) .click-hint {
     max-width: calc(100% - 112px - 56px);
@@ -260,7 +261,8 @@ body.gnss-replaying .gnss-note {
   display: none;
 }
 /* Phone: its place is in mobile-shell.css. */
-@media (max-width: 720px) {
+@media (max-width: 720px),
+  (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
   body:has(#click-hint:not([hidden])) .gnss-note {
     display: none;
   }

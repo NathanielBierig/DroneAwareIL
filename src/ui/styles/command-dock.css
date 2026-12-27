@@ -264,7 +264,8 @@ body.ui-clean-view #gev-credits {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px),
+  (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
   #command-dock {
     bottom: calc(8px + var(--world-timeline-lift, 0px));
   }

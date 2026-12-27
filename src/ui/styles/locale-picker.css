@@ -247,7 +247,8 @@ body.ui-clean-view #corner-actions {
   }
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 767.98px),
+  (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
   /* Phone: the corner beside the dock, clear of the attribution above it.
      There is room for one button across, so the chip stacks on the globe. */
   #corner-actions {

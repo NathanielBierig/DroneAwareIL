@@ -1392,6 +1392,12 @@ each side's panels from the DOM; `PanelChrome` remains the disclosure owner.
 
 ## Phone layout
 
+A phone is a narrow window, or a touch screen at most 960px wide and 500px high
+(a phone held sideways). `src/config/phone.js` holds the rule and the style
+sheets repeat it. Held sideways, the conditions sheet stands on the right with
+its three heights, and the hint, replay banner and map cards keep to the map's
+side. A mouse window and a tablet keep the desktop layout.
+
 The phone logo is 58px wide (about 39px high), aligned with the top controls.
 The shared contact picker preserves exact picks. For a coarse primary pointer
 that misses onto the map surface, it searches at most eight hits in a 14px square
