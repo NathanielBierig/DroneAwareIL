@@ -5,6 +5,7 @@ import {
   featuredDateText,
   recentDateText,
 } from '../layers/gnss/recentDayText.js';
+import { BANNER_SPACE_EVENT } from './sideCards.js';
 
 /**
  * The map banner that says a recorded day is on screen, so replayed cells can
@@ -63,6 +64,8 @@ function reserveBannerSpace(banner) {
     if (bottom > 0)
       style.setProperty('--replay-banner-space', `${Math.ceil(bottom) + 8}px`);
     else style.removeProperty('--replay-banner-space');
+    // The popups moved with it, so they check the clicked point again.
+    doc.dispatchEvent?.(new view.Event(BANNER_SPACE_EVENT));
   };
   // Size changes: showing, hiding, new words, a narrower window.
   const observer = new view.ResizeObserver(measure);

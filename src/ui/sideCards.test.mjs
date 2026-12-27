@@ -2,7 +2,7 @@ import '../testSupport/registerDom.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { coversPoint, createSideCards, sideCardParts } from './sideCards.js';
+import { coversPoint, createSideCards, sideCardParts, BANNER_SPACE_EVENT } from './sideCards.js';
 
 const zoneCard = {
   id: 'drone-airspace-card:official:1',
@@ -212,6 +212,30 @@ test('the cards move aside when they would cover the clicked point', () => {
     tapMap(400, 500);
     host.setEntries('drone-airspace', [longCard]);
     assert.equal(find('#side-cards').dataset.place, '');
+  } finally {
+    HTMLElement.prototype.getBoundingClientRect = original;
+  }
+});
+
+test('cards check the clicked point again when the REPLAY banner moves them (issue 84)', () => {
+  const card = { left: 300, right: 600, top: 89, bottom: 141, width: 300, height: 52 };
+  let bannerShown = false;
+  const { host, tapMap } = timed();
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = function () {
+    if (this.parentElement?.dataset.place) return { ...card, top: 500, bottom: 552 };
+    return bannerShown ? card : { ...card, top: 12, bottom: 64 };
+  };
+  try {
+    tapMap(400, 108);
+    host.setEntries('drone-airspace', [longCard]);
+    assert.equal(find('#side-cards').dataset.place, '');
+    bannerShown = true;
+    document.dispatchEvent(new Event(BANNER_SPACE_EVENT));
+    assert.notEqual(find('#side-cards').dataset.place, '', 'moved off the point');
+    bannerShown = false;
+    document.dispatchEvent(new Event(BANNER_SPACE_EVENT));
+    assert.equal(find('#side-cards').dataset.place, '', 'and back');
   } finally {
     HTMLElement.prototype.getBoundingClientRect = original;
   }

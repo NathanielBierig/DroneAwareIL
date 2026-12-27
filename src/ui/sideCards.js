@@ -18,6 +18,8 @@ import { t } from '../i18n/index.js';
  * aside when they would cover the clicked point.
  */
 
+/** Sent on the document when the REPLAY banner moves the column (replayBanner.js). */
+export const BANNER_SPACE_EVENT = 'gev:replay-banner-space';
 /** How long a new card stays open before it shrinks to its title line. */
 export const SIDE_CARD_COLLAPSE_MS = 7000;
 /** A card published this soon after a click on the map was asked for again. */
@@ -130,6 +132,8 @@ export function createSideCards({
   function watchMap() {
     const listen = (type, fn) =>
       doc.addEventListener(type, fn, { capture: true, passive: true });
+    // The column moved down or back up: keep the clicked point clear (issue 84).
+    listen(BANNER_SPACE_EVENT, place);
     listen('pointerdown', (event) => {
       press = onMap(event) ? { x: event.clientX, y: event.clientY } : null;
       if (press) collapseAll();

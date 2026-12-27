@@ -132,7 +132,13 @@ test('the card note sits in the conditions sidebar, hidden until a replay, with 
 test('the banner publishes where it ends, for the popups under it (issue 84)', () => {
   const style = new Map();
   let observed = null;
+  const sent = [];
   const view = {
+    Event: class {
+      constructor(type) {
+        this.type = type;
+      }
+    },
     ResizeObserver: class {
       constructor(fn) {
         observed = fn;
@@ -150,6 +156,7 @@ test('the banner publishes where it ends, for the popups under it (issue 84)', (
     ...fakeBanner(),
     ownerDocument: {
       defaultView: view,
+      dispatchEvent: (event) => sent.push(event.type),
       documentElement: {
         style: {
           setProperty: (name, value) => style.set(name, value),
@@ -170,6 +177,7 @@ test('the banner publishes where it ends, for the popups under it (issue 84)', (
   layer.emit(null);
   observed();
   assert.equal(style.has('--replay-banner-space'), false);
+  assert.deepEqual(sent, Array(3).fill('gev:replay-banner-space'));
   stop();
   assert.equal(observed, null);
   assert.equal(layer.hasListener(), false);
