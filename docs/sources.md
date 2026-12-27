@@ -77,6 +77,9 @@ Read-only research. Nothing here is downloaded into the repo; each entry is cite
 | FAA GNSS Interference Resource Guide | https://www.faa.gov/about/office_org/headquarters_offices/avs/offices/afx/afs/afs400/afs410/GNSS/GPS_GNSS_Interference_Resource_Guide.pdf | US government publication | n/a | 2026-11-25 | No: search excerpt only. Not relied on. |
 | mevocopter.com ADS-B integrity guide | https://mevocopter.com/guides/gnss-spoofing-ads-b-integrity/ | n/a | n/a | 2026-11-25 | No. Commercial blog, snippet only, NOT used as evidence. |
 
+## Advisory list recheck (2026-12-27, verified yes)
+Checked: EASA active list (both pages), CZIB list, the full Lebanon, Jordan and Syria bulletin pages, Israeli CAA pamphlet page. No entry was added, withdrawn or revised since 2026-12-13. **Wording corrected:** the Lebanon summary said "advisory text only", but CZIB-2026-06-R3 tells operators not to operate in Lebanon's airspace at any altitude, except to and from Beirut airport with the approach starting and the departure ending over the sea. The Jordan summary now follows its own bulletin rather than the information-note wording. This also corrects the 2026-11-24 row above, written when the bulletins had not been read. Still not read: the Israel information note (not public) and the CAA PDF.
+
 ## Advisory list recheck (2026-12-13, verified yes)
 Checked: EASA active list (both pages), CZIB list, Syria bulletin page, Israeli CAA pamphlet page. The five entries are unchanged (titles, dates, links). The CZIB list now shows revision date 16/11/2026 for Lebanon and Jordan, valid to 31/01/2027; their entries keep the issue date. How to refresh: docs/BRIEFING.md.
 
