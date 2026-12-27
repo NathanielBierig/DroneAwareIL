@@ -1,10 +1,11 @@
 // Published advisories shown in the briefing as context: issuer, publication
-// date, link, a staleness label and what was (not) read. Pure functions; the
+// date, link, its age and what was (not) read. Pure functions; the
 // data is a versioned JSON file (src/data/advisories/advisories.json).
 //
 // Hard rules kept here: every entry is named, dated and sourced (validateAdvisories
-// fails otherwise); a stale advisory is labelled stale, never hidden or shown as
-// current; missing data reads "unavailable", never an empty block that looks like
+// fails otherwise); every entry shows its publication date, age and last check
+// date. No "may be out of date" wording (owner, 2026-12-27): the list is
+// rechecked weekly instead (docs/BRIEFING.md); missing data reads "unavailable", never an empty block that looks like
 // "no advisories"; the block is context only and never feeds the verdict.
 
 import { T, advisorySummary } from './sidebarText.js';
@@ -12,8 +13,6 @@ import { getLocale, msg, t, tn } from './i18nText.js';
 
 const DAY_MS = 86_400_000;
 const MONTH_DAYS = 30.44;
-/** A last check older than this many days is said to be possibly out of date. */
-const CHECK_MAX_DAYS = 7;
 const VERIFIED = Object.freeze({
   'list-page': msg(
     "Title and date are from the issuer's list page; full text not read here.",
@@ -44,14 +43,11 @@ export function staleLabel(published, now) {
   if (days < 60)
     return tn(days, 'published {count} day ago', 'published {count} days ago');
   const months = Math.round(days / MONTH_DAYS);
-  // A full year old or more is flagged, so the label never reads as current.
-  return days >= 365
-    ? tn(
-        months,
-        'published {count} month ago, may be out of date; check the source',
-        'published {count} months ago, may be out of date; check the source',
-      )
-    : tn(months, 'published {count} month ago', 'published {count} months ago');
+  return tn(
+    months,
+    'published {count} month ago',
+    'published {count} months ago',
+  );
 }
 
 /** The same age without "published", for the toggle title: "26 days ago". */
@@ -62,13 +58,7 @@ export function ageWords(published, now) {
   if (days <= 0) return t('today');
   if (days < 60) return tn(days, '{count} day ago', '{count} days ago');
   const months = Math.round(days / MONTH_DAYS);
-  return days >= 365
-    ? tn(
-        months,
-        '{count} month ago, may be out of date; check the source',
-        '{count} months ago, may be out of date; check the source',
-      )
-    : tn(months, '{count} month ago', '{count} months ago');
+  return tn(months, '{count} month ago', '{count} months ago');
 }
 
 /** Problems found in an advisory file; an empty list means it is valid. */
@@ -154,19 +144,6 @@ export function advisoriesCheckedOn(data) {
   return dates.length ? dates.sort().at(-1) : null;
 }
 
-/**
- * The note shown when the list was last checked over a week ago. The oldest
- * check date counts, so one entry left unchecked is not hidden by the others.
- */
-function outdatedNote(rows, now) {
-  const [oldest] = rows
-    .map((row) => String(row.accessed))
-    .sort((a, b) => (Date.parse(a) || 0) - (Date.parse(b) || 0));
-  const days = Math.floor((now - Date.parse(oldest)) / DAY_MS);
-  if (days <= CHECK_MAX_DAYS) return '';
-  return `<p class="notice" role="note">${esc(t("These advisories may be out of date: last checked {date}. See the issuers' pages for the latest.", { date: oldest }))}</p>`;
-}
-
 const CONTEXT_ONLY = msg(
   'Advisories are context only and do not change the verdict above.',
 );
@@ -178,7 +155,7 @@ export function latestAdvisoryHtml(data, now) {
   const latest = latestAdvisory(rows);
   if (!latest)
     return `<section class="zones latest-advisory" aria-labelledby="latest-advisory-h">${heading}<p>${esc(t('Advisories are unavailable right now. Nothing can be said about published advisories here.'))}</p></section>`;
-  return `<section class="zones latest-advisory" aria-labelledby="latest-advisory-h">${heading}${outdatedNote(rows, now)}<ul class="zone-list">${lineItem(latest)}</ul><p class="evidence">${esc(t(CONTEXT_ONLY))}</p></section>`;
+  return `<section class="zones latest-advisory" aria-labelledby="latest-advisory-h">${heading}<ul class="zone-list">${lineItem(latest)}</ul><p class="evidence">${esc(t(CONTEXT_ONLY))}</p></section>`;
 }
 
 /** The briefing's "Published advisories" toggle, closed by default (issue 18). */
