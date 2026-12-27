@@ -11,6 +11,19 @@ export const BRIEF_AT_EVENT = 'region:brief-at';
 export const GO_TO_EVENT = 'region:go-to';
 
 /**
+ * The briefing form was sent. Only a person pressing Brief (or Enter) gives the
+ * submit a `submitter`; code (first load, a language switch, a map click) does
+ * not, and must not move the map.
+ * @param {EventTarget|undefined} win
+ * @param {object|null|undefined} submitter
+ * @param {{lat: number, lon: number}} spot
+ */
+export function goToAskedSpot(win, submitter, { lat, lon }) {
+  if (!submitter) return;
+  win?.dispatchEvent(new CustomEvent(GO_TO_EVENT, { detail: { lat, lon } }));
+}
+
+/**
  * @param {{place: HTMLSelectElement, lat: HTMLInputElement, lon: HTMLInputElement,
  *   form: HTMLFormElement}} els The sidebar's controls.
  * @param {{lat: number, lon: number}|null} spot
@@ -46,17 +59,20 @@ export function hideHintOnFirstClick(win, hint, closeButton = null) {
 export const BRIEF_RENDERED_EVENT = 'briefing:rendered';
 
 /**
- * After a click on the map, scroll the sidebar to the new result once it has
- * been drawn, so the person sees the answer for the spot they clicked. Other
- * briefings (the Brief button, the first one on load) do not scroll.
+ * After a click on the map, a place search or the Brief button, scroll the
+ * sidebar to the new result once it has been drawn, so the person sees the
+ * answer for the spot they asked about. Other briefings (the first one on load,
+ * a language switch) do not scroll.
  * @param {EventTarget} win window-like event target
  * @param {() => {scrollIntoView?: Function}|null} resultEl
  */
 export function scrollResultAfterMapClick(win, resultEl) {
   let pending = false;
-  win.addEventListener(BRIEF_AT_EVENT, () => {
+  const arm = () => {
     pending = true;
-  });
+  };
+  win.addEventListener(BRIEF_AT_EVENT, arm);
+  win.addEventListener(GO_TO_EVENT, arm);
   win.addEventListener(BRIEF_RENDERED_EVENT, () => {
     if (!pending) return;
     pending = false;

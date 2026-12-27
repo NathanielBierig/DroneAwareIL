@@ -26,6 +26,7 @@ import advisoryData from '../data/advisories/advisories.json' with { type: 'json
 import { altitudeOptionsHtml, normalizeAircraftId } from './chips.js';
 import { escapeHtml, renderBriefing } from './render.js';
 import { gnssIndicatorHtml } from './gnssLine.js';
+import { goToAskedSpot } from '../regionSidebar/briefAt.js';
 
 const $ = (id) => document.getElementById(id);
 const CUSTOM = 'custom';
@@ -163,6 +164,7 @@ function setupForm() {
       const p = PLACES.find((x) => x.id === select.value);
       target = { lat: p.lat, lon: p.lon, place: placeName(p) };
     }
+    goToAskedSpot(globalThis.window, event.submitter, target);
     const button = $('go');
     button.disabled = true;
     status.textContent = t('Fetching live data...');
