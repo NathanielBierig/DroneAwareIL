@@ -102,6 +102,24 @@ test('invalid or already cancelled construction fails', () => {
   );
 });
 
+test('a replay starting or ending hides and shows the live planes (issue 83)', async (t) => {
+  const lifetime = new AbortController();
+  t.after(() => lifetime.abort());
+  t.mock.method(console, 'warn', () => {});
+  const catalog = createApplicationCatalog({
+    sources: createStandaloneLayerSources(),
+    signal: lifetime.signal,
+    surface: fixtureSurface(lifetime.signal),
+  });
+  const flights = catalog.get('flights');
+  const gnss = catalog.get('gnss-integrity');
+  assert.equal(flights.getStats().replayHidden, undefined);
+  await gnss.setReplay({ day: '2025-06-13' });
+  assert.equal(flights.getStats().replayHidden, true);
+  await gnss.clearReplay();
+  assert.equal(flights.getStats().replayHidden, undefined);
+});
+
 function fixtureSurface(signal) {
   return createSurfaceServices({
     terrainSource: { getHeights: async () => [] },

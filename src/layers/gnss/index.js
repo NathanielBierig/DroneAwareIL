@@ -799,6 +799,8 @@ export function createGnssIntegrityLayer({
   function showReplayHour() {
     _cells = replayCells(_packs.get(_replay.day), _replay.hour);
     _signature = null;
+    // A hex card open for other data (live, or another hour) closes.
+    if (canExplain()) showHexCard(null);
     if (_fills) render();
   }
 
@@ -811,6 +813,7 @@ export function createGnssIntegrityLayer({
     _replay = null;
     _replayError = false;
     _signature = null;
+    if (wasReplaying && canExplain()) showHexCard(null);
     if (wasReplaying && restoreLive && _fills) expire();
     if (wasReplaying || hadError) notifyReplay();
     return wasReplaying;

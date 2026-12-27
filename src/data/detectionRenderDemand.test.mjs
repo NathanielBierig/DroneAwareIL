@@ -463,8 +463,13 @@ test('aircraft brackets stay prompt because the flights layer holds the render l
     const source = readLayerSource(new URL(file, import.meta.url));
     const enable = /\n([ \t]*)enable\([\s\S]*?\n\1\},/.exec(source)?.[0];
     assert.ok(enable, `${file}: enable() is still identifiable`);
+    // enable() puts the aircraft on through present(), which a replay shares.
+    assert.match(enable, /else present\(viewer\);/, `${file}: enable presents`);
+    const present = /\n([ \t]*)function present\(viewer\)[\s\S]*?\n\1\}/.exec(
+      source,
+    )?.[0];
     assert.match(
-      enable,
+      present,
       /holdContinuousRender\('flights'\)/,
       `${file}: enabling the layer must hold continuous render — detection no longer ` +
       'holds one, so this is what keeps its AIR brackets repainting on a parked scene',

@@ -603,6 +603,9 @@ export class LayerPanel {
         { source },
       );
     }
+    // Live planes are off the map while a recorded day is on it (issue 83).
+    if (stats.replayHidden && layer.enabled)
+      return t('Live planes are hidden during a replay');
     const presentedError = translateFeedError(
       stats.error || stats.lastError || stats.managerRefreshError,
     );

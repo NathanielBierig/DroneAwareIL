@@ -521,13 +521,14 @@ body.mobile-shell .side-replay-menu {
 body.mobile-shell .side-cards {
   top: calc(var(--mobile-top-strip, 40px) + env(safe-area-inset-top, 0px));
 }
-/* A recorded day's banner sits under the top row (mobile-shell.css) and
-   can wrap to a few lines: the cards start under it,
-   so a card never hides that the map shows a recorded day. */
-body.mobile-shell:has(#replay-banner:not([hidden])) .side-cards {
-  top: calc(
-    var(--mobile-top-strip, 40px) + var(--replay-banner-space, 64px) +
-      env(safe-area-inset-top, 0px)
+/* A recorded day's banner can wrap to a few lines: the cards start under it,
+   on desktop and phone, so a card never hides that the map shows a recorded
+   day. `--replay-banner-space` is where the banner ends, measured by
+   ui/replayBanner.js. */
+body:has(#replay-banner:not([hidden])) .side-cards:not([data-place='low']) {
+  top: var(
+    --replay-banner-space,
+    calc(var(--mobile-top-strip, 40px) + 64px + env(safe-area-inset-top, 0px))
   );
 }
 
