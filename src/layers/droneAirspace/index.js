@@ -169,6 +169,12 @@ export function createDroneAirspaceLayer({
     const card = {
       ...buildDroneAirspaceCard(row),
       position: fromDegrees(anchor.lon, anchor.lat),
+      // Closed by the visitor: the zone is no longer selected.
+      onDismiss: () => {
+        _selectedId = null;
+        _selectedCardId = null;
+        _selectedAt = null;
+      },
     };
     _selectedCardId = card.id;
     overlayHost.setEntries(

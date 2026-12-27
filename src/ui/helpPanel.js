@@ -2,6 +2,7 @@ import { getLocale, msg, onLocaleChange, t } from '../i18n/index.js';
 import { GNSS_RECENT_MS, GNSS_VIOLET } from '../layers/gnss/look.js';
 import { droneAirspaceAccent } from '../layers/droneAirspace/cards.js';
 import { AIP_URL, editionLine } from '../data/zones/aipEdition.js';
+import { layersBorrowed, setLayersBorrowed } from './helpLayers.js';
 
 /**
  * The "?" help panel (ticket 20): how to use the map and the briefing, the
@@ -145,6 +146,8 @@ export function renderHelpContent(doc) {
     GNSS_RECENT_MS / 3_600_000,
   );
   const body = el(doc, 'div', 'help-body');
+  // A phone is tapped, and has no side bar (issue 94).
+  const phone = doc.body?.classList.contains('mobile-shell');
 
   const disclaimer = el(doc, 'div', 'help-disclaimer');
   disclaimer.setAttribute('role', 'note');
@@ -183,9 +186,13 @@ export function renderHelpContent(doc) {
         doc,
         'p',
         null,
-        t(
-          'Click anywhere on the map, or search a place in the Conditions sidebar. The sidebar then shows a verdict for that spot, with its reasons.',
-        ),
+        phone
+          ? t(
+              'Tap anywhere on the map, or search a place in the Conditions panel at the bottom of the screen. The panel then shows a verdict for that spot, with its reasons.',
+            )
+          : t(
+              'Click anywhere on the map, or search a place in the Conditions sidebar. The sidebar then shows a verdict for that spot, with its reasons.',
+            ),
       ),
     ),
     section(
@@ -196,7 +203,11 @@ export function renderHelpContent(doc) {
         doc,
         'p',
         'help-note',
-        t('The limits depend on the aircraft you pick in the sidebar.'),
+        phone
+          ? t(
+              'The limits depend on the aircraft you pick in the Conditions panel.',
+            )
+          : t('The limits depend on the aircraft you pick in the sidebar.'),
       ),
     ),
     section(
@@ -244,9 +255,13 @@ export function renderHelpContent(doc) {
         doc,
         'p',
         null,
-        t(
-          'Press the clock button in the side strip (on a phone, History in the bottom bar) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.',
-        ),
+        phone
+          ? t(
+              'Tap History in the bottom bar and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.',
+            )
+          : t(
+              'Press the clock button in the side strip (on a phone, History in the bottom bar) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.',
+            ),
       ),
     ),
     el(doc, 'p', 'help-link-row'),
@@ -408,12 +423,47 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
         !doc.body.classList.contains('mobile-shell') &&
         doc.querySelector(LAYERS_OPEN)
       )
-        doc.querySelector(LAYERS_BUTTON)?.click();
+        borrowLayers();
     }
     panel.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
     button.classList.toggle('is-open', open);
     doc.body.classList.toggle('help-open', open);
+    if (!open) returnLayers();
+  }
+
+  let layersWatch = null;
+
+  function borrowLayers() {
+    const layers = doc.querySelector(LAYERS_BUTTON);
+    if (!layers) return;
+    setLayersBorrowed(true);
+    layers.click();
+    // Opened again by any other way (the F key): that is the visitor's choice.
+    const Observer = globalThis.MutationObserver;
+    const panelEl = doc.getElementById('data-panel');
+    if (!Observer || !panelEl) return;
+    layersWatch = new Observer(() => {
+      if (doc.querySelector(LAYERS_OPEN)) keepLayers();
+    });
+    layersWatch.observe(panelEl, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+  }
+
+  /** The layers panel is the visitor's again, as it is now. */
+  function keepLayers() {
+    setLayersBorrowed(false);
+    layersWatch?.disconnect();
+    layersWatch = null;
+  }
+
+  function returnLayers() {
+    if (!layersBorrowed()) return;
+    keepLayers();
+    if (!doc.querySelector(LAYERS_OPEN))
+      doc.querySelector(LAYERS_BUTTON)?.click();
   }
 
   const onButton = () => setOpen(panel.hidden);
@@ -424,13 +474,23 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
     button.focus({ focusVisible: !(event?.detail > 0) });
   };
   const onKey = (event) => {
-    if (event.key === 'Escape' && !panel.hidden) onClose(event);
+    if (event.key !== 'Escape' || event.defaultPrevented || panel.hidden)
+      return;
+    // An open dialog closes first.
+    if (doc.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    onClose(event);
   };
   // Opening another panel from the strip closes the help.
   const onRail = (event) => {
     if (panel.hidden) return;
-    if (event.target?.closest?.('.gev-panel-rail--left [data-rail-item]'))
-      setOpen(false);
+    const item = event.target?.closest?.(
+      '.gev-panel-rail--left [data-rail-item]',
+    );
+    if (!item) return;
+    // Their own click on Layers opens it: nothing for the help to give back.
+    if (item.getAttribute?.('data-rail-item') === 'data-panel') keepLayers();
+    setOpen(false);
   };
   button.addEventListener('click', onButton);
   close.addEventListener('click', onClose);
@@ -448,6 +508,7 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
 
   return () => {
     stopPulse();
+    keepLayers();
     offLocale?.();
     doc.removeEventListener('keydown', onKey);
     doc.removeEventListener('click', onRail, true);

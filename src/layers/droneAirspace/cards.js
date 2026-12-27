@@ -58,11 +58,6 @@ function altitudeLine(row) {
   return null;
 }
 
-function placeLine(row) {
-  if (row.city && row.state) return `${row.city}, ${row.state}`;
-  return row.city || row.state || null;
-}
-
 /**
  * Build the overlay-host entry for one selected zone. The caller supplies
  * `position` (Cartesian) separately — this model stays JSON-safe for tests.
@@ -71,7 +66,8 @@ function placeLine(row) {
  * @returns {Object} World-overlay entry without `position`.
  */
 export function buildDroneAirspaceCard(row, { now = Date.now() } = {}) {
-  const facts = [row.type ? t(row.type) : row.typeCode].filter(Boolean);
+  // The type is in the title only (issue 93).
+  const facts = [];
   const altitude = altitudeLine(row);
   if (altitude) facts.push(altitude);
   if (row.timesOfUse) facts.push(row.timesOfUse);
@@ -79,9 +75,10 @@ export function buildDroneAirspaceCard(row, { now = Date.now() } = {}) {
   // The popup opens with the first detail only, so the AIP line of an official
   // zone is part of it, on its own line (side-dock.css keeps the break).
   const aipLine = aipSnapshotLine(row);
-  const details = [[facts.join(' · '), aipLine].filter(Boolean).join('\n')];
-  const place = placeLine(row);
-  if (place) details.push(place);
+  const lead = [facts.join(' · '), aipLine].filter(Boolean).join('\n');
+  const details = lead ? [lead] : [];
+  // The town only: the row's `state` is a country code, not a place.
+  if (row.city) details.push(row.city);
   if (row.agency) details.push(zoneSourceText(row.agency, row.name));
   // An official AIP area whose edition may have been replaced says so, on its
   // own line after the CAA wording (issue 52).

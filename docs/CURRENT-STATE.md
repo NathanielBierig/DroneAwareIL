@@ -1332,6 +1332,20 @@ the same exclusive-rail hiding rule as the other readouts.
 The imagery mode row reserves 26px for the 24px buttons and group borders so
 the complete button and inset keyboard-focus outline remain visible.
 
+## Share, popups and help on the map page
+
+Share is the one top-center globe action the page shows: in the edge strip
+under Help on desktop, in the top row beside the language button on a phone. If
+the browser refuses the clipboard, a dialog shows the link to copy by hand.
+
+Escape closes the zone and GNSS popups, after an open dialog, menu, Help, panel
+or tracked aircraft has had the press: one press does one thing. It does nothing
+while typing in a field.
+
+Help gives back the Layers panel it closed, and share links made while it is
+open record that panel as open. On a phone, Help says "tap" and names the
+Conditions panel and the bottom bar.
+
 ## Application shortcuts and shader parameter controls
 
 `ui/input` supplies the bubbling application shortcut listener and generated

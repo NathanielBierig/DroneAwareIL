@@ -260,3 +260,15 @@ test('in a mid-size window the card slides over the layers dock instead of squee
     /padding-left: max\( 16px, min\(calc\(var\(--side-dock-edge, 0px\) \+ 16px\), calc\(100% - 376px\)\) \);/,
   );
 });
+
+test('Escape with a dialog open leaves the card and the press alone', () => {
+  fresh();
+  open();
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('open', '');
+  document.body.append(dialog);
+  const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+  document.dispatchEvent(event);
+  assert.equal(event.defaultPrevented, false);
+  assert.ok(card());
+});

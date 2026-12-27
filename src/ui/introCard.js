@@ -478,7 +478,12 @@ export function bindIntroCard({
   }
 
   function onKey(event) {
-    if (event.key === 'Escape' && !event.defaultPrevented) dismiss();
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    // An open dialog closes first.
+    if (doc.querySelector('dialog[open]')) return;
+    // Taken: the map's popups stay for the next press (issue 91).
+    event.preventDefault();
+    dismiss();
   }
 
   function onOpener(event) {

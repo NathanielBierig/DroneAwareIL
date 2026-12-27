@@ -318,3 +318,72 @@ test('a pinned line shows under the folded title, and only there (owner, 2026-12
   zone.querySelector('.side-card-fold').click();
   assert.equal(pinned.hidden, true);
 });
+
+// Issue 91: Escape closes the popups, after anything that is open over them.
+const pressEscape = (target = document.body) => {
+  const event = new KeyboardEvent('keydown', {
+    key: 'Escape',
+    bubbles: true,
+    cancelable: true,
+  });
+  target.dispatchEvent(event);
+  return event;
+};
+
+test('one Escape closes every popup and is used up; with none it is left alone', () => {
+  const host = fresh();
+  host.setEntries('drone-airspace', [zoneCard]);
+  host.setEntries('gnss-hex', [hexCard]);
+  assert.equal(pressEscape().defaultPrevented, true);
+  assert.deepEqual(host.shown(), []);
+  assert.equal(pressEscape().defaultPrevented, false);
+});
+
+test('Escape waits for an open dialog, a taken press, and typing in a field', () => {
+  const host = fresh();
+  host.setEntries('drone-airspace', [zoneCard]);
+  const field = document.createElement('input');
+  const dialog = document.createElement('dialog');
+  document.body.append(field, dialog);
+
+  assert.equal(pressEscape(field).defaultPrevented, false);
+  dialog.setAttribute('open', '');
+  pressEscape();
+  dialog.removeAttribute('open');
+  // Help, a menu or a panel took the press first.
+  const take = (event) => event.preventDefault();
+  document.addEventListener('keydown', take);
+  pressEscape();
+  document.removeEventListener('keydown', take);
+  assert.equal(host.shown().length, 1);
+});
+
+test('focus inside a popup goes back where it was when Escape closes it', () => {
+  const host = fresh();
+  const before = document.createElement('button');
+  document.body.append(before);
+  host.setEntries('drone-airspace', [zoneCard]);
+  before.focus();
+  const close = document.querySelector('.side-card-close');
+  close.focus();
+  document
+    .getElementById('side-cards')
+    .dispatchEvent(
+      new FocusEvent('focusin', { bubbles: true, relatedTarget: before }),
+    );
+  pressEscape(close);
+  // Not assert.equal: a failing diff of two DOM nodes runs out of memory.
+  assert.ok(document.activeElement === before, 'focus is back');
+});
+
+test('the layer is told when Escape or × dismisses its card', () => {
+  const host = fresh();
+  let told = 0;
+  const card = { ...zoneCard, onDismiss: () => told++ };
+  host.setEntries('drone-airspace', [card]);
+  document.querySelector('.side-card-close').click();
+  assert.equal(told, 1);
+  host.setEntries('drone-airspace', [card]);
+  pressEscape();
+  assert.equal(told, 2);
+});
