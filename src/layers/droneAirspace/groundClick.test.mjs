@@ -214,4 +214,13 @@ test('a zone card is anchored where the zone was clicked, so a big zone whose ce
   await layer.update(viewer);
   const again = published.at(-1)[0];
   assert.ok(Math.hypot(again.position.x - at.x, again.position.y - at.y, again.position.z - at.z) < 1);
+  // Closed by the visitor, no redraw or refresh brings it back.
+  again.onDismiss();
+  const count = published.length;
+  layer.getRowControls().chips[0].onClick();
+  await layer.update(viewer);
+  assert.ok(
+    published.slice(count).every((entries) => entries.length === 0),
+    'the closed card stays closed',
+  );
 });

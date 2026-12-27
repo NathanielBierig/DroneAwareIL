@@ -348,3 +348,15 @@ test('focus inside a popup goes back where it was when Escape closes it', () => 
   // Not assert.equal: a failing diff of two DOM nodes runs out of memory.
   assert.ok(document.activeElement === before, 'focus is back');
 });
+
+test('the layer is told when Escape or × dismisses its card', () => {
+  const host = fresh();
+  let told = 0;
+  const card = { ...zoneCard, onDismiss: () => told++ };
+  host.setEntries('drone-airspace', [card]);
+  document.querySelector('.side-card-close').click();
+  assert.equal(told, 1);
+  host.setEntries('drone-airspace', [card]);
+  pressEscape();
+  assert.equal(told, 2);
+});

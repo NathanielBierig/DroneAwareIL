@@ -171,7 +171,12 @@ export function createSideCards({
     if (doc.querySelector?.('dialog[open]')) return;
     event.preventDefault();
     const hadFocus = column.contains(doc.activeElement);
-    for (const entry of sources.values()) if (entry.visible) entry.entries = [];
+    for (const entry of sources.values()) {
+      if (!entry.visible) continue;
+      const closed = entry.entries;
+      entry.entries = [];
+      closed.forEach(dismissed);
+    }
     render();
     if (!hadFocus) return;
     let back = focusBefore?.isConnected ? focusBefore : null;
@@ -206,6 +211,10 @@ export function createSideCards({
     doc.body.appendChild(column);
     return column;
   }
+
+  /** Tell the card's layer the visitor closed it, so it does not publish it
+   * again on its next redraw or refresh. */
+  const dismissed = (card) => card?.onDismiss?.();
 
   function cardElement(sourceId, parts) {
     const key = `${sourceId} ${parts.id}`;
@@ -278,8 +287,11 @@ export function createSideCards({
     close.addEventListener('click', () => {
       // Hide this card until its layer publishes a new one (another click).
       const entry = sources.get(sourceId);
-      if (entry)
-        entry.entries = entry.entries.filter((e) => String(e.id) !== parts.id);
+      if (entry) {
+        const closed = entry.entries.find((e) => String(e.id) === parts.id);
+        entry.entries = entry.entries.filter((e) => e !== closed);
+        dismissed(closed);
+      }
       forget(key);
       render();
     });

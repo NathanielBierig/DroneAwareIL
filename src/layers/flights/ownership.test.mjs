@@ -684,3 +684,26 @@ test("a type lookup overrides the feed's type and fills the type name", async ()
   assert.equal(next.klass, 'airliner');
   flightState.lifetime.abort();
 });
+
+test('Escape with a dialog open keeps the tracked aircraft (issue 91)', () => {
+  const before = globalThis.document;
+  globalThis.document = { querySelector: () => ({}) };
+  try {
+    const flightState = { _trackedIcao: 'abc123' };
+    const tracking = createTracking({
+      flightState,
+      services: services(),
+      parts: {},
+      layer: {},
+    });
+    let taken = false;
+    tracking._onKeyDown({
+      key: 'Escape',
+      preventDefault: () => (taken = true),
+    });
+    assert.equal(taken, false);
+    assert.equal(flightState._trackedIcao, 'abc123');
+  } finally {
+    globalThis.document = before;
+  }
+});
