@@ -167,6 +167,13 @@ test('advisories never claim a closure the sources do not state', () => {
   assert.doesNotMatch(text, /airspace is closed|no-fly|prohibited from flying/);
 });
 
+test('the Lebanon summary says not to operate, as CZIB-2026-06-R3 does', () => {
+  // Recheck 2026-12-27: it said "advisory text only", which understated it.
+  const lebanon = advisoryData.entries.find((e) => e.country === 'LB');
+  assert.match(lebanon.summary, /not to operate in Lebanon's airspace at any altitude, except to and from Beirut/);
+  assert.match(lebanon.summaryHe, /לא לטוס/);
+});
+
 // Issue 32: a last check over 7 days old is said plainly in the side bar.
 test('a check over 7 days old adds a "may be out of date" note under the latest advisory', () => {
   const html = (ago) => latestAdvisoryHtml(data([entry({ accessed: daysAgo(ago) })]), NOW);
