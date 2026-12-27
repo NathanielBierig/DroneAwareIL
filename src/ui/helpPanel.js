@@ -2,6 +2,7 @@ import { getLocale, msg, onLocaleChange, t } from '../i18n/index.js';
 import { GNSS_RECENT_MS, GNSS_VIOLET } from '../layers/gnss/look.js';
 import { droneAirspaceAccent } from '../layers/droneAirspace/cards.js';
 import { AIP_URL, editionLine } from '../data/zones/aipEdition.js';
+import { layersBorrowed, setLayersBorrowed } from './helpLayers.js';
 
 /**
  * The "?" help panel (ticket 20): how to use the map and the briefing, the
@@ -408,12 +409,47 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
         !doc.body.classList.contains('mobile-shell') &&
         doc.querySelector(LAYERS_OPEN)
       )
-        doc.querySelector(LAYERS_BUTTON)?.click();
+        borrowLayers();
     }
     panel.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
     button.classList.toggle('is-open', open);
     doc.body.classList.toggle('help-open', open);
+    if (!open) returnLayers();
+  }
+
+  let layersWatch = null;
+
+  function borrowLayers() {
+    const layers = doc.querySelector(LAYERS_BUTTON);
+    if (!layers) return;
+    setLayersBorrowed(true);
+    layers.click();
+    // Opened again by any other way (the F key): that is the visitor's choice.
+    const Observer = globalThis.MutationObserver;
+    const panelEl = doc.getElementById('data-panel');
+    if (!Observer || !panelEl) return;
+    layersWatch = new Observer(() => {
+      if (doc.querySelector(LAYERS_OPEN)) keepLayers();
+    });
+    layersWatch.observe(panelEl, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+  }
+
+  /** The layers panel is the visitor's again, as it is now. */
+  function keepLayers() {
+    setLayersBorrowed(false);
+    layersWatch?.disconnect();
+    layersWatch = null;
+  }
+
+  function returnLayers() {
+    if (!layersBorrowed()) return;
+    keepLayers();
+    if (!doc.querySelector(LAYERS_OPEN))
+      doc.querySelector(LAYERS_BUTTON)?.click();
   }
 
   const onButton = () => setOpen(panel.hidden);
@@ -434,8 +470,13 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
   // Opening another panel from the strip closes the help.
   const onRail = (event) => {
     if (panel.hidden) return;
-    if (event.target?.closest?.('.gev-panel-rail--left [data-rail-item]'))
-      setOpen(false);
+    const item = event.target?.closest?.(
+      '.gev-panel-rail--left [data-rail-item]',
+    );
+    if (!item) return;
+    // Their own click on Layers opens it: nothing for the help to give back.
+    if (item.getAttribute?.('data-rail-item') === 'data-panel') keepLayers();
+    setOpen(false);
   };
   button.addEventListener('click', onButton);
   close.addEventListener('click', onClose);
@@ -453,6 +494,7 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
 
   return () => {
     stopPulse();
+    keepLayers();
     offLocale?.();
     doc.removeEventListener('keydown', onKey);
     doc.removeEventListener('click', onRail, true);
