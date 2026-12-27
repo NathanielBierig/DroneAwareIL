@@ -69,7 +69,7 @@ its distance-aware zoom, collision handling and minimum/maximum distance limits.
 Fine-pointer desktop mouse and trackpad sensitivity is unchanged.
 
 The Israel map's region lock (`src/app/regionCameraLock.js`) also keeps the
-camera at least 200 m up, where OpenStreetMap's deepest tiles (level 19) are
+camera at least 200 m above the ground, where OpenStreetMap's deepest tiles (level 19) are
 still sharp: wheel, pinch and follow zoom stop there (a followed plane, 200 m
 from it), and a shared link or flight that ends lower is lifted to it.
 

@@ -35,8 +35,9 @@ export function installRegionCameraLock(camera, { box = lockBox() } = {}) {
   };
   controls.enableTilt = false;
   if ('keepEarthFramed' in controls) controls.keepEarthFramed = false;
-  // The floor: wheel and pinch stop there, and `enforce` lifts a shared link
-  // or a flight that ends below it.
+  // The floor, above the ground: Cesium measures it from the terrain, so wheel
+  // and pinch stop there and a view that ends lower is lifted. `enforce` must
+  // not repeat it: pose heights are above the ellipsoid, not the ground.
   controls.minDistance = LOCK_MIN_HEIGHT_M;
   controls.maxDistance = maxHeight;
 
@@ -46,7 +47,7 @@ export function installRegionCameraLock(camera, { box = lockBox() } = {}) {
     const pose = camera.pose();
     if (!pose.frameIsIdentity) return;
     const height = Number.isFinite(pose.height)
-      ? Math.max(LOCK_MIN_HEIGHT_M, Math.min(pose.height, maxHeight))
+      ? Math.min(pose.height, maxHeight)
       : maxHeight;
     const spot = clampToLockBox(
       pose.lat,

@@ -13,7 +13,7 @@ import {
 export const LOCK_MARGIN_DEG = 0.3;
 
 /**
- * Lowest the camera may go, in metres (issue 98). OpenStreetMap's deepest
+ * Lowest the camera may go, in metres above the ground (issue 98). OpenStreetMap's deepest
  * tiles (level 19) are about 0.25 m a pixel here, and lower than this only
  * stretches them into a blur. Measured 2026-12-27: they load at this height
  * and are drawn at 0.8 (laptop), 0.9 (phone) and 1.2 (1920x1080) screen

@@ -108,13 +108,14 @@ test('zooming in stops while the street tiles are still sharp (issue 98)', () =>
   assert.equal(f.controls.minDistance, LOCK_MIN_HEIGHT_M, 'wheel and pinch');
 });
 
-test('a shared link, a flight or a command below the floor is lifted to it', () => {
+test('the floor is measured from the ground, so the lock never lifts by height', () => {
+  // Pose heights are above the ellipsoid, and the Dead Sea's ground is about
+  // 414 m under it: a camera 200 m over that ground reads as -214. The
+  // controller's `minDistance` is what Cesium measures from the terrain.
   const f = fakeCamera();
   installRegionCameraLock(f.camera);
-  f.move({ lat: 32.1, lon: 34.8, height: 5 }, 'moveEnd');
-  assert.equal(f.pose().height, LOCK_MIN_HEIGHT_M);
-  assert.equal(f.pose().lat, 32.1);
-  assert.equal(f.pose().lon, 34.8);
+  f.move({ lat: 31.5, lon: 35.47, height: -214 }, 'moveEnd');
+  assert.equal(f.views.length, 0);
 });
 
 test('zooming out off-centre ends over Israel, not in a corner of the box', () => {
