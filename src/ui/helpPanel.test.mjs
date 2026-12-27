@@ -169,10 +169,11 @@ test('the help key matches the map key for thin and empty hexes', () => {
   // UX review 2026-12-13: help said "Nothing drawn" while the map and its key
   // draw faint outlines for those hexes.
   fresh();
-  bindHelpPanel();
+  const stop = bindHelpPanel();
   document.getElementById('side-help-button').click();
   assert.match(text(), /Empty: not enough aircraft\. Not the same as clear\./);
   assert.doesNotMatch(text(), /Nothing drawn/);
+  stop();
 });
 
 test('the help names the AIP edition behind the official zones, with the official link', () => {
@@ -269,4 +270,28 @@ test('Hebrew: the verdict words match the conditions card (issue 66)', () => {
   } finally {
     setLocale('en');
   }
+});
+
+test('Escape that something else took, or an open dialog, leaves the help open', () => {
+  fresh();
+  const stop = bindHelpPanel();
+  const panel = document.getElementById('side-help-panel');
+  document.getElementById('side-help-button').click();
+  const press = () => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    });
+    document.dispatchEvent(event);
+    return event;
+  };
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('open', '');
+  document.body.append(dialog);
+  assert.equal(press().defaultPrevented, false);
+  assert.equal(panel.hidden, false);
+  dialog.remove();
+  assert.equal(press().defaultPrevented, true);
+  assert.equal(panel.hidden, true);
+  stop();
 });

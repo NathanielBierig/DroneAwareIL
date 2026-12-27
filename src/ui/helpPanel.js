@@ -424,7 +424,12 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
     button.focus({ focusVisible: !(event?.detail > 0) });
   };
   const onKey = (event) => {
-    if (event.key === 'Escape' && !panel.hidden) onClose(event);
+    if (event.key !== 'Escape' || event.defaultPrevented || panel.hidden)
+      return;
+    // An open dialog closes first.
+    if (doc.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    onClose(event);
   };
   // Opening another panel from the strip closes the help.
   const onRail = (event) => {

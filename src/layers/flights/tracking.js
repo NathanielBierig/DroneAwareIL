@@ -1070,7 +1070,8 @@ export function createTracking({
    */
 
   function _onKeyDown(e) {
-    if (e.key === 'Escape' && flightState._trackedIcao) {
+    if (e.key === 'Escape' && !e.defaultPrevented && flightState._trackedIcao) {
+      e.preventDefault?.();
       _cancelPendingTrackingRestore();
       _clearTracking(false, { origin: 'user' });
     }

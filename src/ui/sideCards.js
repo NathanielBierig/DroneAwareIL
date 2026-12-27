@@ -15,7 +15,7 @@ import { t } from '../i18n/index.js';
  * shrinks to the title line, and a click on the title opens it in full. A card's
  * `pinned` line (an official zone's AIP line) stays under the folded title. All
  * lines stay in the page (the official AIP wording included). The cards move
- * aside when they would cover the clicked point.
+ * aside when they would cover the clicked point. Escape closes them (issue 91).
  */
 
 /** How long a new card stays open before it shrinks to its title line. */
@@ -41,6 +41,9 @@ export function coversPoint(rects, point, pad = POINT_PAD_PX) {
       point.y <= r.bottom + pad,
   );
 }
+
+/** A field where Escape belongs to the typing, not to the cards. */
+const FIELD = 'input, textarea, select, [contenteditable]';
 
 /** A CSS colour string for the card's edge, or null. */
 const cssAccent = (accent) =>
@@ -155,6 +158,31 @@ export function createSideCards({
   // Listening from the start: the click that makes the first card counts.
   if (doc) watchMap();
 
+  /** Where focus was before it moved into the cards. */
+  let focusBefore = null;
+
+  /** Escape closes every card on show. Dialogs, menus, Help and panels act
+   * first: they listen below the window and prevent the default, so one press
+   * does one thing. */
+  function onEscape(event) {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (!column?.isConnected || column.hidden) return;
+    if (event.target?.matches?.(FIELD)) return;
+    if (doc.querySelector?.('dialog[open]')) return;
+    event.preventDefault();
+    const hadFocus = column.contains(doc.activeElement);
+    for (const entry of sources.values()) if (entry.visible) entry.entries = [];
+    render();
+    if (!hadFocus) return;
+    let back = focusBefore?.isConnected ? focusBefore : null;
+    if (!back) {
+      back = doc.getElementById?.('cesiumContainer');
+      back?.setAttribute('tabindex', '-1');
+    }
+    back?.focus({ preventScroll: true });
+  }
+  (doc?.defaultView ?? doc)?.addEventListener('keydown', onEscape);
+
   const slot = (sourceId) => {
     let entry = sources.get(sourceId);
     if (!entry) {
@@ -171,6 +199,10 @@ export function createSideCards({
     column.className = 'side-cards';
     column.setAttribute('aria-live', 'polite');
     column.hidden = true;
+    column.addEventListener?.('focusin', (event) => {
+      if (event.relatedTarget && !column.contains(event.relatedTarget))
+        focusBefore = event.relatedTarget;
+    });
     doc.body.appendChild(column);
     return column;
   }

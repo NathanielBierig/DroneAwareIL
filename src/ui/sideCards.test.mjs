@@ -7,7 +7,11 @@ import { coversPoint, createSideCards, sideCardParts } from './sideCards.js';
 const zoneCard = {
   id: 'drone-airspace-card:official:1',
   title: 'Official restriction (AIP Israel, CAA) · LLP19',
-  details: ['Below 120 m', 'Source: AIP Israel. Consult NOTAM', 'Informational only · not for flight planning'],
+  details: [
+    'Below 120 m',
+    'Source: AIP Israel. Consult NOTAM',
+    'Informational only · not for flight planning',
+  ],
   accent: '#ff3b30',
 };
 const hexCard = {
@@ -29,13 +33,20 @@ test('a card shows its title and every detail line, beside the dock, not on the 
   assert.ok(column, 'the column is made on first use');
   assert.equal(column.hidden, false);
   const card = column.querySelector('.side-card');
-  assert.equal(card.querySelector('.side-card-title').textContent, zoneCard.title);
+  assert.equal(
+    card.querySelector('.side-card-title').textContent,
+    zoneCard.title,
+  );
   assert.deepEqual(
     [...card.querySelectorAll('.side-card-detail')].map((p) => p.textContent),
     zoneCard.details,
   );
   assert.match(card.getAttribute('style') ?? '', /#ff3b30/);
-  assert.equal(host.hitTest(10, 10), null, 'a map click never lands on a side card');
+  assert.equal(
+    host.hitTest(10, 10),
+    null,
+    'a map click never lands on a side card',
+  );
 });
 
 test('the zone card and the hex card stack, each in its own slot', () => {
@@ -47,7 +58,10 @@ test('the zone card and the hex card stack, each in its own slot', () => {
     ['drone-airspace', 'gnss-hex'],
   );
   host.setEntries('drone-airspace', []);
-  assert.deepEqual(host.shown().map((c) => c.id), [hexCard.id]);
+  assert.deepEqual(
+    host.shown().map((c) => c.id),
+    [hexCard.id],
+  );
   host.clearSource('gnss-hex');
   assert.equal(document.getElementById('side-cards').hidden, true);
 });
@@ -76,11 +90,17 @@ test('blank detail lines are dropped and text is never read as markup', () => {
   const host = fresh();
   host.setEntries('gnss-hex', [{ ...hexCard, title: '<b>x</b>' }]);
   assert.equal(document.querySelector('.side-card-title b'), null);
-  assert.equal(document.querySelector('.side-card-title').textContent, '<b>x</b>');
+  assert.equal(
+    document.querySelector('.side-card-title').textContent,
+    '<b>x</b>',
+  );
 });
 
 // Issue 43: two cards stacked down the middle of a narrow map were in the way.
-const css = readFileSync(new URL('./styles/side-dock.css', import.meta.url), 'utf8');
+const css = readFileSync(
+  new URL('./styles/side-dock.css', import.meta.url),
+  'utf8',
+);
 const rule = (selector) => {
   const start = css.indexOf(`\n${selector} {`);
   assert.notEqual(start, -1, `no rule for ${selector}`);
@@ -99,14 +119,21 @@ test('cards sit side by side along the top of the map, wrapping when it is narro
 });
 
 test('in Hebrew the cards still start at the left, and read right to left', () => {
-  assert.match(rule("html[dir='rtl'] .side-cards"), /flex-direction: row-reverse;/);
+  assert.match(
+    rule("html[dir='rtl'] .side-cards"),
+    /flex-direction: row-reverse;/,
+  );
 });
 
 // Issue 51: the cards are compact, shrink by themselves, and never sit on the
 // clicked point.
 const longCard = {
   ...zoneCard,
-  details: ['Below 120 m', 'Source: AIP Israel. Consult NOTAM', 'Informational only'],
+  details: [
+    'Below 120 m',
+    'Source: AIP Israel. Consult NOTAM',
+    'Informational only',
+  ],
 };
 
 function timed() {
@@ -124,7 +151,9 @@ function timed() {
     now: () => clock,
   });
   const pointer = (type, x, y) =>
-    map.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
+    map.dispatchEvent(
+      new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }),
+    );
   return {
     host,
     tapMap(x = 500, y = 400) {
@@ -154,7 +183,11 @@ test('a new card shows the title and key fact; More reveals the rest, AIP wordin
   host.setEntries('drone-airspace', [longCard]);
   assert.equal(mode(), 'open');
   assert.deepEqual(shownLines(), ['Below 120 m']);
-  assert.equal(document.querySelectorAll('.side-card-detail').length, 3, 'nothing is removed');
+  assert.equal(
+    document.querySelectorAll('.side-card-detail').length,
+    3,
+    'nothing is removed',
+  );
   find('.side-card-more').click();
   assert.deepEqual(shownLines(), longCard.details);
   assert.equal(find('.side-card-more').getAttribute('aria-expanded'), 'true');
@@ -194,9 +227,20 @@ test('clicking the same spot again opens its card again', () => {
 });
 
 test('the cards move aside when they would cover the clicked point', () => {
-  const card = { left: 300, right: 600, top: 12, bottom: 100, width: 300, height: 88 };
+  const card = {
+    left: 300,
+    right: 600,
+    top: 12,
+    bottom: 100,
+    width: 300,
+    height: 88,
+  };
   assert.equal(coversPoint([card], { x: 400, y: 50 }), true);
-  assert.equal(coversPoint([card], { x: 620, y: 50 }), true, 'the reticle needs room too');
+  assert.equal(
+    coversPoint([card], { x: 620, y: 50 }),
+    true,
+    'the reticle needs room too',
+  );
   assert.equal(coversPoint([card], { x: 400, y: 400 }), false);
 
   const { host, tapMap } = timed();
@@ -228,7 +272,9 @@ test('the AIP line and link stay readable, and a folded title keeps two lines (i
 test('a pinned line shows under the folded title, and only there (owner, 2026-12-25)', () => {
   const host = fresh();
   const line = 'AIP snapshot, AMDT 002/2026. Consult NOTAM.';
-  host.setEntries('drone-airspace', [{ ...zoneCard, details: [`Prohibited\n${line}`, 'more'], pinned: line }]);
+  host.setEntries('drone-airspace', [
+    { ...zoneCard, details: [`Prohibited\n${line}`, 'more'], pinned: line },
+  ]);
   host.setEntries('gnss-hex', [hexCard]);
   const [zone, hex] = document.querySelectorAll('.side-card');
   const pinned = zone.querySelector('.side-card-pinned');
@@ -237,7 +283,68 @@ test('a pinned line shows under the folded title, and only there (owner, 2026-12
   assert.equal(zone.dataset.mode, 'collapsed');
   assert.equal(pinned.hidden, false);
   assert.equal(pinned.textContent, line);
-  assert.equal(hex.querySelector('.side-card-pinned'), null, 'other cards have none');
+  assert.equal(
+    hex.querySelector('.side-card-pinned'),
+    null,
+    'other cards have none',
+  );
   zone.querySelector('.side-card-fold').click();
   assert.equal(pinned.hidden, true);
+});
+
+// Issue 91: Escape closes the popups, after anything that is open over them.
+const pressEscape = (target = document.body) => {
+  const event = new KeyboardEvent('keydown', {
+    key: 'Escape',
+    bubbles: true,
+    cancelable: true,
+  });
+  target.dispatchEvent(event);
+  return event;
+};
+
+test('one Escape closes every popup and is used up; with none it is left alone', () => {
+  const host = fresh();
+  host.setEntries('drone-airspace', [zoneCard]);
+  host.setEntries('gnss-hex', [hexCard]);
+  assert.equal(pressEscape().defaultPrevented, true);
+  assert.deepEqual(host.shown(), []);
+  assert.equal(pressEscape().defaultPrevented, false);
+});
+
+test('Escape waits for an open dialog, a taken press, and typing in a field', () => {
+  const host = fresh();
+  host.setEntries('drone-airspace', [zoneCard]);
+  const field = document.createElement('input');
+  const dialog = document.createElement('dialog');
+  document.body.append(field, dialog);
+
+  assert.equal(pressEscape(field).defaultPrevented, false);
+  dialog.setAttribute('open', '');
+  pressEscape();
+  dialog.removeAttribute('open');
+  // Help, a menu or a panel took the press first.
+  const take = (event) => event.preventDefault();
+  document.addEventListener('keydown', take);
+  pressEscape();
+  document.removeEventListener('keydown', take);
+  assert.equal(host.shown().length, 1);
+});
+
+test('focus inside a popup goes back where it was when Escape closes it', () => {
+  const host = fresh();
+  const before = document.createElement('button');
+  document.body.append(before);
+  host.setEntries('drone-airspace', [zoneCard]);
+  before.focus();
+  const close = document.querySelector('.side-card-close');
+  close.focus();
+  document
+    .getElementById('side-cards')
+    .dispatchEvent(
+      new FocusEvent('focusin', { bubbles: true, relatedTarget: before }),
+    );
+  pressEscape(close);
+  // Not assert.equal: a failing diff of two DOM nodes runs out of memory.
+  assert.ok(document.activeElement === before, 'focus is back');
 });
