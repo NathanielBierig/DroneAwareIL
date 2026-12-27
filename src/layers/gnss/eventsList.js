@@ -2,7 +2,8 @@
 // events.js, over the server's last 24 hours (live) or a replayed day.
 // Interference indicators, not a diagnosis; no events is not a clearance.
 import { formatNumber, getLocale, t, tn } from '../../i18n/index.js';
-import { findEvents } from './events.js';
+import { checkedHours, findEvents } from './events.js';
+import { REPLAY_HOURS } from './replay.js';
 import { GNSS_RECENT_MS } from './look.js';
 
 /** The last 24 hours change slowly: ask the server this often at most. */
@@ -52,6 +53,37 @@ const eventText = (event) =>
   ]
     .filter(Boolean)
     .join(' · ');
+
+/**
+ * The line for a day with no event. It claims only the hours that had enough
+ * aircraft to be checked: no data is never "no event".
+ */
+function noEventText(pack, replayed) {
+  const checked = checkedHours(pack);
+  if (!checked)
+    return t(
+      'Not enough aircraft to say anything here. Not the same as clear.',
+    );
+  if (checked < REPLAY_HOURS) {
+    const params = { count: formatNumber(checked) };
+    return replayed
+      ? t(
+          'No widespread event found in the hours checked ({count} of 24). The map may still show flagged hexes. This is not the same as clear.',
+          params,
+        )
+      : t(
+          'No widespread event found in the hours checked ({count} of 24). The map may still show flagged hexes. Not a clearance.',
+          params,
+        );
+  }
+  return replayed
+    ? t(
+        'No widespread event found on this day. The map may still show flagged hexes. This is not the same as clear.',
+      )
+    : t(
+        'No widespread event in the last 24 h. The map may still show flagged hexes. Not a clearance.',
+      );
+}
 
 /** When a live event's last hour ended, or null on a recorded day. */
 const endedAt = (event, pack) =>
@@ -137,9 +169,7 @@ export function createEventsList({
       if (!events.length)
         items.push({
           id: 'gnss-events-none',
-          text: replayed
-            ? t('No events found. This is not the same as clear.')
-            : t('No events in the last 24 h. Not a clearance.'),
+          text: noEventText(pack, Boolean(replayed)),
           disabled: true,
         });
       return {

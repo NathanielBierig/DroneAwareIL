@@ -401,3 +401,18 @@ test('the layer source line is at least 11 px and not dim grey', () => {
   assert.match(rule, /font-size: 11px !important;/);
   assert.match(rule, /color: var\(--text-secondary\) !important;/);
 });
+
+test('an off layer does not say "never"; an on layer with no data still does (issue 96)', async () => {
+  const { LayerPanel } = await import('./layerPanel.js');
+  const panel = LayerPanel.prototype;
+  const layer = { id: 'wind', source: 'NOAA GFS', enabled: false, stats: {} };
+  assert.equal(panel._buildMetaText(layer), 'NOAA GFS');
+  assert.equal(
+    panel._buildMetaText({ ...layer, enabled: true }),
+    'NOAA GFS · never',
+  );
+  assert.equal(
+    panel._buildMetaText({ ...layer, stats: { error: 'Connection lost' } }),
+    'UNAVAILABLE · NOAA GFS · Connection lost',
+  );
+});

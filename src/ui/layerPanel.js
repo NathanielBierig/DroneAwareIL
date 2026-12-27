@@ -700,6 +700,8 @@ export class LayerPanel {
         loadingLabel: translateStatusLine(stats.loadingLabel.trim()),
       });
     }
+    // Off and never loaded is not a fault: name the source, claim no update.
+    if (lifecycleState === 'disabled' && !stats.lastUpdate) return source;
     return t('{source} · {ago}', { source, ago });
   }
 

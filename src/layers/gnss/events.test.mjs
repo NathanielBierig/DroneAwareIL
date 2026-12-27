@@ -106,7 +106,7 @@ test('a recorded day reads as a UTC range, area first', () => {
 
 test('an empty recorded day is not called clear', () => {
   const list = createEventsList({}).list({ pack: packOf({ 3: 0 }), local: true });
-  assert.equal(list.items.at(-1).text, 'No events found. This is not the same as clear.');
+  assert.match(list.items.at(-1).text, /^No widespread event found in the hours checked \(1 of 24\).*not the same as clear\.$/);
 });
 
 /** A live pack: hours 0 to 23 back from now, with Israel clock hours. */
@@ -159,5 +159,55 @@ test('a recent live event gets no striped note, and an empty 24 h is not a clear
   assert.equal(events.list(null).items.length, 1);
   const empty = createEventsList({ now: () => t, loadLast24: async () => live({ 3: 0 }, t) });
   await empty.refresh();
-  assert.equal(empty.list(null).items.at(-1).text, 'No events in the last 24 h. Not a clearance.');
+  assert.match(empty.list(null).items.at(-1).text, /hours checked \(1 of 24\).*Not a clearance\.$/);
+});
+
+/** Every hour recorded: quiet unless `flagged` says otherwise. */
+const fullDay = (flagged = {}) => ({
+  ...Object.fromEntries(Array.from({ length: 24 }, (_, hour) => [hour, 0])),
+  ...flagged,
+});
+
+const emptyLine = async (pack) => {
+  const events = createEventsList({ now: () => 1e12, loadLast24: async () => pack });
+  await events.refresh();
+  return events.list(null).items.at(-1).text;
+};
+
+test('a large flagged patch under the 25% share does not contradict the empty line (issue 97)', async () => {
+  const pack = packOf(fullDay({ 23: 26 }), { quiet: 91 });
+  // 26 touching hexes pass the size rule; 26 of 114 observed fails the share.
+  assert.equal(findEvents(pack).length, 0);
+  assert.equal(
+    await emptyLine(pack),
+    'No widespread event in the last 24 h. The map may still show flagged hexes. Not a clearance.',
+  );
+});
+
+test('the empty line claims only the hours that had data: none, some, all (issue 107)', async () => {
+  assert.equal(
+    await emptyLine(packOf({})),
+    'Not enough aircraft to say anything here. Not the same as clear.',
+  );
+  assert.equal(
+    await emptyLine(packOf({ 22: 0, 23: 0 })),
+    'No widespread event found in the hours checked (2 of 24). The map may still show flagged hexes. Not a clearance.',
+  );
+  assert.match(await emptyLine(packOf(fullDay())), /in the last 24 h\./);
+  assert.match(
+    createEventsList({}).list({ pack: packOf(fullDay()), local: true }).items.at(-1).text,
+    /^No widespread event found on this day\./,
+  );
+});
+
+test('an hour that itself saw very little is not counted as checked (issue 107)', async () => {
+  // Fifty hexes in the first hour, then one more aircraft in one hex each hour.
+  const busy = blob(50);
+  const hours = {};
+  for (let hour = 0; hour < 24; hour += 1)
+    hours[hour] = busy.map((i, n) => [i, n ? 6 : 6 + hour, 0]);
+  assert.equal(
+    await emptyLine({ ...replayPackGrid(), hours }),
+    'No widespread event found in the hours checked (1 of 24). The map may still show flagged hexes. Not a clearance.',
+  );
 });
