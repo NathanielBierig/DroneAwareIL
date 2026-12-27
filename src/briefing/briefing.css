@@ -620,7 +620,7 @@ details.how {
 }
 /* A narrow phone or large text: smaller type, and if that is still too wide
    only the table's own box scrolls. */
-@container (max-width: 340px) {
+@container (max-width: 300px) {
   .classes {
     font-size: 0.75rem;
   }
