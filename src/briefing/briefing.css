@@ -593,9 +593,13 @@ details.how {
 }
 
 /* Class matrix inside "How this is decided" */
+.classes-box {
+  margin-top: 16px;
+  overflow-x: auto;
+  container-type: inline-size;
+}
 .classes {
   width: 100%;
-  margin-top: 16px;
   border-collapse: collapse;
   font-size: 0.9rem;
 }
@@ -613,6 +617,17 @@ details.how {
 /* Headings and names wrap so all four columns fit a phone; a speed stays whole. */
 .classes td[dir='ltr'] {
   white-space: nowrap;
+}
+/* A narrow phone or large text: smaller type, and if that is still too wide
+   only the table's own box scrolls. */
+@container (max-width: 340px) {
+  .classes {
+    font-size: 0.75rem;
+  }
+  .classes th,
+  .classes td {
+    padding-inline: 2px;
+  }
 }
 .classes tr[aria-current='true'] {
   background: color-mix(in srgb, var(--hud) 14%, transparent);
