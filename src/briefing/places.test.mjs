@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inRegion } from '../config/region.js';
-import { PLACES, parseCoordinates } from './places.js';
+import { PLACES, describeSpot, parseCoordinates } from './places.js';
+import { SEARCH_PLACES } from './searchPlaces.js';
 
 test('every preset place is inside the coverage region', () => {
   assert.ok(PLACES.length >= 5);
@@ -50,4 +51,17 @@ test('describeSpot names the nearest preset place within 15 km, else says coordi
   assert.match(describeSpot(32.1, 34.85), /^Near Tel Aviv \(\d+ km\)$/);
   assert.equal(describeSpot(31.5, 35.0), 'Selected coordinates');
   assert.equal(describeSpot(33.8938, 35.5018), 'Selected coordinates');
+});
+
+test('every town in both lists is briefed by its own name', () => {
+  for (const p of [...SEARCH_PLACES, ...PLACES])
+    // What the form holds: 4 decimals.
+    assert.equal(
+      describeSpot(Number(p.lat.toFixed(4)), Number(p.lon.toFixed(4))),
+      `At ${p.name}`,
+    );
+});
+
+test('a tap beside a searched point still says Near the preset place', () => {
+  assert.equal(describeSpot(32.8191, 34.999), 'Near Haifa (3 km)');
 });

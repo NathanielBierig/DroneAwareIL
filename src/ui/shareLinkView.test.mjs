@@ -1,0 +1,132 @@
+import '../testSupport/registerDom.mjs';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { rememberSpot, restoreLinkView } from './shareLinkView.js';
+import { bindIntroCard } from './introCard.js';
+import { BRIEF_AT_EVENT, GO_TO_EVENT } from '../regionSidebar/briefAt.js';
+import { createApplicationDroneAirspace } from '../app/layers/droneAirspace.js';
+
+const SPOT = { lat: 32.2205, lon: 35.2568 };
+const REPLAY = { day: '2023-10-16', hour: 11 };
+const VIEW = { spot: SPOT, replay: REPLAY };
+
+function page({ enabled = false, known = true, replaying = null } = {}) {
+  const log = [];
+  const win = new EventTarget();
+  for (const type of [GO_TO_EVENT, BRIEF_AT_EVENT])
+    win.addEventListener(type, (e) => log.push([type, e.detail]));
+  const layer = {
+    getReplayState: () => replaying,
+    async setReplay(replay) {
+      log.push(['setReplay', replay]);
+      return known;
+    },
+  };
+  const dataManager = {
+    layers: new Map([['gnss-integrity', { module: layer }]]),
+    isEffectivelyEnabled: () => enabled,
+    async toggle(id) {
+      log.push(['toggle', id]);
+    },
+  };
+  return { log, win, dataManager, spots: rememberSpot(win) };
+}
+
+test('the recorded day is shown, then the spot, without moving the camera', async () => {
+  const p = page();
+  assert.equal(await restoreLinkView({ ...p, linkView: VIEW }), true);
+  assert.deepEqual(p.log, [
+    ['toggle', 'gnss-integrity'],
+    ['setReplay', REPLAY],
+    [GO_TO_EVENT, { ...SPOT, keepView: true, fromLink: true }],
+    [BRIEF_AT_EVENT, { ...SPOT, keepView: true, fromLink: true }],
+  ]);
+  // So sharing again carries it.
+  assert.deepEqual(p.spots.get(), SPOT);
+});
+
+test('a day that cannot be shown leaves the plain live map and says so', async () => {
+  const p = page({ enabled: true, known: false });
+  assert.equal(await restoreLinkView({ ...p, linkView: VIEW }), false);
+  assert.deepEqual(p.log, [['setReplay', REPLAY]]);
+});
+
+test('a bad link touches nothing; a live link never starts a replay', async () => {
+  const bad = page();
+  assert.equal(
+    await restoreLinkView({ ...bad, linkView: { bad: true } }),
+    false,
+  );
+  assert.deepEqual(bad.log, []);
+  const live = page();
+  await restoreLinkView({ ...live, linkView: { spot: SPOT, replay: null } });
+  assert.deepEqual(
+    live.log.map(([name]) => name),
+    [GO_TO_EVENT, BRIEF_AT_EVENT],
+  );
+});
+
+test('what the person chose themselves wins over the link', async () => {
+  const picked = page();
+  picked.win.dispatchEvent(
+    new CustomEvent(BRIEF_AT_EVENT, { detail: { lat: 31.5, lon: 35.1 } }),
+  );
+  picked.log.length = 0;
+  await restoreLinkView({ ...picked, linkView: { spot: SPOT, replay: null } });
+  assert.deepEqual(picked.log, []);
+  const replaying = page({ replaying: { day: '2025-06-13', hour: 1 } });
+  await restoreLinkView({ ...replaying, linkView: VIEW });
+  assert.deepEqual(replaying.log, []);
+});
+
+test('the remembered spot is the last one briefed inside the region', () => {
+  const win = new EventTarget();
+  const spots = rememberSpot(win);
+  assert.equal(spots.get(), null);
+  const ask = (type, detail) =>
+    win.dispatchEvent(new CustomEvent(type, { detail }));
+  ask(GO_TO_EVENT, { lat: 32.8, lon: 35 });
+  ask(BRIEF_AT_EVENT, { lat: 48.85, lon: 2.29 });
+  assert.deepEqual(spots.get(), { lat: 32.8, lon: 35 });
+});
+
+test('a spot from a link does not mark the first-visit card as read', () => {
+  const stored = new Map();
+  const storage = {
+    getItem: (key) => stored.get(key) ?? null,
+    setItem: (key, value) => stored.set(key, value),
+  };
+  const unbind = bindIntroCard({ document, storage, embedded: false });
+  window.dispatchEvent(
+    new CustomEvent(BRIEF_AT_EVENT, { detail: { ...SPOT, fromLink: true } }),
+  );
+  assert.equal(document.getElementById('intro-layer'), null);
+  assert.equal(stored.size, 0);
+  unbind();
+});
+
+test('a link warning is drawn above the first-visit card', () => {
+  const css = readFileSync('src/ui/styles/intro-card.css', 'utf8');
+  const z = (selector) =>
+    Number(css.split(selector)[1]?.match(/z-index: (\d+)/)?.[1]);
+  assert.ok(
+    z("body.intro-open #global-loading-status[data-state='error']") >
+      z('body.mobile-shell .intro-layer'),
+  );
+});
+
+test('the map does not fly for a shared spot', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const layer = createApplicationDroneAirspace({
+    source: { getSnapshot: async () => ({ rows: [] }) },
+  });
+  const calls = [];
+  for (const name of ['markSpot', 'flyToSpot', 'keepSpotAbove'])
+    layer[name] = () => calls.push(name);
+  window.dispatchEvent(
+    new CustomEvent(GO_TO_EVENT, { detail: { ...SPOT, keepView: true } }),
+  );
+  t.mock.timers.tick(1);
+  assert.deepEqual(calls, ['markSpot', 'keepSpotAbove']);
+});

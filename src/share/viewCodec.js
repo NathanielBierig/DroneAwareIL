@@ -375,6 +375,12 @@ export const SHARE_VIEW_FIELDS = freezeAll([
     retired: true,
   },
   { number: 30, key: 'scopeOpacityPct', type: 'uint', default: 100 },
+  // The spot briefed and the recorded day watched (issue 115). Checked by
+  // linkView.js: the codec must not turn a bad value into a good one.
+  { number: 31, key: 'spotLat', type: 'coord', default: null },
+  { number: 32, key: 'spotLon', type: 'coord', default: null },
+  { number: 33, key: 'replayDay', type: 'uint', default: null },
+  { number: 34, key: 'replayHour', type: 'uint', default: null },
 ]);
 const FIELD_BY_KEY = new Map(SHARE_VIEW_FIELDS.map((f) => [f.key, f]));
 const fieldNumber = (key) => FIELD_BY_KEY.get(key).number;
@@ -745,6 +751,14 @@ export function normalizeShareViewState(input = {}) {
   state.worldTime = isWorldTime(source.worldTime)
     ? Math.floor(source.worldTime / 1000) * 1000
     : null;
+  // No clamping or wrapping: linkView.js refuses what is out of range.
+  for (const key of ['spotLat', 'spotLon'])
+    state[key] = finite(source[key])
+      ? Math.round(Number(source[key]) * COORDINATE_SCALE) / COORDINATE_SCALE +
+        0
+      : null;
+  for (const key of ['replayDay', 'replayHour'])
+    state[key] = intOr(source[key], null, 0, Number.MAX_SAFE_INTEGER);
   let view = normalizeView(source.view);
   if (state.layerState) view = liftTrackedEntity(state.layerState, view);
   if (view.kind === 'thing') {
@@ -958,6 +972,11 @@ export function encodeShareView(input) {
       case 'roll':
         if (state[field.key] !== field.default)
           writer.sintField(field.number, signedAngle(state[field.key]));
+        break;
+      case 'spotLat':
+      case 'spotLon':
+        if (state[field.key] !== null)
+          writer.sintField(field.number, coordinateInt(state[field.key]));
         break;
       case 'sharedAtMs':
       case 'worldTime':

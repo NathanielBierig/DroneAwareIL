@@ -59,6 +59,7 @@ import { useGlobeActionsStore } from './stores/globeActions.js';
 import { onPlacePacksLoadingChange } from '../data/placeBelow.js';
 import { helpSharedCollapsed } from './helpLayers.js';
 import { showShareLink } from './shareFallback.js';
+import { replayLayerOf } from './shareLinkView.js';
 import {
   hideOsmCredit,
   registerDynamicCredit,
@@ -365,6 +366,10 @@ export class StyleManager extends ShellFacade {
         nowMs,
       }),
     );
+    this.shareLinkManager.setLinkViewProviders({
+      spot: () => this._shareRestoration.spots.get(),
+      replay: () => replayLayerOf(this._dataManager)?.getReplayState(),
+    });
     this.shareLinkManager.setPanelStateProvider(() =>
       this._buildSharePanelState(),
     );

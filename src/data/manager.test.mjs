@@ -2768,3 +2768,17 @@ test('periodic polls realign to the deadline after a between-ticks resume', asyn
 test('periodic polls realign to the deadline after a failed resume refresh', async (t) => {
   await resumeBetweenTicks(t, { failResume: true });
 });
+
+test('during a replay the row shows no age or error of the live feed', () => {
+  const mgr = new DataLayerManager({});
+  const replay = { day: '2023-10-16', hour: 11 };
+  for (const stats of [
+    { replay, lastUpdate: Date.now() - 60_000 },
+    { replay, stale: true, lastUpdate: Date.now() - 60_000 },
+    { replay, error: 'feed down', lastUpdate: null },
+  ])
+    assert.equal(
+      mgr._buildMetaText({ source: 'adsb.lol', enabled: true, stats }),
+      'adsb.lol',
+    );
+});

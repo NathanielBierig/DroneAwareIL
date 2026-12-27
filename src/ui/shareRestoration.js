@@ -7,6 +7,11 @@ import { UiLifetime } from './uiLifetime.js';
 import { followedOf } from '../data/followed.js';
 import { canvasOf } from '../render/rendererOf.js';
 import { isWorldTime, worldClock } from '../time/worldClock.js';
+import {
+  LINK_VIEW_FAILED,
+  rememberSpot,
+  restoreLinkView,
+} from './shareLinkView.js';
 
 // A link made away from live opens at its world time, paused. One without a
 // world time leaves the clock as it is: a page opens live, and Back or Forward
@@ -142,6 +147,7 @@ export class ShareRestoration {
       applyFollowOffset,
     });
     this._lifetime = new UiLifetime();
+    this.spots = rememberSpot(globalThis.window);
     this._disposed = false;
     this._shareTrackingAcquiringKey = null;
     this._shareTrackingNoticeGeneration = 0;
@@ -268,6 +274,7 @@ export class ShareRestoration {
             };
       if (!current()) return;
       this.shareLinkManager.completeInitialRestore(state.restoreToken);
+      void this._restoreLinkView(state.linkView, current);
       // The token tells listeners whether anyone navigated after the
       // restore's flight landed (while the layers were still loading).
       settle({ status: 'settled', share, layers, tracking, navigationToken });
@@ -281,6 +288,27 @@ export class ShareRestoration {
         layers: [],
       });
     }
+  }
+
+  /** The link's spot and recorded day, after its layers are back. */
+  async _restoreLinkView(linkView, isCurrent) {
+    let shown = false;
+    try {
+      shown = await restoreLinkView({
+        linkView,
+        dataManager: this._dataManager,
+        win: globalThis.window,
+        spots: this.spots,
+        isCurrent,
+      });
+    } catch (error) {
+      console.warn('[Share] link view restore failed:', error);
+    }
+    if (shown || !isCurrent()) return;
+    this._presentAfterStartupCover(
+      { message: t(LINK_VIEW_FAILED) },
+      ++this._shareTrackingNoticeGeneration,
+    );
   }
 
   /** Restore a share opened in this tab after start-up, superseding any other. */
@@ -553,6 +581,7 @@ export class ShareRestoration {
   destroy() {
     if (this._disposed) return;
     this._disposed = true;
+    this.spots.stop();
     this._shareTrackingNoticeGeneration += 1;
     this._shareTrackingAcquiringKey = null;
     this._stopFollowOffset?.();

@@ -36,8 +36,8 @@
   "{label} · Detailed outline unavailable": "{label} · קו המתאר המפורט אינו זמין",
   "Restoring shared view...": "משחזר תצוגה משותפת...",
   "Configuring viewer...": "מגדיר צפייה...",
-  "Loading Google 3D Tiles...": "טוען Google 3D Tiles...",
-  "Loading the keyless globe...": "טוען את המפה...",
+  "Loading the map...": "טוען את המפה...",
+  "The spot or day in this link can't be used. Showing the live map.": "אי אפשר להציג את המקום או היום שבקישור. מוצגת המפה החיה.",
   "Google 3D Tiles unavailable ({detail}). Loading the keyless globe...": "Google 3D Tiles אינם זמינים ({detail}). טוען את המפה...",
   "Initializing systems...": "מאתחל מערכות...",
   "Data attribution": "ייחוס נתונים",
@@ -735,7 +735,6 @@
     "other": "{count} אזורים"
   },
   "unavailable": "לא זמין",
-  "Initializing photorealistic world...": "מאתחל את העולם הפוטוריאליסטי...",
   "Real-time": "זמן אמת",
   "1 min/s": "דקה/שנ׳",
   "Photo © {photographer}": "צילום © {photographer}",

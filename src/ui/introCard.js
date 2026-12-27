@@ -432,7 +432,7 @@ export function bindIntroCard({
     doc.body.classList.add(INTRO_OPEN_CLASS);
     doc.addEventListener('keydown', onKey);
     doc.addEventListener('click', onOpener, true);
-    win.addEventListener(BRIEF_AT_EVENT, dismiss);
+    win.addEventListener(BRIEF_AT_EVENT, onBrief);
     offLocale = onLocaleChange?.(relabel);
     offSheet = whenSheetRises(doc.body, dismiss);
     card.querySelector('.intro-got').focus({ preventScroll: true });
@@ -458,7 +458,7 @@ export function bindIntroCard({
     offSheet?.();
     doc.removeEventListener('keydown', onKey);
     doc.removeEventListener('click', onOpener, true);
-    win.removeEventListener(BRIEF_AT_EVENT, dismiss);
+    win.removeEventListener(BRIEF_AT_EVENT, onBrief);
     doc.body.classList.remove(INTRO_OPEN_CLASS);
     layer.remove();
   }
@@ -466,6 +466,12 @@ export function bindIntroCard({
   function dismiss() {
     markSeen(storage);
     remove();
+  }
+
+  // A spot from a shared link moves the card out of the way, unread.
+  function onBrief(event) {
+    if (event.detail?.fromLink) remove();
+    else dismiss();
   }
 
   function openKey() {

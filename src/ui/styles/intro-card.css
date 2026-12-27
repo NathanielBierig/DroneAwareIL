@@ -338,6 +338,11 @@ body.mobile-shell .intro-card {
 body.intro-open :is(.click-hint, .gnss-note) {
   visibility: hidden;
 }
+/* A warning about the link just opened (issue 115) must not sit behind the
+   first-visit card. */
+body.intro-open #global-loading-status[data-state='error'] {
+  z-index: 167;
+}
 body.ui-clean-view .intro-layer,
 body.ui-embed .intro-layer {
   display: none;

@@ -35,6 +35,13 @@ export function createApplicationDroneAirspace(options) {
   // there, then fly over it (above the raised sheet on a phone).
   globalThis.window?.addEventListener(GO_TO_EVENT, (event) => {
     layer.markSpot(event.detail);
+    // A shared link keeps its own camera; the spot only stays out from under
+    // a raised phone sheet, as after a tap.
+    if (event.detail.keepView) {
+      const { detail } = event;
+      setTimeout(() => layer.keepSpotAbove(detail, sheetTop(), sheetLeft()), 0);
+      return;
+    }
     layer.flyToSpot(event.detail, undefined, {
       coveredTop: sheetTop(),
       coveredLeft: sheetLeft(),
