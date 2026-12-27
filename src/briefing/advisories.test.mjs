@@ -28,13 +28,12 @@ const entry = (over = {}) => ({
 });
 const data = (entries) => ({ as_of: '2026-11-25', entries });
 
-test('staleness label: days, months, and "may be out of date" from a year on', () => {
+test('age label: days, then months', () => {
   assert.equal(staleLabel(daysAgo(0), NOW), 'published today');
   assert.equal(staleLabel(daysAgo(1), NOW), 'published 1 day ago');
   assert.equal(staleLabel(daysAgo(9), NOW), 'published 9 days ago');
   assert.equal(staleLabel(daysAgo(183), NOW), 'published 6 months ago');
-  assert.match(staleLabel(daysAgo(490), NOW), /^published 16 months ago, may be out of date/);
-  assert.match(staleLabel(daysAgo(365), NOW), /may be out of date/);
+  assert.equal(staleLabel(daysAgo(490), NOW), 'published 16 months ago');
 });
 
 test('a bad or future date is said plainly, never as fresh', () => {
@@ -174,18 +173,14 @@ test('the Lebanon summary says not to operate, as CZIB-2026-06-R3 does', () => {
   assert.match(lebanon.summaryHe, /לא לטוס/);
 });
 
-// Issue 32: a last check over 7 days old is said plainly in the side bar.
-test('a check over 7 days old adds a "may be out of date" note under the latest advisory', () => {
-  const html = (ago) => latestAdvisoryHtml(data([entry({ accessed: daysAgo(ago) })]), NOW);
-  assert.doesNotMatch(html(0), /may be out of date/);
-  assert.doesNotMatch(html(7), /may be out of date/);
-  assert.match(html(8), new RegExp(`may be out of date: last checked ${daysAgo(8)}`));
-});
-
-test('one entry left unchecked dates the whole list; an unreadable check date counts as old', () => {
-  const mixed = data([entry({ accessed: daysAgo(1) }), entry({ id: 'z', accessed: daysAgo(20) })]);
-  assert.match(latestAdvisoryHtml(mixed, NOW), new RegExp(`may be out of date: last checked ${daysAgo(20)}`));
-  assert.match(latestAdvisoryHtml(data([entry({ accessed: 'soon' })]), NOW), /may be out of date/);
+// Owner, 2026-12-27: no "may be out of date" wording; the dates say it plainly.
+test('an old check or publication shows its dates, with no "may be out of date" wording', () => {
+  const old = data([entry({ published: daysAgo(490), accessed: daysAgo(20) })]);
+  for (const html of [latestAdvisoryHtml(old, NOW), advisorySectionHtml(old, NOW)]) {
+    assert.doesNotMatch(html, /out of date/);
+    assert.match(html, new RegExp(`Last checked ${daysAgo(20)}`));
+    assert.match(html, /published 16 months ago/);
+  }
 });
 
 test('in Hebrew every advisory summary shows its Hebrew text', async () => {

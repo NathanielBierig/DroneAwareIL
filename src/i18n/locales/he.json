@@ -1069,11 +1069,6 @@
     "two": "פורסם לפני יומיים",
     "other": "פורסם לפני {count} ימים"
   },
-  "published {count} months ago, may be out of date; check the source": {
-    "one": "פורסם לפני חודש, ייתכן שאינו עדכני; יש לבדוק במקור",
-    "two": "פורסם לפני חודשיים, ייתכן שאינו עדכני; יש לבדוק במקור",
-    "other": "פורסם לפני {count} חודשים, ייתכן שאינו עדכני; יש לבדוק במקור"
-  },
   "published {count} months ago": {
     "one": "פורסם לפני חודש",
     "two": "פורסם לפני חודשיים",
@@ -1086,11 +1081,6 @@
     "two": "לפני יומיים",
     "other": "לפני {count} ימים"
   },
-  "{count} months ago, may be out of date; check the source": {
-    "one": "לפני חודש, ייתכן שאינו עדכני; יש לבדוק במקור",
-    "two": "לפני חודשיים, ייתכן שאינו עדכני; יש לבדוק במקור",
-    "other": "לפני {count} חודשים, ייתכן שאינו עדכני; יש לבדוק במקור"
-  },
   "{count} months ago": {
     "one": "לפני חודש",
     "two": "לפני חודשיים",
@@ -1098,7 +1088,6 @@
   },
   "Verification level unknown.": "רמת האימות לא ידועה.",
   "Last checked {date}.": "נבדק לאחרונה {date}.",
-  "These advisories may be out of date: last checked {date}. See the issuers' pages for the latest.": "ייתכן שההנחיות אינן מעודכנות: הבדיקה האחרונה הייתה ב-{date}. לעדכונים ראו את דפי המפרסמים.",
   "Advisories are context only and do not change the verdict above.": "ההנחיות הן רקע בלבד ואינן משנות את ההערכה שלמעלה.",
   "Advisories are unavailable right now. Nothing can be said about published advisories here.": "ההנחיות אינן זמינות כרגע. לא ניתן לומר דבר על הנחיות שפורסמו כאן.",
   "Published advisories are unavailable right now. Nothing can be said about published advisories here.": "ההנחיות שפורסמו אינן זמינות כרגע. לא ניתן לומר דבר על הנחיות שפורסמו כאן.",
