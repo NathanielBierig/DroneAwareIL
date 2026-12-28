@@ -204,6 +204,8 @@ implementations.
 
 > **This fork (2026-12-28), briefing:** a missing visibility, sky or sustained wind reading, a clean GNSS answer older than 3 h and an empty zone list count as no data (CAUTION). A missing or partial forecast leaves the verdict alone but replaces "No problems found" with what could not be checked (`brief.unchecked`, `src/briefing/engine.js`). A changed choice in the form briefs again without moving the map. While the GNSS window fills, the briefing and the map note name the time held, not 24 or 3 hours. A briefing feed with no answer in 10 s counts as missing (`FEED_TIMEOUT_MS`).
 
+> **This fork, failed zone loads (#111, #116):** a failed load (error, no answer in 30 s, or no rows) leaves the layer on, shows `#zones-note` on the map when nothing was loaded yet, and retries after 2, 4, 8, 16, 32, then every 60 s until it works or the layer is switched off or removed (`src/layers/droneAirspace/retry.js`). The layer row counts no zones before a first load. The map click and its reticle belong to the map, not to the layer's on/off state, so a tap briefs with the zones on, off or failed. After a phone is turned, a tapped or searched spot that was showing and no longer is gets slid back into the open map (`src/app/layers/droneAirspace.js`).
+
 The Infrastructure group includes **Prohibited & Restricted Airspace** (`drone-airspace`,
 share-link token `8`), off by default. `/api/drone-airspace` pages the public
 FAA Special Use Airspace FeatureServer for `TYPE_CODE` P (prohibited) and R
