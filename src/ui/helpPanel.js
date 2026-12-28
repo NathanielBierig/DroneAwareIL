@@ -102,11 +102,13 @@ const HEX_LOOKS = Object.freeze([
     swatch: 'stripes',
     color: GNSS_VIOLET.medium,
     label: msg('Indicators earlier in 24 h'),
+    replay: msg('Indicators earlier on this recorded day'),
   },
   {
     swatch: 'outline',
     color: GNSS_VIOLET.normal,
     label: msg('Aircraft seen, no indicators in 24 h'),
+    replay: msg('Aircraft seen, no indicators so far that day'),
   },
   {
     swatch: 'empty',
@@ -141,11 +143,22 @@ function keyList(doc, rows, values) {
     const item = el(doc, 'li', 'help-key-row');
     item.append(
       swatch(doc, row.swatch, row.color),
-      el(doc, 'span', 'help-key-label', t(row.label, values)),
+      el(
+        doc,
+        'span',
+        'help-key-label',
+        t((values?.replaying && row.replay) || row.label, values),
+      ),
     );
     list.append(item);
   }
   return list;
+}
+
+/** A recorded day is on the map: its REPLAY banner is showing. */
+function replayOnScreen(doc) {
+  const banner = doc.getElementById?.('replay-banner');
+  return Boolean(banner) && !banner.hidden;
 }
 
 /** The text of the panel, built fresh each time it opens (so a language change shows). */
@@ -234,17 +247,18 @@ export function renderHelpContent(doc) {
     section(
       doc,
       t('GNSS hexes'),
-      keyList(doc, HEX_LOOKS, { hours }),
+      keyList(doc, HEX_LOOKS, { hours, replaying: replayOnScreen(doc) }),
       el(
         doc,
         'p',
         'help-note',
         t(
-          'A replayed day looks the same, with the same {medium}% and {high}% steps. A shaded hex had indicators in the {hours} h up to the chosen hour, a striped one earlier that day. The share is counted from the start of that day.',
+          'A replayed day looks the same, with the same {medium} and {high} steps. A shaded hex had indicators in the {hours} h up to the chosen hour, a striped one earlier that day. The share is counted from the start of that day.',
           {
             hours,
-            medium: GNSS_SHARE_MEDIUM_PERCENT,
-            high: GNSS_SHARE_HIGH_PERCENT,
+            // The sign goes inside the value, or Hebrew shows it as "%10".
+            medium: `${GNSS_SHARE_MEDIUM_PERCENT}%`,
+            high: `${GNSS_SHARE_HIGH_PERCENT}%`,
           },
         ),
       ),
@@ -517,12 +531,23 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
     panel.hidden ? label() : setOpen(true),
   );
   doc.body.append(button, panel);
+  // A replay that starts or ends under an open panel changes two key rows.
+  const banner = doc.getElementById?.('replay-banner');
+  const Observer = globalThis.MutationObserver;
+  let replayWatch = null;
+  if (banner && Observer) {
+    replayWatch = new Observer(() => {
+      if (!panel.hidden) scroller.replaceChildren(renderHelpContent(doc));
+    });
+    replayWatch.observe(banner, { attributeFilter: ['hidden'] });
+  }
   const stopPulse = pulseOnceWhenShown({ doc, button });
 
   return () => {
     stopPulse();
     keepLayers();
     offLocale?.();
+    replayWatch?.disconnect();
     doc.removeEventListener('keydown', onKey);
     doc.removeEventListener('click', onRail, true);
     doc.body.classList.remove('help-open');

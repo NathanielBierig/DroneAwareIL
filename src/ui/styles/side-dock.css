@@ -566,6 +566,9 @@ body.mobile-shell[data-mobile-sheet] .side-cards,
 body.mobile-shell .side-cards.side-cards--away {
   visibility: hidden;
 }
+body.mobile-shell .side-card.side-card--gave-way {
+  display: none;
+}
 
 /*
  * The "?" help panel (ticket 20, src/ui/helpPanel.js): a button in the edge

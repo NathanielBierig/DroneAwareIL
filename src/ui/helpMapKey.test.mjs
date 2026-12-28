@@ -15,6 +15,7 @@ import {
   GNSS_SHARE_HIGH_PERCENT as HIGH,
   GNSS_SHARE_MEDIUM_PERCENT as MEDIUM,
 } from '../layers/gnss/records.js';
+import { setLocale } from '../i18n/index.js';
 import { renderHelpContent } from './helpPanel.js';
 
 const recent = GNSS_RECENT_MS / 3.6e6;
@@ -60,4 +61,26 @@ test('a replayed day is described by the looks it really draws', () => {
 
 test('Hebrew: a layer turning on is not called an operator', () => {
   assert.notEqual(he.ENABLING, he.Operator);
+});
+
+test('with a recorded day on the map, the key rows speak of that day', () => {
+  const banner = document.createElement('div');
+  banner.id = 'replay-banner';
+  banner.hidden = true;
+  document.body.replaceChildren(banner);
+  assert.match(renderHelpContent(document).textContent, /in 24 h/);
+  banner.hidden = false;
+  const [, hexes] = renderHelpContent(document).querySelectorAll('.help-key');
+  assert.match(hexes.textContent, /Indicators earlier on this recorded day/);
+  assert.match(hexes.textContent, /no indicators so far that day/);
+  assert.doesNotMatch(hexes.textContent, /24 h/);
+  document.body.replaceChildren();
+});
+
+test('Hebrew: the percent sign stays with its number', () => {
+  setLocale('he');
+  const text = renderHelpContent(document).textContent;
+  setLocale('en');
+  assert.ok(text.includes(`\u2068${MEDIUM}%\u2069`));
+  assert.ok(text.includes(`\u2068${HIGH}%\u2069`));
 });

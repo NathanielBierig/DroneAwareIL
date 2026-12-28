@@ -19,7 +19,8 @@ import { t } from '../i18n/index.js';
  *
  * On a phone a card never covers an open sheet (issue 121): the cards stay
  * above the conditions sheet, fold to their titles when that is what fits, and
- * give way when nothing does. Under the Layers sheet they hide (side-dock.css).
+ * give way one at a time when nothing does. A card may cover the clicked spot
+ * rather than show nothing. Under the Layers sheet they hide (side-dock.css).
  */
 
 /** Sent on the document when the REPLAY banner moves the column (replayBanner.js). */
@@ -42,6 +43,8 @@ const MIN_CARD_PX = 40;
 export const AWAY_CLASS = 'side-cards--away';
 /** Folded titles side by side: one line of map for two cards (phone). */
 export const ROW_CLASS = 'side-cards--row';
+/** One card with no room, while another still shows. */
+export const GAVE_WAY_CLASS = 'side-card--gave-way';
 
 /** True when the point (viewport pixels) is under, or right beside, one of the boxes. */
 export function coversPoint(rects, point, pad = POINT_PAD_PX) {
@@ -178,7 +181,10 @@ export function createSideCards({
   function place() {
     if (!column || column.hidden) return;
     column.classList.remove(AWAY_CLASS, ROW_CLASS);
-    for (const card of column.children) card.style.maxHeight = '';
+    for (const card of column.children) {
+      card.style.maxHeight = '';
+      card.classList.remove(GAVE_WAY_CLASS);
+    }
     const sheet = sheetUnder();
     if (!sheet) {
       column.style.removeProperty('--side-cards-floor');
@@ -199,28 +205,51 @@ export function createSideCards({
     const clear = (rects) => fits(rects) && !(tap && coversPoint(rects, tap));
     if (tryPlaces(clear)) return;
     // Titles only: the spot and the verdict both stay readable.
-    const mine = [...states.values()];
-    for (const state of mine)
+    for (const state of states.values())
       if (state.mode === 'open') setMode(state, 'collapsed');
-    if (tryPlaces(clear)) return;
-    column.classList.add(ROW_CLASS);
-    if (tryPlaces(clear)) return;
-    column.classList.remove(ROW_CLASS);
-    // A card the visitor opened in full scrolls in the room there is.
-    if (mine.some((state) => state.mode === 'full')) {
-      column.dataset.place = '';
-      const cards = [...column.children];
-      const room = Math.floor(
-        (sheet.top - column.getBoundingClientRect().top) / cards.length -
-          SHEET_GAP_PX,
-      );
-      if (room >= MIN_CARD_PX) {
-        for (const card of cards) card.style.maxHeight = `${room}px`;
-        if (tryPlaces(fits)) return;
+    // Then one card gives way at a time, so that the others still answer. A
+    // zone goes first: the conditions sheet names it, but has no replayed GNSS
+    // answer. A card the visitor opened in full goes last.
+    const spare = (card) =>
+      (card.dataset.mode === 'full' ? 2 : 0) +
+      (card.dataset.source === 'drone-airspace' ? 0 : 1);
+    const giveWay = [...column.children].sort((a, b) => spare(a) - spare(b));
+    // Covering the spot's marker beats showing no answer: a second round
+    // keeps clear of the sheet and the banner only.
+    for (const ok of [clear, fits]) {
+      for (const next of [null, ...giveWay.slice(0, -1)]) {
+        next?.classList.add(GAVE_WAY_CLASS);
+        if (roomFor(sheet, fits, ok)) return;
       }
+      for (const card of giveWay) card.classList.remove(GAVE_WAY_CLASS);
     }
     column.dataset.place = '';
     column.classList.add(AWAY_CLASS);
+  }
+
+  /** Find a place for the cards still showing, folded as they are. */
+  function roomFor(sheet, fits, clear) {
+    column.classList.remove(ROW_CLASS);
+    if (tryPlaces(clear)) return true;
+    column.classList.add(ROW_CLASS);
+    if (tryPlaces(clear)) return true;
+    column.classList.remove(ROW_CLASS);
+    // A card the visitor opened in full scrolls in the room there is.
+    const cards = [...column.children].filter(
+      (card) => !card.classList.contains(GAVE_WAY_CLASS),
+    );
+    for (const card of cards) card.style.maxHeight = '';
+    if (!cards.some((card) => card.dataset.mode === 'full')) return false;
+    column.dataset.place = '';
+    const room = Math.floor(
+      (sheet.top - column.getBoundingClientRect().top) / cards.length -
+        SHEET_GAP_PX,
+    );
+    if (room < MIN_CARD_PX) return false;
+    for (const card of cards) card.style.maxHeight = `${room}px`;
+    if (tryPlaces(fits)) return true;
+    for (const card of cards) card.style.maxHeight = '';
+    return false;
   }
 
   /** The sheets move by classes and styles on <body>; the window can turn. */

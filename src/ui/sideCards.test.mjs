@@ -433,10 +433,19 @@ function phone({ sheetTop, cardHeight = 100, bannerBottom = 0 }) {
     const column = this.closest?.('#side-cards');
     if (!column) return rect(0, 0, 0, 0);
     if (this === column) return rect(10, 40, 370, 0);
-    const height =
-      this.dataset.mode === 'collapsed' ? cardHeight / 3 : cardHeight;
-    const low = column.dataset.place === 'low';
-    return rect(10, low ? sheetTop - 6 - height : 40, 370, height);
+    if (this.classList.contains('side-card--gave-way')) return rect(0, 0, 0, 0);
+    // The showing cards stack, as on a phone (one full row each).
+    const tall = (card) =>
+      card.classList.contains('side-card--gave-way')
+        ? 0
+        : card.dataset.mode === 'collapsed'
+          ? cardHeight / 3
+          : cardHeight;
+    const cards = [...column.children];
+    const sum = (list) => list.reduce((n, card) => n + tall(card), 0);
+    const above = sum(cards.slice(0, cards.indexOf(this)));
+    const top = column.dataset.place === 'low' ? sheetTop - 6 - sum(cards) : 40;
+    return rect(10, top + above, 370, tall(this));
   };
   const host = createSideCards({
     document,
@@ -500,4 +509,32 @@ test('phone: the Layers sheet and a full conditions sheet hide the cards (issue 
     css,
     /body\.mobile-shell\[data-mobile-sheet\] \.side-cards,\s*body\.mobile-shell \.side-cards\.side-cards--away \{\s*visibility: hidden;/,
   );
+});
+
+test('phone: one card gives way before both do, the zone first (issue 121)', () => {
+  // Banner to 90, sheet at 250, spot at 150: one folded title fits under it.
+  const view = phone({ sheetTop: 250, cardHeight: 120, bannerBottom: 90 });
+  view.tapMap(180, 150);
+  view.host.setEntries('drone-airspace', [zoneCard]);
+  view.host.setEntries('gnss-hex', [hexCard]);
+  const column = document.getElementById('side-cards');
+  const gone = (source) =>
+    column
+      .querySelector(`[data-source="${source}"]`)
+      .classList.contains('side-card--gave-way');
+  assert.ok(!column.classList.contains('side-cards--away'));
+  assert.ok(gone('drone-airspace'));
+  assert.ok(!gone('gnss-hex'));
+  view.restore();
+});
+
+test('phone: a card covers the spot marker rather than show nothing (issue 121)', () => {
+  // Between the banner (90) and the sheet (200) no title clears a spot at 140.
+  const view = phone({ sheetTop: 200, cardHeight: 120, bannerBottom: 90 });
+  view.tapMap(180, 140);
+  view.host.setEntries('gnss-hex', [hexCard]);
+  const column = document.getElementById('side-cards');
+  assert.ok(!column.classList.contains('side-cards--away'));
+  assert.equal(column.dataset.place, 'low');
+  view.restore();
 });

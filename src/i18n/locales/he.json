@@ -1381,7 +1381,7 @@
   "Zone colours": "צבעי האזורים",
   "Grey area: we hold no zone data there": "אזור אפור: אין בידינו שם נתוני אזורים",
   "GNSS hexes": "משושי GNSS",
-  "A replayed day looks the same, with the same {medium}% and {high}% steps. A shaded hex had indicators in the {hours} h up to the chosen hour, a striped one earlier that day. The share is counted from the start of that day.": "יום מוקלט נראה אותו דבר, עם אותם גבולות של {medium}% ו-{high}%. משושה צבוע אומר שהיו מדדי הפרעה ב-{hours} השעות שעד השעה שבחרתם, ופסים אומרים שהיו מוקדם יותר באותו יום. האחוז נספר מתחילת אותו יום.",
+  "A replayed day looks the same, with the same {medium} and {high} steps. A shaded hex had indicators in the {hours} h up to the chosen hour, a striped one earlier that day. The share is counted from the start of that day.": "יום מוקלט מוצג באותה צורה, עם אותם ספים של {medium} ו-{high}. משושה צבוע אומר שהיו מדדי הפרעה ב-{hours} השעות שעד השעה שבחרתם, ופסים אומרים שהיו מוקדם יותר באותו יום. האחוז מחושב מתחילת אותו יום.",
   "What \"no data\" means": "מה פירוש \"אין נתונים\"",
   "We hold nothing for that place or time: no zone data, too few aircraft for the GNSS check, or a feed that did not answer. No data is not the same as clear.": "אין בידינו נתונים למקום או לזמן הזה: אין נתוני אזורים, יש מעט מדי כלי טיס לבדיקת GNSS, או שמקור נתונים לא הגיב. היעדר נתונים אינו אותו דבר כמו תקין.",
   "Press the clock button in the side strip (on a phone, History in the bottom bar) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.": "לחצו על כפתור השעון בפס הצד (בטלפון, \"היסטוריה\" בסרגל התחתון) ובחרו יום. כל עוד יום מוקלט מוצג, מופיע פס הודעה. בחרו \"בזמן אמת\" כדי לחזור.",
