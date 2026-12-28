@@ -2,7 +2,7 @@ import { fromDegrees, rayEllipsoid, toLonLatH } from '../../geo/ellipsoid.js';
 import { rectangleCenter } from '../../geo/rectangle.js';
 import { toDegrees, toRadians } from '../../geo/vector.js';
 import { drawOf, findCamera } from '../../render/rendererOf.js';
-import { formatNumber, msg, t, tn } from '../../i18n/index.js';
+import { formatNumber, msg, onLocaleChange, t, tn } from '../../i18n/index.js';
 
 /** Legend counts are hexes: say so (UX review 2026-12-13). */
 const hexUnit = (n) =>
@@ -379,6 +379,9 @@ export function createGnssIntegrityLayer({
   let _drawnKinds = new Map();
   let _clickSubscription = null;
   let _hexCardShown = false;
+  // Where the card on show was clicked, to word it again in a new language.
+  let _hexCardAt = null;
+  let _offLocale = null;
   // Replay: the chosen recorded day and hour, the packs loaded so far, the day
   // being fetched, the last load failure, and who wants to hear about changes.
   const replayDays = Array.isArray(replay?.days) ? replay.days : [];
@@ -1304,6 +1307,10 @@ export function createGnssIntegrityLayer({
       priority: Number.MAX_SAFE_INTEGER,
       gapPx: 15,
       verticalOnly: true,
+      // Closed by the visitor: a language change must not bring it back.
+      onDismiss: () => {
+        _hexCardShown = false;
+      },
       // Below the spot: a zone card for the same click sits above it.
       placement: 'below',
       // The user clicked this hex: readable anywhere on screen, not faded
@@ -1319,6 +1326,7 @@ export function createGnssIntegrityLayer({
     if (picking.clickCard?.(event)) return;
     const ground = event.ground?.();
     const at = ground ? toLonLatH(ground) : null;
+    _hexCardAt = at;
     showHexCard(at ? hexCardAt(at.lat, at.lon) : null);
   }
 
@@ -1372,6 +1380,11 @@ export function createGnssIntegrityLayer({
         show: false,
       });
       _viewer = viewer;
+      // The card holds translated words: word it again in a new language.
+      _offLocale = onLocaleChange(() => {
+        if (_hexCardShown && _hexCardAt)
+          showHexCard(hexCardAt(_hexCardAt.lat, _hexCardAt.lon));
+      });
       if (_enabled) listenForClicks();
       const camera = findCamera(viewer);
       _removeCameraEnd = camera?.on('moveEnd', scheduleCameraRefresh) ?? null;
@@ -1550,6 +1563,7 @@ export function createGnssIntegrityLayer({
     },
 
     destroy() {
+      _offLocale?.();
       layer.disable();
       _removeCameraEnd?.();
       _removeCameraChanged?.();

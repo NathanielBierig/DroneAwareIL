@@ -16,6 +16,11 @@ import { t } from '../i18n/index.js';
  * `pinned` line (an official zone's AIP line) stays under the folded title. All
  * lines stay in the page (the official AIP wording included). The cards move
  * aside when they would cover the clicked point. Escape closes them (issue 91).
+ *
+ * On a phone a card never covers an open sheet (issue 121): the cards stay
+ * above the conditions sheet, fold to their titles when that is what fits, and
+ * give way one at a time when nothing does. A card may cover the clicked spot
+ * rather than show nothing. Under the Layers sheet they hide (side-dock.css).
  */
 
 /** Sent on the document when the REPLAY banner moves the column (replayBanner.js). */
@@ -30,6 +35,16 @@ const TAP_SLOP_PX = 6;
 const POINT_PAD_PX = 28;
 /** Where the column may sit, tried in this order (see side-dock.css). */
 const PLACES = ['', 'end', 'low'];
+/** Room kept between a card and the sheet under it. */
+const SHEET_GAP_PX = 6;
+/** A card squeezed below this says nothing: it hides instead. */
+const MIN_CARD_PX = 40;
+/** The column has no room: hidden until the sheet is lowered (side-dock.css). */
+export const AWAY_CLASS = 'side-cards--away';
+/** Folded titles side by side: one line of map for two cards (phone). */
+export const ROW_CLASS = 'side-cards--row';
+/** One card with no room, while another still shows. */
+export const GAVE_WAY_CLASS = 'side-card--gave-way';
 
 /** True when the point (viewport pixels) is under, or right beside, one of the boxes. */
 export function coversPoint(rects, point, pad = POINT_PAD_PX) {
@@ -119,17 +134,138 @@ export function createSideCards({
     return state;
   }
 
-  /** Keep the clicked point in the clear. */
-  function place() {
-    if (!column || column.hidden || !tap) return;
-    for (const where of PLACES) {
+  /**
+   * The phone's conditions sheet where it stands under the cards (viewport
+   * px), or null: desktop, no sheet on screen, or the sheet beside the map.
+   * Worked out from the sheet's set height, so it is right while it moves.
+   */
+  function sheetUnder() {
+    const body = doc.body;
+    if (!body?.classList?.contains('mobile-shell')) return null;
+    const sidebar = doc.getElementById?.('region-sidebar');
+    const sheet = sidebar?.getBoundingClientRect();
+    if (!sheet?.width || !sheet.height) return null;
+    const column_ = column.getBoundingClientRect();
+    if (sheet.left >= column_.right || sheet.right <= column_.left) return null;
+    const grab = doc.getElementById('region-sidebar-toggle');
+    const set = parseFloat(body.style.getPropertyValue('--region-sheet-h'));
+    if (!Number.isFinite(set))
+      return { top: grab?.getBoundingClientRect().top || sheet.top };
+    const extra = parseFloat(
+      doc.defaultView
+        ?.getComputedStyle(body)
+        .getPropertyValue('--region-sheet-extra'),
+    );
+    return {
+      top: sheet.bottom - set - (extra || 0) - (grab?.offsetHeight ?? 0),
+    };
+  }
+
+  /** Where the REPLAY banner ends, or 0 without one. */
+  function bannerBottom() {
+    const banner = doc.getElementById?.('replay-banner');
+    return banner && !banner.hidden ? banner.getBoundingClientRect().bottom : 0;
+  }
+
+  const cardRects = () =>
+    [...column.children].map((card) => card.getBoundingClientRect());
+
+  /** Try each place in turn; true once one suits `ok`. */
+  const tryPlaces = (ok) =>
+    PLACES.some((where) => {
       column.dataset.place = where;
-      const rects = [...column.children].map((card) =>
-        card.getBoundingClientRect(),
+      return ok(cardRects());
+    });
+
+  /** Keep the clicked point, and on a phone the open sheet, in the clear. */
+  function place() {
+    if (!column || column.hidden) return;
+    column.classList.remove(AWAY_CLASS, ROW_CLASS);
+    for (const card of column.children) {
+      card.style.maxHeight = '';
+      card.classList.remove(GAVE_WAY_CLASS);
+    }
+    const sheet = sheetUnder();
+    if (!sheet) {
+      column.style.removeProperty('--side-cards-floor');
+      if (tap && !tryPlaces((rects) => !coversPoint(rects, tap)))
+        column.dataset.place = '';
+      return;
+    }
+    const view = doc.defaultView;
+    column.style.setProperty(
+      '--side-cards-floor',
+      `${Math.ceil(view.innerHeight - sheet.top + SHEET_GAP_PX)}px`,
+    );
+    const ceiling = bannerBottom();
+    const fits = (rects) =>
+      rects.every(
+        (r) => !r.height || (r.bottom <= sheet.top && r.top >= ceiling),
       );
-      if (!coversPoint(rects, tap)) return;
+    const clear = (rects) => fits(rects) && !(tap && coversPoint(rects, tap));
+    if (tryPlaces(clear)) return;
+    // Titles only: the spot and the verdict both stay readable.
+    for (const state of states.values())
+      if (state.mode === 'open') setMode(state, 'collapsed');
+    // Then one card gives way at a time, so that the others still answer. A
+    // zone goes first: the conditions sheet names it, but has no replayed GNSS
+    // answer. A card the visitor opened in full goes last.
+    const spare = (card) =>
+      (card.dataset.mode === 'full' ? 2 : 0) +
+      (card.dataset.source === 'drone-airspace' ? 0 : 1);
+    const giveWay = [...column.children].sort((a, b) => spare(a) - spare(b));
+    // Covering the spot's marker beats showing no answer: a second round
+    // keeps clear of the sheet and the banner only.
+    for (const ok of [clear, fits]) {
+      for (const next of [null, ...giveWay.slice(0, -1)]) {
+        next?.classList.add(GAVE_WAY_CLASS);
+        if (roomFor(sheet, fits, ok)) return;
+      }
+      for (const card of giveWay) card.classList.remove(GAVE_WAY_CLASS);
     }
     column.dataset.place = '';
+    column.classList.add(AWAY_CLASS);
+  }
+
+  /** Find a place for the cards still showing, folded as they are. */
+  function roomFor(sheet, fits, clear) {
+    column.classList.remove(ROW_CLASS);
+    if (tryPlaces(clear)) return true;
+    column.classList.add(ROW_CLASS);
+    if (tryPlaces(clear)) return true;
+    column.classList.remove(ROW_CLASS);
+    // A card the visitor opened in full scrolls in the room there is.
+    const cards = [...column.children].filter(
+      (card) => !card.classList.contains(GAVE_WAY_CLASS),
+    );
+    for (const card of cards) card.style.maxHeight = '';
+    if (!cards.some((card) => card.dataset.mode === 'full')) return false;
+    column.dataset.place = '';
+    const room = Math.floor(
+      (sheet.top - column.getBoundingClientRect().top) / cards.length -
+        SHEET_GAP_PX,
+    );
+    if (room < MIN_CARD_PX) return false;
+    for (const card of cards) card.style.maxHeight = `${room}px`;
+    if (tryPlaces(fits)) return true;
+    for (const card of cards) card.style.maxHeight = '';
+    return false;
+  }
+
+  /** The sheets move by classes and styles on <body>; the window can turn. */
+  function watchSheets() {
+    const view = doc.defaultView;
+    view?.addEventListener?.('resize', place);
+    if (!view?.MutationObserver || !doc.body) return;
+    new view.MutationObserver(place).observe(doc.body, {
+      attributes: true,
+      attributeFilter: [
+        'class',
+        'style',
+        'data-region-sheet',
+        'data-mobile-sheet',
+      ],
+    });
   }
 
   function watchMap() {
@@ -213,6 +349,7 @@ export function createSideCards({
         focusBefore = event.relatedTarget;
     });
     doc.body.appendChild(column);
+    watchSheets();
     return column;
   }
 

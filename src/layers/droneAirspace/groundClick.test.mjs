@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { setLocale } from '../../i18n/index.js';
 import { createDroneAirspaceLayer } from './index.js';
 import { spotOnScreen } from './spotView.js';
 import { fromDegrees } from '../../geo/ellipsoid.js';
@@ -364,7 +365,10 @@ test('a spot clearly visible from closer than the fly height: the camera stays p
   const { layer, flights, pose } = phoneView();
   pose.height = 2500;
   assert.equal(layer.flyToSpot(CLOSE_SPOT), true);
-  assert.equal(layer.flyToSpot(CLOSE_SPOT, undefined, { coveredTop: 800 }), true);
+  assert.equal(
+    layer.flyToSpot(CLOSE_SPOT, undefined, { coveredTop: 800 }),
+    true,
+  );
   assert.equal(flights.length, 0);
 });
 
@@ -387,4 +391,67 @@ test('from farther than the fly height a visible spot is still zoomed to (issue 
   const { layer, flights } = phoneView();
   layer.flyToSpot(CLOSE_SPOT);
   assert.equal(flights[0][0].height, 40000);
+});
+
+test('an open zone card changes language, and a closed one stays closed (issue 120)', async () => {
+  const viewer = { scene: { pick: () => null } };
+  const { draw } = bindFakeDraw(viewer);
+  let handler = null;
+  const published = [];
+  const ring = [
+    [34.5, 31.0],
+    [35.5, 31.0],
+    [35.5, 32.0],
+    [34.5, 31.0],
+  ];
+  const layer = createDroneAirspaceLayer({
+    source: {
+      getSnapshot: async () => [
+        {
+          stableId: 'x:1',
+          name: 'Unnamed airspace',
+          typeCode: 'U',
+          type: 'Unofficial zone',
+          category: 'other',
+          polygons: [[ring]],
+        },
+      ],
+    },
+    overlayHost: {
+      setEntries: (_source, entries) => published.push(entries),
+      setVisible() {},
+      clearSource() {},
+    },
+    inputFor: () => ({
+      onClick(fn) {
+        handler = fn;
+        return () => {};
+      },
+    }),
+    picking: { clickCard: () => null, resolvePickId: () => null },
+  });
+  layer.init(viewer);
+  layer.enable(viewer);
+  await layer.update(viewer);
+  const fills = [...draw.sets.values()].find((s) =>
+    s.spec.id.endsWith(':fills'),
+  );
+  const hit = {
+    set: fills.spec.id,
+    id: 'drone-airspace:x:1:0',
+    surface: false,
+  };
+  handler(event({ topHit: hit, drawHit: hit }));
+  const title = () => published.at(-1)?.[0]?.title;
+  assert.match(title(), /Unnamed airspace/);
+  setLocale('he');
+  assert.doesNotMatch(title(), /Unnamed airspace/);
+  setLocale('en');
+  assert.match(title(), /Unnamed airspace/);
+  published.at(-1)[0].onDismiss();
+  const count = published.length;
+  setLocale('he');
+  setLocale('en');
+  assert.equal(published.length, count, 'closed stays closed');
+  layer.destroy();
 });

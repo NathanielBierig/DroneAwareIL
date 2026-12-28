@@ -4,6 +4,7 @@ import {
   GNSS_VIOLET,
   SHARE_ALPHA,
 } from '../layers/gnss/look.js';
+import { GNSS_LIVE_WINDOW_MS } from '../layers/gnss/records.js';
 import { droneAirspaceAccent } from '../layers/droneAirspace/cards.js';
 import { BRIEF_AT_EVENT } from '../regionSidebar/briefAt.js';
 import { COLLAPSED_CLASS } from '../regionSidebar/collapse.js';
@@ -196,8 +197,13 @@ function hexRows(doc) {
         stripePattern(doc),
       ),
       t('Stripes', { context: 'GNSS key' }),
-      // Not "no planes since": the live hexes are striped either way.
-      t('earlier today'),
+      // Not "no planes since": the live hexes are striped either way. Not
+      // "today": the window is a day long, so it can reach into yesterday.
+      t('earlier in the last {window} h', {
+        window: new Intl.NumberFormat(getLocale?.() || 'en').format(
+          GNSS_LIVE_WINDOW_MS / 3_600_000,
+        ),
+      }),
     ),
     row(
       doc,
