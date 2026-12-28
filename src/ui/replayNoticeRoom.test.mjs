@@ -59,9 +59,9 @@ test('a card at the bottom of the map cannot grow up into the notice', () => {
 
 test('on a sideways phone the notice stays over the map, clear of the sheet', () => {
   assert.match(
-    read('region-sidebar.css'),
+    read('phone-sideways.css'),
     new RegExp(
-      `${selector('body\\.mobile-shell')} #global-loading-status \\{\\s*left: calc\\(\\(100% - var\\(--region-sheet-side-width\\)`,
+      `body\\.mobile-shell #global-loading-status \\{\\s*left: calc\\(\\(100% \\+ var\\(--map-left\\) - var\\(--map-right\\)\\) / 2\\)`,
     ),
   );
 });

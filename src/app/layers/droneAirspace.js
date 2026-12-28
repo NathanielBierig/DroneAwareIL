@@ -7,7 +7,7 @@ import {
   GO_TO_EVENT,
 } from '../../regionSidebar/briefAt.js';
 import {
-  raisedSheetLeft,
+  openMapStrip,
   raisedSheetTop,
 } from '../../regionSidebar/phoneSheet.js';
 import { isPhoneWindow } from '../../config/phone.js';
@@ -22,9 +22,9 @@ export function createApplicationDroneAirspace(options) {
     globalThis.document
       ? raisedSheetTop(globalThis.window, globalThis.document)
       : null;
-  const sheetLeft = () =>
+  const openStrip = () =>
     globalThis.document
-      ? raisedSheetLeft(globalThis.window, globalThis.document)
+      ? openMapStrip(globalThis.window, globalThis.document)
       : null;
   // The spot last tapped or searched, and whether it showed when the map
   // last came to rest: a visitor who moved the map off it is left alone.
@@ -42,7 +42,7 @@ export function createApplicationDroneAirspace(options) {
     let width = win.innerWidth;
     layer.onViewSettled(() => {
       if (spot && !turning)
-        inView = layer.spotInView(spot, sheetTop(), sheetLeft());
+        inView = layer.spotInView(spot, sheetTop(), openStrip());
     });
     win.addEventListener('resize', () => {
       if (win.innerWidth === width) return;
@@ -53,7 +53,7 @@ export function createApplicationDroneAirspace(options) {
         turning = null;
         const phone = isPhoneWindow(win.innerWidth, PHONE_MAX_PX, win);
         if (phone && spot && inView)
-          layer.keepSpotVisible(spot, sheetTop(), sheetLeft());
+          layer.keepSpotVisible(spot, sheetTop(), openStrip());
       }, TURN_SETTLE_MS);
     });
   };
@@ -68,7 +68,7 @@ export function createApplicationDroneAirspace(options) {
         new CustomEvent(BRIEF_AT_EVENT, { detail: spot }),
       );
       // On a phone that raised the sheet, which takes its height a tick later.
-      setTimeout(() => layer.keepSpotAbove(spot, sheetTop(), sheetLeft()), 0);
+      setTimeout(() => layer.keepSpotAbove(spot, sheetTop(), openStrip()), 0);
     },
     onLoadState: (failed) => {
       const note = globalThis.document?.getElementById('zones-note');
@@ -86,12 +86,12 @@ export function createApplicationDroneAirspace(options) {
     // a raised phone sheet, as after a tap.
     if (event.detail.keepView) {
       const { detail } = event;
-      setTimeout(() => layer.keepSpotAbove(detail, sheetTop(), sheetLeft()), 0);
+      setTimeout(() => layer.keepSpotAbove(detail, sheetTop(), openStrip()), 0);
       return;
     }
     layer.flyToSpot(event.detail, undefined, {
       coveredTop: sheetTop(),
-      coveredLeft: sheetLeft(),
+      strip: openStrip(),
     });
   });
   // The card changed spot (a list pick, typed numbers): the reticle goes with
@@ -107,7 +107,7 @@ export function createApplicationDroneAirspace(options) {
     if (!same) {
       spot = detail;
       inView =
-        Boolean(detail) && layer.spotInView(detail, sheetTop(), sheetLeft());
+        Boolean(detail) && layer.spotInView(detail, sheetTop(), openStrip());
     }
     if (detail) layer.markSpot(detail);
     else layer.clearSpot();

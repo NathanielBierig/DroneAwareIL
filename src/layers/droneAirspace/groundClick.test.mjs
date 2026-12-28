@@ -349,12 +349,18 @@ test('phone held sideways: only a spot under the side sheet moves, and sideways'
   const { layer, flights } = phoneView();
   // The fake canvas is 390 px wide; the sheet stands from x 200, its top at 90.
   const clear = { lat: 31.0, lon: 33.9 };
-  assert.equal(layer.keepSpotAbove(clear, 90, 200), false);
+  assert.equal(layer.keepSpotAbove(clear, 90, { from: 0, to: 200 }), false);
   const under = { lat: 31.0, lon: 35.6 };
-  assert.equal(layer.keepSpotAbove(under, 90, 200), true);
+  assert.equal(layer.keepSpotAbove(under, 90, { from: 0, to: 200 }), true);
   const [to] = flights[0];
   assert.ok(to.lon > 34.9, 'the view slides east');
   assert.ok(Math.abs(to.lat - 31.8) < 0.01, 'not up or down');
+  // The panel at the left (issue 140): the spot it covers slides the other way.
+  const left = phoneView();
+  const strip = { from: 190, to: 330 };
+  assert.equal(left.layer.keepSpotAbove(clear, 90, strip), true);
+  assert.ok(left.flights[0][0].lon < 34.9, 'the view slides west');
+  assert.equal(left.layer.keepSpotAbove({ lat: 31.0, lon: 35.2 }, 90, strip), false);
 });
 
 // Issue 114: Brief (and the place search) never throws away a closer view of

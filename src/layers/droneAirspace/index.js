@@ -343,15 +343,21 @@ export function createDroneAirspaceLayer({
     );
   }
 
+  /** The middle of the open strip of map, from the middle of the canvas. */
+  const stripAcross = (strip, canvas) =>
+    strip ? (strip.from + strip.to - canvas.clientWidth) / 2 : 0;
+
   /** Whether the whole reticle shows: on the canvas and clear of the sheet. */
-  function reticleShows({ x, y, canvas }, coveredTop, coveredLeft) {
+  function reticleShows({ x, y, canvas }, coveredTop, strip) {
     const margin = CLICK_RETICLE_PX / 2;
-    const side = coveredLeft != null;
-    const right = side ? coveredLeft : canvas.clientWidth;
+    const { from, to } = strip ?? { from: 0, to: canvas.clientWidth };
     const bottom =
-      !side && coveredTop != null ? coveredTop : canvas.clientHeight;
+      !strip && coveredTop != null ? coveredTop : canvas.clientHeight;
     return (
-      x >= margin && x <= right - margin && y >= margin && y <= bottom - margin
+      x >= from + margin &&
+      x <= to - margin &&
+      y >= margin &&
+      y <= bottom - margin
     );
   }
 
@@ -780,7 +786,7 @@ export function createDroneAirspaceLayer({
     flyToSpot(
       spot,
       heightM = SPOT_FLY_HEIGHT_M,
-      { coveredTop = null, coveredLeft = null } = {},
+      { coveredTop = null, strip = null } = {},
     ) {
       const camera = _mapViewer ? findCamera(_mapViewer) : null;
       if (!camera || !Number.isFinite(spot?.lat) || !Number.isFinite(spot?.lon))
@@ -796,22 +802,21 @@ export function createDroneAirspaceLayer({
         const inside = (v, end) =>
           v >= CLICK_RETICLE_PX / 2 && v <= end - CLICK_RETICLE_PX / 2;
         if (inside(x, canvas.clientWidth) && inside(y, canvasHeight)) {
-          const top = coveredLeft != null ? 0 : (coveredTop ?? canvasHeight);
-          this.keepSpotAbove(spot, top, coveredLeft);
+          const top = strip ? 0 : (coveredTop ?? canvasHeight);
+          this.keepSpotAbove(spot, top, strip);
           return true;
         }
       }
-      // A sheet at the side (coveredLeft) leaves the whole height: the spot
-      // goes to the middle of the strip left of it.
-      const side = coveredLeft != null;
+      // A sheet at the side leaves the whole height: the spot goes to the
+      // middle of the open strip of map beside it.
       const at =
-        (side || coveredTop != null) && canvasHeight
+        (strip || coveredTop != null) && canvasHeight
           ? cameraForSpotAt(spot, {
               height: heightM,
               fovy: camera.pose().fovy,
               canvasHeight,
-              y: side ? canvasHeight / 2 : visibleSpotY(coveredTop),
-              across: side ? (coveredLeft - canvas.clientWidth) / 2 : 0,
+              y: strip ? canvasHeight / 2 : visibleSpotY(coveredTop),
+              across: stripAcross(strip, canvas),
             })
           : spot;
       camera.flyTo(
@@ -824,25 +829,27 @@ export function createDroneAirspaceLayer({
     /**
      * Slide the map so a spot hidden at or below `coveredTop` (canvas px) sits
      * above it, at the same height and angle. A spot already clear stays put.
-     * With `coveredLeft` the sheet stands at the side instead: only a spot under
-     * it moves, sideways to the middle of the map left of it.
+     * With `strip` ({from, to}, canvas px) the sheet stands at the side instead:
+     * only a spot outside that open strip moves, sideways to its middle.
      */
-    keepSpotAbove(spot, coveredTop, coveredLeft = null) {
+    keepSpotAbove(spot, coveredTop, strip = null) {
       const on = coveredTop == null ? null : spotOnCanvas(spot);
       if (!on || !(on.y > coveredTop - CLICK_RETICLE_PX / 2)) return false;
-      const side = coveredLeft != null;
-      if (side && !(on.x > coveredLeft - CLICK_RETICLE_PX / 2)) return false;
+      const margin = CLICK_RETICLE_PX / 2;
+      // An uncovered edge of the canvas hides nothing: a spot there stays put.
+      const start = strip?.from > 0 ? strip.from + margin : -Infinity;
+      if (strip && on.x >= start && on.x <= strip.to - margin) return false;
       slideSpot(spot, on, {
-        y: side ? on.y : visibleSpotY(coveredTop),
-        across: side ? (coveredLeft - on.canvas.clientWidth) / 2 : on.across,
+        y: strip ? on.y : visibleSpotY(coveredTop),
+        across: strip ? stripAcross(strip, on.canvas) : on.across,
       });
       return true;
     },
 
     /** Whether a spot shows on the map now; false while that cannot be told. */
-    spotInView(spot, coveredTop = null, coveredLeft = null) {
+    spotInView(spot, coveredTop = null, strip = null) {
       const on = spotOnCanvas(spot);
-      return Boolean(on) && reticleShows(on, coveredTop, coveredLeft);
+      return Boolean(on) && reticleShows(on, coveredTop, strip);
     },
 
     /**
@@ -850,17 +857,16 @@ export function createDroneAirspaceLayer({
      * (the phone was turned): under the sheet or past any edge. A spot that
      * shows stays put.
      */
-    keepSpotVisible(spot, coveredTop = null, coveredLeft = null) {
+    keepSpotVisible(spot, coveredTop = null, strip = null) {
       const on = spotOnCanvas(spot);
-      if (!on || reticleShows(on, coveredTop, coveredLeft)) return false;
-      const { clientWidth, clientHeight } = on.canvas;
-      const side = coveredLeft != null;
+      if (!on || reticleShows(on, coveredTop, strip)) return false;
+      const { clientHeight } = on.canvas;
       slideSpot(spot, on, {
         y:
-          !side && coveredTop != null
+          !strip && coveredTop != null
             ? visibleSpotY(coveredTop)
             : clientHeight / 2,
-        across: side ? (coveredLeft - clientWidth) / 2 : 0,
+        across: stripAcross(strip, on.canvas),
       });
       return true;
     },

@@ -15,6 +15,7 @@ import {
   toggleCollapsed,
 } from './collapse.js';
 import { bindPhoneSheet } from './phoneSheet.js';
+import { trackHomeEdge } from '../ui/homeEdge.js';
 import { bindPanelResize } from '../ui/panelResize.js';
 import { PANEL_CHANGE_EVENT } from '../app/panelScale.js';
 
@@ -64,6 +65,7 @@ if (sidebar) {
   const toggle = document.getElementById('region-sidebar-toggle');
   if (startsCollapsed(window.innerWidth))
     document.body.classList.add(COLLAPSED_CLASS);
+  trackHomeEdge(window, document);
   bindPhoneSheet({ win: window, doc: document, sidebar, toggle });
   const sync = () =>
     toggle?.setAttribute(

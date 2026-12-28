@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { homeHashFor } from './homeView.js';
-import { SIDE_TOP_GAP_PX, snapHeights } from '../regionSidebar/sheetSnap.js';
+import { sideHeights, snapAfterTap } from '../regionSidebar/sheetSnap.js';
 import { isPhoneWindow, LANDSCAPE_PHONE_QUERY, phoneQuery } from './phone.js';
 
 const touch = {
@@ -69,8 +69,13 @@ test('every desktop query leaves out a phone held sideways, without "not"', () =
   }
 });
 
-test('held sideways, the full sheet is taller than the half one', () => {
-  // 390px high, about 80px of tab bar and credits, a 24px grab bar.
-  const side = snapHeights(390, 80, 24, SIDE_TOP_GAP_PX);
-  assert.ok(side.full > side.half);
+test('held sideways, the open sheet is the whole height, and one tap closes it', () => {
+  const side = sideHeights(390, 24);
+  assert.equal(side.full + 24, 390);
+  assert.equal(side.half, side.full);
+  assert.ok(side.peek < 60);
+  assert.equal(snapAfterTap('peek', true), 'half');
+  assert.equal(snapAfterTap('half', true), 'peek');
+  assert.equal(snapAfterTap('full', true), 'peek');
+  assert.equal(snapAfterTap('half'), 'full');
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bindPhoneSheet, raisedSheetTop } from './phoneSheet.js';
+import { bindPhoneSheet, openMapStrip, raisedSheetTop } from './phoneSheet.js';
 import { PHONE_MAX_PX } from './collapse.js';
 
 // A <body> that reports class writes the way a browser does: once it has a
@@ -111,4 +111,20 @@ test('the raised sheet covers the map from its grab bar down, on a phone only', 
     null,
     'desktop',
   );
+});
+
+test('held sideways, the open map is what the panel and the bar leave, on either side', () => {
+  const win = { innerWidth: 874, matchMedia: () => ({ matches: true }) };
+  const doc = (classes, sheet, bar) => ({
+    ...sheetDoc(classes, ''),
+    getElementById: (id) => ({
+      getBoundingClientRect: () => (id === 'region-sidebar' ? sheet : bar),
+    }),
+  });
+  const box = (left, right) => ({ left, right, width: right - left });
+  assert.deepEqual(openMapStrip(win, doc([], box(0, 399), box(810, 874))), { from: 399, to: 810 });
+  assert.deepEqual(openMapStrip(win, doc([], box(475, 874), box(0, 64))), { from: 64, to: 475 });
+  const down = doc(['region-sidebar-collapsed'], box(69, 389), box(810, 874));
+  assert.equal(openMapStrip(win, down), null);
+  assert.equal(openMapStrip({ innerWidth: 390 }, doc([], box(14, 376), box(0, 390))), null);
 });
