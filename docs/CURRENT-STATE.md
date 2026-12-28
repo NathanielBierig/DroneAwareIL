@@ -1354,7 +1354,8 @@ layer words its open card again (`onLocaleChange`).
 On a phone a popup never covers an open sheet (`ui/sideCards.js`): it stays
 above the Conditions sheet and folds to its title when that is what fits. Short
 of room, the zone popup gives way first, then a popup may cover the spot marker;
-they hide only when none fits, as at full sheet height. Under the Layers sheet it hides.
+they hide only when none fits, as at full sheet height. A popup also stays
+above the "Zone data is unavailable" warning. Under the Layers sheet it hides.
 
 ## Application shortcuts and shader parameter controls
 
