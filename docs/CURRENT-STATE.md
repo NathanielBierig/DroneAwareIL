@@ -1346,6 +1346,13 @@ Help gives back the Layers panel it closed, and share links made while it is
 open record that panel as open. On a phone, Help says "tap" and names the
 Conditions panel and the bottom bar.
 
+A language change reaches the REPLAY banner and the open popups at once: each
+layer words its open card again (`onLocaleChange`).
+
+On a phone a popup never covers an open sheet (`ui/sideCards.js`): it stays
+above the Conditions sheet, folds to its title when that is what fits, and hides
+when nothing does, as at full sheet height. Under the Layers sheet it hides.
+
 ## Application shortcuts and shader parameter controls
 
 `ui/input` supplies the bubbling application shortcut listener and generated

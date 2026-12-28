@@ -1,5 +1,9 @@
 import { getLocale, msg, onLocaleChange, t } from '../i18n/index.js';
 import { GNSS_RECENT_MS, GNSS_VIOLET } from '../layers/gnss/look.js';
+import {
+  GNSS_SHARE_HIGH_PERCENT,
+  GNSS_SHARE_MEDIUM_PERCENT,
+} from '../layers/gnss/records.js';
 import { droneAirspaceAccent } from '../layers/droneAirspace/cards.js';
 import { AIP_URL, editionLine } from '../data/zones/aipEdition.js';
 import { layersBorrowed, setLayersBorrowed } from './helpLayers.js';
@@ -73,21 +77,25 @@ const ZONES = Object.freeze([
   },
 ]);
 
-/** The live hex looks, in the words of the GNSS layer's own key. */
+/**
+ * The hex looks of the live map and of a replayed day (look.js `shareKind`),
+ * in the words and colours of the GNSS layer's own key. A hex with too few
+ * aircraft is not drawn at all, so its swatch is a dashed "nothing".
+ */
 const HEX_LOOKS = Object.freeze([
   {
-    swatch: 'solid',
+    swatch: 'shade',
     color: GNSS_VIOLET.high,
     label: msg('Last {hours} h: high, low-accuracy share over 20%'),
   },
   {
-    swatch: 'fill',
-    color: GNSS_VIOLET.medium,
+    swatch: 'shade',
+    color: `${GNSS_VIOLET.high}aa`,
     label: msg('Last {hours} h: medium, low-accuracy share 10–20%'),
   },
   {
-    swatch: 'fill',
-    color: GNSS_VIOLET.faint,
+    swatch: 'shade',
+    color: `${GNSS_VIOLET.high}66`,
     label: msg('Last {hours} h: low, low-accuracy share up to 10%'),
   },
   {
@@ -101,7 +109,7 @@ const HEX_LOOKS = Object.freeze([
     label: msg('Aircraft seen, no indicators in 24 h'),
   },
   {
-    swatch: 'outline',
+    swatch: 'empty',
     color: GNSS_VIOLET.noData,
     label: msg('Empty: not enough aircraft. Not the same as clear.'),
   },
@@ -232,7 +240,12 @@ export function renderHelpContent(doc) {
         'p',
         'help-note',
         t(
-          'A replayed day uses the score key instead: solid for a score over 10%, dots for 2 to 10%, an outline below 2%.',
+          'A replayed day looks the same, with the same {medium}% and {high}% steps. A shaded hex had indicators in the {hours} h up to the chosen hour, a striped one earlier that day. The share is counted from the start of that day.',
+          {
+            hours,
+            medium: GNSS_SHARE_MEDIUM_PERCENT,
+            high: GNSS_SHARE_HIGH_PERCENT,
+          },
         ),
       ),
     ),

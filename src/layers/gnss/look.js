@@ -1,31 +1,28 @@
 /**
  * @module layers/gnss/look
  * @description How a GNSS hex cell LOOKS on the map. This is the project's
- * hero layer, so it has its own colour and its own patterns:
+ * hero layer, so it has its own violet and its own patterns. Violet is used by
+ * nothing else on the map (zones are red and orange). Wording stays
+ * "interference indicators": ADS-B reports accuracy, not cause.
  *
- *   high    solid deep violet            (observed, many degraded reports)
- *   medium  violet dots                  (observed, some degraded reports)
- *   normal  no fill, a slate outline     (observed, nothing alarming)
- *   sparse  hairline outline, no fill    (a few aircraft: too thin to call clear)
- *   no-data fainter hairline, no fill    (no aircraft seen: NOT the same as clear)
+ * The map draws small hexes, live and on a replayed day (`shareKind`):
  *
- * Owner note 2026-11-25: the grey hatching hid the map underneath, so the thin
- * and empty cells are hairlines now (never filled). Coverage is still shown, in
- * the layer's legend counts and status line, so empty is never read as clear
- * (CLAUDE.md). Violet is used by nothing else on the map (zones are red and
- * orange), and dots versus solid carry medium versus high without colour.
- * Wording stays "interference indicators": ADS-B reports accuracy, not cause.
+ *   share-high/mid/low  violet shade, stronger with the share of aircraft that
+ *                       reported low accuracy (`gnssShareLevel`): flagged in
+ *                       the last 3 hours (`GNSS_RECENT_MS`)
+ *   share-earlier       violet stripes: flagged earlier only (live: in the
+ *                       24 h window; replay: earlier that day)
+ *   share-normal        hairline slate outline: aircraft seen, never flagged
+ *   (nothing drawn)     too few aircraft: NOT the same as clear
  *
- * Live, the server sends how long ago each hex was last flagged and last seen
- * (ticket 9), and the hex shows how recent the interference is instead:
+ * Live, the share is over the last 24 h; on a replayed day it is counted from
+ * the start of that day. The level kinds (`lookKind`, `recencyKind`: high,
+ * medium, recent, earlier-*) are the big-hex looks, used only when the server
+ * sends no small hexes.
  *
- *   recent           solid violet           (flagged in the last 3 hours, tunable)
- *   earlier-unseen   violet stripes         (flagged earlier, no aircraft since)
- *   earlier-cleared  faint violet outline   (flagged earlier, newer reports fine)
- *   normal           slate outline          (aircraft seen, nothing flagged)
- *   sparse, no-data  not drawn              (too few aircraft: NOT clear)
- *
- * Replay of a recorded day has no such ages and keeps the level looks above.
+ * Owner note 2026-11-25: grey hatching hid the map, so thin and empty cells are
+ * never filled. Coverage is shown in the key and status line instead, so empty
+ * is never read as clear (CLAUDE.md).
  *
  * Zoomed in (issue 49) the fills fade to a light tint, so towns and roads show
  * through, and the outline carries the level instead (`zoomFade`).
