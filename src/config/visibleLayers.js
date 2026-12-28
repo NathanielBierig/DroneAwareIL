@@ -23,6 +23,14 @@ export const HARD_BLOCKED_LAYER_IDS = Object.freeze(
   new Set(['military', 'military-awareness', 'military-installations']),
 );
 
+/**
+ * Everything that can never be switched on: the hard rule above, and the rain
+ * radar, which has no data here. An old link or saved view may still name it.
+ */
+export const BLOCKED_LAYER_IDS = Object.freeze(
+  new Set([...HARD_BLOCKED_LAYER_IDS, 'weather-radar']),
+);
+
 /** Whether a layer id is hard-blocked from being enabled. */
 export function isLayerHardBlocked(id) {
   return HARD_BLOCKED_LAYER_IDS.has(id);

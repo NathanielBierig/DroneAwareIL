@@ -7,7 +7,7 @@
 import { defaultPanelWidths } from '../ui/panelResize.js';
 
 export const HOME_HASH =
-  '#v=2&lat=31.400&lon=34.900&alt=440000&pitch=-90&heading=0&sc=0&map=outline&l=8.f.3.k.v&lo=f.e.1_k.o.n&ui=d.c.0';
+  '#v=2&lat=31.400&lon=34.900&alt=440000&pitch=-90&heading=0&sc=0&map=outline&l=8.f.3.k&lo=f.e.1_k.o.n&ui=d.c.0';
 
 // The view a visit actually opens on: the same as HOME_HASH but one step
 // closer, so town names draw small. Eilat may fall off the bottom (#36).
