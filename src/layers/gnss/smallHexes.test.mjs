@@ -20,7 +20,7 @@ const tally = (lat, aircraft, degraded, flagged) => ({
   observedAgoMs: 0,
 });
 
-function setup() {
+function setup(window = {}) {
   const asked = [];
   const cells = [
     tally(32, 20, 8, true),
@@ -44,7 +44,7 @@ function setup() {
         return {
           rows: [],
           ageMs: 0,
-          window: { filledMs: 0, filling: false, resolution: 5, cells },
+          window: { filledMs: 0, filling: false, resolution: 5, cells, ...window },
         };
       },
     },
@@ -130,4 +130,44 @@ test('the brief reads the same small hex as the map', () => {
   assert.equal(flagged.percent, 35);
   assert.equal(read({ ...tally(32, 20, 8, true), flaggedAgoMs: 9 * HOUR }).look, 'earlier-cleared');
   assert.equal(read(tally(32, 3, 3, true)).look, 'sparse', 'not drawn on the map');
+});
+
+test('the map note names only the time the window holds (issue 118)', async () => {
+  const real = globalThis.window;
+  const hours = [];
+  globalThis.window = new EventTarget();
+  globalThis.window.addEventListener('gnss:live-summary', (e) =>
+    hours.push(e.detail?.hours),
+  );
+  try {
+    for (const window of [
+      { filling: true, filledMs: HOUR / 2 },
+      { filling: true, filledMs: 5 * HOUR },
+    ]) {
+      const s = setup(window);
+      await s.layer.update();
+      assert.equal(hours.at(-1), window.filledMs === HOUR / 2 ? 0.5 : 3);
+      s.end();
+    }
+  } finally {
+    globalThis.window = real;
+  }
+});
+
+test('the row and its key name the hours held while the window fills (issue 129)', async () => {
+  const words = async (window) => {
+    const s = setup(window);
+    await s.layer.update();
+    const { info, legend } = s.layer.getRowControls();
+    s.end();
+    return [info, ...legend.map((row) => row.label)].join(' | ');
+  };
+  const filling = await words({ filling: true, filledMs: HOUR / 2 });
+  assert.match(filling, /250 nm radius · last 0\.5 h/);
+  assert.match(filling, /no indicators in 0\.5 h/);
+  assert.match(filling, /Last 0\.5 h: high/);
+  assert.doesNotMatch(filling, /\b24 h\b|Last 3 h/);
+  const full = await words({ filling: false, filledMs: 24 * HOUR });
+  assert.match(full, /Last 3 h: high/);
+  assert.match(full, /no indicators in 24 h/);
 });

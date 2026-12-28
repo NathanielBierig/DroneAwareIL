@@ -1,7 +1,12 @@
 import { getLocale, msg, onLocaleChange, t } from '../i18n/index.js';
 import { GNSS_RECENT_MS, GNSS_VIOLET } from '../layers/gnss/look.js';
+import {
+  GNSS_SHARE_HIGH_PERCENT,
+  GNSS_SHARE_MEDIUM_PERCENT,
+} from '../layers/gnss/records.js';
 import { droneAirspaceAccent } from '../layers/droneAirspace/cards.js';
 import { AIP_URL, editionLine } from '../data/zones/aipEdition.js';
+import { layersBorrowed, setLayersBorrowed } from './helpLayers.js';
 
 /**
  * The "?" help panel (ticket 20): how to use the map and the briefing, the
@@ -72,35 +77,41 @@ const ZONES = Object.freeze([
   },
 ]);
 
-/** The live hex looks, in the words of the GNSS layer's own key. */
+/**
+ * The hex looks of the live map and of a replayed day (look.js `shareKind`),
+ * in the words and colours of the GNSS layer's own key. A hex with too few
+ * aircraft is not drawn at all, so its swatch is a dashed "nothing".
+ */
 const HEX_LOOKS = Object.freeze([
   {
-    swatch: 'solid',
+    swatch: 'shade',
     color: GNSS_VIOLET.high,
     label: msg('Last {hours} h: high, low-accuracy share over 20%'),
   },
   {
-    swatch: 'fill',
-    color: GNSS_VIOLET.medium,
+    swatch: 'shade',
+    color: `${GNSS_VIOLET.high}aa`,
     label: msg('Last {hours} h: medium, low-accuracy share 10–20%'),
   },
   {
-    swatch: 'fill',
-    color: GNSS_VIOLET.faint,
+    swatch: 'shade',
+    color: `${GNSS_VIOLET.high}66`,
     label: msg('Last {hours} h: low, low-accuracy share up to 10%'),
   },
   {
     swatch: 'stripes',
     color: GNSS_VIOLET.medium,
     label: msg('Indicators earlier in 24 h'),
+    replay: msg('Indicators earlier on this recorded day'),
   },
   {
     swatch: 'outline',
     color: GNSS_VIOLET.normal,
     label: msg('Aircraft seen, no indicators in 24 h'),
+    replay: msg('Aircraft seen, no indicators so far that day'),
   },
   {
-    swatch: 'outline',
+    swatch: 'empty',
     color: GNSS_VIOLET.noData,
     label: msg('Empty: not enough aircraft. Not the same as clear.'),
   },
@@ -132,11 +143,22 @@ function keyList(doc, rows, values) {
     const item = el(doc, 'li', 'help-key-row');
     item.append(
       swatch(doc, row.swatch, row.color),
-      el(doc, 'span', 'help-key-label', t(row.label, values)),
+      el(
+        doc,
+        'span',
+        'help-key-label',
+        t((values?.replaying && row.replay) || row.label, values),
+      ),
     );
     list.append(item);
   }
   return list;
+}
+
+/** A recorded day is on the map: its REPLAY banner is showing. */
+function replayOnScreen(doc) {
+  const banner = doc.getElementById?.('replay-banner');
+  return Boolean(banner) && !banner.hidden;
 }
 
 /** The text of the panel, built fresh each time it opens (so a language change shows). */
@@ -145,6 +167,8 @@ export function renderHelpContent(doc) {
     GNSS_RECENT_MS / 3_600_000,
   );
   const body = el(doc, 'div', 'help-body');
+  // A phone is tapped, and has no side bar (issue 94).
+  const phone = doc.body?.classList.contains('mobile-shell');
 
   const disclaimer = el(doc, 'div', 'help-disclaimer');
   disclaimer.setAttribute('role', 'note');
@@ -183,9 +207,13 @@ export function renderHelpContent(doc) {
         doc,
         'p',
         null,
-        t(
-          'Click anywhere on the map, or search a place in the Conditions sidebar. The sidebar then shows a verdict for that spot, with its reasons.',
-        ),
+        phone
+          ? t(
+              'Tap anywhere on the map, or search a place in the Conditions panel at the bottom of the screen. The panel then shows a verdict for that spot, with its reasons.',
+            )
+          : t(
+              'Click anywhere on the map, or search a place in the Conditions sidebar. The sidebar then shows a verdict for that spot, with its reasons.',
+            ),
       ),
     ),
     section(
@@ -196,7 +224,11 @@ export function renderHelpContent(doc) {
         doc,
         'p',
         'help-note',
-        t('The limits depend on the aircraft you pick in the sidebar.'),
+        phone
+          ? t(
+              'The limits depend on the aircraft you pick in the Conditions panel.',
+            )
+          : t('The limits depend on the aircraft you pick in the sidebar.'),
       ),
     ),
     section(
@@ -215,13 +247,19 @@ export function renderHelpContent(doc) {
     section(
       doc,
       t('GNSS hexes'),
-      keyList(doc, HEX_LOOKS, { hours }),
+      keyList(doc, HEX_LOOKS, { hours, replaying: replayOnScreen(doc) }),
       el(
         doc,
         'p',
         'help-note',
         t(
-          'A replayed day uses the score key instead: solid for a score over 10%, dots for 2 to 10%, an outline below 2%.',
+          'A replayed day looks the same, with the same {medium} and {high} steps. A shaded hex had indicators in the {hours} h up to the chosen hour, a striped one earlier that day. The share is counted from the start of that day.',
+          {
+            hours,
+            // The sign goes inside the value, or Hebrew shows it as "%10".
+            medium: `${GNSS_SHARE_MEDIUM_PERCENT}%`,
+            high: `${GNSS_SHARE_HIGH_PERCENT}%`,
+          },
         ),
       ),
     ),
@@ -244,9 +282,13 @@ export function renderHelpContent(doc) {
         doc,
         'p',
         null,
-        t(
-          'Press the clock button in the side strip (on a phone, History in the bottom bar) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.',
-        ),
+        phone
+          ? t(
+              'Tap History in the bottom bar and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.',
+            )
+          : t(
+              'Press the clock button in the side strip (on a phone, History in the bottom bar) and pick a day. A banner shows while a recorded day is on screen. Pick Live to go back.',
+            ),
       ),
     ),
     el(doc, 'p', 'help-link-row'),
@@ -408,12 +450,47 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
         !doc.body.classList.contains('mobile-shell') &&
         doc.querySelector(LAYERS_OPEN)
       )
-        doc.querySelector(LAYERS_BUTTON)?.click();
+        borrowLayers();
     }
     panel.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
     button.classList.toggle('is-open', open);
     doc.body.classList.toggle('help-open', open);
+    if (!open) returnLayers();
+  }
+
+  let layersWatch = null;
+
+  function borrowLayers() {
+    const layers = doc.querySelector(LAYERS_BUTTON);
+    if (!layers) return;
+    setLayersBorrowed(true);
+    layers.click();
+    // Opened again by any other way (the F key): that is the visitor's choice.
+    const Observer = globalThis.MutationObserver;
+    const panelEl = doc.getElementById('data-panel');
+    if (!Observer || !panelEl) return;
+    layersWatch = new Observer(() => {
+      if (doc.querySelector(LAYERS_OPEN)) keepLayers();
+    });
+    layersWatch.observe(panelEl, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+  }
+
+  /** The layers panel is the visitor's again, as it is now. */
+  function keepLayers() {
+    setLayersBorrowed(false);
+    layersWatch?.disconnect();
+    layersWatch = null;
+  }
+
+  function returnLayers() {
+    if (!layersBorrowed()) return;
+    keepLayers();
+    if (!doc.querySelector(LAYERS_OPEN))
+      doc.querySelector(LAYERS_BUTTON)?.click();
   }
 
   const onButton = () => setOpen(panel.hidden);
@@ -424,13 +501,23 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
     button.focus({ focusVisible: !(event?.detail > 0) });
   };
   const onKey = (event) => {
-    if (event.key === 'Escape' && !panel.hidden) onClose(event);
+    if (event.key !== 'Escape' || event.defaultPrevented || panel.hidden)
+      return;
+    // An open dialog closes first.
+    if (doc.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    onClose(event);
   };
   // Opening another panel from the strip closes the help.
   const onRail = (event) => {
     if (panel.hidden) return;
-    if (event.target?.closest?.('.gev-panel-rail--left [data-rail-item]'))
-      setOpen(false);
+    const item = event.target?.closest?.(
+      '.gev-panel-rail--left [data-rail-item]',
+    );
+    if (!item) return;
+    // Their own click on Layers opens it: nothing for the help to give back.
+    if (item.getAttribute?.('data-rail-item') === 'data-panel') keepLayers();
+    setOpen(false);
   };
   button.addEventListener('click', onButton);
   close.addEventListener('click', onClose);
@@ -444,11 +531,23 @@ export function bindHelpPanel({ document: doc = globalThis.document } = {}) {
     panel.hidden ? label() : setOpen(true),
   );
   doc.body.append(button, panel);
+  // A replay that starts or ends under an open panel changes two key rows.
+  const banner = doc.getElementById?.('replay-banner');
+  const Observer = globalThis.MutationObserver;
+  let replayWatch = null;
+  if (banner && Observer) {
+    replayWatch = new Observer(() => {
+      if (!panel.hidden) scroller.replaceChildren(renderHelpContent(doc));
+    });
+    replayWatch.observe(banner, { attributeFilter: ['hidden'] });
+  }
   const stopPulse = pulseOnceWhenShown({ doc, button });
 
   return () => {
     stopPulse();
+    keepLayers();
     offLocale?.();
+    replayWatch?.disconnect();
     doc.removeEventListener('keydown', onKey);
     doc.removeEventListener('click', onRail, true);
     doc.body.classList.remove('help-open');

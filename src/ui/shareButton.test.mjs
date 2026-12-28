@@ -1,6 +1,7 @@
 // The share button copies by default; a host's `services.shareLink` shares the
 // link its own way and reports how it went.
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { StyleManager } from './applicationShell.js';
 import { ShareLinkManager } from '../sharelink.js';
@@ -323,4 +324,14 @@ test('the location controls answer both reset buttons until they go', () => {
   // A reset finishing after the controls went changes nothing.
   StyleManager.prototype._publishGlobeResetting.call(owner, false);
   assert.equal(store.resetBusy, null);
+});
+
+// Issue 90: the old project's other globe actions stay hidden, Share shows.
+test('the page hides every globe action except Share', () => {
+  const css = readFileSync(
+    new URL('./styles/region-focus.css', import.meta.url),
+    'utf8',
+  );
+  assert.match(css, /^#top-center-actions > :not\(#share-btn\),$/m);
+  assert.doesNotMatch(css, /^#top-center-actions,$/m);
 });

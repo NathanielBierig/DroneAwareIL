@@ -7,6 +7,10 @@
  *
  * A separate list from `PLACES` in places.js: that one drives the dropdown and
  * "Near X (n km)" in briefings and must not change with the search.
+ *
+ * `aka` spellings are found from their first letters too, like the names.
+ * `also` spellings are found only when typed in full, so that "עיר" (city) or
+ * "kh" does not move the map.
  */
 export const SEARCH_PLACES = Object.freeze(
   [
@@ -25,6 +29,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 32.0853,
       lon: 34.7818,
       aka: ['tel aviv yafo', 'tel aviv-jaffa', 'jaffa', 'yafo'],
+      also: ['יפו', 'תל אביב יפו', 'ת״א'],
     },
     { id: 'haifa', name: 'Haifa', he: 'חיפה', lat: 32.8191, lon: 34.9984 },
     {
@@ -43,7 +48,14 @@ export const SEARCH_PLACES = Object.freeze(
       lon: 34.9498,
       aka: ['elat'],
     },
-    { id: 'netanya', name: 'Netanya', he: 'נתניה', lat: 32.3286, lon: 34.8566 },
+    {
+      id: 'netanya',
+      name: 'Netanya',
+      he: 'נתניה',
+      lat: 32.3286,
+      lon: 34.8566,
+      also: ['natanya', 'nathanya'],
+    },
     { id: 'ashdod', name: 'Ashdod', he: 'אשדוד', lat: 31.7977, lon: 34.653 },
     {
       id: 'ashkelon',
@@ -60,6 +72,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 31.9636,
       lon: 34.8101,
       aka: ['rishon le zion', 'rishon'],
+      also: ['rishon le tsiyon', 'ראשל״צ'],
     },
     {
       id: 'petah-tikva',
@@ -68,6 +81,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 32.0878,
       lon: 34.886,
       aka: ['petach tikva', 'petah tiqwa'],
+      also: ['petah tiqva', 'petach tikvah', 'petah tikvah', 'פתח תקוה'],
     },
     { id: 'holon', name: 'Holon', he: 'חולון', lat: 32.0193, lon: 34.7804 },
     {
@@ -76,6 +90,7 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'רחובות',
       lat: 31.8953,
       lon: 34.8106,
+      also: ['rehovoth'],
     },
     {
       id: 'herzliya',
@@ -84,6 +99,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 32.1656,
       lon: 34.8469,
       aka: ['herzlia'],
+      also: ['herzliyya', 'הרצלייה'],
     },
     {
       id: 'kfar-saba',
@@ -92,6 +108,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 32.1773,
       lon: 34.9075,
       aka: ['kfar sava'],
+      also: ['kefar sava'],
     },
     {
       id: 'ra-anana',
@@ -101,7 +118,14 @@ export const SEARCH_PLACES = Object.freeze(
       lon: 34.8678,
       aka: ['raanana'],
     },
-    { id: 'hadera', name: 'Hadera', he: 'חדרה', lat: 32.437, lon: 34.9198 },
+    {
+      id: 'hadera',
+      name: 'Hadera',
+      he: 'חדרה',
+      lat: 32.437,
+      lon: 34.9198,
+      also: ['khadera'],
+    },
     {
       id: 'nazareth',
       name: 'Nazareth',
@@ -117,6 +141,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 32.7938,
       lon: 35.5329,
       aka: ['tveria'],
+      also: ['tveriya', 'teverya', 'טבריא'],
     },
     {
       id: 'safed',
@@ -125,6 +150,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 32.9662,
       lon: 35.4962,
       aka: ['tzfat', 'zefat', 'tsfat'],
+      also: ['zfat'],
     },
     {
       id: 'acre',
@@ -141,6 +167,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 33.0066,
       lon: 35.0984,
       aka: ['nahariyya', 'nahariah'],
+      also: ['nahariyah', 'נהרייה'],
     },
     {
       id: 'karmiel',
@@ -148,8 +175,16 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'כרמיאל',
       lat: 32.9159,
       lon: 35.2934,
+      also: ['carmiel'],
     },
-    { id: 'afula', name: 'Afula', he: 'עפולה', lat: 32.6076, lon: 35.2891 },
+    {
+      id: 'afula',
+      name: 'Afula',
+      he: 'עפולה',
+      lat: 32.6076,
+      lon: 35.2891,
+      also: ['afulah'],
+    },
     {
       id: 'kiryat-shmona',
       name: 'Kiryat Shmona',
@@ -157,6 +192,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 33.2075,
       lon: 35.5708,
       aka: ['qiryat shemona', 'kiryat shemona'],
+      also: ['qiryat shmona', 'kiryat shmonah', 'קרית שמונה'],
     },
     {
       id: 'beit-she-an',
@@ -165,6 +201,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 32.4967,
       lon: 35.4973,
       aka: ['beit shean', 'bet shean'],
+      also: ['beth shean'],
     },
     { id: 'dimona', name: 'Dimona', he: 'דימונה', lat: 31.0687, lon: 35.0367 },
     { id: 'arad', name: 'Arad', he: 'ערד', lat: 31.2612, lon: 35.2146 },
@@ -175,8 +212,16 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 30.612,
       lon: 34.8012,
       aka: ['mitspe ramon'],
+      also: ['mizpe ramon'],
     },
-    { id: 'sderot', name: 'Sderot', he: 'שדרות', lat: 31.5265, lon: 34.597 },
+    {
+      id: 'sderot',
+      name: 'Sderot',
+      he: 'שדרות',
+      lat: 31.5265,
+      lon: 34.597,
+      also: ['sederot'],
+    },
     {
       id: 'beit-shemesh',
       name: 'Beit Shemesh',
@@ -184,6 +229,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 31.7462,
       lon: 34.9887,
       aka: ['bet shemesh'],
+      also: ['beth shemesh'],
     },
     {
       id: 'modi-in',
@@ -192,6 +238,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 31.9086,
       lon: 35.0069,
       aka: ['modiin', 'modiin maccabim reut'],
+      also: ['מודיעין מכבים רעות'],
     },
     {
       id: 'ramallah',
@@ -199,6 +246,7 @@ export const SEARCH_PLACES = Object.freeze(
       he: 'רמאללה',
       lat: 31.9031,
       lon: 35.1952,
+      also: ['רמאלה', 'רמללה'],
     },
     {
       id: 'nablus',
@@ -207,6 +255,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 32.2205,
       lon: 35.2568,
       aka: ['shechem', 'nabulus'],
+      also: ['נבלוס'],
     },
     {
       id: 'hebron',
@@ -240,6 +289,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 32.1881,
       lon: 34.9679,
       aka: ['qalqiliya'],
+      also: ['qalqilyah'],
     },
     {
       id: 'gaza-city',
@@ -248,6 +298,7 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 31.5129,
       lon: 34.4581,
       aka: ['gaza'],
+      also: ['עזה', 'עיר עזה'],
     },
     {
       id: 'deir-al-balah',
@@ -256,19 +307,38 @@ export const SEARCH_PLACES = Object.freeze(
       lat: 31.4184,
       lon: 34.3503,
       aka: ['deir el balah', 'deir al balah'],
+      also: ['דיר אלבלח'],
     },
   ].map((place) => Object.freeze(place)),
 );
 
-/** Lower case, letters and digits only: "Be'er Sheva", "beer-sheva" and "BEERSHEVA" all match. */
+/**
+ * Lower case, letters and digits only: "Be'er Sheva", "beer-sheva" and
+ * "BEERSHEVA" all match. The modifier letters some keyboards type for an
+ * apostrophe or a geresh count as punctuation too.
+ */
 export const normalizeSearch = (text) =>
   String(text ?? '')
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, '');
+    .replace(/[^\p{L}\p{N}]|[\u02b9\u02bb\u02bc]/gu, '');
+
+/** "Haifa, Israel" or "חיפה ישראל": the country after a town's whole name. */
+const COUNTRY_AFTER = /[\s,]+(?:israel|ישראל)[\s.]*$/iu;
+
+const findByName = (key) =>
+  SEARCH_PLACES.find(
+    (place) =>
+      normalizeSearch(place.name) === key ||
+      normalizeSearch(place.he) === key ||
+      place.id.replace(/-/g, '') === key ||
+      [...(place.aka ?? []), ...(place.also ?? [])].some(
+        (other) => normalizeSearch(other) === key,
+      ),
+  );
 
 /**
  * The place a typed or picked text means, or null. An exact name or other
- * spelling wins; otherwise a prefix that fits exactly one place. Never guesses
+ * spelling wins, with or without "Israel" after it; otherwise a prefix that fits exactly one place. Never guesses
  * between several.
  * @param {string} text
  * @returns {{id: string, name: string, lat: number, lon: number}|null}
@@ -276,14 +346,12 @@ export const normalizeSearch = (text) =>
 export function findSearchPlace(text) {
   const key = normalizeSearch(text);
   if (key.length < 2) return null;
-  const exact = SEARCH_PLACES.find(
-    (place) =>
-      normalizeSearch(place.name) === key ||
-      normalizeSearch(place.he) === key ||
-      place.id.replace(/-/g, '') === key ||
-      (place.aka ?? []).some((other) => normalizeSearch(other) === key),
-  );
+  const exact = findByName(key);
   if (exact) return exact;
+  const raw = String(text);
+  // A whole name only, never a part of one, and no other country's.
+  if (COUNTRY_AFTER.test(raw))
+    return findByName(normalizeSearch(raw.replace(COUNTRY_AFTER, ''))) ?? null;
   const starts = SEARCH_PLACES.filter((place) =>
     [place.name, place.he, ...(place.aka ?? [])].some(
       (name) => name && normalizeSearch(name).startsWith(key),

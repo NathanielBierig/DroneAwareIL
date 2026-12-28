@@ -85,6 +85,11 @@ export function applicationViewerOptions(
     // which would also stop CesiumWidget from creating the Sun and Moon.
     skyBox: new StarrySky(),
     creditContainer,
+    // Cesium's unseen depth plane lies as far below the ellipsoid as the
+    // camera is above it, and zoom stops at whatever is nearest. Lowered
+    // below the lowest ground here (the Dead Sea), or zoom stops high above
+    // it (issue 98).
+    depthPlaneEllipsoidOffset: -1000,
     // Cesium's 1 is no multisampling.
     msaaSamples: msaa || 1,
     contextOptions: { webgl: { preserveDrawingBuffer: true } },

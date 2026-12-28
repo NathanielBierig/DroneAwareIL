@@ -108,9 +108,9 @@ export function zoneInfoAround(
   { asOf = null, nearM = NEAR_ZONE_M } = {},
 ) {
   const covered = inZoneDataCoverage(lat, lon);
-  if (!covered && !Array.isArray(rows))
-    return { status: 'no-data', zones: [], asOf };
-  if (!Array.isArray(rows)) return { status: 'unavailable', zones: [], asOf };
+  // An empty list is a broken answer, not "no zones": the core area has many.
+  if (!Array.isArray(rows) || rows.length === 0)
+    return { status: covered ? 'unavailable' : 'no-data', zones: [], asOf };
   const found = [];
   for (const row of rows) {
     const relation = relationOf(row, lat, lon, nearM);

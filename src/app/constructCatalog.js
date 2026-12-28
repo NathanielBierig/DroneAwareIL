@@ -54,15 +54,18 @@ export function createApplicationCatalog({
       ...createCivilRegionPolicy(),
       resolveAsset,
     });
+    const gnss = createApplicationGnssIntegrity({
+      source: sources['gnss-integrity'],
+      windowMs: sources['gnss-integrity'].windowMs,
+      // Region fork: draw every region cell so empty data is never "clear".
+      coverageBbox: REGION_BBOX,
+    });
+    // Today's planes never show over a recorded day (issue 83).
+    gnss.onReplayChange((state) => flights.setReplayHidden(Boolean(state)));
     const catalog = createLayerCatalog(
       [
         flights,
-        createApplicationGnssIntegrity({
-          source: sources['gnss-integrity'],
-          windowMs: sources['gnss-integrity'].windowMs,
-          // Region fork: draw every region cell so empty data is never "clear".
-          coverageBbox: REGION_BBOX,
-        }),
+        gnss,
         createApplicationDroneAirspace({
           source: sources['drone-airspace'],
         }),

@@ -710,12 +710,14 @@ test('the phone bar is Layers, then the Help and History buttons', () => {
   const hide = dock.indexOf('body.mobile-shell.ui-clean-view .side-replay-button');
   assert.ok(hide > dock.indexOf('body.mobile-shell .side-replay-button, body.mobile-shell .side-help-button {'));
   assert.match(dock.slice(hide, dock.indexOf('}', hide)), /display: none;/);
-  // A recorded day's banner sits beside the toggle; cards start under it,
+  // A recorded day's banner sits beside the toggle; cards (phone and desktop) start under it,
   // so a card never hides that the map shows a recorded day.
+  // The start is where the banner ends, plus the status chip's room (issue 108).
   assert.match(
     dock,
-    /body\.mobile-shell:has\(#replay-banner:not\(\[hidden\]\)\) \.side-cards \{ top: calc\( var\(--mobile-top-strip, 40px\) \+ var\(--replay-banner-space, 64px\)/,
+    /body:has\(#replay-banner:not\(\[hidden\]\)\) \.side-cards:not\(\[data-place='low'\]\) \{ top: calc\(var\(--replay-notice-top\) \+ var\(--replay-notice-room\)\);/,
   );
+  assert.match(dock, /--replay-notice-top: var\( --replay-banner-space,/);
   assert.match(
     mobile,
     /body\.mobile-shell \.replay-banner \{[^}]*top: calc\(var\(--mobile-top-inset\) \+ var\(--mobile-top-strip\)\);[^}]*left: 10px;/,

@@ -2,6 +2,7 @@
   "application": {
     "exports": ["./application"],
     "modules": [
+      "src/config/phone.js",
       "src/ui/mobileShell.js",
       "src/app/application.js",
       "src/ui/vueRuntime.js",
@@ -390,6 +391,7 @@
     "exports": ["./ui/layout"],
     "modules": [
       "src/ui/panelRails.js",
+      "src/config/phone.js",
       "src/ui/leftPanelRail.js",
       "src/ui/rightPanelRail.js",
       "src/ui/panelMeasurement.js",
@@ -542,6 +544,7 @@
       "src/data/headingDegrees.js",
       "src/data/distanceFormat.js",
       "src/i18n/marker.js",
+      "src/config/phone.js",
       "src/ui/mobileShell.js",
       "src/ui/mobileSheets.js",
       "src/exclusiveSurfaces.js",
@@ -569,6 +572,8 @@
       "src/styles/surveillance.js",
       "src/styles/thermal.js",
       "src/ui/applicationShell.js",
+      "src/ui/helpLayers.js",
+      "src/ui/shareFallback.js",
       "src/render/cesium/effects.js",
       "src/render/cesium/screenModulation.js",
       "src/render/cesium/globe.js",
@@ -790,7 +795,10 @@
       "src/data/trackingClickGesture.js",
       "src/ui/stores/shellActions.js",
       "src/maps/attribution.js",
-      "src/data/dataCredits.js"
+      "src/data/dataCredits.js",
+      "src/ui/shareLinkView.js",
+      "src/regionSidebar/briefAt.js",
+      "src/config/region.js"
     ],
     "external": [
       "cesium",
@@ -1129,6 +1137,7 @@
   "render-cesium-unbound": {
     "exports": ["./render/cesium/unbound"],
     "modules": [
+      "src/config/phone.js",
       "src/maps/streetDetail.js",
       "src/i18n/index.js",
       "src/i18n/locale.js",
@@ -1257,6 +1266,7 @@
       "./maps/defaults"
     ],
     "modules": [
+      "src/config/phone.js",
       "src/maps/streetDetail.js",
       "src/i18n/marker.js",
       "src/maps/availability.js",
@@ -1664,7 +1674,10 @@
       "src/styles/surveillance.js",
       "src/styles/thermal.js",
       "src/ui/applicationShell.js",
+      "src/ui/helpLayers.js",
+      "src/ui/shareFallback.js",
       "src/ui/railEdgeScroll.js",
+      "src/config/phone.js",
       "src/ui/mobileShell.js",
       "src/ui/mobileSheets.js",
       "src/ui/localePicker.js",
@@ -1748,6 +1761,8 @@
       "src/layers/gnss/records.js",
       "src/app/layers/droneAirspace.js",
       "src/layers/droneAirspace/index.js",
+      "src/layers/droneAirspace/retry.js",
+      "src/layers/droneAirspace/spotView.js",
       "src/layers/droneAirspace/source.js",
       "src/layers/droneAirspace/records.js",
       "src/layers/droneAirspace/cards.js",
@@ -1934,6 +1949,9 @@
       "src/layers/droneAirspace/merge.js",
       "src/layers/droneAirspace/noData.js",
       "src/regionSidebar/briefAt.js",
+      "src/regionSidebar/collapse.js",
+      "src/regionSidebar/phoneSheet.js",
+      "src/regionSidebar/sheetSnap.js",
       "src/ui/replayBanner.js",
       "src/ui/replayMenu.js",
       "src/ui/clearSelectedLayers.js",
@@ -1941,7 +1959,9 @@
       "src/config/cameraLock.js",
       "src/app/viewActions.js",
       "src/app/regionCameraLock.js",
-      "src/tools/militaryBlock.js"
+      "src/tools/militaryBlock.js",
+      "src/ui/shareLinkView.js",
+      "src/share/linkView.js"
     ],
     "external": [
       "@mapbox/vector-tile",
@@ -1965,6 +1985,7 @@
   "application-layer-construction": {
     "exports": ["./application/layers"],
     "modules": [
+      "src/config/phone.js",
       "src/layers/droneAirspace/zoneText.js",
       "src/maps/streetDetail.js",
       "src/data/zones/aipEdition.js",
@@ -2169,6 +2190,8 @@
       "src/layers/gnss/records.js",
       "src/app/layers/droneAirspace.js",
       "src/layers/droneAirspace/index.js",
+      "src/layers/droneAirspace/retry.js",
+      "src/layers/droneAirspace/spotView.js",
       "src/layers/droneAirspace/source.js",
       "src/layers/droneAirspace/records.js",
       "src/layers/droneAirspace/cards.js",
@@ -2299,6 +2322,9 @@
       "src/layers/droneAirspace/merge.js",
       "src/layers/droneAirspace/noData.js",
       "src/regionSidebar/briefAt.js",
+      "src/regionSidebar/collapse.js",
+      "src/regionSidebar/phoneSheet.js",
+      "src/regionSidebar/sheetSnap.js",
       "src/ui/replayBanner.js",
       "src/ui/replayMenu.js",
       "src/ui/sideCards.js"
@@ -2564,7 +2590,10 @@
       "src/i18n/locales/he.json",
       "src/data/entityRecords.js",
       "src/render/rendererOf.js",
-      "src/time/worldClock.js"
+      "src/time/worldClock.js",
+      "src/ui/shareLinkView.js",
+      "src/regionSidebar/briefAt.js",
+      "src/config/region.js"
     ],
     "external": []
   },
@@ -2614,6 +2643,7 @@
     "exports": ["./ui/panel-chrome"],
     "modules": [
       "src/panelStackLayout.js",
+      "src/config/phone.js",
       "src/ui/leftPanelRail.js",
       "src/ui/panelChrome.js",
       "src/ui/panelDisclosure.js",
@@ -2822,6 +2852,8 @@
       "src/data/zones/aipEdition.js",
       "src/data/zones/aip-status.json",
       "src/layers/droneAirspace/index.js",
+      "src/layers/droneAirspace/retry.js",
+      "src/layers/droneAirspace/spotView.js",
       "src/sources/httpBody.js",
       "src/layers/droneAirspace/source.js",
       "src/layers/droneAirspace/records.js",

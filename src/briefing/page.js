@@ -1,13 +1,20 @@
 // The briefing page: pick a place, fetch two cached feeds, assess, render.
 // Everything that decides anything lives in engine.js; this file only wires it.
-import { assessBriefing } from './engine.js';
+import { assessBriefing, readableTime } from './engine.js';
 import {
   GNSS_BRIEF_ANCHOR,
   gnssAround,
   nearestMetar,
   outlookAround,
 } from './inputs.js';
-import { PLACES, describeSpot, parseCoordinates, placeName } from './places.js';
+import { pointRows, zoneAnswer } from './feedShapes.js';
+import {
+  PLACES,
+  decimalSpot,
+  describeSpot,
+  parseCoordinates,
+  placeName,
+} from './places.js';
 import { onLocaleChange, t } from '../i18n/index.js';
 import {
   inZoneDataCoverage,
@@ -26,55 +33,74 @@ import advisoryData from '../data/advisories/advisories.json' with { type: 'json
 import { altitudeOptionsHtml, normalizeAircraftId } from './chips.js';
 import { escapeHtml, renderBriefing } from './render.js';
 import { gnssIndicatorHtml } from './gnssLine.js';
+import { briefSpotAnnouncer, goToAskedSpot } from '../regionSidebar/briefAt.js';
 
 const $ = (id) => document.getElementById(id);
 const CUSTOM = 'custom';
+/** Pause after the last changed choice before briefing again (issue 113). */
+export const REBRIEF_DELAY_MS = 800;
 
-async function getJson(url) {
+/** A feed that has not answered by then counts as missing (issue 119). */
+export const FEED_TIMEOUT_MS = 10_000;
+
+async function getJson(url, timeoutMs) {
+  // The signal also covers an answer whose body never finishes.
   const response = await fetch(url, {
     headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
 
 /** Fetch the feeds for a place. A failed feed is null: the engine says so. */
-export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
+export async function briefPlace({
+  lat,
+  lon,
+  altitudeM,
+  place,
+  aircraft,
+  timeoutMs = FEED_TIMEOUT_MS,
+}) {
+  const feed = (url) => getJson(url, timeoutMs);
   const [gnssResult, weatherResult, tafResult, windResult, zonesResult] =
     await Promise.allSettled([
-      getJson(
+      feed(
         `/api/gnss-integrity?lat=${GNSS_BRIEF_ANCHOR.lat}&lon=${GNSS_BRIEF_ANCHOR.lon}&res=5`,
       ),
-      getJson('/api/aviation-weather/metar'),
-      getJson('/api/aviation-weather/taf'),
-      getJson('/api/open-meteo/wind'),
-      getJson('/api/drone-airspace'),
+      feed('/api/aviation-weather/metar'),
+      feed('/api/aviation-weather/taf'),
+      feed('/api/open-meteo/wind'),
+      feed('/api/drone-airspace'),
     ]);
   const gnssCell =
     gnssResult.status === 'fulfilled'
       ? gnssAround(gnssResult.value?.window?.cells, lat, lon, {
           ageMs: gnssResult.value?.ageMs,
-          resolution: gnssResult.value?.window?.resolution,
+          resolution: Number.isInteger(gnssResult.value?.window?.resolution)
+            ? gnssResult.value.window.resolution
+            : undefined,
         })
       : null;
   // Outside the core area the no-data reason says we hold little data there.
+  const gnssWindow = gnssResult.value?.window;
   const gnss = gnssCell && {
     ...gnssCell,
     outsideCore: !inZoneDataCoverage(lat, lon),
+    filling: gnssWindow?.filling === true,
+    filledMs: gnssWindow?.filledMs,
   };
-  const weather =
-    weatherResult.status === 'fulfilled'
-      ? nearestMetar(weatherResult.value.rows, lat, lon)
-      : null;
   const rowsOf = (result) =>
-    result.status === 'fulfilled' ? result.value.rows : null;
+    result.status === 'fulfilled' ? pointRows(result.value) : null;
+  const weather = nearestMetar(rowsOf(weatherResult) ?? [], lat, lon);
   const outlook = outlookAround(
     rowsOf(windResult),
     rowsOf(tafResult),
     lat,
     lon,
   );
-  const zones = zonesResult.status === 'fulfilled' ? zonesResult.value : null;
+  const zones =
+    zonesResult.status === 'fulfilled' ? zoneAnswer(zonesResult.value) : null;
   const zoneInfo = zoneInfoAround(zones?.rows ?? null, lat, lon, {
     asOf: zones?.asOf ?? null,
   });
@@ -94,7 +120,9 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
   const advisoryHtml = advisorySectionHtml(advisoryData, now);
   const freshness = freshnessText({
     now,
-    weatherObservedAt: weather?.observedAt ?? null,
+    weatherObservedAt: readableTime(weather?.observedAt, now)
+      ? weather.observedAt
+      : null,
     station: weather?.icao ?? null,
     gnssAgeMs: gnss?.ageMs ?? null,
     advisoriesChecked: advisoriesCheckedOn(advisoryData),
@@ -107,7 +135,11 @@ export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
     zoneHeadlineHtml: zoneHeadlineHtml(zoneInfo, altitudeM),
     advisoryHtml,
     latestAdvisoryHtml: latestAdvisoryHtml(advisoryData, now),
-    gnssLineHtml: gnssIndicatorHtml(gnss),
+    // A reading the engine set aside (too old) is not described either.
+    gnssLineHtml: gnssIndicatorHtml(
+      gnss,
+      brief.reasons.find((r) => r.component === 'gnss' && r.stale)?.text,
+    ),
     freshness,
   });
 }
@@ -145,9 +177,49 @@ function setupForm() {
 
   // Only the latest brief is shown: a language switch can start a new one
   // while the first is still fetching.
+  const button = $('go');
   let latest = 0;
-  $('controls').addEventListener('submit', async (event) => {
+  // The verdict on screen always matches the choices on screen (issue 113):
+  // a changed choice dims the old one at once and briefs again. Several quick
+  // changes make one brief, and none of them moves the map.
+  const form = $('controls');
+  const choices = () =>
+    JSON.stringify([
+      select.value,
+      select.value === CUSTOM ? [$('lat').value, $('lon').value] : null,
+      $('altitude').value,
+      new FormData(form).get('aircraft'),
+    ]);
+  // The marker and Share name the spot the card is for (issue 128). A typed
+  // spot outside the region is still a spot: the card says so about it.
+  const announceSpot = briefSpotAnnouncer(
+    () => {
+      if (select.value !== CUSTOM) {
+        const { lat, lon } = PLACES.find((x) => x.id === select.value);
+        return { lat, lon };
+      }
+      return decimalSpot($('lat').value, $('lon').value);
+    },
+    () => select.value === PLACES[0].id,
+  );
+  let asked = null;
+  let pending = null;
+  const briefAgain = () => {
+    if (choices() === asked) return;
+    latest += 1; // A brief still being fetched is for the old choices.
+    asked = null;
+    announceSpot(globalThis.window);
+    $('result').setAttribute('aria-busy', 'true');
+    clearTimeout(pending);
+    pending = setTimeout(() => form.requestSubmit(), REBRIEF_DELAY_MS);
+  };
+  form.addEventListener('input', briefAgain);
+  form.addEventListener('change', briefAgain);
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    clearTimeout(pending);
+    asked = choices();
+    announceSpot(globalThis.window, Boolean(event.submitter));
     const run = ++latest;
     const status = $('status');
     const result = $('result');
@@ -155,7 +227,13 @@ function setupForm() {
     if (select.value === CUSTOM) {
       target = parseCoordinates($('lat').value, $('lon').value);
       if (target.error) {
-        status.textContent = target.error;
+        // No verdict is better than one for another spot. Fields not filled in
+        // yet are not an error until Brief is pressed.
+        const filled = $('lat').value.trim() && $('lon').value.trim();
+        status.textContent = event.submitter || filled ? target.error : '';
+        result.innerHTML = '';
+        result.removeAttribute('aria-busy');
+        button.disabled = false;
         return;
       }
       target.place = describeSpot(target.lat, target.lon);
@@ -163,7 +241,7 @@ function setupForm() {
       const p = PLACES.find((x) => x.id === select.value);
       target = { lat: p.lat, lon: p.lon, place: placeName(p) };
     }
-    const button = $('go');
+    goToAskedSpot(globalThis.window, event.submitter, target);
     button.disabled = true;
     status.textContent = t('Fetching live data...');
     // The old brief dims: it is for the previous spot.
@@ -183,6 +261,7 @@ function setupForm() {
       globalThis.window?.dispatchEvent(new CustomEvent('briefing:rendered'));
     } catch (error) {
       if (run !== latest) return;
+      result.innerHTML = '';
       status.textContent = t('The briefing could not be made: {error}', {
         error: error.message,
       });

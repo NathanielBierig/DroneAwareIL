@@ -250,3 +250,18 @@ test('Hebrew: featured days use the same Hebrew date format as recent days (issu
     setLocale('en');
   }
 });
+
+// An open dialog takes Escape first (issue 91).
+test('Escape with a dialog open leaves the replay menu and the press alone', () => {
+  fresh();
+  const stop = bindReplayMenu({ layer: fakeLayer(), days: DAYS, document });
+  document.getElementById('side-replay-button').click();
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('open', '');
+  document.body.append(dialog);
+  const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+  document.dispatchEvent(event);
+  assert.equal(event.defaultPrevented, false);
+  assert.equal(document.getElementById('side-replay-menu').hidden, false);
+  stop();
+});

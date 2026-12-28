@@ -1,3 +1,4 @@
+import { phoneQuery } from '../config/phone.js';
 import {
   allocatePanelStackHeights,
   panelStackAutoCollapseIndices,
@@ -102,7 +103,7 @@ export function layoutRightPanelRail({
   }
   // One panel is open per desktop side; this marker is distinct from
   // Tactical's space-based collapse.
-  const isMobile = windowRef.matchMedia('(max-width: 720px)').matches;
+  const isMobile = windowRef.matchMedia(phoneQuery(720)).matches;
   settleSideAccordion({
     panels,
     enabled: !isMobile,

@@ -10,7 +10,7 @@ const focusCss = read('src/ui/styles/region-focus.css');
 
 const desktopCss = (() => {
   const m = new RegExp(
-    String.raw`@media \(min-width: ${PHONE_MAX_PX + 1}px\)\s*\{([\s\S]*?)\n\}`,
+    String.raw`@media \(min-width: 961px\),[^{]*\(min-width: ${PHONE_MAX_PX + 1}px\) and \(pointer: none\)\s*\{([\s\S]*?)\n\}`,
   ).exec(sidebarCss);
   return m ? m[1] : '';
 })();
@@ -34,7 +34,9 @@ test('the empty Context panel and its target button are hidden, not removed', ()
 });
 
 test('the layer rail itself stays (the layer toggles are the way to switch layers)', () => {
-  assert.ok(!/\.gev-panel-rail--left\s*\{[^}]*display:\s*none/.test(sidebarCss));
+  assert.ok(
+    !/\.gev-panel-rail--left\s*\{[^}]*display:\s*none/.test(sidebarCss),
+  );
   assert.ok(!/#left-panel-stack\s*\{[^}]*display:\s*none/.test(focusCss));
 });
 
@@ -56,9 +58,10 @@ test('the left rail has no gap, so hidden items leave no empty dark box under th
 });
 
 test('the key card is compact on a narrow map pane and sits above the time bar', () => {
-  const m = /@media \(min-width: 701px\) and \(max-width: 1500px\)\s*\{([\s\S]*?)\n\}/.exec(
-    sidebarCss,
-  );
+  const m =
+    /@media \(min-width: 961px\) and \(max-width: 1500px\),[^{]*\{([\s\S]*?)\n\}/.exec(
+      sidebarCss,
+    );
   assert.ok(m, 'a compact block for narrow panes');
   assert.match(m[1], /#left-panel-stack\s*\{[^}]*width:\s*280px/);
   assert.match(m[1], /#left-panel-stack\s*\{[^}]*bottom:\s*128px/);

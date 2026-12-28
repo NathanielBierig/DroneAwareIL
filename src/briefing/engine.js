@@ -7,7 +7,9 @@ import { agoText } from '../layers/gnss/explain.js';
 import {
   GNSS_SHARE_HIGH_PERCENT,
   GNSS_SHARE_MEDIUM_PERCENT,
+  GNSS_LIVE_WINDOW_MS,
 } from '../layers/gnss/records.js';
+import { GNSS_RECENT_MS } from '../layers/gnss/look.js';
 import { isolate, msg, t } from './i18nText.js';
 import { zoneReasons } from './zoneInfo.js';
 
@@ -47,6 +49,12 @@ export const BRIEFING_RULES = Object.freeze({
 });
 
 const SM = 1609.344;
+/** A report dated further ahead than this is not a time (a slow device clock). */
+const CLOCK_SLACK_MS = 30 * 60_000;
+
+/** Whether an observation time can be read: present, and not in the future. */
+export const readableTime = (observedAt, now) =>
+  Number.isFinite(observedAt) && observedAt - now <= CLOCK_SLACK_MS;
 const FT_PER_M = 3.280839895;
 const RANK = { ok: 0, 'no-data': 1, caution: 2, 'no-go': 3 };
 
@@ -181,6 +189,45 @@ function gnssReasons(gnss, profile) {
 const ago = (ms) => agoText(ms, t);
 
 /**
+ * The time the GNSS window really covers while it is still filling (issue
+ * 118), as "30 min" or "3.3 h" (the map's own hours, issue 129); null once it covers the whole window, and then
+ * the texts name the 24 hours.
+ */
+export function gnssPeriod(gnss, atMostMs = Infinity) {
+  if (!gnss?.filling) return null;
+  const ms = Math.min(atMostMs, gnss.filledMs || 0);
+  return ms < HOUR_MS
+    ? t('{minutes} min', { minutes: Math.max(1, Math.floor(ms / 60_000)) })
+    : t('{hours} h', { hours: Math.floor(ms / (HOUR_MS / 10)) / 10 });
+}
+
+/**
+ * A clean GNSS reading too old to say anything about now is missing data, not
+ * an OK: "counts now" is judged on the last GNSS_RECENT_MS, so an answer older
+ * than that (or of unknown age) never gives OK. Older flags still count.
+ */
+function currentGnssReasons(gnss, profile) {
+  const reasons = gnssReasons(gnss, profile);
+  const stale =
+    reasons.every((r) => r.severity === 'ok') &&
+    !(gnss.ageMs <= GNSS_RECENT_MS);
+  if (!stale) return reasons;
+  return [
+    {
+      id: 'gnss-no-data',
+      component: 'gnss',
+      severity: 'no-data',
+      stale: true,
+      text: t(
+        'The latest GNSS data is more than {hours} hours old or undated, so it cannot say anything about now. No data is not the same as clear.',
+        { hours: GNSS_RECENT_MS / HOUR_MS },
+      ),
+      evidence: feedAge(gnss.ageMs),
+    },
+  ];
+}
+
+/**
  * GNSS reasons from the live map's recency look (issue 17, option B), so the
  * briefing never contradicts the hex the map draws. One definition with the
  * map (issue 56): a hex flagged in the last 3 hours (drawn solid) takes the
@@ -191,19 +238,29 @@ const ago = (ms) => agoText(ms, t);
  */
 function recencyReasons(gnss, profile) {
   const R = BRIEFING_RULES.gnss;
+  const period = gnssPeriod(gnss);
   const flagged = Number.isFinite(gnss.flaggedAgoMs)
     ? t('indicators last seen {ago}', { ago: ago(gnss.flaggedAgoMs) })
-    : t('no hour flagged in 24 hours');
-  const evidence = t(
-    '{flagged}; over 24 hours {aircraft} aircraft, {degraded} with low accuracy, score {score}%; {age}',
-    {
-      flagged,
-      aircraft: gnss.aircraft,
-      degraded: gnss.degraded,
-      score: gnss.percent.toFixed(1),
-      age: feedAge(gnss.ageMs),
-    },
-  );
+    : period
+      ? t('no flagged hour in {period} of data', { period })
+      : t('no hour flagged in 24 hours');
+  const values = {
+    flagged,
+    period,
+    aircraft: gnss.aircraft,
+    degraded: gnss.degraded,
+    score: gnss.percent.toFixed(1),
+    age: feedAge(gnss.ageMs),
+  };
+  const evidence = period
+    ? t(
+        '{flagged}; over {period} {aircraft} aircraft, {degraded} with low accuracy, score {score}%; {age}',
+        values,
+      )
+    : t(
+        '{flagged}; over 24 hours {aircraft} aircraft, {degraded} with low accuracy, score {score}%; {age}',
+        values,
+      );
   const reason = (id, severity, text) => [
     { id, component: 'gnss', severity, text, evidence },
   ];
@@ -213,15 +270,21 @@ function recencyReasons(gnss, profile) {
         ago: ago(gnss.flaggedAgoMs),
         medium: R.mediumPercent,
         high: R.highPercent,
+        period,
       };
       if (gnss.level === 'high')
         return reason(
           'gnss-recent-high',
           profile?.gnssHigh ?? 'no-go',
-          t(
-            'High interference indicators here: over {high}% of aircraft reported low navigation accuracy in 24 hours, last flagged {ago}. This does not show the cause.',
-            when,
-          ) +
+          (period
+            ? t(
+                'High interference indicators here: over {high}% of aircraft reported low navigation accuracy in {period} of data, last flagged {ago}. This does not show the cause.',
+                when,
+              )
+            : t(
+                'High interference indicators here: over {high}% of aircraft reported low navigation accuracy in 24 hours, last flagged {ago}. This does not show the cause.',
+                when,
+              )) +
             (profile?.gnssHigh === 'caution'
               ? ` ${t('{name} can fly without GNSS, so this is a caution, not a stop.', { name: t(profile.name) })}`
               : ''),
@@ -230,18 +293,28 @@ function recencyReasons(gnss, profile) {
         return reason(
           'gnss-recent-medium',
           'caution',
-          t(
-            'Medium interference indicators here: {medium} to {high}% of aircraft reported low navigation accuracy in 24 hours, last flagged {ago}. This does not show the cause.',
-            when,
-          ),
+          period
+            ? t(
+                'Medium interference indicators here: {medium} to {high}% of aircraft reported low navigation accuracy in {period} of data, last flagged {ago}. This does not show the cause.',
+                when,
+              )
+            : t(
+                'Medium interference indicators here: {medium} to {high}% of aircraft reported low navigation accuracy in 24 hours, last flagged {ago}. This does not show the cause.',
+                when,
+              ),
         );
       return reason(
         'gnss-recent',
         'caution',
-        t(
-          'Interference indicators were flagged here {ago}, but the 24-hour share is low (up to {medium}% of aircraft). Not the same as clear. This does not show the cause.',
-          when,
-        ),
+        period
+          ? t(
+              'Interference indicators were flagged here {ago}, but the share over {period} of data is low (up to {medium}% of aircraft). Not the same as clear. This does not show the cause.',
+              when,
+            )
+          : t(
+              'Interference indicators were flagged here {ago}, but the 24-hour share is low (up to {medium}% of aircraft). Not the same as clear. This does not show the cause.',
+              when,
+            ),
       );
     }
     case 'earlier-unseen':
@@ -275,9 +348,14 @@ function recencyReasons(gnss, profile) {
       return reason(
         'gnss-low',
         'ok',
-        t(
-          'No interference indicators were flagged here in the last 24 hours. This is not a guarantee: aircraft fly higher than a drone.',
-        ),
+        period
+          ? t(
+              'No interference indicators were flagged here in the {period} of data we hold. This is not a guarantee: aircraft fly higher than a drone.',
+              { period },
+            )
+          : t(
+              'No interference indicators were flagged here in the last 24 hours. This is not a guarantee: aircraft fly higher than a drone.',
+            ),
       );
   }
 }
@@ -308,6 +386,17 @@ function weatherReasons(weather, now, altitudeM, limits, profile) {
     icao: weather.icao,
     km: Math.round(weather.distanceKm),
   });
+  // Undated or future-dated: neither fresh nor known to be old.
+  if (!readableTime(weather.observedAt, now))
+    return [
+      {
+        id: 'weather-no-data',
+        component: 'weather',
+        severity: 'no-data',
+        text: `${t('Weather station')}: ${t('no data')}.`,
+        evidence: where,
+      },
+    ];
   if (age > W.maxAgeMs) {
     return [
       {
@@ -364,6 +453,14 @@ function weatherReasons(weather, now, altitudeM, limits, profile) {
       t('Wind or gusts are strong for {who}.', { who }),
       windText,
     );
+  // A calm gust says nothing about a missing sustained wind.
+  else if (!windKnown)
+    reasonAt(
+      'wind-no-data',
+      'no-data',
+      t('The report has no wind value. No wind value is not calm air.'),
+      windText,
+    );
   else
     reasonAt(
       'wind-ok',
@@ -395,11 +492,31 @@ function weatherReasons(weather, now, altitudeM, limits, profile) {
         vis,
       );
     else reasonAt('visibility-ok', 'ok', t('Visibility is good.'), vis);
+  } else {
+    reasonAt(
+      'visibility-no-data',
+      'no-data',
+      `${t('Visibility')}: ${t('no data')}.`,
+      where,
+    );
   }
 
   const altFt = altitudeM * FT_PER_M;
-  if (Number.isFinite(weather.ceilingFt)) {
-    const margin = weather.ceilingFt - altFt;
+  // A report with no sky information, or a cloud layer with no height, is not
+  // "no ceiling". A known low ceiling is still judged.
+  const skyKnown = weather.skyKnown !== false;
+  const margin = Number.isFinite(weather.ceilingFt)
+    ? weather.ceilingFt - altFt
+    : null;
+  const low = margin !== null && margin < R.ceiling.cautionMarginFt;
+  if (!skyKnown && !low) {
+    reasonAt(
+      'ceiling-no-data',
+      'no-data',
+      `${t('Cloud ceiling')}: ${t('no data')}.`,
+      where,
+    );
+  } else if (margin !== null) {
     const ceil = t('ceiling {ceiling} ft, plan {plan} ft, at {where}', {
       ceiling: Math.round(weather.ceilingFt),
       plan: Math.round(altFt),
@@ -481,6 +598,23 @@ function nearestHeight(heights, altitudeM) {
   return best && best.gap <= tolerance ? best.h : null;
 }
 
+/** Whether every part of [from, to) has an hour with this value. */
+function coversWindow(hours, from, to, value) {
+  const instants = [to - 1];
+  for (let at = from; at < to; at += HOUR_MS) instants.push(at);
+  return instants.every((at) =>
+    hours.some(
+      (h) => h.time <= at && at < h.time + HOUR_MS && Number.isFinite(value(h)),
+    ),
+  );
+}
+
+/** "Forecast (next 6 hours): Gusts, no data." for a partly missing forecast. */
+const forecastGap = (what, why = t('no data')) =>
+  `${t('Forecast (next {hours} hours)', {
+    hours: BRIEFING_RULES.forecast.horizonHours,
+  })}: ${what}, ${why}.`;
+
 /**
  * Forecast reasons for the next few hours. Everything here is a prediction and
  * is labelled so; severity never goes past CAUTION. A forecast that is too far
@@ -520,6 +654,24 @@ function outlookReasons(outlook, now, altitudeM, limits) {
     }
     if (maxSpeed !== null || maxGust !== null) {
       windUsed = true;
+      // A forecast with holes may still warn, but it never says "within limits".
+      const speedComplete = coversWindow(
+        inWindow,
+        now,
+        end,
+        (h) => nearestHeight(h.heights ?? [], altitudeM)?.speedKt,
+      );
+      const gustComplete = coversWindow(inWindow, now, end, (h) => h.gust10Kt);
+      if (maxSpeed === null)
+        missing.push(
+          forecastGap(
+            t('Wind at plan altitude'),
+            t('no forecast at this altitude'),
+          ),
+        );
+      else if (!speedComplete)
+        missing.push(forecastGap(t('Wind at plan altitude')));
+      if (!gustComplete) missing.push(forecastGap(t('Gusts')));
       windMaxKt = maxSpeed;
       gustMaxKt = maxGust;
       const speedText =
@@ -556,7 +708,7 @@ function outlookReasons(outlook, now, altitudeM, limits) {
           ),
           evidence,
         );
-      else
+      else if (speedComplete && gustComplete)
         add(
           'forecast-wind-ok',
           'ok',
@@ -589,6 +741,14 @@ function outlookReasons(outlook, now, altitudeM, limits) {
     const periods = taf.periods.filter((x) => x.to > now && x.from < end);
     if (periods.length) {
       tafUsed = true;
+      // Change groups often leave visibility out; a prevailing period may not.
+      const prevailing = periods.filter((x) => !x.change || x.change === 'FM');
+      const complete =
+        !(taf.validFrom > now) &&
+        taf.validTo >= end &&
+        periods.some((x) => x.flightCategory in CATEGORY_RANK) &&
+        prevailing.every((x) => x.flightCategory in CATEGORY_RANK);
+      if (!complete) missing.push(forecastGap('TAF'));
       const issued = t('TAF {icao}, {km} km away', {
         icao: taf.icao,
         km: Math.round(taf.distanceKm),
@@ -635,7 +795,7 @@ function outlookReasons(outlook, now, altitudeM, limits) {
             ),
           );
       }
-      if (!reasons.some((r) => r.id.startsWith('forecast-c')))
+      if (complete && !reasons.some((r) => r.id.startsWith('forecast-c')))
         add(
           'forecast-conditions-ok',
           'ok',
@@ -805,18 +965,12 @@ export function assessBriefing({
     throw new RangeError('altitudeM must be a non-negative number');
   const profile = profileById(aircraft);
   const limits = limitsFor(profile);
-  const forecast = outlook
-    ? outlookReasons(outlook, now, altitudeM, limits)
-    : {
-        reasons: [],
-        missing: [],
-        windMaxKt: null,
-        gustMaxKt: null,
-        windBandM: null,
-      };
+  // With no outlook at all, both forecasts are reported as not checked.
+  const forecast = outlookReasons(outlook, now, altitudeM, limits);
   const usable =
     Boolean(weather) &&
     weather.distanceKm <= BRIEFING_RULES.weather.maxStationKm &&
+    readableTime(weather.observedAt, now) &&
     now - weather.observedAt <= BRIEFING_RULES.weather.maxAgeMs;
   // An observation always wins. Without a usable one, the model's current hour.
   const modelWind = usable ? null : modelWindNow(outlook, now);
@@ -824,7 +978,7 @@ export function assessBriefing({
   const reasons = [
     ...zoneReasons(zones, altitudeM),
     ...zoneDataReasons(zoneStatus),
-    ...gnssReasons(gnss, profile),
+    ...currentGnssReasons(gnss, profile),
     ...weatherReasons(weather, now, altitudeM, limits, profile),
     ...modelWindReasons(modelWind, limits, profile),
     ...forecast.reasons,
@@ -838,8 +992,20 @@ export function assessBriefing({
     ? verdictOf(reasons.filter((r) => r.component !== 'zone'))
     : null;
 
+  // What was needed and could not be checked: while any of it stands, the page
+  // never says "No problems found". It does not change the verdict.
+  const unchecked = [...forecast.missing];
+  if (gnss?.filling)
+    unchecked.push(
+      `${t('Window still filling: {have} of {total} h', {
+        have: Math.floor(((gnss.filledMs || 0) / HOUR_MS) * 10) / 10,
+        total: GNSS_LIVE_WINDOW_MS / HOUR_MS,
+      })}.`,
+    );
+
   return {
     verdict,
+    unchecked,
     conditionsOnly,
     // A verdict made without GNSS and without a weather station nearby.
     partialData: bothMissing && verdict !== 'NO DATA',
@@ -879,7 +1045,7 @@ export function assessBriefing({
         maxKt: forecast.windMaxKt,
         bandM: forecast.windBandM,
       },
-      ceilingKnown: usable,
+      ceilingKnown: usable && !reasons.some((r) => r.id === 'ceiling-no-data'),
       ceilingFt:
         usable && Number.isFinite(weather.ceilingFt) ? weather.ceilingFt : null,
       gnss:
@@ -892,6 +1058,8 @@ export function assessBriefing({
               thin: reasons.some((r) => r.id === 'gnss-sparse'),
               look: gnss.look ?? null,
               flaggedAgoMs: gnss.flaggedAgoMs,
+              filling: gnss.filling === true,
+              filledMs: gnss.filledMs,
             }
           : null,
     },

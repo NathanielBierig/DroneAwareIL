@@ -282,7 +282,11 @@ export function bindReplayMenu({
 
   const onButton = () => setOpen(menu.hidden);
   const onKey = (event) => {
-    if (event.key === 'Escape' && !menu.hidden) {
+    if (event.key === 'Escape' && !event.defaultPrevented && !menu.hidden) {
+      // An open dialog closes first.
+      if (doc.querySelector('dialog[open]')) return;
+      // Taken: the map's popups stay for the next press (issue 91).
+      event.preventDefault();
       setOpen(false);
       button.focus();
     }

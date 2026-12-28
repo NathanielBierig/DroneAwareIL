@@ -1,5 +1,6 @@
 import { REGION_BBOX, inRegion } from '../config/region.js';
 import { getLocale, t } from './i18nText.js';
+import { SEARCH_PLACES } from './searchPlaces.js';
 
 /** A place's name in the active locale: Hebrew where one is given. */
 export const placeName = (place) =>
@@ -35,6 +36,16 @@ export const PLACES = Object.freeze([
 ]);
 
 const NUMBER = /^-?\d+(?:\.\d+)?$/;
+
+/** Two typed decimal numbers that are a point on Earth, or null. */
+export function decimalSpot(latText, lonText) {
+  const a = String(latText ?? '').trim();
+  const b = String(lonText ?? '').trim();
+  if (!NUMBER.test(a) || !NUMBER.test(b)) return null;
+  const lat = Number(a);
+  const lon = Number(b);
+  return Math.abs(lat) > 90 || Math.abs(lon) > 180 ? null : { lat, lon };
+}
 
 /**
  * Parse typed coordinates. Returns `{lat, lon}` or `{error}`; never throws.
@@ -89,6 +100,12 @@ function distanceKm(lat1, lon1, lat2, lon2) {
  * place is within 15 km, else "Selected coordinates". Distances are rounded.
  */
 export function describeSpot(lat, lon) {
+  // A searched town arrives at its own point, to 4 decimals: call it by name.
+  const searched = SEARCH_PLACES.find(
+    (place) =>
+      Math.abs(place.lat - lat) < 5e-5 && Math.abs(place.lon - lon) < 5e-5,
+  );
+  if (searched) return t('At {name}', { name: placeName(searched) });
   let best = null;
   for (const place of PLACES) {
     const km = distanceKm(lat, lon, place.lat, place.lon);

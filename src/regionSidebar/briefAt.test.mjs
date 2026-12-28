@@ -2,8 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   BRIEF_AT_EVENT,
+  BRIEF_RENDERED_EVENT,
+  GO_TO_EVENT,
   applyBriefAt,
+  goToAskedSpot,
   hideHintOnFirstClick,
+  scrollResultAfterMapClick,
 } from './briefAt.js';
 
 test('the click hint hides on the first map click, and not before', () => {
@@ -71,9 +75,7 @@ test('a spot outside the coverage region still briefs, and the page says no data
   assert.deepEqual(f.log, ['change:change', 'submit']);
 });
 
-test('the result scrolls into view after a map click, but not after other briefings', async () => {
-  const { scrollResultAfterMapClick, BRIEF_AT_EVENT, BRIEF_RENDERED_EVENT } =
-    await import('./briefAt.js');
+test('the result scrolls into view after a map click, but not after other briefings', () => {
   const win = new EventTarget();
   const calls = [];
   scrollResultAfterMapClick(win, () => ({
@@ -87,4 +89,27 @@ test('the result scrolls into view after a map click, but not after other briefi
   assert.equal(calls[0].block, 'start');
   win.dispatchEvent(new Event(BRIEF_RENDERED_EVENT));
   assert.equal(calls.length, 1, 'only once per click');
+});
+
+test('only a person pressing Brief moves the map; a submit from code does not', () => {
+  const win = new EventTarget();
+  const gone = [];
+  win.addEventListener(GO_TO_EVENT, (e) => gone.push(e.detail));
+  const target = { lat: 33, lon: 35.5, place: 'x' };
+  goToAskedSpot(win, null, target);
+  goToAskedSpot(win, undefined, target);
+  assert.equal(gone.length, 0, 'first load, language switch, map click');
+  goToAskedSpot(win, { id: 'go' }, target);
+  assert.deepEqual(gone, [{ lat: 33, lon: 35.5 }]);
+});
+
+test('the result also scrolls into view after Brief or a place search', () => {
+  const win = new EventTarget();
+  const calls = [];
+  scrollResultAfterMapClick(win, () => ({
+    scrollIntoView: () => calls.push(1),
+  }));
+  win.dispatchEvent(new Event(GO_TO_EVENT));
+  win.dispatchEvent(new Event(BRIEF_RENDERED_EVENT));
+  assert.equal(calls.length, 1);
 });

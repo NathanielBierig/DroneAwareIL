@@ -24,13 +24,67 @@
 #utilities-panel,
 #reset-globe-view,
 #style-indicator,
-#top-center-actions,
+#top-center-actions > :not(#share-btn),
 .ui-rail__item[data-rail-item='utilities-panel'],
 .ui-rail__item[data-rail-item='pp-toggles'],
 #layer-finder-search-btn,
 .layer-finder__filter,
 #data-panel .panel-edge-btn {
   display: none !important;
+}
+
+/*
+ * Share is the one globe action this map keeps (issue 90). Desktop: in the
+ * edge strip, under History and Help, where nothing is drawn over it. Phone:
+ * in the top row, beside the language button, above the hint and the banner.
+ */
+body:not(.mobile-shell):not(.ui-clean-view) nav#top-center-actions {
+  top: 152px;
+  left: 6px;
+  z-index: 101;
+  transform: none;
+}
+body.mobile-shell nav#top-center-actions {
+  top: calc(var(--mobile-top-inset) + 2px);
+  inset-inline-start: auto;
+  inset-inline-end: 84px;
+  z-index: 173;
+  transform: none;
+}
+
+/* The link to copy by hand, when the browser refuses the clipboard. */
+.share-fallback {
+  margin: auto;
+  width: min(420px, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: #0a0d14;
+  color: var(--text-primary, #f0f6fc);
+  font: 13px/1.5 var(--font-sans, system-ui, sans-serif);
+}
+.share-fallback::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+.share-fallback input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 8px 0 12px;
+  padding: 8px;
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.share-fallback button {
+  padding: 8px 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 /*
@@ -82,6 +136,9 @@
   margin: -4px 0 0;
   color: #e3b341;
   font-size: 13px;
+  /* The note repeats what was typed, which may have no space to break at. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 #region-sidebar .place-search-note[hidden] {
   display: none;
@@ -103,7 +160,9 @@
   border-radius: 6px;
   background: rgba(8, 12, 20, 0.92);
   color: #e6edf3;
-  font: 13px/1.35 system-ui, sans-serif;
+  font:
+    13px/1.35 system-ui,
+    sans-serif;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
 }
 .click-hint strong {

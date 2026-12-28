@@ -17,9 +17,7 @@
   /* Where the map starts to the right of the dock (panel open or closed). */
   --side-dock-edge: var(--side-dock-strip);
 }
-body:not(.mobile-shell):has(
-    #data-panel.active:not(.collapsed)
-  ),
+body:not(.mobile-shell):has(#data-panel.active:not(.collapsed)),
 body.help-open:not(.mobile-shell):not(.ui-clean-view) {
   --side-dock-edge: calc(var(--side-dock-strip) + var(--side-dock-width));
 }
@@ -27,17 +25,18 @@ body.help-open:not(.mobile-shell):not(.ui-clean-view) {
 /* The map canvas starts at the dock's edge (issue 53), so the map ends
    exactly at each panel and its centre is the middle of what is visible.
    The camera keeps that centre when a panel changes width
-   (src/app/panelScale.js). */
+   (src/app/panelScale.js). The overlay that draws plane boxes over the map
+   (world-overlay-root) measures its canvas from the map, so it has to start
+   at the same edge (issue 88). */
 body:not(.mobile-shell):not(.ui-clean-view)
-  #cesiumContainer {
+  :is(#cesiumContainer, #world-overlay-root) {
   left: var(--side-dock-edge);
   right: 0;
   width: auto;
 }
 
 /* The strip on the screen edge, full height, behind the layers button. */
-body:not(.mobile-shell):not(.ui-clean-view)
-  #left-panel-stack::before {
+body:not(.mobile-shell):not(.ui-clean-view) #left-panel-stack::before {
   content: '';
   position: fixed;
   inset-block: 0;
@@ -78,14 +77,10 @@ body:not(.mobile-shell) #left-panel-stack > #data-panel {
   max-height: none !important;
   transform: translateX(-12px);
 }
-body:not(.mobile-shell)
-  #left-panel-stack
-  > #data-panel.active {
+body:not(.mobile-shell) #left-panel-stack > #data-panel.active {
   transform: none;
 }
-body:not(.mobile-shell)
-  #data-panel
-  #data-toggles.data-toggle-list {
+body:not(.mobile-shell) #data-panel #data-toggles.data-toggle-list {
   max-height: none !important;
 }
 body:not(.mobile-shell) #data-panel .panel-glow {
@@ -115,12 +110,37 @@ body:not(.mobile-shell) .click-hint {
   /* 12px each side, and the conditions bar's button (28px) stays clear. */
   max-width: min(420px, calc(100% - var(--side-dock-edge) - 52px));
 }
-body:not(.mobile-shell):not(.ui-clean-view)
-  #cesium-credits,
-body:not(.mobile-shell):not(.ui-clean-view)
-  #gev-credits {
+body:not(.mobile-shell):not(.ui-clean-view) #cesium-credits,
+body:not(.mobile-shell):not(.ui-clean-view) #gev-credits {
   left: calc(var(--side-dock-edge) + 12px) !important;
   right: auto !important;
+}
+
+/* Where the status chip stands while a recorded day is on screen (issue 108):
+   under the banner on a phone; on a computer in its usual place (status.css,
+   desktop-dock.css) unless the banner reaches it. The tapped spot's card
+   starts one chip height lower, so neither covers the other. */
+body:has(#replay-banner:not([hidden])) {
+  --replay-notice-top: var(
+    --replay-banner-space,
+    calc(var(--mobile-top-strip, 40px) + 64px + env(safe-area-inset-top, 0px))
+  );
+  --replay-notice-room: 34px;
+}
+body:not(.mobile-shell):has(#replay-banner:not([hidden])) {
+  --replay-notice-top: max(74px, var(--replay-banner-space, 74px));
+}
+@media (max-width: 1179px) {
+  body:not(.mobile-shell):has(#replay-banner:not([hidden])) {
+    --replay-notice-top: max(
+      calc(clamp(86px, 9.55vh, 108px) + 42px),
+      var(--replay-banner-space, 0px)
+    );
+  }
+}
+body:not(.mobile-shell):has(#replay-banner:not([hidden]))
+  #global-loading-status {
+  top: var(--replay-notice-top);
 }
 
 /*
@@ -130,8 +150,7 @@ body:not(.mobile-shell):not(.ui-clean-view)
  * bottom edge of the map to itself (issue 72): the language button and the
  * GNSS note (calm.css) sit above it, however many lines it wraps onto.
  */
-body:not(.mobile-shell):not(.ui-clean-view)
-  #cesium-credits {
+body:not(.mobile-shell):not(.ui-clean-view) #cesium-credits {
   right: 12px !important;
   width: auto !important;
   max-width: none !important;
@@ -307,6 +326,16 @@ body.mobile-shell .side-cards {
 body.mobile-shell .side-card {
   flex-basis: 100%;
   max-width: none;
+}
+/* Short of room (ui/sideCards.js), folded titles share a row. */
+body.mobile-shell .side-cards--row .side-card[data-mode='collapsed'] {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+/* Half as wide, so a title may take a third line before it is cut. */
+body.mobile-shell .side-cards--row .side-card-fold {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 
 /*
@@ -519,14 +548,27 @@ body.mobile-shell .side-replay-menu {
 body.mobile-shell .side-cards {
   top: calc(var(--mobile-top-strip, 40px) + env(safe-area-inset-top, 0px));
 }
-/* A recorded day's banner sits under the top row (mobile-shell.css) and
-   can wrap to a few lines: the cards start under it,
-   so a card never hides that the map shows a recorded day. */
-body.mobile-shell:has(#replay-banner:not([hidden])) .side-cards {
-  top: calc(
-    var(--mobile-top-strip, 40px) + var(--replay-banner-space, 64px) +
-      env(safe-area-inset-top, 0px)
+/* A recorded day's banner can wrap to a few lines: the cards start under it
+   and under the status chip's place, on desktop and phone, so a card never
+   hides that the map shows a recorded day, or a failed feed.
+   `--replay-banner-space` is where the banner ends, measured by
+   ui/replayBanner.js. */
+body:has(#replay-banner:not([hidden])) .side-cards:not([data-place='low']) {
+  top: calc(var(--replay-notice-top) + var(--replay-notice-room));
+}
+/* A card at the bottom of the map grows upward, so during a replay it stops
+   short of the chip's place and scrolls instead. */
+body:has(#replay-banner:not([hidden])) .side-cards[data-place='low'] .side-card {
+  max-height: min(
+    45vh,
+    calc(
+      100dvh - var(--replay-notice-top) - var(--replay-notice-room) -
+        var(--replay-low-bottom, 96px)
+    )
   );
+}
+body.mobile-shell:has(#replay-banner:not([hidden])) {
+  --replay-low-bottom: calc(var(--mobile-map-bottom, 80px) + 38px);
 }
 
 /* Phone: a card means the map was already clicked, so the hint has done its
@@ -551,7 +593,21 @@ body.mobile-shell .side-cards[data-place='low'] {
   align-items: flex-end;
 }
 body.mobile-shell .side-cards[data-place='low'] {
-  bottom: calc(var(--mobile-map-bottom, 80px) + 38px);
+  /* The floor is the top of the conditions sheet, or of the zone warning
+     on it (ui/sideCards.js). */
+  bottom: max(
+    calc(var(--mobile-map-bottom, 80px) + 38px),
+    var(--side-cards-floor, 0px)
+  );
+}
+/* A card never covers an open sheet (issue 121): it gives way to the Layers
+   sheet, and hides when the conditions sheet leaves it no room. */
+body.mobile-shell[data-mobile-sheet] .side-cards,
+body.mobile-shell .side-cards.side-cards--away {
+  visibility: hidden;
+}
+body.mobile-shell .side-card.side-card--gave-way {
+  display: none;
 }
 
 /*
@@ -714,6 +770,11 @@ body.mobile-shell .side-cards[data-place='low'] {
   border: 1px solid var(--help-swatch);
   background: color-mix(in srgb, var(--help-swatch) 70%, transparent);
 }
+/* A GNSS shade: the colour of the layer's own key, at its own strength. */
+.side-help-panel .help-swatch--shade {
+  border: 1px solid #8b5cf6;
+  background: var(--help-swatch);
+}
 .side-help-panel .help-swatch--stripes {
   border: 1px solid var(--help-swatch);
   /* Thin stripes over a light tint, as on the map (owner, 2026-12-22). */
@@ -759,8 +820,7 @@ body.mobile-shell .side-help-panel {
 #side-dock-toggle {
   display: none;
 }
-body:not(.mobile-shell):not(.ui-clean-view)
-  #side-dock-toggle {
+body:not(.mobile-shell):not(.ui-clean-view) #side-dock-toggle {
   display: grid;
   place-items: center;
   position: fixed;
@@ -791,10 +851,11 @@ body:not(.mobile-shell):not(.ui-clean-view)
 body.help-open #side-dock-toggle {
   display: none !important;
 }
-body:not(.mobile-shell):not(.ui-clean-view):has(#data-panel.active:not(.collapsed))
+body:not(.mobile-shell):not(.ui-clean-view):has(
+    #data-panel.active:not(.collapsed)
+  )
   #side-dock-resize,
-body.help-open:not(.mobile-shell):not(.ui-clean-view)
-  #side-dock-resize {
+body.help-open:not(.mobile-shell):not(.ui-clean-view) #side-dock-resize {
   display: block;
   position: fixed;
   top: 0;

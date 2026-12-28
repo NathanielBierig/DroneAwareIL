@@ -40,9 +40,9 @@ function isLeftover(hash) {
  * The home hash for this window: Israel in the middle of the visible map, at
  * the same ground scale on every desktop width (a phone has no side panel).
  */
-function homeHashForWidth(viewportWidth) {
+function homeHashForWidth(viewportWidth, phone) {
   let alt = HOME_ALT;
-  if (viewportWidth >= DESKTOP_MIN_PX) {
+  if (!phone && viewportWidth >= DESKTOP_MIN_PX) {
     const { strip, dock, sidebar } = defaultPanelWidths(viewportWidth);
     const canvas = viewportWidth - sidebar - strip - dock;
     if (canvas > 0)
@@ -60,11 +60,14 @@ function homeHashForWidth(viewportWidth) {
  * view, and so does any other view address with no copy time. A copied link
  * somebody sent is left alone.
  */
-export function homeHashFor(currentHash, { viewportWidth } = {}) {
+export function homeHashFor(
+  currentHash,
+  { viewportWidth, phone = false } = {},
+) {
   const fresh =
     currentHash === '' ||
     currentHash === '#' ||
     currentHash === HOME_HASH ||
     isLeftover(currentHash);
-  return fresh ? homeHashForWidth(viewportWidth) : null;
+  return fresh ? homeHashForWidth(viewportWidth, phone) : null;
 }

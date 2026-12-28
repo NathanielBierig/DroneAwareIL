@@ -93,7 +93,7 @@ test('an upstream failure surfaces its HTTP status', async () => {
 });
 
 test('a malformed successful response is never accepted as an empty snapshot', async () => {
-  for (const payload of [{}, { rows: null }, { rows: {} }]) {
+  for (const payload of [{}, { rows: null }, { rows: {} }, { rows: [] }]) {
     const source = createDroneAirspaceSource({
       fetchImpl: async () => Response.json(payload),
     });

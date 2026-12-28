@@ -187,10 +187,8 @@ export async function createApplicationScene({
   if (!hooks.ownCreditDisplay) defer(mountCreditsView(viewer));
   // The HUD corners above the line clear it when it wraps.
   defer(trackCreditLineHeight(document));
-  loaderStatus.textContent =
-    googleApiKey || googleTokens || cesiumToken
-      ? t('Loading Google 3D Tiles...')
-      : t('Loading the keyless globe...');
+  // The token source always exists, offered or not, so name no map provider.
+  loaderStatus.textContent = t('Loading the map...');
   // The map stacks, and the photoreal base among them, switch through the
   // scene's map engine: the renderer's own, or its globe port.
   const engine = mapOptions.engine ?? mapEngineFor(viewer);
@@ -220,13 +218,12 @@ export async function createApplicationScene({
         '[Init] Google 3D Tiles unavailable, using the keyless globe:',
         tileError,
       );
-      const tileErrorDetail = describeError(tileError);
-      loaderStatus.textContent = t(
-        'Google 3D Tiles unavailable ({detail}). Loading the keyless globe...',
-        {
-          detail: tileErrorDetail,
-        },
-      );
+      // Only a map someone configured is worth reporting on screen.
+      if (googleApiKey || cesiumToken)
+        loaderStatus.textContent = t(
+          'Google 3D Tiles unavailable ({detail}). Loading the keyless globe...',
+          { detail: describeError(tileError) },
+        );
     }
     renderer.globe.setGlobeVisible(true);
   }

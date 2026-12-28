@@ -28,6 +28,7 @@ import {
   parseSharePath,
   shareLinkUrl,
 } from './share/shareLinkPath.js';
+import { dayNumber, readLinkView } from './share/linkView.js';
 
 /**
  * Share Links — URL Hash State Management
@@ -84,6 +85,8 @@ export class ShareLinkManager {
     // Why the share code this page opened with was refused, if it was.
     this.rejectedShareCode = null;
     this._followSubjectProvider = null;
+    this._spotProvider = null;
+    this._replayProvider = null;
     this._onRestore = onRestore; // callback: ({ style, bloom, sharpen }) => void
     this._debounceTimer = null;
     this._currentStyle = 'normal';
@@ -189,6 +192,7 @@ export class ShareLinkManager {
     const state = toLegacyShareState(result.state);
     state.shareView = result.state.view;
     state.worldTime = result.state.worldTime;
+    state.linkView = readLinkView(result.state);
     return state;
   }
 
@@ -501,6 +505,15 @@ export class ShareLinkManager {
       typeof provider === 'function' ? provider : null;
   }
 
+  /**
+   * Install the sources of what only a short link carries: the briefed spot
+   * `{lat, lon} | null` and the recorded day being watched `{day, hour} | null`.
+   */
+  setLinkViewProviders({ spot, replay } = {}) {
+    this._spotProvider = typeof spot === 'function' ? spot : null;
+    this._replayProvider = typeof replay === 'function' ? replay : null;
+  }
+
   /** Install the finalized panel-state source used by URL generation. */
   setPanelStateProvider(provider) {
     this._panelStateProvider = typeof provider === 'function' ? provider : null;
@@ -624,6 +637,14 @@ export class ShareLinkManager {
     state.worldTime = this._worldClock.isLive()
       ? null
       : Math.floor(this._worldClock.now() / 1000) * 1000;
+    // Added to the code only: the address bar never holds them, so a reload
+    // does not bring them back.
+    const spot = this._spotProvider?.();
+    state.spotLat = spot?.lat ?? null;
+    state.spotLon = spot?.lon ?? null;
+    const replay = this._replayProvider?.();
+    state.replayDay = replay ? dayNumber(replay.day) : null;
+    state.replayHour = replay ? replay.hour : null;
     let subject = null;
     try {
       subject = this._followSubjectProvider?.({ nowMs }) ?? null;
@@ -755,6 +776,8 @@ export class ShareLinkManager {
     this._panelStateProvider = null;
     this._styleParamStateProvider = null;
     this._followSubjectProvider = null;
+    this._spotProvider = null;
+    this._replayProvider = null;
     this._onRestore = null;
   }
 }

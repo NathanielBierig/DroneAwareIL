@@ -16,6 +16,25 @@ export function fillPlaceList(datalist, doc) {
   );
 }
 
+/** Characters of the typed text shown back in the note. */
+const NOTE_NAME_MAX = 60;
+
+/** The note under the box for a text that is no place, in the current language. */
+function missNote(text) {
+  const typed = String(text ?? '').trim();
+  if (!typed) return t('Type a town or city, or click the map.');
+  // By character, not code unit, so a cut never splits an emoji.
+  const chars = Array.from(typed);
+  const name =
+    chars.length > NOTE_NAME_MAX
+      ? `${chars.slice(0, NOTE_NAME_MAX).join('')}…`
+      : typed;
+  return t(
+    'No place called "{name}" in the list. Pick one from the list, or click the map.',
+    { name },
+  );
+}
+
 /**
  * Go to the place a text means. The map is told first (reticle and fly-over),
  * then the briefing, the same as a click on the map.
@@ -25,17 +44,7 @@ export function fillPlaceList(datalist, doc) {
  */
 export function goToPlace(win, text) {
   const place = findSearchPlace(text);
-  if (!place) {
-    const typed = String(text ?? '').trim();
-    return {
-      error: typed
-        ? t(
-            'No place called "{name}" in the list. Pick one from the list, or click the map.',
-            { name: typed },
-          )
-        : t('Type a town or city, or click the map.'),
-    };
-  }
+  if (!place) return { error: missNote(text) };
   const detail = { lat: place.lat, lon: place.lon, name: place.name };
   win.dispatchEvent(new CustomEvent(GO_TO_EVENT, { detail }));
   win.dispatchEvent(
@@ -55,11 +64,21 @@ export function goToPlace(win, text) {
  */
 export function bindPlaceSearch({ win, doc, input, list, note }) {
   fillPlaceList(list, doc);
-  onLocaleChange(() => fillPlaceList(list, doc));
   // The place just gone to, until the person edits or re-enters the box. Enter
   // is followed by a `change` when the box loses focus; without this the same
   // search would brief twice (two calls to the rate-limited weather sources).
   let last = null;
+  // What the note and the box show now, so a language switch can word it again.
+  let missed = null;
+  let shown = null;
+  onLocaleChange(() => {
+    fillPlaceList(list, doc);
+    if (shown && input.value === shown.text) {
+      shown.text = placeName(shown.place);
+      input.value = shown.text;
+    }
+    if (!note.hidden) note.textContent = missNote(missed);
+  });
   const run = () => {
     const known = findSearchPlace(input.value);
     if (known && known.id === last) return;
@@ -67,7 +86,11 @@ export function bindPlaceSearch({ win, doc, input, list, note }) {
     last = result.place?.id ?? null;
     note.hidden = !result.error;
     note.textContent = result.error ?? '';
-    if (result.place) input.value = placeName(result.place);
+    if (result.error) missed = input.value;
+    if (result.place) {
+      input.value = placeName(result.place);
+      shown = { place: result.place, text: input.value };
+    }
   };
   input.addEventListener('focus', () => {
     last = null;

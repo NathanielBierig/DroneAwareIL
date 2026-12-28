@@ -4,6 +4,7 @@ import {
   GNSS_VIOLET,
   SHARE_ALPHA,
 } from '../layers/gnss/look.js';
+import { GNSS_LIVE_WINDOW_MS } from '../layers/gnss/records.js';
 import { droneAirspaceAccent } from '../layers/droneAirspace/cards.js';
 import { BRIEF_AT_EVENT } from '../regionSidebar/briefAt.js';
 import { COLLAPSED_CLASS } from '../regionSidebar/collapse.js';
@@ -196,8 +197,13 @@ function hexRows(doc) {
         stripePattern(doc),
       ),
       t('Stripes', { context: 'GNSS key' }),
-      // Not "no planes since": the live hexes are striped either way.
-      t('earlier today'),
+      // Not "no planes since": the live hexes are striped either way. Not
+      // "today": the window is a day long, so it can reach into yesterday.
+      t('earlier in the last {window} h', {
+        window: new Intl.NumberFormat(getLocale?.() || 'en').format(
+          GNSS_LIVE_WINDOW_MS / 3_600_000,
+        ),
+      }),
     ),
     row(
       doc,
@@ -432,7 +438,6 @@ export function bindIntroCard({
     doc.body.classList.add(INTRO_OPEN_CLASS);
     doc.addEventListener('keydown', onKey);
     doc.addEventListener('click', onOpener, true);
-    win.addEventListener(BRIEF_AT_EVENT, dismiss);
     offLocale = onLocaleChange?.(relabel);
     offSheet = whenSheetRises(doc.body, dismiss);
     card.querySelector('.intro-got').focus({ preventScroll: true });
@@ -458,7 +463,7 @@ export function bindIntroCard({
     offSheet?.();
     doc.removeEventListener('keydown', onKey);
     doc.removeEventListener('click', onOpener, true);
-    win.removeEventListener(BRIEF_AT_EVENT, dismiss);
+    win.removeEventListener(BRIEF_AT_EVENT, onBrief);
     doc.body.classList.remove(INTRO_OPEN_CLASS);
     layer.remove();
   }
@@ -466,6 +471,13 @@ export function bindIntroCard({
   function dismiss() {
     markSeen(storage);
     remove();
+  }
+
+  // A spot from a shared link moves the card out of the way, unread, whether
+  // it arrives before the card has opened or after.
+  function onBrief(event) {
+    if (event.detail?.fromLink) remove();
+    else if (layer.isConnected) dismiss();
   }
 
   function openKey() {
@@ -478,7 +490,12 @@ export function bindIntroCard({
   }
 
   function onKey(event) {
-    if (event.key === 'Escape' && !event.defaultPrevented) dismiss();
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    // An open dialog closes first.
+    if (doc.querySelector('dialog[open]')) return;
+    // Taken: the map's popups stay for the next press (issue 91).
+    event.preventDefault();
+    dismiss();
   }
 
   function onOpener(event) {
@@ -486,6 +503,8 @@ export function bindIntroCard({
   }
 
   let stopWaiting = () => {};
+  // From the start: a live link can send its spot before the card opens.
+  win.addEventListener(BRIEF_AT_EVENT, onBrief);
   stopWaiting = whenMapShows(doc, show);
   return remove;
 }

@@ -52,34 +52,48 @@ test('the page has a toggle button outside the sidebar, with a label for screen 
  */
 const desktopCss = (() => {
   const m = new RegExp(
-    String.raw`@media \(min-width: ${PHONE_MAX_PX + 1}px\)\s*\{([\s\S]*?)\n\}`,
+    String.raw`@media \(min-width: 961px\),[^{]*\(min-width: ${PHONE_MAX_PX + 1}px\) and \(pointer: none\)\s*\{([\s\S]*?)\n\}`,
   ).exec(css);
   return m ? m[1] : '';
 })();
 
 test('css: collapsed hides the sidebar, and the map takes all but a thin strip with the button (issue 53)', () => {
-  assert.match(css, new RegExp(String.raw`body\.${COLLAPSED_CLASS} #region-sidebar`));
+  assert.match(
+    css,
+    new RegExp(String.raw`body\.${COLLAPSED_CLASS} #region-sidebar`),
+  );
   assert.match(
     desktopCss,
     new RegExp(
       String.raw`body\.${COLLAPSED_CLASS}\s*\{[^}]*width:\s*calc\(100vw - var\(--region-sidebar-strip\)\)`,
     ),
   );
-  assert.match(desktopCss, new RegExp(String.raw`body\.${COLLAPSED_CLASS}::after\s*\{[^}]*left:\s*100%`));
+  assert.match(
+    desktopCss,
+    new RegExp(
+      String.raw`body\.${COLLAPSED_CLASS}::after\s*\{[^}]*left:\s*100%`,
+    ),
+  );
 });
 
 test('css: from desktop width the map takes most of the screen, the conditions a fixed column on the right (owner, 2026-12-10)', () => {
   assert.ok(desktopCss, 'a min-width media query for desktop');
   // The body is the map pane: the screen less the sidebar column, and a transformed box, so every
   // fixed control inside it is placed against the map and not the whole screen.
-  assert.match(desktopCss, /body\s*\{[^}]*width:\s*calc\(100vw - var\(--region-sidebar-width, 440px\)\)/);
+  assert.match(
+    desktopCss,
+    /body\s*\{[^}]*width:\s*calc\(100vw - var\(--region-sidebar-width, 440px\)\)/,
+  );
   assert.match(desktopCss, /body\s*\{[^}]*transform:\s*translateZ\(0\)/);
   // The app's own stylesheet sets overflow: hidden on the body, which would
   // clip the sidebar (it sits past the body's edge): the body must not clip.
   assert.match(desktopCss, /body\s*\{[^}]*overflow:\s*visible/);
   // The sidebar starts where the map pane ends, one fixed-width column.
   assert.match(desktopCss, /#region-sidebar\s*\{[^}]*left:\s*100%/);
-  assert.match(desktopCss, /#region-sidebar\s*\{[^}]*width:\s*var\(--region-sidebar-width, 440px\)/);
+  assert.match(
+    desktopCss,
+    /#region-sidebar\s*\{[^}]*width:\s*var\(--region-sidebar-width, 440px\)/,
+  );
 });
 
 test('css: the map no longer shifts its controls to clear a floating sidebar', () => {
@@ -88,7 +102,7 @@ test('css: the map no longer shifts its controls to clear a floating sidebar', (
 
 test('css: phone width makes the sidebar a bottom sheet', () => {
   const m = new RegExp(
-    String.raw`@media \(max-width: ${PHONE_MAX_PX}px\)\s*\{([\s\S]*?)\n\}`,
+    String.raw`@media \(max-width: ${PHONE_MAX_PX}px\),[^{]*\{([\s\S]*?)\n\}`,
   ).exec(css);
   assert.ok(m, 'phone media query');
   assert.match(m[1], /#region-sidebar/);

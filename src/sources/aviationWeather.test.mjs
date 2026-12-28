@@ -188,3 +188,31 @@ test('an empty TAF list is no forecasts, and a non-array is an error', () => {
   assert.deepEqual(normalizeTafs([]), []);
   assert.throws(() => normalizeTafs({}), TypeError);
 });
+
+test('a report that says nothing about the sky is not "no ceiling" (issue 110)', () => {
+  const sky = (over) => normalizeMetars([{ ...LLBG, ...over }])[0].skyKnown;
+  const raw = (body) => `METAR LLBG 221150Z 31008KT ${body} 22/12 Q1015`;
+  assert.equal(sky({ clouds: [], cover: undefined, rawOb: undefined }), false);
+  assert.equal(sky({ clouds: undefined, cover: undefined, rawOb: undefined }), false);
+  assert.equal(sky({ clouds: [], cover: 'CAVOK', rawOb: raw('CAVOK') }), true);
+  assert.equal(sky({ rawOb: raw('9999 FEW050') }), true);
+  // No cloud group in the observation itself, whatever the remarks say.
+  assert.equal(sky({ rawOb: `${raw('9999')} RMK FEW070` }), false);
+  // Heights the station could not measure.
+  assert.equal(
+    sky({ clouds: [{ cover: 'BKN', base: null }], rawOb: raw('BKN///') }),
+    false,
+  );
+  assert.equal(sky({ rawOb: raw('9999 FEW020 //////CB') }), false);
+  // A layer of unknown amount could be broken and low.
+  assert.equal(sky({ rawOb: raw('9999 FEW030 ///008') }), false);
+  // An obscured sky: its vertical visibility is the ceiling, when given.
+  assert.equal(sky({ clouds: [{ cover: 'OVX' }], rawOb: raw('VV///') }), false);
+  const fog = normalizeMetars([
+    { ...LLBG, clouds: [{ cover: 'OVX', base: 200 }], rawOb: raw('VV002') },
+  ])[0];
+  assert.equal(fog.ceilingFt, 200);
+  assert.equal(fog.skyKnown, true);
+  // The text has a broken layer the decoded list lost.
+  assert.equal(sky({ rawOb: raw('BKN008') }), false);
+});

@@ -892,6 +892,8 @@ export class LayerLifecycle {
       }
       entry.enabled = false;
       entry.lifecycleUncertain = false;
+      // A layer that is off has no failing feed to report.
+      entry.managerRefreshError = null;
       if (!settleLifecycle() || signal?.aborted)
         return finishCancelledDisable('settle');
     } else {

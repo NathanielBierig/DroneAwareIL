@@ -43,8 +43,8 @@ test('a prohibited zone card names the type, altitudes and the disclaimer', () =
   assert.equal(card.id, 'drone-airspace-card:310');
   assert.equal(card.title, 'P-56 · Prohibited');
   assert.deepEqual(card.details, [
-    'Prohibited · SFC to 18,000 ft MSL · CONTINUOUS',
-    'WASHINGTON, DC',
+    'SFC to 18,000 ft MSL · CONTINUOUS',
+    'WASHINGTON',
     'WASHINGTON CENTER',
     'Informational only · not for flight planning',
   ]);
@@ -68,7 +68,6 @@ test('missing attributes degrade to available facts instead of placeholders', ()
   });
   assert.equal(card.title, 'Unnamed zone · Restricted');
   assert.deepEqual(card.details, [
-    'Restricted',
     'Informational only · not for flight planning',
   ]);
   assert.equal(card.accent, droneAirspaceAccent('R'));
@@ -118,4 +117,35 @@ test('when the AIP check is stuck an official card adds the newer-edition line a
     { now: Date.parse('2027-06-01T00:00:00Z') },
   );
   assert.ok(!community.details.includes(newer), 'never on an unconfirmed zone');
+});
+
+// Issue 93: the type once, and no country code printed as a place.
+test('an official popup names its type once and shows no bare country code', () => {
+  const card = buildDroneAirspaceCard({
+    stableId: 'aip:LLP19',
+    name: 'Prohibited area LLP19 (AIP Israel)',
+    typeCode: 'C',
+    type: 'Official restriction (AIP Israel, CAA)',
+    lowerAltitude: 'SFC',
+    upperAltitude: 'Unlimited',
+    city: null,
+    state: 'IL',
+  });
+  const words = [card.title, ...card.details].join('\n');
+  assert.equal(words.split('Official restriction (AIP Israel, CAA)').length, 2);
+  assert.ok(card.title.includes('LLP19'));
+  assert.doesNotMatch(words, /^IL$/m);
+});
+
+test('a zone with no altitude or times has no empty first line', () => {
+  const card = buildDroneAirspaceCard({
+    stableId: 'u',
+    name: 'Somewhere',
+    typeCode: 'U',
+    type: 'Unofficial zone',
+    state: 'JO',
+  });
+  assert.deepEqual(card.details, [
+    'Informational only · not for flight planning',
+  ]);
 });

@@ -67,6 +67,13 @@ const zoneFeed = {
     },
   ],
 };
+// Zone data that loaded, with nothing near the spot.
+const farZoneFeed = {
+  ...zoneFeed,
+  rows: [
+    { ...zoneFeed.rows[0], polygons: [[ring.map(([x, y]) => [x + 1, y])]] },
+  ],
+};
 const target = { lat: 32.0853, lon: 34.7818, altitudeM: 100, place: 'Tel Aviv' };
 
 test('the page asks for all five feeds, and shows a labelled forecast', async () => {
@@ -89,7 +96,7 @@ test('when both forecast feeds fail the briefing still renders and says no forec
   stubFetch({
     '/api/gnss-integrity': gnssFeed,
     '/api/aviation-weather/metar': { rows: metarRows },
-    '/api/drone-airspace': { rows: [] },
+    '/api/drone-airspace': farZoneFeed,
   });
   const html = await briefPlace(target);
   assert.match(html, /No forecast is included/);

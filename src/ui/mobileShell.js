@@ -23,6 +23,7 @@ import {
   MOBILE_SHEET_ATTR,
   MOBILE_SHEET_PANELS,
 } from './mobileSheets.js';
+import { phoneQuery } from '../config/phone.js';
 
 export {
   MOBILE_SHELL_CLASS,
@@ -33,7 +34,7 @@ export {
   sheetForPanelId,
 } from './mobileSheets.js';
 
-export const MOBILE_SHELL_MEDIA_QUERY = '(max-width: 720px)';
+export const MOBILE_SHELL_MEDIA_QUERY = phoneQuery(720);
 export const MOBILE_TABS = Object.freeze([
   Object.freeze({ sheet: 'layers', label: msg('Layers'), icon: 'layers' }),
   // It holds the Conditions brief on a phone (UX review 2026-12-13).

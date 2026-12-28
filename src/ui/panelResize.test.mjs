@@ -89,5 +89,5 @@ test('the default widths match the clamps in the stylesheets', () => {
 
 test('css: the map canvas starts at the dock edge, so it ends exactly at each panel', () => {
   const dockCss = read('src/ui/styles/side-dock.css');
-  assert.match(dockCss, /#cesiumContainer\s*\{[^}]*left:\s*var\(--side-dock-edge\)/);
+  assert.match(dockCss, /#cesiumContainer[^{]*\{[^}]*left:\s*var\(--side-dock-edge\)/);
 });

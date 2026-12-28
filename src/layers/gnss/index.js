@@ -2,7 +2,7 @@ import { fromDegrees, rayEllipsoid, toLonLatH } from '../../geo/ellipsoid.js';
 import { rectangleCenter } from '../../geo/rectangle.js';
 import { toDegrees, toRadians } from '../../geo/vector.js';
 import { drawOf, findCamera } from '../../render/rendererOf.js';
-import { formatNumber, msg, t, tn } from '../../i18n/index.js';
+import { formatNumber, msg, onLocaleChange, t, tn } from '../../i18n/index.js';
 
 /** Legend counts are hexes: say so (UX review 2026-12-13). */
 const hexUnit = (n) =>
@@ -124,6 +124,14 @@ const RECENCY_LEGEND = Object.freeze([
     label: msg('Aircraft seen, no indicators in 24 h'),
   },
 ]);
+/** The "24 h" rows of that key while the window is still filling (issue 129). */
+const FILLING_RECENCY_LABELS = Object.freeze({
+  'earlier-unseen': msg('Indicators earlier in {hours} h, no aircraft since'),
+  'earlier-cleared': msg(
+    'Indicators earlier in {hours} h, newer reports looked normal',
+  ),
+  normal: msg('Aircraft seen, no indicators in {hours} h'),
+});
 /** The live key of the small hexes. Empty is explained in words, not drawn. */
 const SHARE_LEGEND = Object.freeze([
   ['share-high', msg('Last {hours} h: high, low-accuracy share over 20%')],
@@ -132,6 +140,11 @@ const SHARE_LEGEND = Object.freeze([
   ['share-earlier', msg('Indicators earlier in 24 h')],
   ['share-normal', msg('Aircraft seen, no indicators in 24 h')],
 ]);
+/** The two "24 h" key rows while the window is still filling (issue 129). */
+const FILLING_LEGEND_LABELS = Object.freeze({
+  'share-earlier': msg('Indicators earlier in {hours} h'),
+  'share-normal': msg('Aircraft seen, no indicators in {hours} h'),
+});
 const SHARE_RECENT_KINDS = Object.freeze(
   new Set(['share-high', 'share-mid', 'share-low']),
 );
@@ -379,6 +392,9 @@ export function createGnssIntegrityLayer({
   let _drawnKinds = new Map();
   let _clickSubscription = null;
   let _hexCardShown = false;
+  // Where the card on show was clicked, to word it again in a new language.
+  let _hexCardAt = null;
+  let _offLocale = null;
   // Replay: the chosen recorded day and hour, the packs loaded so far, the day
   // being fetched, the last load failure, and who wants to hear about changes.
   const replayDays = Array.isArray(replay?.days) ? replay.days : [];
@@ -633,8 +649,18 @@ export function createGnssIntegrityLayer({
     notifyRowControls();
   }
 
+  /** Whether the live window holds less than its full span (issues 118, 129). */
+  const stillFilling = () => !_replay && _windowState?.filling === true;
+  /** The hours of `spanMs` the data really covers, to a tenth. */
+  function heldHours(spanMs) {
+    if (!stillFilling()) return spanMs / 3_600_000;
+    const ms = Math.min(spanMs, _windowState.filledMs);
+    return Math.max(0.1, Math.floor(ms / 360_000) / 10);
+  }
+
   /** The quiet-day note's numbers (ui/gnssNote.js); null when it must hide. */
   function reportLive() {
+    const hours = heldHours(recentMs);
     const view = !_replay && _enabled && !_stale ? coverageView() : null;
     const byId = new Map(_cells.map((cell) => [cell.id, cell]));
     let detail = view && {
@@ -642,14 +668,14 @@ export function createGnssIntegrityLayer({
       recent: view.filter(
         (entry) => kindOf(entry, byId.get(entry.id)) === 'recent',
       ).length,
-      hours: recentMs / 3_600_000,
+      hours,
     };
     if (!_replay && smallMode() && _enabled && !_stale) {
       detail = {
         observed: _cells.length,
         recent: _cells.filter((cell) => SHARE_RECENT_KINDS.has(smallKind(cell)))
           .length,
-        hours: recentMs / 3_600_000,
+        hours,
       };
     }
     globalThis.window?.dispatchEvent(
@@ -799,6 +825,8 @@ export function createGnssIntegrityLayer({
   function showReplayHour() {
     _cells = replayCells(_packs.get(_replay.day), _replay.hour);
     _signature = null;
+    // A hex card open for other data (live, or another hour) closes.
+    if (canExplain()) showHexCard(null);
     if (_fills) render();
   }
 
@@ -811,6 +839,7 @@ export function createGnssIntegrityLayer({
     _replay = null;
     _replayError = false;
     _signature = null;
+    if (wasReplaying && canExplain()) showHexCard(null);
     if (wasReplaying && restoreLive && _fills) expire();
     if (wasReplaying || hadError) notifyReplay();
     return wasReplaying;
@@ -1203,6 +1232,12 @@ export function createGnssIntegrityLayer({
     );
   }
 
+  /** For the card titles: the hours held while the window fills, or null. */
+  const titleHours = () =>
+    stillFilling()
+      ? formatNumber(heldHours(provenance.window.minutes * 60_000))
+      : null;
+
   /** The card for the purple hex at a point, or null. */
   function hexCardAt(lat, lon) {
     if (smallMode()) return smallCardAt(lat, lon);
@@ -1218,6 +1253,7 @@ export function createGnssIntegrityLayer({
             ? age.flaggedAgoMs + since
             : null,
         recentMs,
+        heldHours: titleHours(),
       },
       t,
     );
@@ -1245,12 +1281,21 @@ export function createGnssIntegrityLayer({
       recentMs,
     );
     const words = explainGnssHex(
-      { kind: recency, flaggedAgoMs: age.flaggedAgoMs + since, recentMs },
+      {
+        kind: recency,
+        flaggedAgoMs: age.flaggedAgoMs + since,
+        recentMs,
+        heldHours: titleHours(),
+      },
       t,
     );
-    const share = t(SHARE_CARD, {
-      percent: formatNumber(Math.round(cell.percentDegraded)),
-    });
+    const percent = formatNumber(Math.round(cell.percentDegraded));
+    const share = stillFilling()
+      ? t('Low-accuracy share {percent}% within 20 km in {hours} h', {
+          percent,
+          hours: formatNumber(heldHours(provenance.window.minutes * 60_000)),
+        })
+      : t(SHARE_CARD, { percent });
     return cardFor(
       id,
       lat,
@@ -1296,6 +1341,10 @@ export function createGnssIntegrityLayer({
       priority: Number.MAX_SAFE_INTEGER,
       gapPx: 15,
       verticalOnly: true,
+      // Closed by the visitor: a language change must not bring it back.
+      onDismiss: () => {
+        _hexCardShown = false;
+      },
       // Below the spot: a zone card for the same click sits above it.
       placement: 'below',
       // The user clicked this hex: readable anywhere on screen, not faded
@@ -1311,6 +1360,7 @@ export function createGnssIntegrityLayer({
     if (picking.clickCard?.(event)) return;
     const ground = event.ground?.();
     const at = ground ? toLonLatH(ground) : null;
+    _hexCardAt = at;
     showHexCard(at ? hexCardAt(at.lat, at.lon) : null);
   }
 
@@ -1364,6 +1414,11 @@ export function createGnssIntegrityLayer({
         show: false,
       });
       _viewer = viewer;
+      // The card holds translated words: word it again in a new language.
+      _offLocale = onLocaleChange(() => {
+        if (_hexCardShown && _hexCardAt)
+          showHexCard(hexCardAt(_hexCardAt.lat, _hexCardAt.lon));
+      });
       if (_enabled) listenForClicks();
       const camera = findCamera(viewer);
       _removeCameraEnd = camera?.on('moveEnd', scheduleCameraRefresh) ?? null;
@@ -1542,6 +1597,7 @@ export function createGnssIntegrityLayer({
     },
 
     destroy() {
+      _offLocale?.();
       layer.disable();
       _removeCameraEnd?.();
       _removeCameraChanged?.();
@@ -1581,10 +1637,17 @@ export function createGnssIntegrityLayer({
           counts.set(kind, (counts.get(kind) ?? 0) + 1);
         }
         const blurb = _replay ? REPLAY_BLURB : SMALL_BLURB;
+        // "In 24 h" rows name the hours really held while the window fills.
+        const filling = stillFilling() ? FILLING_LEGEND_LABELS : {};
+        const held = formatNumber(
+          heldHours(provenance.window.minutes * 60_000),
+        );
         return SHARE_LEGEND.map(([kind, label], index) => ({
-          label: t((_replay && REPLAY_LEGEND_LABELS[kind]) || label, {
-            hours: formatNumber(recentMs / 3_600_000),
-          }),
+          label: filling[kind]
+            ? t(filling[kind], { hours: held })
+            : t((_replay && REPLAY_LEGEND_LABELS[kind]) || label, {
+                hours: formatNumber(heldHours(recentMs)),
+              }),
           // Swatch strength follows the map; the normal row is an outline.
           color: SHARE_SWATCH[kind],
           pattern:
@@ -1645,7 +1708,10 @@ export function createGnssIntegrityLayer({
               'Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.',
             ),
             t('Regional sample · 250 nm radius · last {hours} h', {
-              hours: formatNumber(provenance.window.minutes / 60, HOURS_FORMAT),
+              hours: formatNumber(
+                heldHours(provenance.window.minutes * 60_000),
+                HOURS_FORMAT,
+              ),
             }),
             ...(_windowState?.filling
               ? [
@@ -1723,7 +1789,14 @@ export function createGnssIntegrityLayer({
           ? view.map((entry) => kindOf(entry, byId.get(entry.id)))
           : _cells.map((cell) => kindOf(undefined, cell));
         return RECENCY_LEGEND.map((row, index) => ({
-          label: t(row.label, { hours: formatNumber(recentMs / 3_600_000) }),
+          label:
+            stillFilling() && FILLING_RECENCY_LABELS[row.kind]
+              ? t(FILLING_RECENCY_LABELS[row.kind], {
+                  hours: formatNumber(
+                    heldHours(provenance.window.minutes * 60_000),
+                  ),
+                })
+              : t(row.label, { hours: formatNumber(heldHours(recentMs)) }),
           color: row.color,
           pattern: row.pattern,
           count: kinds.filter((kind) => kind === row.kind).length,
@@ -1785,7 +1858,10 @@ export function createGnssIntegrityLayer({
           indicatorInfo() +
           ' · ' +
           t('Regional sample · 250 nm radius · last {hours} h', {
-            hours: formatNumber(provenance.window.minutes / 60, HOURS_FORMAT),
+            hours: formatNumber(
+              heldHours(provenance.window.minutes * 60_000),
+              HOURS_FORMAT,
+            ),
           }) +
           // A window that is not full yet must not read as a full one.
           (_windowState?.filling
@@ -1844,6 +1920,11 @@ export function createGnssIntegrityLayer({
 
     /** The recorded day and hour being shown, or null when live. */
     getReplayState: replayState,
+    /**
+     * Counts replay choices (a day, Live, the layer switched off), finished or
+     * not, so a slow restore can tell it was overtaken from having failed.
+     */
+    replayChoice: () => _replayToken,
     setReplay,
     clearReplay,
     /** Resolves when every replay change asked for so far has settled. */

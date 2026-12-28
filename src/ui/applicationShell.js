@@ -57,6 +57,9 @@ import { installEntityContext } from './entityContextBridge.js';
 import { installRailEdgeScroll } from './railEdgeScroll.js';
 import { useGlobeActionsStore } from './stores/globeActions.js';
 import { onPlacePacksLoadingChange } from '../data/placeBelow.js';
+import { helpSharedCollapsed } from './helpLayers.js';
+import { showShareLink } from './shareFallback.js';
+import { replayLayerOf } from './shareLinkView.js';
 import {
   hideOsmCredit,
   registerDynamicCredit,
@@ -137,7 +140,8 @@ export class StyleManager extends ShellFacade {
       readShareLinks: () => this.shareLinkManager,
       readInitialShare: () => this._initialShareState,
       readSharedCollapsed: (panelId) =>
-        this._mobileShell?.sharedCollapsed(panelId),
+        this._mobileShell?.sharedCollapsed(panelId) ??
+        helpSharedCollapsed(panelId),
     });
     // Vue views share this runtime and its stores; dispose unmounts them.
     this._ui = createUiRuntime({ pinia: applicationPinia() });
@@ -362,6 +366,10 @@ export class StyleManager extends ShellFacade {
         nowMs,
       }),
     );
+    this.shareLinkManager.setLinkViewProviders({
+      spot: () => this._shareRestoration.spots.get(),
+      replay: () => replayLayerOf(this._dataManager)?.getReplayState(),
+    });
     this.shareLinkManager.setPanelStateProvider(() =>
       this._buildSharePanelState(),
     );
@@ -1240,6 +1248,7 @@ export class StyleManager extends ShellFacade {
     if (this._disposed) return;
     const share = this.services.shareLink;
     let result;
+    let unCopied = null;
     if (typeof share === 'function') {
       // A host's hook may return a plain value or throw; both are answers.
       result = await Promise.resolve()
@@ -1250,8 +1259,11 @@ export class StyleManager extends ShellFacade {
         .catch(() => false);
     } else {
       result = (await this.shareLinkManager.copyLink()) ? 'copied' : false;
+      // The clipboard refused: show the link, to be copied by hand.
+      if (!result) unCopied = this.shareLinkManager.buildLink();
     }
     if (this._disposed || result === 'cancelled') return;
+    if (unCopied) showShareLink(unCopied);
     this._showToast(
       result === 'shared'
         ? t('Link shared')

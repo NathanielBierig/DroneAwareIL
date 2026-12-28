@@ -593,11 +593,13 @@ details.how {
 }
 
 /* Class matrix inside "How this is decided" */
-.classes {
-  display: block;
-  width: 100%;
+.classes-box {
   margin-top: 16px;
   overflow-x: auto;
+  container-type: inline-size;
+}
+.classes {
+  width: 100%;
   border-collapse: collapse;
   font-size: 0.9rem;
 }
@@ -608,10 +610,24 @@ details.how {
 }
 .classes th,
 .classes td {
-  padding: 6px 10px;
+  padding: 6px 4px;
   text-align: left;
-  white-space: nowrap;
   border-top: 1px solid var(--line);
+}
+/* Headings and names wrap so all four columns fit a phone; a speed stays whole. */
+.classes td[dir='ltr'] {
+  white-space: nowrap;
+}
+/* A narrow phone or large text: smaller type, and if that is still too wide
+   only the table's own box scrolls. */
+@container (max-width: 300px) {
+  .classes {
+    font-size: 0.75rem;
+  }
+  .classes th,
+  .classes td {
+    padding-inline: 2px;
+  }
 }
 .classes tr[aria-current='true'] {
   background: color-mix(in srgb, var(--hud) 14%, transparent);
@@ -1224,7 +1240,7 @@ details.how[open] > :not(summary) {
 }
 :dir(rtl) .tile-word { padding-left: 0; padding-right: 14px; background-image: radial-gradient(circle at calc(100% - 3.5px) 50%, currentColor 3.5px, transparent 4px); }
 :dir(rtl) .mini-word { padding-left: 0; padding-right: 11px; background-image: radial-gradient(circle at calc(100% - 3px) 50%, currentColor 3px, transparent 3.5px); }
-:dir(rtl) :is(.rules td, .classes caption, .classes td, .pin) { text-align: right; }
+:dir(rtl) :is(.rules td, .classes caption, .classes th, .classes td, .pin) { text-align: right; }
 :dir(rtl) .tile-detail { text-align: left; }
 :dir(rtl) .fold > summary::after { margin-left: 0; margin-right: auto; }
 .gauge .scale { direction: ltr; }

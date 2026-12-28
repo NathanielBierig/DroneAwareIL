@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { setLocale } from '../i18n/index.js';
+import { helpSharedCollapsed } from './helpLayers.js';
 import {
   PULSE_CLASS,
   bindHelpPanel,
@@ -126,7 +127,9 @@ test('opening the help closes an open layers panel, and the layers button closes
   const layers = document.createElement('div');
   layers.id = 'data-panel';
   layers.className = 'active';
-  layersButton.addEventListener('click', () => layers.classList.toggle('collapsed'));
+  layersButton.addEventListener('click', () =>
+    layers.classList.toggle('collapsed'),
+  );
   document.body.append(rail, layers);
 
   const stop = bindHelpPanel();
@@ -152,7 +155,9 @@ test('on a phone the help leaves the layers panel alone', () => {
   const layers = document.createElement('div');
   layers.id = 'data-panel';
   layers.className = 'active';
-  layersButton.addEventListener('click', () => layers.classList.toggle('collapsed'));
+  layersButton.addEventListener('click', () =>
+    layers.classList.toggle('collapsed'),
+  );
   document.body.append(rail, layers);
   const stop = bindHelpPanel();
   document.getElementById('side-help-button').click();
@@ -161,18 +166,25 @@ test('on a phone the help leaves the layers panel alone', () => {
 });
 
 test('the map page loads the help', () => {
-  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-  assert.match(html, /<script type="module" src="\/src\/ui\/helpBoot\.js"><\/script>/);
+  const html = readFileSync(
+    new URL('../../index.html', import.meta.url),
+    'utf8',
+  );
+  assert.match(
+    html,
+    /<script type="module" src="\/src\/ui\/helpBoot\.js"><\/script>/,
+  );
 });
 
 test('the help key matches the map key for thin and empty hexes', () => {
   // UX review 2026-12-13: help said "Nothing drawn" while the map and its key
   // draw faint outlines for those hexes.
   fresh();
-  bindHelpPanel();
+  const stop = bindHelpPanel();
   document.getElementById('side-help-button').click();
   assert.match(text(), /Empty: not enough aircraft\. Not the same as clear\./);
   assert.doesNotMatch(text(), /Nothing drawn/);
+  stop();
 });
 
 test('the help names the AIP edition behind the official zones, with the official link', () => {
@@ -181,7 +193,10 @@ test('the help names the AIP edition behind the official zones, with the officia
   assert.ok(line, 'edition line');
   assert.match(line.textContent, /AIRAC AMDT 002\/2026/);
   assert.match(line.textContent, /2026-11-26/);
-  assert.equal(line.querySelector('a').getAttribute('href'), 'https://www.gov.il/en/pages/electronic-aip');
+  assert.equal(
+    line.querySelector('a').getAttribute('href'),
+    'https://www.gov.il/en/pages/electronic-aip',
+  );
   assert.match(line.textContent, /snapshot/);
   assert.match(line.textContent, /Consult NOTAM/);
 });
@@ -269,4 +284,126 @@ test('Hebrew: the verdict words match the conditions card (issue 66)', () => {
   } finally {
     setLocale('en');
   }
+});
+
+// Issue 92: the help gives back the layers panel it closed.
+function layersFixture({ open = true } = {}) {
+  fresh();
+  const rail = document.createElement('div');
+  rail.className = 'gev-panel-rail--left';
+  const layersButton = document.createElement('button');
+  layersButton.dataset.railItem = 'data-panel';
+  rail.append(layersButton);
+  const layers = document.createElement('div');
+  layers.id = 'data-panel';
+  layers.className = open ? 'active' : 'active collapsed';
+  layersButton.addEventListener('click', () =>
+    layers.classList.toggle('collapsed'),
+  );
+  document.body.append(rail, layers);
+  const stop = bindHelpPanel();
+  return {
+    stop,
+    layers,
+    layersButton,
+    help: document.getElementById('side-help-button'),
+    isOpen: () => !layers.classList.contains('collapsed'),
+  };
+}
+
+test('closing the help, any way, reopens the layers panel it closed', () => {
+  const { help, isOpen, stop } = layersFixture();
+  const ways = [
+    () => help.click(),
+    () => document.querySelector('.help-close').click(),
+    () =>
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
+  ];
+  for (const close of ways) {
+    help.click();
+    assert.equal(isOpen(), false);
+    close();
+    assert.equal(isOpen(), true);
+  }
+  stop();
+});
+
+test('a layers panel the visitor closed stays closed', () => {
+  const { help, isOpen, stop } = layersFixture({ open: false });
+  help.click();
+  assert.equal(helpSharedCollapsed('data-panel'), undefined);
+  help.click();
+  assert.equal(isOpen(), false);
+  stop();
+});
+
+test('a share link records the panel as the visitor left it, not as the help holds it', () => {
+  const { help, layersButton, isOpen, stop } = layersFixture();
+  help.click();
+  assert.equal(helpSharedCollapsed('data-panel'), false);
+  assert.equal(helpSharedCollapsed('other-panel'), undefined);
+  layersButton.click();
+  assert.equal(isOpen(), true, 'Layers opens while the help is open');
+  assert.equal(helpSharedCollapsed('data-panel'), undefined);
+  stop();
+});
+
+test('layers opened another way during the help is the visitor’s to keep or close', async () => {
+  const { help, layers, isOpen, stop } = layersFixture();
+  help.click();
+  // The F key toggles the panel without a click on the strip.
+  layers.classList.remove('collapsed');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  layers.classList.add('collapsed');
+  help.click();
+  assert.equal(isOpen(), false);
+  stop();
+});
+
+test('Escape that something else took, or an open dialog, leaves the help open', () => {
+  fresh();
+  const stop = bindHelpPanel();
+  const panel = document.getElementById('side-help-panel');
+  document.getElementById('side-help-button').click();
+  const press = () => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    });
+    document.dispatchEvent(event);
+    return event;
+  };
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('open', '');
+  document.body.append(dialog);
+  assert.equal(press().defaultPrevented, false);
+  assert.equal(panel.hidden, false);
+  dialog.remove();
+  assert.equal(press().defaultPrevented, true);
+  assert.equal(panel.hidden, true);
+  stop();
+});
+
+// Issue 94: a phone is tapped, and has no side bar.
+test('on a phone the help says tap and names the panel and bar on screen', async () => {
+  fresh();
+  document.body.classList.add('mobile-shell');
+  const phone = renderHelpContent(document).textContent;
+  assert.match(phone, /Tap anywhere on the map/);
+  assert.match(phone, /Conditions panel at the bottom of the screen/);
+  assert.match(phone, /Tap History in the bottom bar/);
+  assert.doesNotMatch(phone, /click|sidebar|side strip|Press/i);
+  await setLocale('he');
+  try {
+    const hebrew = renderHelpContent(document).textContent;
+    assert.match(hebrew, /חפשו מקום בחלונית התנאים למטה/);
+    assert.match(hebrew, /לחצו על "היסטוריה" למטה/);
+    assert.doesNotMatch(hebrew, /בסרגל התנאים|בפס הצד/);
+  } finally {
+    await setLocale('en');
+    document.body.className = '';
+  }
+  const desktop = renderHelpContent(document).textContent;
+  assert.match(desktop, /Click anywhere on the map/);
+  assert.match(desktop, /in the side strip/);
 });

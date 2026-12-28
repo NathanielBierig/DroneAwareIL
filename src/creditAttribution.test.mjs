@@ -1,4 +1,5 @@
 import { readStylesheet } from './testSupport/readStylesheet.mjs';
+import { LANDSCAPE_PHONE_QUERY } from './config/phone.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -271,8 +272,7 @@ const DOCKED_RAIL = 'body.context-docked #right-context-rail';
 // The desktop layout: the scope its stylesheet nests every rule in.
 // It applies on the desktop shell (above the 720px phone breakpoint); outside
 // it the legacy layout below governs.
-const DESKTOP_SCOPE =
-  'body:not(.mobile-shell):not(.ui-clean-view)';
+const DESKTOP_SCOPE = 'body:not(.mobile-shell):not(.ui-clean-view)';
 const DESKTOP = Object.freeze({
   dock: `${DESKTOP_SCOPE} #command-dock`,
   credit: `${DESKTOP_SCOPE} :is(#cesium-credits, #gev-credits)`,
@@ -367,7 +367,11 @@ function ownBoxEntries() {
 
 /** A media condition the model can resolve, or null. */
 function parseMediaCondition(condition) {
-  const match = /^\(max-width:\s*(\d+)px\)$/.exec(condition.trim());
+  // A phone query list (src/config/phone.js). This model is a mouse window,
+  // where the held-sideways clause never matches: only the width counts.
+  const [width, ...rest] = condition.trim().replace(/\s+/g, ' ').split(', ');
+  if (rest.length && rest.join(', ') !== LANDSCAPE_PHONE_QUERY) return null;
+  const match = /^\(max-width:\s*(\d+)px\)$/.exec(width);
   return match ? Number(match[1]) : null;
 }
 
@@ -824,10 +828,10 @@ test('the full-width rail cannot inherit a height that overrides its floor', () 
     path.join(ROOT, 'src', 'ui', 'rightPanelRail.js'),
     'utf8',
   );
-  const gate = rail.indexOf("windowRef.matchMedia('(max-width: 720px)')");
+  const gate = rail.indexOf('windowRef.matchMedia(phoneQuery(720))');
   assert.ok(
     gate > 0,
-    'the rail layout pass no longer keys off (max-width: 720px)',
+    'the rail layout pass no longer keys off phoneQuery(720)',
   );
   const mobileBranch = rail.slice(
     gate,
@@ -1229,10 +1233,7 @@ test('the credit line is never suppressed to make room', () => {
       'the credit must never be faded out',
     );
   }
-  assert.match(
-    css,
-    /body\.ui-clean-view #cesium-credits \{[^}]*bottom: 0px;/,
-  );
+  assert.match(css, /body\.ui-clean-view #cesium-credits \{[^}]*bottom: 0px;/);
 });
 
 test('OSM-derived layers never force the desktop credit row into a stack', () => {

@@ -21,6 +21,70 @@ export function createLifecycle({
   const { ensureGeoidReady } = services.geoid;
   const { registerPickOwner, unregisterPickOwner } = services.picking;
 
+  /** Put the aircraft on the map: icons, models, clicks and per-frame work. */
+  function present(viewer) {
+    if (flightState._icons) flightState._icons.show = true;
+    holdContinuousRender('flights'); // per-frame animator (perf wave 2)
+    parts.rendering._setModelsShown(true);
+    parts.tracking._installClickHandler(viewer);
+    registerPickOwner(
+      'flights',
+      (pickedId) => flightState._icons?.has(pickedId) === true,
+    );
+    const frame = findFrame(viewer);
+    if (!flightState._preRenderRemove && frame) {
+      flightState._preRenderRemove = frame.on('preRender', () =>
+        parts.rendering._fleetTick(),
+      );
+    }
+    if (!flightState._trackedModelPreUpdateRemove && frame) {
+      flightState._trackedModelPreUpdateRemove = frame.on('preUpdate', () =>
+        parts.rendering._updateTrackedModel(),
+      );
+    }
+    const camera = findCamera(viewer);
+    if (!flightState._moveEndRemove && camera) {
+      // A settled camera move (voice fly-to, fast pan release) runs the fleet
+      // pass on the very next preRender rather than up to FLEET_DR_INTERVAL_MS
+      // later, so the model handoff and focus land with the camera.
+      flightState._moveEndRemove = camera.on('moveEnd', () => {
+        flightState._lastFleetTickMs = 0;
+      });
+    }
+  }
+
+  /** Take them off the map again, letting go of any tracked plane. */
+  function withdraw() {
+    if (flightState._icons) flightState._icons.show = false;
+    releaseContinuousRender('flights');
+    parts.rendering._releaseModels();
+    parts.rendering._setModelsShown(false);
+    parts.tracking._clearTracking();
+    parts.tracking._destroyTrail();
+    // Remove click handler + keydown listener while disabled to avoid
+    // intercepting input when the layer is off
+    flightState._clickSubscription?.();
+    flightState._clickSubscription = null;
+    if (flightState._trackedEntityChangedRemove) {
+      flightState._trackedEntityChangedRemove();
+      flightState._trackedEntityChangedRemove = null;
+    }
+    document.removeEventListener('keydown', parts.tracking._onKeyDown);
+    unregisterPickOwner('flights');
+    if (flightState._preRenderRemove) {
+      flightState._preRenderRemove();
+      flightState._preRenderRemove = null;
+    }
+    if (flightState._trackedModelPreUpdateRemove) {
+      flightState._trackedModelPreUpdateRemove();
+      flightState._trackedModelPreUpdateRemove = null;
+    }
+    if (flightState._moveEndRemove) {
+      flightState._moveEndRemove();
+      flightState._moveEndRemove = null;
+    }
+  }
+
   const methods = {
     /** Configure the source before initialization; an active layer keeps its owner. */
     setSource(source) {
@@ -95,9 +159,10 @@ export function createLifecycle({
      * @param {object} viewer
      */
     enable(viewer) {
-      if (flightState._icons) flightState._icons.show = true;
-      holdContinuousRender('flights'); // per-frame animator (perf wave 2)
-      parts.rendering._setModelsShown(true);
+      flightState._enabled = true;
+      // During a recorded day the layer is on, but shows nothing (issue 83).
+      if (flightState._replayHidden) withdraw();
+      else present(viewer);
       // With the region filter every drawn aircraft is inside the region, whose
       // heights need no download; without it an aircraft can be anywhere.
       // Height-datum fix: warm the geoid grid once per layer-enable. The poll loop
@@ -115,31 +180,6 @@ export function createLifecycle({
             /* geoid grid failed to load — baro path stays un-geoid-corrected until retried */
           });
       }
-      parts.tracking._installClickHandler(viewer);
-      registerPickOwner(
-        'flights',
-        (pickedId) => flightState._icons?.has(pickedId) === true,
-      );
-      const frame = findFrame(viewer);
-      if (!flightState._preRenderRemove && frame) {
-        flightState._preRenderRemove = frame.on('preRender', () =>
-          parts.rendering._fleetTick(),
-        );
-      }
-      if (!flightState._trackedModelPreUpdateRemove && frame) {
-        flightState._trackedModelPreUpdateRemove = frame.on('preUpdate', () =>
-          parts.rendering._updateTrackedModel(),
-        );
-      }
-      const camera = findCamera(viewer);
-      if (!flightState._moveEndRemove && camera) {
-        // A settled camera move (voice fly-to, fast pan release) runs the fleet
-        // pass on the very next preRender rather than up to FLEET_DR_INTERVAL_MS
-        // later, so the model handoff and focus land with the camera.
-        flightState._moveEndRemove = camera.on('moveEnd', () => {
-          flightState._lastFleetTickMs = 0;
-        });
-      }
       flightState.timeline?.start();
     },
 
@@ -152,34 +192,23 @@ export function createLifecycle({
       flightState.timeline?.stop();
       parts.controller._abortActiveUpdates();
       parts.tracking._cancelPendingTrackingRestore();
-      if (flightState._icons) flightState._icons.show = false;
-      releaseContinuousRender('flights');
-      parts.rendering._releaseModels();
-      parts.rendering._setModelsShown(false);
-      parts.tracking._clearTracking();
-      parts.tracking._destroyTrail();
-      // Remove click handler + keydown listener while disabled to avoid
-      // intercepting input when the layer is off
-      flightState._clickSubscription?.();
-      flightState._clickSubscription = null;
-      if (flightState._trackedEntityChangedRemove) {
-        flightState._trackedEntityChangedRemove();
-        flightState._trackedEntityChangedRemove = null;
-      }
-      document.removeEventListener('keydown', parts.tracking._onKeyDown);
-      unregisterPickOwner('flights');
-      if (flightState._preRenderRemove) {
-        flightState._preRenderRemove();
-        flightState._preRenderRemove = null;
-      }
-      if (flightState._trackedModelPreUpdateRemove) {
-        flightState._trackedModelPreUpdateRemove();
-        flightState._trackedModelPreUpdateRemove = null;
-      }
-      if (flightState._moveEndRemove) {
-        flightState._moveEndRemove();
-        flightState._moveEndRemove = null;
-      }
+      flightState._enabled = false;
+      withdraw();
+    },
+
+    /**
+     * Hide everything live while a recorded day is on the map (issue 83), and
+     * show it again afterwards if the layer is still on. Not the on/off switch:
+     * the visitor's own choice and the share link stay as they are, and the
+     * feed keeps polling.
+     * @param {boolean} hidden
+     */
+    setReplayHidden(hidden) {
+      if (Boolean(hidden) === Boolean(flightState._replayHidden)) return;
+      flightState._replayHidden = Boolean(hidden);
+      if (!flightState._viewer || !flightState._enabled) return;
+      if (hidden) withdraw();
+      else present(flightState._viewer);
     },
 
     /**
@@ -188,6 +217,7 @@ export function createLifecycle({
      * @param {object} viewer
      */
     destroy(viewer) {
+      flightState._enabled = false;
       flightState.timeline?.stop();
       flightState.lifetime.abort();
       flightState._enrichActive = 0;

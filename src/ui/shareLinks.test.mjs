@@ -636,3 +636,44 @@ test('long links and hash navigation are unaffected by a share code start', asyn
   assert.equal(page.restores.length, 2);
   assert.equal(page.restores[1].style, 'normal');
 });
+
+test('a shared link carries the spot and recorded day; the address never does', (t) => {
+  const page = openPage(t, 'http://localhost/');
+  page.manager.setLinkViewProviders({
+    spot: () => ({ lat: 32.2205, lon: 35.2568 }),
+    replay: () => ({ day: '2023-10-16', hour: 11 }),
+  });
+  const link = page.manager.buildLink();
+  page.runAll();
+  const { state } = decodeShareView(
+    parseSharePath(new URL(link).pathname).code,
+  );
+  assert.equal(state.spotLat, 32.2205);
+  assert.equal(state.replayHour, 11);
+  assert.doesNotMatch(page.location.hash, /spot|replay|32\.2205/);
+  const other = openPage(t, link);
+  assert.deepEqual(
+    other.manager._parseShareCode(link.split('/share/')[1]).linkView,
+    {
+      spot: { lat: 32.2205, lon: 35.2568 },
+      replay: { day: '2023-10-16', hour: 11 },
+    },
+  );
+});
+
+test('a link with an unusable spot opens the live map and says so', async (t) => {
+  const code = encodeShareView({
+    lat: 32,
+    lon: 35,
+    spotLat: 48.85,
+    spotLon: 2.29,
+  });
+  const page = openPage(t, `http://localhost/share/${code}`);
+  await restore(page);
+  assert.deepEqual(page.notices, [
+    {
+      message:
+        "The spot or day in this link can't be used. Showing the live map.",
+    },
+  ]);
+});

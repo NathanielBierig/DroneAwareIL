@@ -372,3 +372,12 @@ test('in right to left the word dot sits on the padded right side', () => {
   for (const word of ['tile-word', 'mini-word'])
     assert.match(css, new RegExp(`:dir\\(rtl\\) \\.${word} \\{[^}]*circle at calc\\(100% - `));
 });
+
+test('the class limits table fits a phone: names wrap, speeds stay whole (issue 95)', () => {
+  const css = readFileSync(new URL('./briefing.css', import.meta.url), 'utf8');
+  const table = css.match(/\n\.classes \{[^}]*\}/)[0];
+  assert.doesNotMatch(table, /display: block|overflow-x/);
+  assert.doesNotMatch(css.match(/\n\.classes th,\n\.classes td \{[^}]*\}/)[0], /nowrap/);
+  assert.match(css, /\.classes td\[dir='ltr'\] \{\s*white-space: nowrap;/);
+  assert.match(css, /:dir\(rtl\) :is\([^)]*\.classes th[,)]/);
+});

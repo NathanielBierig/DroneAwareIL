@@ -17,7 +17,9 @@
 //   top lowers it, a push up from half raises it to full. Everything else is
 //   ordinary scrolling.
 import { COLLAPSED_CLASS, PHONE_MAX_PX } from './collapse.js';
+import { isPhoneWindow, LANDSCAPE_PHONE_QUERY } from '../config/phone.js';
 import {
+  SIDE_TOP_GAP_PX,
   TAP_SLOP_PX,
   clampHeight,
   snapAfterDrag,
@@ -31,6 +33,39 @@ const HEIGHT_VAR = '--region-sheet-h';
 const HANDLE_PX = 24;
 const NOT_A_PULL =
   'input, select, textarea, label, a, [contenteditable]:not([contenteditable="false"]), [role="slider"]';
+
+/**
+ * Where the raised sheet's top edge is (or is heading), in viewport px; null
+ * when it covers no map (desktop, or the sheet is down). Worked out from the
+ * sheet's set height, so it is right while the sheet is still moving.
+ * @param {Window} win @param {Document} doc
+ */
+export function raisedSheetTop(win, doc) {
+  if (
+    !isPhoneWindow(win.innerWidth, PHONE_MAX_PX, win) ||
+    snapOf(doc.body) === 'peek'
+  )
+    return null;
+  const sidebar = doc.getElementById('region-sidebar');
+  const grab = doc.getElementById('region-sidebar-toggle');
+  const height = parseFloat(doc.body.style.getPropertyValue(HEIGHT_VAR));
+  if (!sidebar || !grab || !Number.isFinite(height)) return null;
+  return sidebar.getBoundingClientRect().bottom - height - grab.offsetHeight;
+}
+
+/**
+ * On a phone held sideways the raised sheet stands beside the map: its left
+ * edge, in viewport px. Null for a bottom sheet, or when no map is covered.
+ * @param {Window} win @param {Document} doc
+ */
+export function raisedSheetLeft(win, doc) {
+  if (win.matchMedia?.(LANDSCAPE_PHONE_QUERY)?.matches !== true) return null;
+  if (snapOf(doc.body) === 'peek') return null;
+  const left = doc
+    .getElementById('region-sidebar')
+    ?.getBoundingClientRect().left;
+  return left > 0 ? left : null;
+}
 
 /** @param {HTMLElement} body */
 export function snapOf(body) {
@@ -51,7 +86,7 @@ export function setSnapOn(body, snap) {
  */
 export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
   const body = doc.body;
-  const isPhone = () => win.innerWidth <= PHONE_MAX_PX;
+  const isPhone = () => isPhoneWindow(win.innerWidth, PHONE_MAX_PX, win);
   const heights = () => {
     // The raised sheet stands on the credit line, which stands on the phone
     // tab bar (issues 63 and 72); ui/creditLineHeight.js measures the line.
@@ -62,7 +97,13 @@ export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
       parseFloat(
         doc.documentElement?.style?.getPropertyValue('--credit-line-height'),
       ) || 0;
-    return snapHeights(win.innerHeight, bottom + credits, HANDLE_PX);
+    const side = win.matchMedia?.(LANDSCAPE_PHONE_QUERY)?.matches;
+    return snapHeights(
+      win.innerHeight,
+      bottom + credits,
+      HANDLE_PX,
+      side ? SIDE_TOP_GAP_PX : undefined,
+    );
   };
 
   let drag = null;

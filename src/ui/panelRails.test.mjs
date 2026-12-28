@@ -1,4 +1,5 @@
 import { readStylesheet } from '../testSupport/readStylesheet.mjs';
+import { phoneQuery } from '../config/phone.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -769,11 +770,13 @@ for (const variant of ['minimal', 'full']) {
 
 /** Strip comments and return the bodies of every ≤720px media block. */
 function narrowScreenBlocks(css) {
-  const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const source = css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/@media[^{]*\{/g, (head) => `${head.replace(/\s+/g, ' ')}`);
   const blocks = [];
   let from = 0;
   for (;;) {
-    const start = source.indexOf('@media (max-width: 720px) {', from);
+    const start = source.indexOf(`@media ${phoneQuery(720)} {`, from);
     if (start === -1) break;
     const open = source.indexOf('{', start);
     let depth = 0;

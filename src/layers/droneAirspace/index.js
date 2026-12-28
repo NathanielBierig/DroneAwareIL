@@ -1,9 +1,9 @@
 import { fromDegrees, toLonLatH } from '../../geo/ellipsoid.js';
-import { drawOf, findCamera } from '../../render/rendererOf.js';
+import { canvasOf, drawOf, findCamera } from '../../render/rendererOf.js';
 import { mergeByTier } from './merge.js';
 import { cssColor } from '../../render/color.js';
 import { inputFor as defaultInputFor } from '../../input/dispatcher.js';
-import { formatNumber, msg, t, tn } from '../../i18n/index.js';
+import { formatNumber, msg, onLocaleChange, t, tn } from '../../i18n/index.js';
 import {
   DRONE_AIRSPACE_OVERLAY_SOURCE_ID,
   droneAirspaceAnchorDegrees,
@@ -11,6 +11,8 @@ import {
   droneAirspaceAccent,
 } from './cards.js';
 import { zoneIdFromPickId, ZONE_CATEGORIES } from './records.js';
+import { cameraForSpotAt, spotOnScreen, visibleSpotY } from './spotView.js';
+import { createRetry } from './retry.js';
 import { ZONE_COVERAGE } from '../../data/zones/zoneCoverage.js';
 import {
   NO_DATA_COLOR,
@@ -91,6 +93,9 @@ function geometryHash(polygons) {
   return (hash >>> 0).toString(36);
 }
 
+/** A zone request with no answer for this long counts as failed. */
+export const ZONE_LOAD_TIMEOUT_MS = 30_000;
+
 const PICK_PREFIX = 'drone-airspace:';
 const CARD_HOST_OPTIONS = Object.freeze({
   cohortLimit: 1,
@@ -112,10 +117,19 @@ export function createDroneAirspaceLayer({
   inputFor = defaultInputFor,
   picking = null,
   onGroundClick = null,
+  // Told true while there are no zones to draw because loading them failed,
+  // so the map can say so: an empty map must never read as "no zones".
+  onLoadState = null,
 } = {}) {
   if (typeof source?.getSnapshot !== 'function')
     throw new TypeError('Drone airspace requires a snapshot source');
   let _viewer = null;
+  /** The map that takes clicks and camera moves; set even while never enabled. */
+  let _mapViewer = null;
+  let _dataManager = null;
+  let _viewOff = null;
+  const _viewListeners = new Set();
+  const _retry = createRetry();
   let _request = null;
   let _snapshotSignature = null;
   let _fills = null;
@@ -149,6 +163,7 @@ export function createDroneAirspaceLayer({
   const _rowById = new Map();
 
   const canSelect = () => overlayHost && inputFor && picking;
+  let _offLocale = null;
 
   function publishSelectedCard() {
     if (!canSelect()) return;
@@ -168,6 +183,12 @@ export function createDroneAirspaceLayer({
     const card = {
       ...buildDroneAirspaceCard(row),
       position: fromDegrees(anchor.lon, anchor.lat),
+      // Closed by the visitor: the zone is no longer selected.
+      onDismiss: () => {
+        _selectedId = null;
+        _selectedCardId = null;
+        _selectedAt = null;
+      },
     };
     _selectedCardId = card.id;
     overlayHost.setEntries(
@@ -228,20 +249,20 @@ export function createDroneAirspaceLayer({
   }
 
   function installClickHandler() {
-    if (!canSelect() || _clickSubscription || !_viewer) return;
+    if (!canSelect() || _clickSubscription || !_mapViewer) return;
     // Deliberately NOT registered in the pick-ownership registry: sibling
     // layers yield to owned picks before their own overlay-card hit-tests,
     // so claiming these large ground polygons would make FIRMS/vessel/CCTV
     // cards inert anywhere over a zone. Unowned, our picks read as
     // "empty space" to siblings — the same contract as fire perimeters.
-    _clickSubscription = inputFor(_viewer).onClick((event) => {
+    _clickSubscription = inputFor(_mapViewer).onClick((event) => {
       // The card or label painted on top takes the click, read once per
       // click so every layer agrees: this area's shapes are background to
       // another layer's card or label painted over them, and a click on our
       // own card leaves the selection as it is.
       if (picking.clickCard?.(event)) return;
       const picked = event.topHit;
-      const zoneId = picked ? pickedZoneId(event.drawHit) : null;
+      const zoneId = _enabled && picked ? pickedZoneId(event.drawHit) : null;
       if (zoneId) {
         _selectedId = zoneId;
         const at = groundOf(event);
@@ -265,6 +286,86 @@ export function createDroneAirspaceLayer({
   function removeClickHandler() {
     _clickSubscription?.();
     _clickSubscription = null;
+  }
+
+  /**
+   * The click mark and, with an `onGroundClick`, the map click itself. They
+   * belong to the map, not to the zones: a tap gives a briefing whether the
+   * zones are on, off or failed.
+   */
+  function bindMap(viewer) {
+    if (_mapViewer || !viewer) return;
+    const draw = drawOf(viewer);
+    _clickMark = draw.icons({
+      id: `${DRONE_AIRSPACE_SET_PREFIX}:${++instances}:click-mark`,
+      pickable: false,
+      show: Boolean(onGroundClick),
+    });
+    _clickMark.set([]);
+    _mapViewer = viewer;
+    _viewOff =
+      findCamera(viewer)?.on('moveEnd', () => {
+        for (const listener of _viewListeners) listener();
+      }) ?? null;
+    if (onGroundClick) installClickHandler();
+  }
+
+  /** Where a spot is on the canvas, or null while that cannot be told. */
+  function spotOnCanvas(spot) {
+    const camera = _mapViewer ? findCamera(_mapViewer) : null;
+    const canvas = camera && canvasOf(_mapViewer);
+    const canvasHeight = canvas?.clientHeight;
+    if (!canvasHeight || camera.followed) return null;
+    const pose = camera.pose();
+    if (!pose.frameIsIdentity) return null;
+    const view = { ...pose, canvasHeight };
+    const { y, across } = spotOnScreen(spot, view);
+    const x = canvas.clientWidth / 2 + across;
+    return { camera, canvas, pose, view, x, y, across };
+  }
+
+  /** Fly, at the same height and angle, until `spot` is at `to` on screen. */
+  function slideSpot(spot, { camera, canvas, pose, view }, to) {
+    const at = cameraForSpotAt(spot, { ...view, ...to });
+    // The zone card steps off where the spot will be, not where it was.
+    overlayHost?.moveTap?.(canvas.clientWidth / 2 + to.across, to.y);
+    camera.flyTo(
+      { lon: at.lon, lat: at.lat, height: pose.height },
+      {
+        durationS: 0.6,
+        maxHeight: pose.height,
+        orientation: {
+          heading: pose.heading,
+          pitch: pose.pitch,
+          roll: pose.roll,
+        },
+      },
+    );
+  }
+
+  /** Whether the whole reticle shows: on the canvas and clear of the sheet. */
+  function reticleShows({ x, y, canvas }, coveredTop, coveredLeft) {
+    const margin = CLICK_RETICLE_PX / 2;
+    const side = coveredLeft != null;
+    const right = side ? coveredLeft : canvas.clientWidth;
+    const bottom =
+      !side && coveredTop != null ? coveredTop : canvas.clientHeight;
+    return (
+      x >= margin && x <= right - margin && y >= margin && y <= bottom - margin
+    );
+  }
+
+  function retryUpdate() {
+    if (!_enabled) return;
+    if (globalThis.document?.hidden) return _retry.schedule(retryUpdate);
+    // Through the manager, so the layer row and the status chip follow.
+    const run = _dataManager
+      ? _dataManager.refreshLayer(layer.id)
+      : layer.update();
+    Promise.resolve(run).then(() => {
+      // Refused (another refresh was running): try again later.
+      if (_enabled && _lastError) _retry.schedule(retryUpdate);
+    });
   }
 
   function clearSelection() {
@@ -373,6 +474,8 @@ export function createDroneAirspaceLayer({
     init(viewer) {
       if (_viewer)
         throw new Error('Drone airspace layer is already initialized');
+      // The card holds translated words: publish it again in the new language.
+      _offLocale = onLocaleChange(() => _selectedId && publishSelectedCard());
       const draw = drawOf(viewer);
       const prefix = `${DRONE_AIRSPACE_SET_PREFIX}:${++instances}`;
       _fills = draw.shapes({
@@ -432,14 +535,9 @@ export function createDroneAirspaceLayer({
           height: 'clampGround',
         },
       ]);
-      _clickMark = draw.icons({
-        id: `${prefix}:click-mark`,
-        pickable: false,
-        show: false,
-      });
-      _clickMark.set([]);
       _setIds = new Set([_fills.id]);
       _viewer = viewer;
+      bindMap(viewer);
       _count = 0;
       _lastUpdate = null;
       _lastError = null;
@@ -461,10 +559,15 @@ export function createDroneAirspaceLayer({
       _request?.abort();
       _request = null;
       _enabled = false;
+      _retry.reset();
+      _lastError = null;
+      onLoadState?.(false);
       if (_fills) _fills.show = _lines.show = _merged.show = false;
       if (_noData) _noData.show = false;
-      if (_clickMark) _clickMark.show = false;
-      removeClickHandler();
+      if (!onGroundClick) {
+        if (_clickMark) _clickMark.show = false;
+        removeClickHandler();
+      }
       clearSelection();
     },
 
@@ -473,13 +576,18 @@ export function createDroneAirspaceLayer({
       _request?.abort();
       const request = new AbortController();
       _request = request;
+      // Its own signal: a timeout is a failed load, not a cancelled one.
+      const fetching = new AbortController();
+      const stop = () => fetching.abort();
+      request.signal.addEventListener('abort', stop);
+      const timeout = setTimeout(stop, ZONE_LOAD_TIMEOUT_MS);
       try {
         // The source contract is getSnapshot; a source that can also say how
         // fresh its rows are (the FAA proxy) offers getSnapshotDetail.
         const snapshot =
           typeof source.getSnapshotDetail === 'function'
-            ? await source.getSnapshotDetail({ signal: request.signal })
-            : { rows: await source.getSnapshot({ signal: request.signal }) };
+            ? await source.getSnapshotDetail({ signal: fetching.signal })
+            : { rows: await source.getSnapshot({ signal: fetching.signal }) };
         if (request.signal.aborted || _request !== request || !_enabled)
           return false;
         const { rows } = snapshot;
@@ -504,6 +612,8 @@ export function createDroneAirspaceLayer({
           if (_selectedId) publishSelectedCard();
           _lastUpdate = updatedAt;
           _lastError = null;
+          _retry.reset();
+          onLoadState?.(false);
           return true;
         }
         _rows = rows;
@@ -512,6 +622,8 @@ export function createDroneAirspaceLayer({
         _count = rows.length;
         _lastUpdate = updatedAt;
         _lastError = null;
+        _retry.reset();
+        onLoadState?.(false);
         console.log(`[Data:DroneAirspace] Updated: ${_count} zones`);
         return true;
       } catch (e) {
@@ -522,8 +634,14 @@ export function createDroneAirspaceLayer({
           e?.message || msg('Restricted airspace source unavailable');
         // A failure now outranks the stale snapshot still drawn.
         _stale = false;
-        return false;
+        _retry.schedule(retryUpdate);
+        // Zones loaded before stay drawn; with none, the map has to say so.
+        if (_lastUpdate === null) onLoadState?.(true);
+        // Not `false`: that would switch the layer off, against the
+        // person's choice. The stats carry the failure.
+        return true;
       } finally {
+        clearTimeout(timeout);
         if (_request === request) _request = null;
       }
     },
@@ -531,8 +649,16 @@ export function createDroneAirspaceLayer({
     destroy() {
       _request?.abort();
       _request = null;
+      _retry.reset();
+      onLoadState?.(false);
       removeClickHandler();
+      _offLocale?.();
       clearSelection();
+      _viewOff?.();
+      _viewOff = null;
+      _viewListeners.clear();
+      _mapViewer = null;
+      _dataManager = null;
       _rowById.clear();
       _rows = [];
       _hidden.clear();
@@ -598,6 +724,8 @@ export function createDroneAirspaceLayer({
         { label: t('Unofficial zone'), color: droneAirspaceAccent('U') },
       ];
       const [r, g, b] = NO_DATA_COLOR;
+      // Nothing loaded yet: "0 zones" would read as "no zones here".
+      if (_lastUpdate === null) return { chips, legend: [], info: '' };
       return {
         chips,
         legend: bands
@@ -628,6 +756,11 @@ export function createDroneAirspaceLayer({
       };
     },
 
+    /** Take the reticle off: the card is for no spot. */
+    clearSpot() {
+      _clickMark?.set([]);
+    },
+
     /** Draw the click reticle at a spot, as if it had been clicked (the sidebar's place search). */
     markSpot(spot) {
       if (!_clickMark) return false;
@@ -640,17 +773,107 @@ export function createDroneAirspaceLayer({
     /**
      * Fly the camera over a spot, looking straight down (the default
      * orientation). The region camera lock still holds, so a spot outside the
-     * region cannot pull the view out of it.
+     * region cannot pull the view out of it. `coveredTop` is the canvas y
+     * from which the map is hidden (the phone sheet): the spot is then put
+     * above it, not in the middle.
      */
-    flyToSpot(spot, heightM = SPOT_FLY_HEIGHT_M) {
-      const camera = _viewer ? findCamera(_viewer) : null;
+    flyToSpot(
+      spot,
+      heightM = SPOT_FLY_HEIGHT_M,
+      { coveredTop = null, coveredLeft = null } = {},
+    ) {
+      const camera = _mapViewer ? findCamera(_mapViewer) : null;
       if (!camera || !Number.isFinite(spot?.lat) || !Number.isFinite(spot?.lon))
         return false;
+      const canvas = canvasOf(_mapViewer);
+      const canvasHeight = canvas?.clientHeight;
+      // Never zoom out from a closer view of the spot (issue 114): one clearly
+      // on screen stays put, one only hidden by the sheet slides at that zoom.
+      const pose = camera.pose();
+      if (canvasHeight && pose.height <= heightM && !camera.followed) {
+        const { y, across } = spotOnScreen(spot, { ...pose, canvasHeight });
+        const x = canvas.clientWidth / 2 + across;
+        const inside = (v, end) =>
+          v >= CLICK_RETICLE_PX / 2 && v <= end - CLICK_RETICLE_PX / 2;
+        if (inside(x, canvas.clientWidth) && inside(y, canvasHeight)) {
+          const top = coveredLeft != null ? 0 : (coveredTop ?? canvasHeight);
+          this.keepSpotAbove(spot, top, coveredLeft);
+          return true;
+        }
+      }
+      // A sheet at the side (coveredLeft) leaves the whole height: the spot
+      // goes to the middle of the strip left of it.
+      const side = coveredLeft != null;
+      const at =
+        (side || coveredTop != null) && canvasHeight
+          ? cameraForSpotAt(spot, {
+              height: heightM,
+              fovy: camera.pose().fovy,
+              canvasHeight,
+              y: side ? canvasHeight / 2 : visibleSpotY(coveredTop),
+              across: side ? (coveredLeft - canvas.clientWidth) / 2 : 0,
+            })
+          : spot;
       camera.flyTo(
-        { lon: spot.lon, lat: spot.lat, height: heightM },
+        { lon: at.lon, lat: at.lat, height: heightM },
         { durationS: 1.4 },
       );
       return true;
+    },
+
+    /**
+     * Slide the map so a spot hidden at or below `coveredTop` (canvas px) sits
+     * above it, at the same height and angle. A spot already clear stays put.
+     * With `coveredLeft` the sheet stands at the side instead: only a spot under
+     * it moves, sideways to the middle of the map left of it.
+     */
+    keepSpotAbove(spot, coveredTop, coveredLeft = null) {
+      const on = coveredTop == null ? null : spotOnCanvas(spot);
+      if (!on || !(on.y > coveredTop - CLICK_RETICLE_PX / 2)) return false;
+      const side = coveredLeft != null;
+      if (side && !(on.x > coveredLeft - CLICK_RETICLE_PX / 2)) return false;
+      slideSpot(spot, on, {
+        y: side ? on.y : visibleSpotY(coveredTop),
+        across: side ? (coveredLeft - on.canvas.clientWidth) / 2 : on.across,
+      });
+      return true;
+    },
+
+    /** Whether a spot shows on the map now; false while that cannot be told. */
+    spotInView(spot, coveredTop = null, coveredLeft = null) {
+      const on = spotOnCanvas(spot);
+      return Boolean(on) && reticleShows(on, coveredTop, coveredLeft);
+    },
+
+    /**
+     * Bring a spot that no longer shows back into the open part of the map
+     * (the phone was turned): under the sheet or past any edge. A spot that
+     * shows stays put.
+     */
+    keepSpotVisible(spot, coveredTop = null, coveredLeft = null) {
+      const on = spotOnCanvas(spot);
+      if (!on || reticleShows(on, coveredTop, coveredLeft)) return false;
+      const { clientWidth, clientHeight } = on.canvas;
+      const side = coveredLeft != null;
+      slideSpot(spot, on, {
+        y:
+          !side && coveredTop != null
+            ? visibleSpotY(coveredTop)
+            : clientHeight / 2,
+        across: side ? (coveredLeft - clientWidth) / 2 : 0,
+      });
+      return true;
+    },
+
+    /** Call `listener` each time the camera comes to rest. */
+    onViewSettled(listener) {
+      _viewListeners.add(listener);
+      return () => _viewListeners.delete(listener);
+    },
+
+    attachDataManager(manager) {
+      _dataManager = manager;
+      bindMap(manager?.viewer);
     },
 
     getStats() {

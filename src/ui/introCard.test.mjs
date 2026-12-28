@@ -1,5 +1,6 @@
 import '../testSupport/registerDom.mjs';
 import assert from 'node:assert/strict';
+import { GNSS_LIVE_WINDOW_MS } from '../layers/gnss/records.js';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { setLocale } from '../i18n/index.js';
@@ -170,7 +171,11 @@ test('the wording: awareness only, signs not jamming, and empty is never clear',
   assert.equal(text.match(/clear/gi).length, 1);
   assert.match(text, /Nothing too few planes\. Not "clear"/);
   // The live stripes do not know whether planes came later.
-  assert.match(text, /Stripes earlier today/);
+  // The window is 24 h, so "today" could mean yesterday (issue 122).
+  assert.match(
+    text,
+    new RegExp(`Stripes earlier in the last ${GNSS_LIVE_WINDOW_MS / 3.6e6} h`),
+  );
   assert.doesNotMatch(text, /no planes since/);
 });
 
@@ -246,8 +251,14 @@ test('a scrolling intro card has a dark, thin scrollbar, never a white one (issu
   const body = /\.intro-body \{([^}]*)\}/.exec(css)?.[1] ?? '';
   assert.match(body, /color-scheme: dark;/);
   assert.match(body, /scrollbar-width: thin;/);
-  assert.match(body, /scrollbar-color: rgba\(255, 255, 255, 0\.2\) transparent;/);
-  assert.match(css, /\.intro-body::-webkit-scrollbar-track \{ background: transparent; \}/);
+  assert.match(
+    body,
+    /scrollbar-color: rgba\(255, 255, 255, 0\.2\) transparent;/,
+  );
+  assert.match(
+    css,
+    /\.intro-body::-webkit-scrollbar-track \{ background: transparent; \}/,
+  );
 });
 
 test('in a mid-size window the card slides over the layers dock instead of squeezing', () => {
@@ -259,4 +270,19 @@ test('in a mid-size window the card slides over the layers dock instead of squee
     layer,
     /padding-left: max\( 16px, min\(calc\(var\(--side-dock-edge, 0px\) \+ 16px\), calc\(100% - 376px\)\) \);/,
   );
+});
+
+test('Escape with a dialog open leaves the card and the press alone', () => {
+  fresh();
+  open();
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('open', '');
+  document.body.append(dialog);
+  const event = new KeyboardEvent('keydown', {
+    key: 'Escape',
+    cancelable: true,
+  });
+  document.dispatchEvent(event);
+  assert.equal(event.defaultPrevented, false);
+  assert.ok(card());
 });
