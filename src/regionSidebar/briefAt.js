@@ -31,14 +31,14 @@ export function goToAskedSpot(win, submitter, { lat, lon }) {
 /**
  * Say which spot the form names, for a brief that is starting. Nothing is said
  * while it is still the place the page opened with and nothing else was asked:
- * a first visit has no spot of its own to share.
+ * a first visit has no spot of its own to share. Pressing Brief is asking.
  * @param {() => ({lat: number, lon: number}|null)} readSpot
  * @param {() => boolean} isOpeningPlace
  */
 export function briefSpotAnnouncer(readSpot, isOpeningPlace) {
   let asked = false;
-  return (win) => {
-    asked ||= !isOpeningPlace();
+  return (win, byPerson = false) => {
+    asked ||= byPerson || !isOpeningPlace();
     if (!asked) return;
     win?.dispatchEvent(
       new CustomEvent(BRIEF_SPOT_EVENT, { detail: readSpot() }),

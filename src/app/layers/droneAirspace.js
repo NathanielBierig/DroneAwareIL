@@ -97,7 +97,18 @@ export function createApplicationDroneAirspace(options) {
   // The card changed spot (a list pick, typed numbers): the reticle goes with
   // it and the camera stays where it is (issues 113 and 128).
   globalThis.window?.addEventListener(BRIEF_SPOT_EVENT, ({ detail }) => {
-    remember(detail);
+    // A tap or search already noted this spot. For another one the camera has
+    // not moved, so a later turn of the phone pans only if it shows now.
+    const same =
+      spot &&
+      detail &&
+      Math.abs(spot.lat - detail.lat) < 1e-4 &&
+      Math.abs(spot.lon - detail.lon) < 1e-4;
+    if (!same) {
+      spot = detail;
+      inView =
+        Boolean(detail) && layer.spotInView(detail, sheetTop(), sheetLeft());
+    }
     if (detail) layer.markSpot(detail);
     else layer.clearSpot();
   });

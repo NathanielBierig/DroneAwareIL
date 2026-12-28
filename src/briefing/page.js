@@ -7,7 +7,13 @@ import {
   nearestMetar,
   outlookAround,
 } from './inputs.js';
-import { PLACES, describeSpot, parseCoordinates, placeName } from './places.js';
+import {
+  PLACES,
+  decimalSpot,
+  describeSpot,
+  parseCoordinates,
+  placeName,
+} from './places.js';
 import { onLocaleChange, t } from '../i18n/index.js';
 import {
   inZoneDataCoverage,
@@ -191,10 +197,7 @@ function setupForm() {
         const { lat, lon } = PLACES.find((x) => x.id === select.value);
         return { lat, lon };
       }
-      const [lat, lon] = ['lat', 'lon'].map((id) => $(id).value.trim());
-      return lat && lon && Number.isFinite(+lat) && Number.isFinite(+lon)
-        ? { lat: +lat, lon: +lon }
-        : null;
+      return decimalSpot($('lat').value, $('lon').value);
     },
     () => select.value === PLACES[0].id,
   );
@@ -215,7 +218,7 @@ function setupForm() {
     event.preventDefault();
     clearTimeout(pending);
     asked = choices();
-    announceSpot(globalThis.window);
+    announceSpot(globalThis.window, Boolean(event.submitter));
     const run = ++latest;
     const status = $('status');
     const result = $('result');

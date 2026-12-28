@@ -161,10 +161,44 @@ test('the reticle follows the card without moving the camera', (t) => {
   const calls = [];
   for (const name of ['markSpot', 'clearSpot', 'flyToSpot', 'keepSpotAbove'])
     layer[name] = () => calls.push(name);
+  layer.spotInView = () => true;
   for (const detail of [SPOT, null])
     window.dispatchEvent(new CustomEvent(BRIEF_SPOT_EVENT, { detail }));
   t.mock.timers.tick(1);
   assert.deepEqual(calls, ['markSpot', 'clearSpot']);
+});
+
+test('pressing Brief on the opening place is asking for it', () => {
+  const win = new EventTarget();
+  const spots = rememberSpot(win);
+  const announce = briefSpotAnnouncer(
+    () => ({ lat: 32.0853, lon: 34.7818 }),
+    () => true,
+  );
+  announce(win, false);
+  assert.equal(spots.get(), null);
+  announce(win, true);
+  // So a link restoring later leaves the person's choice alone.
+  assert.ok(spots.get());
+});
+
+test('turning the phone does not pan to a picked spot that was off the map', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  window.innerWidth = 390;
+  const layer = createApplicationDroneAirspace({
+    source: { getSnapshot: async () => ({ rows: [] }) },
+  });
+  const panned = [];
+  layer.markSpot = () => {};
+  layer.spotInView = () => false;
+  layer.keepSpotVisible = () => panned.push(true);
+  window.dispatchEvent(
+    new CustomEvent(BRIEF_SPOT_EVENT, { detail: { lat: 29.5577, lon: 34.95 } }),
+  );
+  window.innerWidth = 667;
+  window.dispatchEvent(new Event('resize'));
+  t.mock.timers.tick(1000);
+  assert.deepEqual(panned, []);
 });
 
 test('a spot from a link does not mark the first-visit card as read', () => {
