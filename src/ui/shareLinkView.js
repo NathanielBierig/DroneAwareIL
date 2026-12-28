@@ -1,5 +1,9 @@
 import { inRegion } from '../config/region.js';
-import { BRIEF_AT_EVENT, GO_TO_EVENT } from '../regionSidebar/briefAt.js';
+import {
+  BRIEF_AT_EVENT,
+  BRIEF_SPOT_EVENT,
+  GO_TO_EVENT,
+} from '../regionSidebar/briefAt.js';
 import { msg } from '../i18n/index.js';
 
 export const LINK_VIEW_FAILED = msg(
@@ -9,24 +13,20 @@ export const LINK_VIEW_FAILED = msg(
 const GNSS_ID = 'gnss-integrity';
 
 /**
- * The spot last asked about (map click, place search or the Brief button),
- * kept in memory only, for the Share button. A spot outside the region gets no
- * briefing, so it does not replace the last one.
+ * The spot the conditions card is for, kept in memory only, for the Share
+ * button. No spot, or one outside the region (no briefing), leaves none.
  */
 export function rememberSpot(win) {
   let spot = null;
   const remember = ({ detail } = {}) => {
-    if (inRegion(detail?.lat, detail?.lon))
-      spot = { lat: detail.lat, lon: detail.lon };
+    spot = inRegion(detail?.lat, detail?.lon)
+      ? { lat: detail.lat, lon: detail.lon }
+      : null;
   };
-  win?.addEventListener(BRIEF_AT_EVENT, remember);
-  win?.addEventListener(GO_TO_EVENT, remember);
+  win?.addEventListener(BRIEF_SPOT_EVENT, remember);
   return {
     get: () => spot,
-    stop() {
-      win?.removeEventListener(BRIEF_AT_EVENT, remember);
-      win?.removeEventListener(GO_TO_EVENT, remember);
-    },
+    stop: () => win?.removeEventListener(BRIEF_SPOT_EVENT, remember),
   };
 }
 

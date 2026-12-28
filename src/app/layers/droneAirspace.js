@@ -1,7 +1,11 @@
 import { createDroneAirspaceLayer } from '../../layers/droneAirspace/index.js';
 import * as picking from '../../data/pickRegistry.js';
 import { sideCards } from '../../ui/sideCards.js';
-import { BRIEF_AT_EVENT, GO_TO_EVENT } from '../../regionSidebar/briefAt.js';
+import {
+  BRIEF_AT_EVENT,
+  BRIEF_SPOT_EVENT,
+  GO_TO_EVENT,
+} from '../../regionSidebar/briefAt.js';
 import {
   raisedSheetLeft,
   raisedSheetTop,
@@ -89,6 +93,13 @@ export function createApplicationDroneAirspace(options) {
       coveredTop: sheetTop(),
       coveredLeft: sheetLeft(),
     });
+  });
+  // The card changed spot (a list pick, typed numbers): the reticle goes with
+  // it and the camera stays where it is (issues 113 and 128).
+  globalThis.window?.addEventListener(BRIEF_SPOT_EVENT, ({ detail }) => {
+    remember(detail);
+    if (detail) layer.markSpot(detail);
+    else layer.clearSpot();
   });
   return layer;
 }
