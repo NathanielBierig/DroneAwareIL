@@ -9,6 +9,11 @@ export const BRIEF_AT_EVENT = 'region:brief-at';
  * click on the map.
  */
 export const GO_TO_EVENT = 'region:go-to';
+/**
+ * The spot the conditions card is now for, or null when the form names none.
+ * The map marker and the Share button follow it; the map itself does not move.
+ */
+export const BRIEF_SPOT_EVENT = 'region:brief-spot';
 
 /**
  * The briefing form was sent. Only a person pressing Brief (or Enter) gives the
@@ -21,6 +26,24 @@ export const GO_TO_EVENT = 'region:go-to';
 export function goToAskedSpot(win, submitter, { lat, lon }) {
   if (!submitter) return;
   win?.dispatchEvent(new CustomEvent(GO_TO_EVENT, { detail: { lat, lon } }));
+}
+
+/**
+ * Say which spot the form names, for a brief that is starting. Nothing is said
+ * while it is still the place the page opened with and nothing else was asked:
+ * a first visit has no spot of its own to share. Pressing Brief is asking.
+ * @param {() => ({lat: number, lon: number}|null)} readSpot
+ * @param {() => boolean} isOpeningPlace
+ */
+export function briefSpotAnnouncer(readSpot, isOpeningPlace) {
+  let asked = false;
+  return (win, byPerson = false) => {
+    asked ||= byPerson || !isOpeningPlace();
+    if (!asked) return;
+    win?.dispatchEvent(
+      new CustomEvent(BRIEF_SPOT_EVENT, { detail: readSpot() }),
+    );
+  };
 }
 
 /**

@@ -37,6 +37,16 @@ export const PLACES = Object.freeze([
 
 const NUMBER = /^-?\d+(?:\.\d+)?$/;
 
+/** Two typed decimal numbers that are a point on Earth, or null. */
+export function decimalSpot(latText, lonText) {
+  const a = String(latText ?? '').trim();
+  const b = String(lonText ?? '').trim();
+  if (!NUMBER.test(a) || !NUMBER.test(b)) return null;
+  const lat = Number(a);
+  const lon = Number(b);
+  return Math.abs(lat) > 90 || Math.abs(lon) > 180 ? null : { lat, lon };
+}
+
 /**
  * Parse typed coordinates. Returns `{lat, lon}` or `{error}`; never throws.
  * Only places inside the coverage region are accepted: outside it there is no

@@ -8,7 +8,13 @@ import {
   outlookAround,
 } from './inputs.js';
 import { pointRows, zoneAnswer } from './feedShapes.js';
-import { PLACES, describeSpot, parseCoordinates, placeName } from './places.js';
+import {
+  PLACES,
+  decimalSpot,
+  describeSpot,
+  parseCoordinates,
+  placeName,
+} from './places.js';
 import { onLocaleChange, t } from '../i18n/index.js';
 import {
   inZoneDataCoverage,
@@ -27,7 +33,7 @@ import advisoryData from '../data/advisories/advisories.json' with { type: 'json
 import { altitudeOptionsHtml, normalizeAircraftId } from './chips.js';
 import { escapeHtml, renderBriefing } from './render.js';
 import { gnssIndicatorHtml } from './gnssLine.js';
-import { goToAskedSpot } from '../regionSidebar/briefAt.js';
+import { briefSpotAnnouncer, goToAskedSpot } from '../regionSidebar/briefAt.js';
 
 const $ = (id) => document.getElementById(id);
 const CUSTOM = 'custom';
@@ -184,12 +190,25 @@ function setupForm() {
       $('altitude').value,
       new FormData(form).get('aircraft'),
     ]);
+  // The marker and Share name the spot the card is for (issue 128). A typed
+  // spot outside the region is still a spot: the card says so about it.
+  const announceSpot = briefSpotAnnouncer(
+    () => {
+      if (select.value !== CUSTOM) {
+        const { lat, lon } = PLACES.find((x) => x.id === select.value);
+        return { lat, lon };
+      }
+      return decimalSpot($('lat').value, $('lon').value);
+    },
+    () => select.value === PLACES[0].id,
+  );
   let asked = null;
   let pending = null;
   const briefAgain = () => {
     if (choices() === asked) return;
     latest += 1; // A brief still being fetched is for the old choices.
     asked = null;
+    announceSpot(globalThis.window);
     $('result').setAttribute('aria-busy', 'true');
     clearTimeout(pending);
     pending = setTimeout(() => form.requestSubmit(), REBRIEF_DELAY_MS);
@@ -200,6 +219,7 @@ function setupForm() {
     event.preventDefault();
     clearTimeout(pending);
     asked = choices();
+    announceSpot(globalThis.window, Boolean(event.submitter));
     const run = ++latest;
     const status = $('status');
     const result = $('result');

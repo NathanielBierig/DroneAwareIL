@@ -343,6 +343,17 @@ body.intro-open :is(.click-hint, .gnss-note) {
 body.intro-open #global-loading-status[data-state='error'] {
   z-index: 167;
 }
+/* While it shows, the card starts under it, so both can be read (issue 131). */
+body.intro-open:has(#global-loading-status[data-state='error']:not([hidden]))
+  .intro-layer {
+  padding-top: 112px;
+}
+body.mobile-shell.intro-open:has(
+    #global-loading-status[data-state='error']:not([hidden])
+  )
+  .intro-layer {
+  padding-top: calc(var(--mobile-top-inset, 0px) + 140px);
+}
 body.ui-clean-view .intro-layer,
 body.ui-embed .intro-layer {
   display: none;

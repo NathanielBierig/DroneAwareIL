@@ -756,6 +756,11 @@ export function createDroneAirspaceLayer({
       };
     },
 
+    /** Take the reticle off: the card is for no spot. */
+    clearSpot() {
+      _clickMark?.set([]);
+    },
+
     /** Draw the click reticle at a spot, as if it had been clicked (the sidebar's place search). */
     markSpot(spot) {
       if (!_clickMark) return false;
