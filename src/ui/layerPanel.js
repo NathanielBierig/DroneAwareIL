@@ -606,6 +606,9 @@ export class LayerPanel {
     // Live planes are off the map while a recorded day is on it (issue 83).
     if (stats.replayHidden && layer.enabled)
       return t('Live planes are hidden during a replay');
+    // A recorded day is on screen: the live feed's age, errors and staleness
+    // say nothing about it (issue 117). The banner names the day.
+    if (stats.replay && layer.enabled) return source;
     const presentedError = translateFeedError(
       stats.error || stats.lastError || stats.managerRefreshError,
     );

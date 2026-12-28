@@ -529,6 +529,10 @@ test('the field registry is well formed and permanent', () => {
       [28, 'worldTime', null],
       [29, 'library', null],
       [30, 'scopeOpacityPct', 100],
+      [31, 'spotLat', null],
+      [32, 'spotLon', null],
+      [33, 'replayDay', null],
+      [34, 'replayHour', null],
     ],
   );
   assert.deepEqual(

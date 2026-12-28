@@ -795,7 +795,10 @@
       "src/data/trackingClickGesture.js",
       "src/ui/stores/shellActions.js",
       "src/maps/attribution.js",
-      "src/data/dataCredits.js"
+      "src/data/dataCredits.js",
+      "src/ui/shareLinkView.js",
+      "src/regionSidebar/briefAt.js",
+      "src/config/region.js"
     ],
     "external": [
       "cesium",
@@ -1955,7 +1958,9 @@
       "src/config/cameraLock.js",
       "src/app/viewActions.js",
       "src/app/regionCameraLock.js",
-      "src/tools/militaryBlock.js"
+      "src/tools/militaryBlock.js",
+      "src/ui/shareLinkView.js",
+      "src/share/linkView.js"
     ],
     "external": [
       "@mapbox/vector-tile",
@@ -2583,7 +2588,10 @@
       "src/i18n/locales/he.json",
       "src/data/entityRecords.js",
       "src/render/rendererOf.js",
-      "src/time/worldClock.js"
+      "src/time/worldClock.js",
+      "src/ui/shareLinkView.js",
+      "src/regionSidebar/briefAt.js",
+      "src/config/region.js"
     ],
     "external": []
   },

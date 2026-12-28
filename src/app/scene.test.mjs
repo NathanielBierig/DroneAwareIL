@@ -154,3 +154,18 @@ test('with credentials, the photoreal base loads through the globe port', async 
   await scene.mapStackController.setStack('photoreal');
   assert.equal(renderer.globe.isGlobeVisible(), false);
 });
+
+test('the loading screen names no map provider the site may not use', async (t) => {
+  const shown = [];
+  await startOnStub(t, {
+    // The application always hands a token source, offered or not.
+    googleTokens: { token: async () => null },
+    loaderStatus: {
+      set textContent(value) {
+        shown.push(value);
+      },
+    },
+  });
+  assert.ok(shown.includes('Loading the map...'), shown.join(' | '));
+  assert.doesNotMatch(shown.join(' '), /Google|photoreal/i);
+});

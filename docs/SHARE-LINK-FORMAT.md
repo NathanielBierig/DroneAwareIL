@@ -140,6 +140,14 @@ probability of about 255 in 256 (many of them already fail as base64url).
 | 28  | `worldTime`                  | epoch | none (live) | zigzag seconds since 2026-01-01T00:00:00Z                         |
 | 29  | `library`                    | LEN   | none        | retired: Data Library tokens; never written, ignored when read    |
 | 30  | `scopeOpacityPct`            | uint  | 100         | 0–100, how strongly the scope mask shows                          |
+| 31  | `spotLat`                    | coord | none        | the briefed spot, zigzag of degrees × 10⁴                         |
+| 32  | `spotLon`                    | coord | none        | as above; both or neither                                         |
+| 33  | `replayDay`                  | uint  | none        | the recorded day watched, days since 1970-01-01                   |
+| 34  | `replayHour`                 | uint  | none        | its hour, 0–23; both or neither                                   |
+
+Fields 31–34 are in the short form only: never in the long form or the address
+bar, so a reload does not bring them back. `src/share/linkView.js` checks them.
+If any is out of range or the day is not held, none is used and the page says so.
 
 Field 1 absent means `thing` when field 13 is present and `place` otherwise,
 so v1 never writes it; a later view kind writes its code.

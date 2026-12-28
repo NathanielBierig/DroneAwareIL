@@ -7,6 +7,10 @@ Last updated: 2026-12-25. One page on purpose: keep it short and move old detail
 - **Ways of working:** the owner approves every change, commit and push. The main session pushes; automatic pushing is off. Plain summaries, no em dashes.
 - **Older handoffs** (2026-11-22 to 2026-12-02 sessions, owner questions, gotchas in full): `docs/archive/STATUS-HISTORY-2026-11.md`. Older to-do lists and the first roadmap are in `docs/archive/` too.
 
+## Issues 115 and 117 (branch ticket/115-117-share-truth, not merged)
+- A short share link carries the briefed spot and the recorded day with its hour. Replay rows show no live age; the loading text names no map provider; a searched town is briefed by its own name.
+- Open: owner approval of the two new strings (see the pull request). Merge after pull requests 100 to 105 and 109.
+
 ## Tickets 73 to 78 (merged 2026-12-25)
 - 73: during a replay the conditions card says it shows live conditions, not the replayed day.
 - 74: zooming out ends over Israel. Cause: `limitZoomOut` overwrote the region lock's 602 km ceiling every frame. Fully zoomed out, a laptop map no longer pans.
