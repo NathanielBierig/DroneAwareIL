@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.js';
+import { onLocaleChange, t } from '../i18n/index.js';
 import { replayLabel } from '../layers/gnss/replay.js';
 import { recordedRanges } from '../layers/gnss/recentDays.js';
 import {
@@ -97,10 +97,17 @@ export function bindReplayBanner(layer, banner) {
   };
   apply(null);
   const release = reserveBannerSpace(banner);
-  const stop = layer.onReplayChange(apply);
+  let shown = null;
+  const stop = layer.onReplayChange((state) => {
+    shown = state;
+    apply(state);
+  });
+  // The words are set here, so a language change has to set them again.
+  const offLocale = onLocaleChange(() => apply(shown));
   return () => {
     release();
     stop();
+    offLocale();
   };
 }
 

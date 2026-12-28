@@ -3,7 +3,7 @@ import { canvasOf, drawOf, findCamera } from '../../render/rendererOf.js';
 import { mergeByTier } from './merge.js';
 import { cssColor } from '../../render/color.js';
 import { inputFor as defaultInputFor } from '../../input/dispatcher.js';
-import { formatNumber, msg, t, tn } from '../../i18n/index.js';
+import { formatNumber, msg, onLocaleChange, t, tn } from '../../i18n/index.js';
 import {
   DRONE_AIRSPACE_OVERLAY_SOURCE_ID,
   droneAirspaceAnchorDegrees,
@@ -150,6 +150,7 @@ export function createDroneAirspaceLayer({
   const _rowById = new Map();
 
   const canSelect = () => overlayHost && inputFor && picking;
+  let _offLocale = null;
 
   function publishSelectedCard() {
     if (!canSelect()) return;
@@ -380,6 +381,8 @@ export function createDroneAirspaceLayer({
     init(viewer) {
       if (_viewer)
         throw new Error('Drone airspace layer is already initialized');
+      // The card holds translated words: publish it again in the new language.
+      _offLocale = onLocaleChange(() => _selectedId && publishSelectedCard());
       const draw = drawOf(viewer);
       const prefix = `${DRONE_AIRSPACE_SET_PREFIX}:${++instances}`;
       _fills = draw.shapes({
@@ -539,6 +542,7 @@ export function createDroneAirspaceLayer({
       _request?.abort();
       _request = null;
       removeClickHandler();
+      _offLocale?.();
       clearSelection();
       _rowById.clear();
       _rows = [];
