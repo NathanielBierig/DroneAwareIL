@@ -114,3 +114,12 @@ test('the viewer options take multisampling, by default 4, and keep the drawing 
   assert.equal(given.contextOptions.webgl.preserveDrawingBuffer, true);
   assert.equal(applicationViewerOptions(credits, { msaa: 8 }).msaaSamples, 8);
 });
+
+test('the depth plane lies below the lowest ground (issue 98)', async () => {
+  // Cesium draws an unseen plane as far below the ellipsoid as the camera is
+  // above it, and zoom stops at whatever is nearest. Over the Dead Sea (about
+  // -430 m) that plane stood above the ground and stopped zoom 500 m up.
+  const { applicationViewerOptions } = await import('./applicationViewer.js');
+  const { depthPlaneEllipsoidOffset } = applicationViewerOptions({});
+  assert.equal(depthPlaneEllipsoidOffset, -1000);
+});
