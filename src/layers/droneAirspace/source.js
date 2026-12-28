@@ -19,7 +19,8 @@ export function createDroneAirspaceSource({
       signal,
     );
     signal?.throwIfAborted();
-    if (!Array.isArray(payload?.rows))
+    // No rows at all is a broken answer, never "there are no zones".
+    if (!Array.isArray(payload?.rows) || !payload.rows.length)
       throw new Error('Malformed drone airspace snapshot');
     return {
       rows: payload.rows,

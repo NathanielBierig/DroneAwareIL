@@ -273,6 +273,16 @@ body.region-sidebar-collapsed .gnss-note {
 body.gnss-replaying .gnss-note {
   display: none;
 }
+/* The zones-failed warning takes the note's place, and unlike it shows under
+   the first-visit hint and during a replay. The GNSS note moves up over it. */
+body:has(#zones-note) #zones-note:not([hidden]) {
+  display: block;
+  border-color: #f59e0b;
+  color: var(--text-primary);
+}
+body:has(#zones-note:not([hidden])) #gnss-note {
+  margin-bottom: 48px;
+}
 /* Phone: its place is in mobile-shell.css. */
 @media (max-width: 720px),
   (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {

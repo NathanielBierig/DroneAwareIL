@@ -202,6 +202,8 @@ implementations.
 
 > **This fork (2026-11-24):** the text below describes the upstream FAA feed. In this fork `/api/drone-airspace` serves the committed file `src/data/zones/regional-zones.geojson` instead (94 zones: 16 OurAirports airport buffers plus 78 OpenAIP Israeli airspaces, all orange and unconfirmed; red stays empty until an official source may be used). The layer is named "Drone Airspace Zones" and is on in the home view. Each zone has a `CATEGORY` (airport, control, restricted, other) that drives four legend toggle chips (`getRowControls`, `src/layers/droneAirspace/categories.js`), a draw order with small zones on top, 10% fills and 2 px outlines. The briefing sidebar lists zones containing or within 2 km of a clicked spot (`src/briefing/zoneInfo.js`); outside Israel it says "no zone data", never clear.
 
+> **This fork, failed zone loads (#111, #116):** a failed load (error, no answer in 30 s, or no rows) leaves the layer on, shows `#zones-note` on the map when nothing was loaded yet, and retries after 2, 4, 8, 16, 32, then every 60 s until it works or the layer is switched off or removed (`src/layers/droneAirspace/retry.js`). The layer row counts no zones before a first load. The map click and its reticle belong to the map, not to the layer's on/off state, so a tap briefs with the zones on, off or failed. After a phone is turned, a tapped or searched spot that was showing and no longer is gets slid back into the open map (`src/app/layers/droneAirspace.js`).
+
 The Infrastructure group includes **Prohibited & Restricted Airspace** (`drone-airspace`,
 share-link token `8`), off by default. `/api/drone-airspace` pages the public
 FAA Special Use Airspace FeatureServer for `TYPE_CODE` P (prohibited) and R

@@ -119,6 +119,9 @@
   <div id="click-hint" class="click-hint" role="note" translate="no"><span class="click-hint-wide"><strong data-i18n>Click anywhere on the map</strong> <span data-i18n>to see its airspace zones and conditions, or pick a place in the sidebar.</span></span><span class="click-hint-phone"><strong data-i18n>Tap anywhere on the map</strong> <span data-i18n>to see its airspace zones and conditions.</span></span><button type="button" id="click-hint-close" aria-label="Dismiss hint" data-i18n-aria-label>&times;</button></div>
   <!-- Quiet or spotty live day: one line for the GNSS layer (src/ui/gnssNote.js). -->
   <div id="gnss-note" class="gnss-note" role="status" translate="no" hidden></div>
+  <!-- The zones could not be loaded: an empty map must never read as "no
+       zones here" (src/app/layers/droneAirspace.js). -->
+  <div id="zones-note" class="gnss-note zones-note" role="alert" translate="no" data-i18n hidden>Zone data is unavailable right now. Nothing can be said about zones here.</div>
   <button id="region-sidebar-toggle" type="button" translate="no" aria-controls="region-sidebar" aria-expanded="true" aria-label="Hide or show the conditions sidebar" data-i18n-aria-label></button>
   <!-- Desktop panel edges (issue 53, src/ui/panelResize.js): drag or arrow keys
        to resize; Enter, or the tab button, hides or shows the panel. -->
