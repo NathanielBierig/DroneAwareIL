@@ -480,6 +480,14 @@ body.mobile-shell:has(#click-hint:not([hidden])) #global-loading-status {
   top: calc(var(--mobile-top-inset) + var(--mobile-top-strip) + 64px);
 }
 
+/* While a recorded day is on screen the same chip starts under its banner,
+   which wraps to a different height by width and language and is measured
+   (--replay-notice-top, side-dock.css). It moves,
+   not hides: failed feeds are reported here (issue 108). */
+body.mobile-shell:has(#replay-banner:not([hidden])) #global-loading-status {
+  top: var(--replay-notice-top);
+}
+
 /* A recorded day's banner takes the hint's place (the hint hides while it
    shows, region-focus.css). */
 body.mobile-shell .replay-banner {
