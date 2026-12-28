@@ -593,7 +593,8 @@ body.mobile-shell .side-cards[data-place='low'] {
   align-items: flex-end;
 }
 body.mobile-shell .side-cards[data-place='low'] {
-  /* The floor is the top of the conditions sheet (ui/sideCards.js). */
+  /* The floor is the top of the conditions sheet, or of the zone warning
+     on it (ui/sideCards.js). */
   bottom: max(
     calc(var(--mobile-map-bottom, 80px) + 38px),
     var(--side-cards-floor, 0px)

@@ -538,3 +538,30 @@ test('phone: a card covers the spot marker rather than show nothing (issue 121)'
   assert.equal(column.dataset.place, 'low');
   view.restore();
 });
+
+test('phone: a card stays above the zone warning, as it comes and goes (issue 133)', async () => {
+  const view = phone({ sheetTop: 310 });
+  const note = document.createElement('div');
+  note.id = 'zones-note';
+  note.hidden = true;
+  note.getBoundingClientRect = () =>
+    note.hidden
+      ? { width: 0, height: 0, left: 0, right: 0, top: 0, bottom: 0 }
+      : { width: 366, height: 40, left: 12, right: 378, top: 264, bottom: 304 };
+  document.body.append(note);
+  view.tapMap(180, 112);
+  view.host.setEntries('gnss-hex', [hexCard]);
+  const column = document.getElementById('side-cards');
+  const floor = () => column.style.getPropertyValue('--side-cards-floor');
+  const above = (top) => `${window.innerHeight - top + 6}px`;
+  assert.equal(floor(), above(310));
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  note.hidden = false;
+  await settle();
+  assert.equal(floor(), above(310 - 6 - 40));
+  assert.ok(!column.classList.contains('side-cards--away'));
+  note.hidden = true;
+  await settle();
+  assert.equal(floor(), above(310));
+  view.restore();
+});

@@ -21,6 +21,7 @@ import { t } from '../i18n/index.js';
  * above the conditions sheet, fold to their titles when that is what fits, and
  * give way one at a time when nothing does. A card may cover the clicked spot
  * rather than show nothing. Under the Layers sheet they hide (side-dock.css).
+ * The "zone data unavailable" warning is never covered either (issue 133).
  */
 
 /** Sent on the document when the REPLAY banner moves the column (replayBanner.js). */
@@ -161,6 +162,26 @@ export function createSideCards({
     };
   }
 
+  /**
+   * The highest thing the cards must stay above on a phone, or null: the
+   * conditions sheet, or the "zone data unavailable" warning (issue 133). The
+   * warning stands on the sheet, or beside it on a phone held sideways. On a
+   * sheet its top is worked out, as it too moves with a transition.
+   */
+  function floorUnder() {
+    const sheet = sheetUnder();
+    const note = doc.getElementById?.('zones-note');
+    if (!doc.body?.classList?.contains('mobile-shell') || note?.hidden)
+      return sheet;
+    const rect = note?.getBoundingClientRect();
+    if (!rect?.width || !rect.height) return sheet;
+    const cards = column.getBoundingClientRect();
+    if (rect.left >= cards.right || rect.right <= cards.left) return sheet;
+    return {
+      top: sheet ? sheet.top - SHEET_GAP_PX - rect.height : rect.top,
+    };
+  }
+
   /** Where the REPLAY banner ends, or 0 without one. */
   function bannerBottom() {
     const banner = doc.getElementById?.('replay-banner');
@@ -185,7 +206,7 @@ export function createSideCards({
       card.style.maxHeight = '';
       card.classList.remove(GAVE_WAY_CLASS);
     }
-    const sheet = sheetUnder();
+    const sheet = floorUnder();
     if (!sheet) {
       column.style.removeProperty('--side-cards-floor');
       if (tap && !tryPlaces((rects) => !coversPoint(rects, tap)))
@@ -256,6 +277,14 @@ export function createSideCards({
   function watchSheets() {
     const view = doc.defaultView;
     view?.addEventListener?.('resize', place);
+    // The zone warning comes and goes, and wraps by language and width.
+    const note = doc.getElementById?.('zones-note');
+    if (note && view?.MutationObserver)
+      new view.MutationObserver(place).observe(note, {
+        attributeFilter: ['hidden'],
+      });
+    if (note && view?.ResizeObserver)
+      new view.ResizeObserver(place).observe(note);
     if (!view?.MutationObserver || !doc.body) return;
     new view.MutationObserver(place).observe(doc.body, {
       attributes: true,
