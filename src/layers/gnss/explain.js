@@ -27,6 +27,14 @@ const TITLES = Object.freeze({
   'recorded-earlier': msg('Indicators earlier on this recorded day'),
 });
 
+/** The "24 h" titles while the window is still filling (issue 129). */
+const FILLING_TITLES = Object.freeze({
+  'earlier-unseen': msg('Indicators earlier in {hours} h, no aircraft since'),
+  'earlier-cleared': msg(
+    'Indicators earlier in {hours} h, newer reports looked normal',
+  ),
+});
+
 const LAST_SEEN = msg('Indicators last seen {ago}');
 const JUST_NOW = msg('<1m ago');
 const NOT_A_CAUSE = msg(
@@ -63,17 +71,26 @@ export function agoText(ms, tr = english) {
 /**
  * Words for a purple hex; null for any other look.
  * @param {{kind: string, flaggedAgoMs?: number|null, recorded?: string|null,
- *   recentMs?: number}} hex `recorded` names the recorded hour on a replayed day.
+ *   recentMs?: number, heldHours?: string|null}} hex `recorded` names the
+ *   recorded hour on a replayed day; `heldHours` is set while the live window
+ *   holds less than 24 hours.
  * @param {(text: string, values?: object) => string} [tr]
  * @returns {{title: string, lastSeen: string|null, note: string}|null}
  */
 export function explainGnssHex(
-  { kind, flaggedAgoMs = null, recorded = null, recentMs = GNSS_RECENT_MS },
+  {
+    kind,
+    flaggedAgoMs = null,
+    recorded = null,
+    recentMs = GNSS_RECENT_MS,
+    heldHours = null,
+  },
   tr = english,
 ) {
   if (!GNSS_PURPLE_KINDS.has(kind)) return null;
-  const title = tr(TITLES[kind], {
-    hours: Math.round((recentMs / 3_600_000) * 10) / 10,
+  const filling = heldHours === null ? undefined : FILLING_TITLES[kind];
+  const title = tr(filling ?? TITLES[kind], {
+    hours: filling ? heldHours : Math.round((recentMs / 3_600_000) * 10) / 10,
   });
   let lastSeen = null;
   if (Number.isFinite(flaggedAgoMs))

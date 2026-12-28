@@ -79,7 +79,10 @@ const notDiagnosis = () => t('Interference indicators, not a diagnosis.');
 /** While the window holds under 3 hours, "Last 3 h" would not be true (issue 118). */
 function earlyRecencyLine(g) {
   const period = gnssPeriod(g);
-  if (g.look === 'normal') return t('Last {period}: not flagged', { period });
+  // Flagged earlier too: there is no "earlier" span to name yet, and the
+  // tile's "flagged ... ago" already says when.
+  if (['normal', 'earlier-unseen', 'earlier-cleared'].includes(g.look))
+    return t('Last {period}: not flagged', { period });
   if (g.look !== 'recent') return null;
   if (g.level === 'high')
     return t('Last {period}: high indicators', { period });

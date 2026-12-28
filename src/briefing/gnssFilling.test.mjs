@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { explainGnssHex } from '../layers/gnss/explain.js';
 import { zoneAnswer } from './feedShapes.js';
 import { normalizeDroneAirspaceSnapshot } from '../layers/droneAirspace/records.js';
 import { latLngToCell } from 'h3-js';
@@ -180,6 +181,8 @@ test('a broken feed answer is a missing feed, never a crash or "no zone"', async
     { rows: [null] },
     { rows: [{ lat: 32, lon: 34.9, hours: [null], periods: [null] }] },
     { rows: [{ polygons: [[null]] }] },
+    { rows: [{ polygons: [] }] },
+    { rows: [{ polygons: [[[]]] }] },
     { rows: [{ polygons: null }], window: { cells: [null], resolution: 'x' } },
   ];
   try {
@@ -210,4 +213,29 @@ test('the shipped zone file passes the zone check', () => {
     ),
   );
   assert.ok(zoneAnswer({ rows }));
+});
+
+test('just past 3 h an earlier flag never reads "Earlier in 3 h" (issue 129)', () => {
+  for (const look of ['earlier-unseen', 'earlier-cleared']) {
+    const text = said(
+      gnss({
+        look,
+        flaggedAgoMs: 3 * HOUR + 60_000,
+        filledMs: 3 * HOUR + 3 * 60_000,
+      }),
+    );
+    assert.match(text, /Last 3 h: not flagged/);
+    assert.doesNotMatch(text, /Earlier in|24 h/);
+  }
+});
+
+test('the hex card title names the hours held while the window fills (issue 129)', () => {
+  for (const kind of ['earlier-unseen', 'earlier-cleared']) {
+    const hex = { kind, flaggedAgoMs: 4 * HOUR };
+    assert.match(
+      explainGnssHex({ ...hex, heldHours: '5' }).title,
+      /earlier in 5 h/,
+    );
+    assert.match(explainGnssHex(hex).title, /earlier in 24 h/);
+  }
 });

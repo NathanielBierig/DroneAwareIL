@@ -1232,6 +1232,12 @@ export function createGnssIntegrityLayer({
     );
   }
 
+  /** For the card titles: the hours held while the window fills, or null. */
+  const titleHours = () =>
+    stillFilling()
+      ? formatNumber(heldHours(provenance.window.minutes * 60_000))
+      : null;
+
   /** The card for the purple hex at a point, or null. */
   function hexCardAt(lat, lon) {
     if (smallMode()) return smallCardAt(lat, lon);
@@ -1247,6 +1253,7 @@ export function createGnssIntegrityLayer({
             ? age.flaggedAgoMs + since
             : null,
         recentMs,
+        heldHours: titleHours(),
       },
       t,
     );
@@ -1274,7 +1281,12 @@ export function createGnssIntegrityLayer({
       recentMs,
     );
     const words = explainGnssHex(
-      { kind: recency, flaggedAgoMs: age.flaggedAgoMs + since, recentMs },
+      {
+        kind: recency,
+        flaggedAgoMs: age.flaggedAgoMs + since,
+        recentMs,
+        heldHours: titleHours(),
+      },
       t,
     );
     const percent = formatNumber(Math.round(cell.percentDegraded));

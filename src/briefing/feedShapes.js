@@ -22,7 +22,8 @@ export function pointRows(body) {
 
 const isPoint = (p) =>
   Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]);
-const isRing = (ring) => Array.isArray(ring) && ring.every(isPoint);
+const isRing = (ring) =>
+  Array.isArray(ring) && ring.length >= 3 && ring.every(isPoint);
 const isPolygon = (rings) =>
   Array.isArray(rings) && rings.length > 0 && rings.every(isRing);
 const textOrNone = (v) => v == null || typeof v === 'string';
@@ -35,6 +36,7 @@ export function zoneAnswer(body) {
       (row) =>
         isObject(row) &&
         Array.isArray(row.polygons) &&
+        row.polygons.length > 0 &&
         row.polygons.every(isPolygon) &&
         textOrNone(row.name) &&
         textOrNone(row.agency),
