@@ -2,7 +2,8 @@
 // small underneath. Words are relative to the chosen aircraft class (a wind that
 // is LOW for a large UAV is HIGH for an FPV drone). A missing reading is
 // NO DATA, never LOW or GOOD. Pure: no DOM.
-import { BRIEFING_RULES } from './engine.js';
+import { BRIEFING_RULES, gnssPeriod } from './engine.js';
+import { GNSS_RECENT_MS } from '../layers/gnss/look.js';
 import { agoText } from '../layers/gnss/explain.js';
 import { isolate, msg, t } from './i18nText.js';
 
@@ -75,8 +76,25 @@ const levelled = (level) => ({
 
 const notDiagnosis = () => t('Interference indicators, not a diagnosis.');
 
+/** While the window holds under 3 hours, "Last 3 h" would not be true (issue 118). */
+function earlyRecencyLine(g) {
+  const period = gnssPeriod(g);
+  if (g.look === 'normal') return t('Last {period}: not flagged', { period });
+  if (g.look !== 'recent') return null;
+  if (g.level === 'high')
+    return t('Last {period}: high indicators', { period });
+  if (g.level === 'medium')
+    return t('Last {period}: medium indicators', { period });
+  if (g.level === 'low') return t('Last {period}: low indicators', { period });
+  return null;
+}
+
 /** The last 3 hours against the rest of the 24. Says only what the server sent. */
 function recencyLine(g) {
+  if (g.filling && !(g.filledMs >= GNSS_RECENT_MS)) {
+    const early = earlyRecencyLine(g);
+    if (early) return early;
+  }
   switch (g.look) {
     case 'recent':
       if (g.level === 'high') return t('Last 3 h: high indicators');
@@ -92,7 +110,11 @@ function recencyLine(g) {
         'Last 3 h: not flagged. Earlier in 24 h: flagged, normal reports since',
       );
     case 'normal':
-      return t('Last 3 h: not flagged. Earlier in 24 h: not flagged');
+      return g.filling
+        ? t('Last 3 h: not flagged. Earlier in {period}: not flagged', {
+            period: gnssPeriod(g),
+          })
+        : t('Last 3 h: not flagged. Earlier in 24 h: not flagged');
     case 'sparse':
       return t(
         'Fewer than {min} aircraft reported here, too few to call the area clear.',
@@ -104,24 +126,32 @@ function recencyLine(g) {
 }
 
 /** The numbers behind the word, one line each (issue 40). */
-const gnssLines = (g) =>
-  [
-    t('{aircraft} aircraft in 24 h, {degraded} with low accuracy', {
-      aircraft: g.aircraft,
-      degraded: g.degraded,
-    }),
-    t('24 h share {percent}% (one aircraft discounted)', {
-      percent: num(g.percent),
-    }),
+const gnssLines = (g) => {
+  const period = gnssPeriod(g);
+  const counts = { aircraft: g.aircraft, degraded: g.degraded, period };
+  const share = { percent: num(g.percent), period };
+  return [
+    period
+      ? t(
+          '{aircraft} aircraft in {period}, {degraded} with low accuracy',
+          counts,
+        )
+      : t('{aircraft} aircraft in 24 h, {degraded} with low accuracy', counts),
+    period
+      ? t('Share over {period}: {percent}% (one aircraft discounted)', share)
+      : t('24 h share {percent}% (one aircraft discounted)', share),
     recencyLine(g),
     notDiagnosis(),
   ].filter(Boolean);
+};
 
 function recencyTile(g, brief) {
   const reason = brief.reasons.find((r) => r.component === 'gnss');
   const detail = Number.isFinite(g.flaggedAgoMs)
     ? t('flagged {ago}', { ago: ago(g.flaggedAgoMs) })
-    : t('none flagged in 24 h');
+    : g.filling
+      ? t('none flagged in {period}', { period: gnssPeriod(g) })
+      : t('none flagged in 24 h');
   const recent =
     g.look === 'recent' && ['high', 'medium', 'low'].includes(g.level)
       ? g.level

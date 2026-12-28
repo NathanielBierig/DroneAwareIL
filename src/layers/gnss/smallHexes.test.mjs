@@ -20,7 +20,7 @@ const tally = (lat, aircraft, degraded, flagged) => ({
   observedAgoMs: 0,
 });
 
-function setup() {
+function setup(window = {}) {
   const asked = [];
   const cells = [
     tally(32, 20, 8, true),
@@ -44,7 +44,7 @@ function setup() {
         return {
           rows: [],
           ageMs: 0,
-          window: { filledMs: 0, filling: false, resolution: 5, cells },
+          window: { filledMs: 0, filling: false, resolution: 5, cells, ...window },
         };
       },
     },
@@ -130,4 +130,26 @@ test('the brief reads the same small hex as the map', () => {
   assert.equal(flagged.percent, 35);
   assert.equal(read({ ...tally(32, 20, 8, true), flaggedAgoMs: 9 * HOUR }).look, 'earlier-cleared');
   assert.equal(read(tally(32, 3, 3, true)).look, 'sparse', 'not drawn on the map');
+});
+
+test('the map note names only the time the window holds (issue 118)', async () => {
+  const real = globalThis.window;
+  const hours = [];
+  globalThis.window = new EventTarget();
+  globalThis.window.addEventListener('gnss:live-summary', (e) =>
+    hours.push(e.detail?.hours),
+  );
+  try {
+    for (const window of [
+      { filling: true, filledMs: HOUR / 2 },
+      { filling: true, filledMs: 5 * HOUR },
+    ]) {
+      const s = setup(window);
+      await s.layer.update();
+      assert.equal(hours.at(-1), window.filledMs === HOUR / 2 ? 0.5 : 3);
+      s.end();
+    }
+  } finally {
+    globalThis.window = real;
+  }
 });

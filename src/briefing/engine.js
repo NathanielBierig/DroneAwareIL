@@ -183,6 +183,19 @@ function gnssReasons(gnss, profile) {
 const ago = (ms) => agoText(ms, t);
 
 /**
+ * The time the GNSS window really covers while it is still filling (issue
+ * 118), as "30 min" or "5 h"; null once it covers the whole window, and then
+ * the texts name the 24 hours.
+ */
+export function gnssPeriod(gnss, atMostMs = Infinity) {
+  if (!gnss?.filling) return null;
+  const ms = Math.min(atMostMs, gnss.filledMs || 0);
+  return ms < HOUR_MS
+    ? t('{minutes} min', { minutes: Math.max(1, Math.floor(ms / 60_000)) })
+    : t('{hours} h', { hours: Math.floor(ms / HOUR_MS) });
+}
+
+/**
  * A clean GNSS reading too old to say anything about now is missing data, not
  * an OK: "counts now" is judged on the last GNSS_RECENT_MS, so an answer older
  * than that (or of unknown age) never gives OK. Older flags still count.
@@ -217,19 +230,29 @@ function currentGnssReasons(gnss, profile) {
  */
 function recencyReasons(gnss, profile) {
   const R = BRIEFING_RULES.gnss;
+  const period = gnssPeriod(gnss);
   const flagged = Number.isFinite(gnss.flaggedAgoMs)
     ? t('indicators last seen {ago}', { ago: ago(gnss.flaggedAgoMs) })
-    : t('no hour flagged in 24 hours');
-  const evidence = t(
-    '{flagged}; over 24 hours {aircraft} aircraft, {degraded} with low accuracy, score {score}%; {age}',
-    {
-      flagged,
-      aircraft: gnss.aircraft,
-      degraded: gnss.degraded,
-      score: gnss.percent.toFixed(1),
-      age: feedAge(gnss.ageMs),
-    },
-  );
+    : period
+      ? t('no hour flagged in {period}', { period })
+      : t('no hour flagged in 24 hours');
+  const values = {
+    flagged,
+    period,
+    aircraft: gnss.aircraft,
+    degraded: gnss.degraded,
+    score: gnss.percent.toFixed(1),
+    age: feedAge(gnss.ageMs),
+  };
+  const evidence = period
+    ? t(
+        '{flagged}; over {period} {aircraft} aircraft, {degraded} with low accuracy, score {score}%; {age}',
+        values,
+      )
+    : t(
+        '{flagged}; over 24 hours {aircraft} aircraft, {degraded} with low accuracy, score {score}%; {age}',
+        values,
+      );
   const reason = (id, severity, text) => [
     { id, component: 'gnss', severity, text, evidence },
   ];
@@ -239,15 +262,21 @@ function recencyReasons(gnss, profile) {
         ago: ago(gnss.flaggedAgoMs),
         medium: R.mediumPercent,
         high: R.highPercent,
+        period,
       };
       if (gnss.level === 'high')
         return reason(
           'gnss-recent-high',
           profile?.gnssHigh ?? 'no-go',
-          t(
-            'High interference indicators here: over {high}% of aircraft reported low navigation accuracy in 24 hours, last flagged {ago}. This does not show the cause.',
-            when,
-          ) +
+          (period
+            ? t(
+                'High interference indicators here: over {high}% of aircraft reported low navigation accuracy in {period} of data, last flagged {ago}. This does not show the cause.',
+                when,
+              )
+            : t(
+                'High interference indicators here: over {high}% of aircraft reported low navigation accuracy in 24 hours, last flagged {ago}. This does not show the cause.',
+                when,
+              )) +
             (profile?.gnssHigh === 'caution'
               ? ` ${t('{name} can fly without GNSS, so this is a caution, not a stop.', { name: t(profile.name) })}`
               : ''),
@@ -256,18 +285,28 @@ function recencyReasons(gnss, profile) {
         return reason(
           'gnss-recent-medium',
           'caution',
-          t(
-            'Medium interference indicators here: {medium} to {high}% of aircraft reported low navigation accuracy in 24 hours, last flagged {ago}. This does not show the cause.',
-            when,
-          ),
+          period
+            ? t(
+                'Medium interference indicators here: {medium} to {high}% of aircraft reported low navigation accuracy in {period} of data, last flagged {ago}. This does not show the cause.',
+                when,
+              )
+            : t(
+                'Medium interference indicators here: {medium} to {high}% of aircraft reported low navigation accuracy in 24 hours, last flagged {ago}. This does not show the cause.',
+                when,
+              ),
         );
       return reason(
         'gnss-recent',
         'caution',
-        t(
-          'Interference indicators were flagged here {ago}, but the 24-hour share is low (up to {medium}% of aircraft). Not the same as clear. This does not show the cause.',
-          when,
-        ),
+        period
+          ? t(
+              'Interference indicators were flagged here {ago}, but the share over {period} of data is low (up to {medium}% of aircraft). Not the same as clear. This does not show the cause.',
+              when,
+            )
+          : t(
+              'Interference indicators were flagged here {ago}, but the 24-hour share is low (up to {medium}% of aircraft). Not the same as clear. This does not show the cause.',
+              when,
+            ),
       );
     }
     case 'earlier-unseen':
@@ -301,9 +340,14 @@ function recencyReasons(gnss, profile) {
       return reason(
         'gnss-low',
         'ok',
-        t(
-          'No interference indicators were flagged here in the last 24 hours. This is not a guarantee: aircraft fly higher than a drone.',
-        ),
+        period
+          ? t(
+              'No interference indicators were flagged here in the {period} of data we hold. This is not a guarantee: aircraft fly higher than a drone.',
+              { period },
+            )
+          : t(
+              'No interference indicators were flagged here in the last 24 hours. This is not a guarantee: aircraft fly higher than a drone.',
+            ),
       );
   }
 }
@@ -934,7 +978,7 @@ export function assessBriefing({
   if (gnss?.filling)
     unchecked.push(
       `${t('Window still filling: {have} of {total} h', {
-        have: Math.floor((gnss.filledMs ?? 0) / HOUR_MS),
+        have: Math.floor(((gnss.filledMs || 0) / HOUR_MS) * 10) / 10,
         total: GNSS_LIVE_WINDOW_MS / HOUR_MS,
       })}.`,
     );
@@ -994,6 +1038,8 @@ export function assessBriefing({
               thin: reasons.some((r) => r.id === 'gnss-sparse'),
               look: gnss.look ?? null,
               flaggedAgoMs: gnss.flaggedAgoMs,
+              filling: gnss.filling === true,
+              filledMs: gnss.filledMs,
             }
           : null,
     },

@@ -33,25 +33,38 @@ const CUSTOM = 'custom';
 /** Pause after the last changed choice before briefing again (issue 113). */
 export const REBRIEF_DELAY_MS = 800;
 
-async function getJson(url) {
+/** A feed that has not answered by then counts as missing (issue 119). */
+export const FEED_TIMEOUT_MS = 10_000;
+
+async function getJson(url, timeoutMs) {
+  // The signal also covers an answer whose body never finishes.
   const response = await fetch(url, {
     headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
 
 /** Fetch the feeds for a place. A failed feed is null: the engine says so. */
-export async function briefPlace({ lat, lon, altitudeM, place, aircraft }) {
+export async function briefPlace({
+  lat,
+  lon,
+  altitudeM,
+  place,
+  aircraft,
+  timeoutMs = FEED_TIMEOUT_MS,
+}) {
+  const feed = (url) => getJson(url, timeoutMs);
   const [gnssResult, weatherResult, tafResult, windResult, zonesResult] =
     await Promise.allSettled([
-      getJson(
+      feed(
         `/api/gnss-integrity?lat=${GNSS_BRIEF_ANCHOR.lat}&lon=${GNSS_BRIEF_ANCHOR.lon}&res=5`,
       ),
-      getJson('/api/aviation-weather/metar'),
-      getJson('/api/aviation-weather/taf'),
-      getJson('/api/open-meteo/wind'),
-      getJson('/api/drone-airspace'),
+      feed('/api/aviation-weather/metar'),
+      feed('/api/aviation-weather/taf'),
+      feed('/api/open-meteo/wind'),
+      feed('/api/drone-airspace'),
     ]);
   const gnssCell =
     gnssResult.status === 'fulfilled'

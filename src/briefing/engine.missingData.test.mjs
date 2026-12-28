@@ -241,7 +241,7 @@ test('an old GNSS answer that had flagged indicators keeps its warning', () => {
 test('a GNSS window still filling never gives "No problems found"', () => {
   const b = run({ gnss: gnss({ filling: true, filledMs: 2.5 * HOUR }) });
   assert.equal(b.verdict, 'GO');
-  assert.match(page(b), /Window still filling: 2 of 24 h\./);
+  assert.match(page(b), /Window still filling: 2\.5 of 24 h\./);
   assert.doesNotMatch(page(b), ALL_FINE);
 });
 
