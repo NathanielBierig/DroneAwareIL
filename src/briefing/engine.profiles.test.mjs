@@ -127,10 +127,10 @@ test('no usable weather gives a null gauge reading, not a stale one', () => {
 });
 
 test('forecast reasons use the class limits and stay capped at CAUTION', () => {
-  const hours = [16, 16].map((s, i) => ({
+  const hours = Array.from({ length: 7 }, (_, i) => ({
     time: NOW + i * HOUR,
-    heights: [10, 80, 120, 180].map((heightM) => ({ heightM, speedKt: s, dirDeg: 200 })),
-    gust10Kt: null,
+    heights: [10, 80, 120, 180].map((heightM) => ({ heightM, speedKt: 16, dirDeg: 200 })),
+    gust10Kt: 0,
   }));
   const wind = { icao: 'LLBG', distanceKm: 10, hours };
   const fpv = run({ aircraft: 'fpv', outlook: { wind, taf: null } });

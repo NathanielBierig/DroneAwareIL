@@ -297,18 +297,23 @@ test('a reported calm (0 kt) is a real value and stays OK', () => {
 
 // ---- Forecast outlook: labelled, capped at CAUTION, next six hours only ----
 const HOUR = 3_600_000;
+// Padded to the whole six hour horizon with the last value: a real feed gives
+// every hour, and a forecast with holes is reported as not checked.
 const windFc = (speeds, { gusts = [], over = {} } = {}) => ({
   icao: 'LLBG',
   distanceKm: 12,
-  hours: speeds.map((s, i) => ({
-    time: NOW + i * HOUR,
-    heights: [10, 80, 120, 180].map((heightM) => ({
-      heightM,
-      speedKt: s !== null && typeof s === 'object' ? (s[heightM] ?? null) : s,
-      dirDeg: 200,
-    })),
-    gust10Kt: gusts[i] ?? null,
-  })),
+  hours: Array.from({ length: Math.max(speeds.length, 7) }, (_, i) => {
+    const s = speeds[Math.min(i, speeds.length - 1)];
+    return {
+      time: NOW + i * HOUR,
+      heights: [10, 80, 120, 180].map((heightM) => ({
+        heightM,
+        speedKt: s !== null && typeof s === 'object' ? (s[heightM] ?? null) : s,
+        dirDeg: 200,
+      })),
+      gust10Kt: gusts.length ? gusts[Math.min(i, gusts.length - 1)] : 0,
+    };
+  }),
   ...over,
 });
 const tafFc = (periods, over = {}) => ({
@@ -394,7 +399,7 @@ test('forecast gusts at 10 m count', () => {
 });
 
 test('a forecast with no usable numbers is no forecast, never calm', () => {
-  const b = withOutlook({ wind: windFc([null, null, null]) });
+  const b = withOutlook({ wind: windFc([null, null, null], { gusts: [null] }) });
   assert.deepEqual(
     forecastIds(b).filter((id) => id.startsWith('forecast-wind')),
     [],

@@ -355,3 +355,36 @@ test('phone held sideways: only a spot under the side sheet moves, and sideways'
   assert.ok(to.lon > 34.9, 'the view slides east');
   assert.ok(Math.abs(to.lat - 31.8) < 0.01, 'not up or down');
 });
+
+// Issue 114: Brief (and the place search) never throws away a closer view of
+// the spot. The phone view above, zoomed in to about 2.5 km on a spot.
+const CLOSE_SPOT = { lat: 31.8, lon: 34.9 };
+
+test('a spot clearly visible from closer than the fly height: the camera stays put', () => {
+  const { layer, flights, pose } = phoneView();
+  pose.height = 2500;
+  assert.equal(layer.flyToSpot(CLOSE_SPOT), true);
+  assert.equal(layer.flyToSpot(CLOSE_SPOT, undefined, { coveredTop: 800 }), true);
+  assert.equal(flights.length, 0);
+});
+
+test('a close view with the spot under the sheet slides at the same zoom', () => {
+  const { layer, flights, pose } = phoneView();
+  pose.height = 2500;
+  layer.flyToSpot(CLOSE_SPOT, undefined, { coveredTop: 310 });
+  assert.equal(flights.length, 1);
+  assert.equal(flights[0][0].height, 2500);
+});
+
+test('a close view of somewhere else still flies to the spot', () => {
+  const { layer, flights, pose } = phoneView();
+  pose.height = 2500;
+  layer.flyToSpot({ lat: 29.56, lon: 34.95 });
+  assert.equal(flights[0][0].height, 40000);
+});
+
+test('from farther than the fly height a visible spot is still zoomed to (issue 86)', () => {
+  const { layer, flights } = phoneView();
+  layer.flyToSpot(CLOSE_SPOT);
+  assert.equal(flights[0][0].height, 40000);
+});

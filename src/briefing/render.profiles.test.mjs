@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { assessBriefing } from './engine.js';
 import { renderBriefing } from './render.js';
+import { AIRCRAFT_PROFILES } from './profiles.js';
+import { setLocale } from '../i18n/index.js';
 
 const NOW = Date.parse('2026-11-22T12:00:00Z');
 const HOUR = 3_600_000;
@@ -125,4 +127,23 @@ test('a value just under a limit is not rounded up to it', () => {
 
 test('whole numbers stay whole', () => {
   assert.match(html({ weather: metar({ windKt: 9 }) }), /Now 9 kt./);
+});
+
+test('"How this is decided" shows the wind limits each class is judged on, in both languages (issue 112)', () => {
+  const windRow = (out) =>
+    out.split('<table class="rules">')[1].split('</table>')[0].split('<tr>')[4];
+  const numbers = (text) => text.match(/\d+/g).map(Number);
+  try {
+    for (const locale of ['en', 'he']) {
+      setLocale(locale);
+      for (const c of AIRCRAFT_PROFILES)
+        assert.deepEqual(
+          numbers(windRow(html({ aircraft: c.id }))),
+          [c.windCautionKt, c.gustCautionKt, c.windNoGoKt, c.gustNoGoKt],
+          `${locale} ${c.id}`,
+        );
+    }
+  } finally {
+    setLocale('en');
+  }
 });

@@ -50,9 +50,12 @@ export function gnssIndicatorLine(gnss) {
   // when the hex is high on the map's share tiers (issue 56) does the line say
   // many aircraft reported low accuracy; otherwise it names the look, as the
   // map card does.
-  const hex = gnss?.look
-    ? explainGnssHex({ kind: gnss.look, flaggedAgoMs: gnss.flaggedAgoMs }, t)
-    : null;
+  // The map card's "no indicators in 24 h" is not true while the window fills.
+  const early = gnss?.filling && gnss.look === 'normal';
+  const hex =
+    gnss?.look && !early
+      ? explainGnssHex({ kind: gnss.look, flaggedAgoMs: gnss.flaggedAgoMs }, t)
+      : null;
   const areaText = translateKnown(area.text);
   let text = gnss ? areaText : t(UNAVAILABLE_TEXT);
   if (hex) {
@@ -76,7 +79,9 @@ export function gnssIndicatorLine(gnss) {
 
 // The awareness line is said once, at the top of the briefing (issue 18), so the
 // html leaves out `disclaimer`; the field stays for other callers.
-export function gnssIndicatorHtml(gnss) {
-  const line = gnssIndicatorLine(gnss);
+/** `staleText`: why a reading was set aside as too old, said in its place. */
+export function gnssIndicatorHtml(gnss, staleText = null) {
+  const line = gnssIndicatorLine(staleText ? null : gnss);
+  if (staleText) line.text = staleText;
   return `<section class="gnss-indicators tone-${line.tone}" aria-label="${escapeHtml(t('GNSS interference indicators'))}"><p><strong>${escapeHtml(t('GNSS interference indicators:'))}</strong> ${escapeHtml(line.text)}</p><p class="evidence">${escapeHtml(line.note)} ${escapeHtml(t('Interference indicators, not a diagnosis.'))}</p></section>`;
 }

@@ -39,8 +39,9 @@ const utc = (ms) =>
 const coord = (lat, lon) =>
   `${Math.abs(lat).toFixed(2)} ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)} ${lon >= 0 ? 'E' : 'W'}`;
 
-function rulesTable() {
-  const { gnss, wind, visibility, ceiling, weather } = BRIEFING_RULES;
+// The wind limits are the ones this verdict used (the chosen class), issue 112.
+function rulesTable({ wind, gust }) {
+  const { gnss, visibility, ceiling, weather } = BRIEFING_RULES;
   const hours = BRIEFING_RULES.forecast.horizonHours;
   const rows = [
     [
@@ -71,11 +72,11 @@ function rulesTable() {
       t('Wind'),
       t('sustained {wind} kt or gusts {gust} kt', {
         wind: wind.cautionKt,
-        gust: wind.cautionGustKt,
+        gust: gust.cautionKt,
       }),
       t('sustained {wind} kt or gusts {gust} kt: NO-GO', {
         wind: wind.noGoKt,
-        gust: wind.noGoGustKt,
+        gust: gust.noGoKt,
       }),
     ],
     [
@@ -216,14 +217,16 @@ function reasonItem(r) {
 }
 
 /** Why: problems first, worst first; checks that passed fold into one line. */
-function whySection(reasons) {
+function whySection(reasons, unchecked = []) {
   const problems = reasons
     .filter((r) => r.severity !== 'ok')
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
   const fine = reasons.filter((r) => r.severity === 'ok');
   const list = problems.length
     ? `<ul class="reasons">${problems.map(reasonItem).join('')}</ul>`
-    : `<p>${escapeHtml(T.allFine)}</p>`;
+    : unchecked.length
+      ? unchecked.map((text) => `<p>${escapeHtml(text)}</p>`).join('')
+      : `<p>${escapeHtml(T.allFine)}</p>`;
   const folded = fine.length
     ? `<details class="fine fold"><summary><span class="fold-title">${escapeHtml(checksFine(fine.length))}</span></summary><ul class="reasons">${fine.map(reasonItem).join('')}</ul></details>`
     : '';
@@ -290,10 +293,10 @@ ${freshness ? `<p class="meta freshness">${escapeHtml(freshness)}</p>` : ''}
 </section>
 ${zoneHtml}
 ${conditionsFold(brief, gnssLineHtml)}
-${whySection(brief.reasons)}
+${whySection(brief.reasons, brief.unchecked)}
 ${latestAdvisoryHtml}
 <details class="limits fold"><summary><span class="fold-title">${escapeHtml(T.limits)}</span></summary><ul class="notices">${notices}</ul></details>
-<details class="how fold"><summary><span class="fold-title">${escapeHtml(T.howDecided)}</span></summary><p>${escapeHtml(t('The verdict is the worst of the checks below. No data is never read as good.'))}</p>${rulesTable()}${brief.aircraft ? classMatrix(brief.aircraft.id) : ''}</details>
+<details class="how fold"><summary><span class="fold-title">${escapeHtml(T.howDecided)}</span></summary><p>${escapeHtml(t('The verdict is the worst of the checks below. No data is never read as good.'))}</p>${rulesTable(brief.gauge)}${brief.aircraft ? classMatrix(brief.aircraft.id) : ''}</details>
 ${advisoryHtml}
 </article>`;
 }

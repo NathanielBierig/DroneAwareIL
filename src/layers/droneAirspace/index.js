@@ -661,6 +661,20 @@ export function createDroneAirspaceLayer({
         return false;
       const canvas = canvasOf(_viewer);
       const canvasHeight = canvas?.clientHeight;
+      // Never zoom out from a closer view of the spot (issue 114): one clearly
+      // on screen stays put, one only hidden by the sheet slides at that zoom.
+      const pose = camera.pose();
+      if (canvasHeight && pose.height <= heightM && !camera.followed) {
+        const { y, across } = spotOnScreen(spot, { ...pose, canvasHeight });
+        const x = canvas.clientWidth / 2 + across;
+        const inside = (v, end) =>
+          v >= CLICK_RETICLE_PX / 2 && v <= end - CLICK_RETICLE_PX / 2;
+        if (inside(x, canvas.clientWidth) && inside(y, canvasHeight)) {
+          const top = coveredLeft != null ? 0 : (coveredTop ?? canvasHeight);
+          this.keepSpotAbove(spot, top, coveredLeft);
+          return true;
+        }
+      }
       // A sheet at the side (coveredLeft) leaves the whole height: the spot
       // goes to the middle of the strip left of it.
       const side = coveredLeft != null;

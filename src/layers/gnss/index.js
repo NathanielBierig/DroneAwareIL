@@ -635,6 +635,11 @@ export function createGnssIntegrityLayer({
 
   /** The quiet-day note's numbers (ui/gnssNote.js); null when it must hide. */
   function reportLive() {
+    // A window still filling holds less than the recent span (issue 118).
+    const heldMs = _windowState?.filling
+      ? Math.min(recentMs, _windowState.filledMs)
+      : recentMs;
+    const hours = Math.max(0.1, Math.floor(heldMs / 360_000) / 10);
     const view = !_replay && _enabled && !_stale ? coverageView() : null;
     const byId = new Map(_cells.map((cell) => [cell.id, cell]));
     let detail = view && {
@@ -642,14 +647,14 @@ export function createGnssIntegrityLayer({
       recent: view.filter(
         (entry) => kindOf(entry, byId.get(entry.id)) === 'recent',
       ).length,
-      hours: recentMs / 3_600_000,
+      hours,
     };
     if (!_replay && smallMode() && _enabled && !_stale) {
       detail = {
         observed: _cells.length,
         recent: _cells.filter((cell) => SHARE_RECENT_KINDS.has(smallKind(cell)))
           .length,
-        hours: recentMs / 3_600_000,
+        hours,
       };
     }
     globalThis.window?.dispatchEvent(
