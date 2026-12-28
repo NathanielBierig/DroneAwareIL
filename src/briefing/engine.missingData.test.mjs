@@ -98,13 +98,10 @@ for (const [name, over, id] of [
     { skyKnown: false, ceilingFt: 20_000 },
     'ceiling-no-data',
   ],
-  [
-    'a gust but no sustained wind',
-    { windKt: null, gustKt: 3 },
-    'wind-no-data',
-  ],
+  ['a gust but no sustained wind', { windKt: null, gustKt: 3 }, 'wind-no-data'],
   ['no wind at all', { windKt: null, gustKt: null }, 'wind-no-data'],
-  ['no observation time', { observedAt: undefined }, 'weather-stale'],
+  ['no observation time', { observedAt: undefined }, 'weather-no-data'],
+  ['a time a day ahead', { observedAt: NOW + 24 * HOUR }, 'weather-no-data'],
 ]) {
   test(`a report with ${name} is CAUTION, never GO`, () => {
     const b = run({ weather: metar(over) });
@@ -248,4 +245,17 @@ test('a GNSS window still filling never gives "No problems found"', () => {
 test('an empty zone list is missing data, not "no zone"', () => {
   assert.equal(zoneInfoAround([], 31.6, 34.9).status, 'unavailable');
   assert.equal(zoneInfoAround([], 33.5, 36.3).status, 'no-data');
+});
+
+test('a slow device clock does not throw a fresh report away', () => {
+  const b = run({ weather: metar({ observedAt: NOW + 10 * 60_000 }) });
+  assert.equal(b.verdict, 'GO');
+});
+
+test('old GNSS data is called old, never an unavailable feed or no aircraft', () => {
+  const b = run({ gnss: gnss({ ageMs: 4 * HOUR }) });
+  const html = page(b);
+  assert.match(html, /more than 3 hours old or undated/);
+  assert.doesNotMatch(html, /feed is unavailable|No aircraft data/);
+  assert.equal(tile(b, 'gnss').detail, 'feed 240 min old');
 });

@@ -2,6 +2,7 @@
 // hold. Issue 119: a feed that never answers counts as missing.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { latLngToCell } from 'h3-js';
 import { assessBriefing } from './engine.js';
 import { gnssIndicatorLine } from './gnssLine.js';
 import { conditionTiles } from './levels.js';
@@ -71,6 +72,58 @@ test('a window 5 hours old names 5 hours, and a full one still says 24', () => {
     said(gnss({ filling: false, filledMs: 24 * HOUR })),
     /last 24 hours/,
   );
+});
+
+test('the Hebrew for a filling window reads with minutes or hours', () => {
+  try {
+    setLocale('he');
+    const minutes = said(gnss());
+    const hours = said(gnss({ filledMs: 5 * HOUR }));
+    assert.match(hours, /5[^ ]? שע׳/u);
+    for (const text of [minutes, hours])
+      assert.doesNotMatch(text, /(דק׳|[^ ]ש׳)[^ ]? האחרונות| ש׳/u, text);
+  } finally {
+    setLocale('en');
+  }
+});
+
+test('the page says old GNSS data is old, and a future report has no age', async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const body = String(url).includes('gnss')
+      ? {
+          ageMs: 4 * HOUR,
+          window: {
+            resolution: 5,
+            cells: [{ id: latLngToCell(32.0853, 34.7818, 5), aircraft: 20 }],
+          },
+        }
+      : String(url).includes('metar')
+        ? {
+            rows: [
+              {
+                icao: 'LLBG',
+                lat: 32,
+                lon: 34.9,
+                observedAt: Date.now() + 86_400_000,
+              },
+            ],
+          }
+        : {};
+    return { ok: true, json: async () => body };
+  };
+  try {
+    const html = await briefPlace({
+      lat: 32.0853,
+      lon: 34.7818,
+      altitudeM: 120,
+    });
+    assert.match(html, /more than 3 hours old or undated/);
+    assert.doesNotMatch(html, /GNSS feed is unavailable/);
+    assert.match(html, /weather unavailable/);
+  } finally {
+    globalThis.fetch = real;
+  }
 });
 
 test('a feed that never answers counts as missing after the time limit', async () => {

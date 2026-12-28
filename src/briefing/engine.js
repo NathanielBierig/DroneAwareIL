@@ -49,6 +49,12 @@ export const BRIEFING_RULES = Object.freeze({
 });
 
 const SM = 1609.344;
+/** A report dated further ahead than this is not a time (a slow device clock). */
+const CLOCK_SLACK_MS = 30 * 60_000;
+
+/** Whether an observation time can be read: present, and not in the future. */
+export const readableTime = (observedAt, now) =>
+  Number.isFinite(observedAt) && observedAt - now <= CLOCK_SLACK_MS;
 const FT_PER_M = 3.280839895;
 const RANK = { ok: 0, 'no-data': 1, caution: 2, 'no-go': 3 };
 
@@ -211,8 +217,10 @@ function currentGnssReasons(gnss, profile) {
       id: 'gnss-no-data',
       component: 'gnss',
       severity: 'no-data',
+      stale: true,
       text: t(
-        'The GNSS feed is unavailable, so interference cannot be assessed. No data is not the same as clear.',
+        'The latest GNSS data is more than {hours} hours old or undated, so it cannot say anything about now. No data is not the same as clear.',
+        { hours: GNSS_RECENT_MS / HOUR_MS },
       ),
       evidence: feedAge(gnss.ageMs),
     },
@@ -234,7 +242,7 @@ function recencyReasons(gnss, profile) {
   const flagged = Number.isFinite(gnss.flaggedAgoMs)
     ? t('indicators last seen {ago}', { ago: ago(gnss.flaggedAgoMs) })
     : period
-      ? t('no hour flagged in {period}', { period })
+      ? t('no flagged hour in {period} of data', { period })
       : t('no hour flagged in 24 hours');
   const values = {
     flagged,
@@ -378,8 +386,18 @@ function weatherReasons(weather, now, altitudeM, limits, profile) {
     icao: weather.icao,
     km: Math.round(weather.distanceKm),
   });
-  // An unreadable observation time is old, never fresh.
-  if (!(age <= W.maxAgeMs)) {
+  // Undated or future-dated: neither fresh nor known to be old.
+  if (!readableTime(weather.observedAt, now))
+    return [
+      {
+        id: 'weather-no-data',
+        component: 'weather',
+        severity: 'no-data',
+        text: `${t('Weather station')}: ${t('no data')}.`,
+        evidence: where,
+      },
+    ];
+  if (age > W.maxAgeMs) {
     return [
       {
         id: 'weather-stale',
@@ -388,9 +406,10 @@ function weatherReasons(weather, now, altitudeM, limits, profile) {
         text: t(
           'The latest weather report is more than two hours old, so it may not describe now.',
         ),
-        evidence: Number.isFinite(age)
-          ? t('{where}, {minutes} min old', { where, minutes: minutes(age) })
-          : where,
+        evidence: t('{where}, {minutes} min old', {
+          where,
+          minutes: minutes(age),
+        }),
       },
     ];
   }
@@ -951,6 +970,7 @@ export function assessBriefing({
   const usable =
     Boolean(weather) &&
     weather.distanceKm <= BRIEFING_RULES.weather.maxStationKm &&
+    readableTime(weather.observedAt, now) &&
     now - weather.observedAt <= BRIEFING_RULES.weather.maxAgeMs;
   // An observation always wins. Without a usable one, the model's current hour.
   const modelWind = usable ? null : modelWindNow(outlook, now);

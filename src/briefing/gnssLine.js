@@ -79,7 +79,9 @@ export function gnssIndicatorLine(gnss) {
 
 // The awareness line is said once, at the top of the briefing (issue 18), so the
 // html leaves out `disclaimer`; the field stays for other callers.
-export function gnssIndicatorHtml(gnss) {
-  const line = gnssIndicatorLine(gnss);
+/** `staleText`: why a reading was set aside as too old, said in its place. */
+export function gnssIndicatorHtml(gnss, staleText = null) {
+  const line = gnssIndicatorLine(staleText ? null : gnss);
+  if (staleText) line.text = staleText;
   return `<section class="gnss-indicators tone-${line.tone}" aria-label="${escapeHtml(t('GNSS interference indicators'))}"><p><strong>${escapeHtml(t('GNSS interference indicators:'))}</strong> ${escapeHtml(line.text)}</p><p class="evidence">${escapeHtml(line.note)} ${escapeHtml(t('Interference indicators, not a diagnosis.'))}</p></section>`;
 }

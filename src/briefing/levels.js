@@ -172,6 +172,16 @@ function recencyTile(g, brief) {
 /** The GNSS tile: the flagship condition, so it leads the list (issue 40). */
 function gnssTile(brief) {
   const g = brief.conditions.gnss;
+  // Old data is not "no aircraft": the tile says what the reason says.
+  const stale = brief.reasons.find((r) => r.component === 'gnss' && r.stale);
+  if (stale)
+    return {
+      id: 'gnss',
+      label: L.gnss,
+      ...noData(),
+      detail: stale.evidence,
+      lines: [stale.text, notDiagnosis()],
+    };
   if (g === null)
     return {
       id: 'gnss',

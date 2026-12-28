@@ -59,7 +59,8 @@ function skyKnownOf(r, ceilingFt) {
   if (typeof r.rawOb !== 'string' || !r.rawOb) return true;
   // The observation itself, before the remarks and the trend forecast.
   const body = r.rawOb.split(/\s(?:RMK|TEMPO|BECMG)\b/)[0];
-  if (/\b(?:BKN|OVC|VV)\/{3}|\s\/{6}/.test(body)) return false;
+  // Unknown height (BKN///), unknown amount (///008) or neither (//////).
+  if (/\b(?:BKN|OVC|VV)\/{3}|\s\/{3}(?:\d{3}|\/{3})/.test(body)) return false;
   if (/\b(?:BKN|OVC|VV)\d{3}/.test(body)) return ceilingFt !== null;
   return /\b(?:CAVOK|SKC|CLR|NSC|NCD|(?:FEW|SCT)(?:\d{3}|\/{3}))/.test(body);
 }

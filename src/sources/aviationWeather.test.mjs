@@ -204,6 +204,8 @@ test('a report that says nothing about the sky is not "no ceiling" (issue 110)',
     false,
   );
   assert.equal(sky({ rawOb: raw('9999 FEW020 //////CB') }), false);
+  // A layer of unknown amount could be broken and low.
+  assert.equal(sky({ rawOb: raw('9999 FEW030 ///008') }), false);
   // An obscured sky: its vertical visibility is the ceiling, when given.
   assert.equal(sky({ clouds: [{ cover: 'OVX' }], rawOb: raw('VV///') }), false);
   const fog = normalizeMetars([

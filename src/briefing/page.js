@@ -1,6 +1,6 @@
 // The briefing page: pick a place, fetch two cached feeds, assess, render.
 // Everything that decides anything lives in engine.js; this file only wires it.
-import { assessBriefing } from './engine.js';
+import { assessBriefing, readableTime } from './engine.js';
 import {
   GNSS_BRIEF_ANCHOR,
   gnssAround,
@@ -113,7 +113,9 @@ export async function briefPlace({
   const advisoryHtml = advisorySectionHtml(advisoryData, now);
   const freshness = freshnessText({
     now,
-    weatherObservedAt: weather?.observedAt ?? null,
+    weatherObservedAt: readableTime(weather?.observedAt, now)
+      ? weather.observedAt
+      : null,
     station: weather?.icao ?? null,
     gnssAgeMs: gnss?.ageMs ?? null,
     advisoriesChecked: advisoriesCheckedOn(advisoryData),
@@ -127,7 +129,10 @@ export async function briefPlace({
     advisoryHtml,
     latestAdvisoryHtml: latestAdvisoryHtml(advisoryData, now),
     // A reading the engine set aside (too old) is not described either.
-    gnssLineHtml: gnssIndicatorHtml(brief.conditions.gnss ? gnss : null),
+    gnssLineHtml: gnssIndicatorHtml(
+      gnss,
+      brief.reasons.find((r) => r.component === 'gnss' && r.stale)?.text,
+    ),
     freshness,
   });
 }
