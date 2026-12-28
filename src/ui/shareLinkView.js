@@ -54,11 +54,16 @@ export async function restoreLinkView({
   if (replay) {
     const layer = replayLayerOf(dataManager);
     if (!layer) return false;
-    if (layer.getReplayState()) return true;
-    if (!dataManager.isEffectivelyEnabled(GNSS_ID))
+    // A day, Live or "layer off" already chosen here, even if still loading,
+    // wins over the link's day.
+    if (!layer.replayChoice() && !dataManager.isEffectivelyEnabled(GNSS_ID))
       await dataManager.toggle(GNSS_ID, { origin: 'programmatic' });
     if (!isCurrent()) return true;
-    if (!(await layer.setReplay(replay))) return !isCurrent();
+    if (!layer.replayChoice()) {
+      const shown = await layer.setReplay(replay);
+      // False also when overtaken while loading: only our own failure counts.
+      if (!shown && isCurrent() && layer.replayChoice() === 1) return false;
+    }
   }
   if (spot && isCurrent() && !spots?.get()) {
     // keepView: the link's own camera stays; only the reticle and card move.

@@ -16,11 +16,16 @@ function page({ enabled = false, known = true, replaying = null } = {}) {
   const win = new EventTarget();
   for (const type of [GO_TO_EVENT, BRIEF_AT_EVENT])
     win.addEventListener(type, (e) => log.push([type, e.detail]));
+  let choice = replaying ? 1 : 0;
   const layer = {
-    getReplayState: () => replaying,
+    replayChoice: () => choice,
+    // What the person presses: a day, Live, or the layer's switch.
+    choose: () => (choice += 1),
     async setReplay(replay) {
+      const mine = ++choice;
       log.push(['setReplay', replay]);
-      return known;
+      await layer.pack;
+      return mine === choice && known;
     },
   };
   const dataManager = {
@@ -30,7 +35,7 @@ function page({ enabled = false, known = true, replaying = null } = {}) {
       log.push(['toggle', id]);
     },
   };
-  return { log, win, dataManager, spots: rememberSpot(win) };
+  return { log, win, dataManager, layer, spots: rememberSpot(win) };
 }
 
 test('the recorded day is shown, then the spot, without moving the camera', async () => {
@@ -75,9 +80,29 @@ test('what the person chose themselves wins over the link', async () => {
   picked.log.length = 0;
   await restoreLinkView({ ...picked, linkView: { spot: SPOT, replay: null } });
   assert.deepEqual(picked.log, []);
-  const replaying = page({ replaying: { day: '2025-06-13', hour: 1 } });
+  const replaying = page({ replaying: true });
   await restoreLinkView({ ...replaying, linkView: VIEW });
-  assert.deepEqual(replaying.log, []);
+  assert.ok(!replaying.log.some(([name]) => name === 'setReplay'));
+});
+
+test('something picked while the link day loads is not a bad link', async () => {
+  const p = page({ enabled: true });
+  let loaded;
+  p.layer.pack = new Promise((resolve) => (loaded = resolve));
+  const restored = restoreLinkView({ ...p, linkView: VIEW });
+  p.layer.choose();
+  loaded();
+  assert.equal(await restored, true);
+});
+
+test('a choice still loading when the link restores is not overridden', async () => {
+  const p = page({ enabled: true });
+  p.layer.choose();
+  assert.equal(await restoreLinkView({ ...p, linkView: VIEW }), true);
+  assert.deepEqual(
+    p.log.map(([name]) => name),
+    [GO_TO_EVENT, BRIEF_AT_EVENT],
+  );
 });
 
 test('the remembered spot is the last one briefed inside the region', () => {
@@ -114,6 +139,24 @@ test('a link warning is drawn above the first-visit card', () => {
     z("body.intro-open #global-loading-status[data-state='error']") >
       z('body.mobile-shell .intro-layer'),
   );
+});
+
+test('a shared spot sent before the card opens keeps it closed, unread', async () => {
+  document.body.innerHTML = '<div id="loading-screen"></div>';
+  const stored = new Map();
+  const storage = {
+    getItem: (key) => stored.get(key) ?? null,
+    setItem: (key, value) => stored.set(key, value),
+  };
+  const unbind = bindIntroCard({ document, storage, embedded: false });
+  window.dispatchEvent(
+    new CustomEvent(BRIEF_AT_EVENT, { detail: { ...SPOT, fromLink: true } }),
+  );
+  document.getElementById('loading-screen').classList.add('hidden');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(document.getElementById('intro-layer'), null);
+  assert.equal(stored.size, 0);
+  unbind();
 });
 
 test('the map does not fly for a shared spot', (t) => {

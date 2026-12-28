@@ -432,7 +432,6 @@ export function bindIntroCard({
     doc.body.classList.add(INTRO_OPEN_CLASS);
     doc.addEventListener('keydown', onKey);
     doc.addEventListener('click', onOpener, true);
-    win.addEventListener(BRIEF_AT_EVENT, onBrief);
     offLocale = onLocaleChange?.(relabel);
     offSheet = whenSheetRises(doc.body, dismiss);
     card.querySelector('.intro-got').focus({ preventScroll: true });
@@ -468,10 +467,11 @@ export function bindIntroCard({
     remove();
   }
 
-  // A spot from a shared link moves the card out of the way, unread.
+  // A spot from a shared link moves the card out of the way, unread, whether
+  // it arrives before the card has opened or after.
   function onBrief(event) {
     if (event.detail?.fromLink) remove();
-    else dismiss();
+    else if (layer.isConnected) dismiss();
   }
 
   function openKey() {
@@ -497,6 +497,8 @@ export function bindIntroCard({
   }
 
   let stopWaiting = () => {};
+  // From the start: a live link can send its spot before the card opens.
+  win.addEventListener(BRIEF_AT_EVENT, onBrief);
   stopWaiting = whenMapShows(doc, show);
   return remove;
 }

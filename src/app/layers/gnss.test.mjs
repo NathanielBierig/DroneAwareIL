@@ -18,3 +18,13 @@ test('an undefined windowMs from the catalog falls back to the 24 hour window', 
   });
   assert.equal(layer.provenance.window.minutes, 24 * 60);
 });
+
+test('every replay choice is counted, finished or not', async () => {
+  const layer = createApplicationGnssIntegrity({ source });
+  assert.equal(layer.replayChoice(), 0);
+  const loading = layer.setReplay({ day: '2023-10-16' });
+  assert.equal(layer.replayChoice(), 1);
+  await layer.clearReplay();
+  assert.equal(await loading, false);
+  assert.equal(layer.replayChoice(), 2);
+});

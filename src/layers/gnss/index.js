@@ -1847,6 +1847,11 @@ export function createGnssIntegrityLayer({
 
     /** The recorded day and hour being shown, or null when live. */
     getReplayState: replayState,
+    /**
+     * Counts replay choices (a day, Live, the layer switched off), finished or
+     * not, so a slow restore can tell it was overtaken from having failed.
+     */
+    replayChoice: () => _replayToken,
     setReplay,
     clearReplay,
     /** Resolves when every replay change asked for so far has settled. */
