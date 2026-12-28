@@ -2,17 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BRIEF_AT_EVENT, GO_TO_EVENT } from './briefAt.js';
 import { bindPlaceSearch, goToPlace } from './placeSearch.js';
-import { SEARCH_PLACES } from '../briefing/searchPlaces.js';
+import { fakeElement } from './placeSearch.fake.mjs';
 
 function setup() {
   const win = new EventTarget();
   const seen = [];
   win.addEventListener(GO_TO_EVENT, (e) => seen.push(['go', e.detail]));
   win.addEventListener(BRIEF_AT_EVENT, (e) => seen.push(['brief', e.detail]));
-  const input = Object.assign(new EventTarget(), { value: '' });
-  const list = { options: [], replaceChildren(...o) { this.options = o; } };
-  const note = { hidden: true, textContent: '' };
-  const doc = { createElement: () => ({ value: '' }) };
+  const input = fakeElement();
+  const list = fakeElement();
+  const note = fakeElement();
+  const doc = { createElement: fakeElement };
   bindPlaceSearch({ win, doc, input, list, note });
   return { win, seen, input, list, note };
 }
@@ -22,10 +22,59 @@ const key = (input, k) => {
   return event;
 };
 
-test('the list offers every searchable place', () => {
-  const { list } = setup();
-  assert.equal(list.options.length, SEARCH_PLACES.length);
-  assert.equal(list.options[0].value, SEARCH_PLACES[0].name);
+const type = (input, text) => {
+  input.value = text;
+  input.dispatchEvent(new Event('input'));
+};
+const rows = (list) => list.children.map((row) => row.textContent);
+
+test('typing opens suggestions; a tap on one goes there and closes them', () => {
+  const { seen, input, list } = setup();
+  assert.equal(list.hidden, true);
+  type(input, 'ramat');
+  assert.equal(list.hidden, false);
+  assert.equal(input.getAttribute('aria-expanded'), 'true');
+  assert.ok(rows(list).includes('Ramat Gan'));
+  assert.deepEqual(seen, [], 'typing alone moves nothing');
+  const press = new Event('mousedown', { cancelable: true });
+  const row = list.children[rows(list).indexOf('Ramat Gan')];
+  row.dispatchEvent(press);
+  assert.equal(press.defaultPrevented, true, 'the box keeps the focus');
+  row.dispatchEvent(new Event('click'));
+  assert.deepEqual(seen.map(([name]) => name), ['go', 'brief']);
+  assert.equal(input.value, 'Ramat Gan');
+  assert.equal(list.hidden, true);
+  input.dispatchEvent(new Event('change'));
+  assert.equal(seen.length, 2, 'leaving the box does not brief again');
+});
+
+test('arrows and Enter pick a row, Escape closes the list', () => {
+  const { seen, input, list } = setup();
+  type(input, 'ramat');
+  const [, second] = rows(list);
+  key(input, 'ArrowDown');
+  key(input, 'ArrowDown');
+  assert.equal(input.getAttribute('aria-activedescendant'), 'place-option-1');
+  key(input, 'Enter');
+  assert.equal(seen[0][1].name, second);
+  type(input, 'ramat');
+  key(input, 'Escape');
+  assert.equal(list.hidden, true);
+  assert.equal(seen.length, 2);
+});
+
+test('places that share a name say what they are near, and Enter asks to pick', () => {
+  const { seen, input, list, note } = setup();
+  type(input, 'Arraba');
+  assert.equal(rows(list).filter((text) => /^Arraba, near /.test(text)).length, 2);
+  key(input, 'Enter');
+  assert.deepEqual(seen, []);
+  assert.match(note.textContent, /Several places match/);
+  assert.equal(list.hidden, false);
+  list.children[1].dispatchEvent(new Event('click'));
+  input.dispatchEvent(new Event('change'));
+  assert.equal(seen.length, 2, 'a picked shared name is not asked again');
+  assert.equal(note.hidden, true);
 });
 
 test('a place goes to the map first (reticle, fly-over), then the briefing, as a click would', () => {
@@ -66,15 +115,6 @@ test('the note clears when the person types again', () => {
   assert.equal(note.hidden, false);
   input.dispatchEvent(Object.assign(new Event('input'), { inputType: 'insertText' }));
   assert.equal(note.hidden, true);
-});
-
-test('choosing from the list (an input event with no typing) goes at once; typing a full name does not jump mid-word', () => {
-  const { seen, input } = setup();
-  input.value = 'Safed';
-  input.dispatchEvent(Object.assign(new Event('input'), { inputType: 'insertText' }));
-  assert.deepEqual(seen, [], 'typed text waits for Enter or the end of typing');
-  input.dispatchEvent(Object.assign(new Event('input'), { inputType: 'insertReplacementText' }));
-  assert.deepEqual(seen.map(([name]) => name), ['go', 'brief']);
 });
 
 test('Enter, then the box losing focus with the same value, briefs once (not twice)', () => {

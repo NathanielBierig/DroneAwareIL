@@ -30,6 +30,7 @@ test('the derived databases the site serves can be downloaded under ODbL', () =>
   for (const name of [
     'osmDetail.json',
     'searchPlaces.js',
+    'osmPlaces.json',
     'baseline-2023-09.json',
     ...packs,
   ])

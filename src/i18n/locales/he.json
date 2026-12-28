@@ -982,6 +982,8 @@
   "Last reading · {age}": "קריאה אחרונה · {age}",
   "Find it": "מצא",
   "Fewer than 5 aircraft: too thin to call clear": "פחות מ-5 כלי טיס: מעט מדי כדי לקבוע שהאזור תקין",
+  "Several places match. Pick one from the list.": "כמה מקומות מתאימים. בחרו אחד מהרשימה.",
+  "{name}, near {town}": "{name}, ליד {town}",
   "No aircraft seen: not the same as clear": "לא נראו כלי טיס: זה לא אותו דבר כמו תקין",
   "Airports (5 km buffers)": "שדות תעופה (אזורי חיץ של 5 ק\"מ)",
   "Control zones": "אזורי בקרה",
