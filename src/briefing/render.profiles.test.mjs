@@ -20,6 +20,7 @@ const metar = (over = {}) => ({
   visibilityAtLeast: true,
   ceilingFt: null,
   flightCategory: 'VFR',
+  raw: 'METAR LLBG 221140Z 24006KT CAVOK 20/10 Q1015',
   ...over,
 });
 const outlookMax = (speed, gust) => ({

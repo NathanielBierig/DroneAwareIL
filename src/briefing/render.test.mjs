@@ -29,6 +29,7 @@ const goInput = () => ({
     visibilityAtLeast: true,
     ceilingFt: null,
     flightCategory: 'VFR',
+    raw: 'METAR LLBG 221140Z 24006KT CAVOK 20/10 Q1015',
   },
 });
 
@@ -181,6 +182,7 @@ test('the page shows one tile per condition: big word, small number', () => {
         visibilityAtLeast: true,
         ceilingFt: null,
         flightCategory: 'VFR',
+        raw: 'METAR LLBG 221140Z 24006KT CAVOK 20/10 Q1015',
       },
     }),
     { place: 'Tel Aviv', lat: 32.08, lon: 34.78 },

@@ -14,6 +14,10 @@
 // `gnssHigh` is how bad high GNSS interference is for the class: an aircraft
 // that can fly manually without GNSS (consumer FPV) is only a CAUTION; ones
 // that rely on GNSS for position hold, return-to-home or an autopilot are NO-GO.
+//
+// `rain` is how bad rain now is for the class. Of the makers in
+// docs/AIRCRAFT-LIMITS-RESEARCH.md only two publish any rain resistance (the
+// Matrice and eBee lines). CAUTION for the large classes is the owner's choice (2026-12-28).
 
 import { msg } from './i18nText.js';
 
@@ -29,6 +33,7 @@ export const AIRCRAFT_PROFILES = Object.freeze([
     windNoGoKt: 18,
     gustCautionKt: 15,
     gustNoGoKt: 20,
+    rain: 'no-go',
     gnssHigh: 'caution',
     gnssNote: msg(
       'Can fly manually without GNSS, so high interference is a caution, not a stop.',
@@ -43,6 +48,7 @@ export const AIRCRAFT_PROFILES = Object.freeze([
     windNoGoKt: 20,
     gustCautionKt: 17,
     gustNoGoKt: 23,
+    rain: 'no-go',
     gnssHigh: 'no-go',
     gnssNote: msg(
       'Position hold and return-to-home depend on GNSS, so high interference is NO-GO.',
@@ -57,6 +63,7 @@ export const AIRCRAFT_PROFILES = Object.freeze([
     windNoGoKt: 22,
     gustCautionKt: 17,
     gustNoGoKt: 23,
+    rain: 'caution',
     gnssHigh: 'no-go',
     gnssNote: msg('Navigation depends on GNSS, so high interference is NO-GO.'),
   }),
@@ -69,6 +76,7 @@ export const AIRCRAFT_PROFILES = Object.freeze([
     windNoGoKt: 22,
     gustCautionKt: 18,
     gustNoGoKt: 24,
+    rain: 'no-go',
     gnssHigh: 'no-go',
     gnssNote: msg(
       'The autopilot depends on GNSS, so high interference is NO-GO.',
@@ -83,6 +91,7 @@ export const AIRCRAFT_PROFILES = Object.freeze([
     windNoGoKt: 21,
     gustCautionKt: 17,
     gustNoGoKt: 24,
+    rain: 'caution',
     gnssHigh: 'no-go',
     gnssNote: msg(
       'The autopilot depends on GNSS, so high interference is NO-GO. Launch and landing limits are lower than these cruise limits.',

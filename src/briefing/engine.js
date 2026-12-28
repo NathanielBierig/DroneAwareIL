@@ -11,6 +11,7 @@ import {
 } from '../layers/gnss/records.js';
 import { GNSS_RECENT_MS } from '../layers/gnss/look.js';
 import { isolate, msg, t } from './i18nText.js';
+import { rainForecastReason, rainFromMetar, rainReason } from './rain.js';
 import { zoneReasons } from './zoneInfo.js';
 
 /** Required wording wherever a briefing or forecast appears. */
@@ -483,6 +484,8 @@ function weatherReasons(weather, now, altitudeM, limits, profile) {
       windText,
     );
 
+  out.push(rainReason(weather.raw, where, profile));
+
   if (Number.isFinite(weather.visibilityM)) {
     const sm = weather.visibilityM / SM;
     const vis = weather.visibilityAtLeast
@@ -635,7 +638,7 @@ const forecastGap = (what, why = t('no data')) =>
  * away, expired or empty is left out and reported in `missing`, never read as
  * calm or clear.
  */
-function outlookReasons(outlook, now, altitudeM, limits) {
+function outlookReasons(outlook, now, altitudeM, limits, report) {
   const F = BRIEFING_RULES.forecast;
   const W = BRIEFING_RULES.weather;
   const R = BRIEFING_RULES;
@@ -745,6 +748,7 @@ function outlookReasons(outlook, now, altitudeM, limits) {
   // Conditions from the TAF.
   const taf = outlook?.taf;
   let tafUsed = false;
+  let tafIssued = null;
   if (
     taf &&
     taf.distanceKm <= W.maxStationKm &&
@@ -767,6 +771,7 @@ function outlookReasons(outlook, now, altitudeM, limits) {
         icao: taf.icao,
         km: Math.round(taf.distanceKm),
       });
+      tafIssued = issued;
       const worst = periods
         .filter((x) => x.flightCategory in CATEGORY_RANK)
         .reduce(
@@ -827,6 +832,21 @@ function outlookReasons(outlook, now, altitudeM, limits) {
         km: W.maxStationKm,
       }),
     );
+  // Rain, from the TAF and from the trend in a report fresh enough to use.
+  const rain = rainForecastReason({
+    periods: tafUsed ? taf.periods : [],
+    issued: tafIssued,
+    trend: report ? rainFromMetar(report.raw).trend : null,
+    where: report
+      ? t('{icao}, {km} km away', {
+          icao: report.icao,
+          km: Math.round(report.distanceKm),
+        })
+      : '',
+    now,
+    hours: F.horizonHours,
+  });
+  if (rain) reasons.push(rain);
   return { reasons, missing, windMaxKt, gustMaxKt, windBandM: band };
 }
 
@@ -979,13 +999,19 @@ export function assessBriefing({
     throw new RangeError('altitudeM must be a non-negative number');
   const profile = profileById(aircraft);
   const limits = limitsFor(profile);
-  // With no outlook at all, both forecasts are reported as not checked.
-  const forecast = outlookReasons(outlook, now, altitudeM, limits);
   const usable =
     Boolean(weather) &&
     weather.distanceKm <= BRIEFING_RULES.weather.maxStationKm &&
     readableTime(weather.observedAt, now) &&
     now - weather.observedAt <= BRIEFING_RULES.weather.maxAgeMs;
+  // With no outlook at all, both forecasts are reported as not checked.
+  const forecast = outlookReasons(
+    outlook,
+    now,
+    altitudeM,
+    limits,
+    usable ? weather : null,
+  );
   // An observation always wins. Without a usable one, the model's current hour.
   const modelWind = usable ? null : modelWindNow(outlook, now);
   // Zones first: the sort is stable, so a zone NO-GO leads the other reasons.
@@ -1056,6 +1082,7 @@ export function assessBriefing({
         usable && Number.isFinite(weather.visibilityM)
           ? weather.visibilityM / SM
           : null,
+      rain: usable ? rainFromMetar(weather.raw) : null,
       visibilityAtLeast: Boolean(usable && weather.visibilityAtLeast),
       forecastWind: {
         maxKt: forecast.windMaxKt,
@@ -1099,7 +1126,7 @@ export function assessBriefing({
     reasons,
     notices: [
       AWARENESS_NOTICE,
-      ...(outlook
+      ...(outlook || forecast.reasons.length
         ? [
             t(
               'Observations are not forecasts. Reasons marked Forecast are predictions and can be wrong; they can raise a verdict to CAUTION but never to NO-GO.',

@@ -80,6 +80,15 @@ function rulesTable({ wind, gust }) {
       }),
     ],
     [
+      t('Rain'),
+      t(
+        'rain now for the large classes; showers near the station; rain or storms forecast; a report that cannot tell',
+      ),
+      t(
+        'rain now for the other classes: NO-GO; thunderstorm, snow, hail or freezing rain now: NO-GO for every class',
+      ),
+    ],
+    [
       t('Visibility'),
       t('under {miles} statute miles', { miles: visibility.cautionSm }),
       t('under {miles} statute miles: NO-GO', { miles: visibility.noGoSm }),
@@ -244,9 +253,9 @@ function aircraftSection(brief) {
 function classMatrix(selectedId) {
   const rows = AIRCRAFT_PROFILES.map(
     (c) =>
-      `<tr${c.id === selectedId ? ' aria-current="true"' : ''}><th scope="row">${escapeHtml(t(c.name))}${c.id === selectedId ? `<span class="selected-mark"> ${escapeHtml(t('(selected)'))}</span>` : ''}</th><td dir="ltr">${c.windCautionKt} / ${c.windNoGoKt} kt</td><td dir="ltr">${c.gustCautionKt} / ${c.gustNoGoKt} kt</td><td>${escapeHtml(verdictLabel(c.gnssHigh === 'no-go' ? 'NO-GO' : 'CAUTION'))}</td></tr>`,
+      `<tr${c.id === selectedId ? ' aria-current="true"' : ''}><th scope="row">${escapeHtml(t(c.name))}${c.id === selectedId ? `<span class="selected-mark"> ${escapeHtml(t('(selected)'))}</span>` : ''}</th><td dir="ltr">${c.windCautionKt} / ${c.windNoGoKt} kt</td><td dir="ltr">${c.gustCautionKt} / ${c.gustNoGoKt} kt</td><td>${escapeHtml(verdictLabel(c.gnssHigh === 'no-go' ? 'NO-GO' : 'CAUTION'))}</td><td>${escapeHtml(verdictLabel(c.rain === 'no-go' ? 'NO-GO' : 'CAUTION'))}</td></tr>`,
   ).join('');
-  return `<div class="classes-box"><table class="classes"><caption>${escapeHtml(t('Limits by aircraft class (caution / no-go)'))}</caption><thead><tr><th>${escapeHtml(t('Class'))}</th><th>${escapeHtml(t('Wind'))}</th><th>${escapeHtml(t('Gusts'))}</th><th>${escapeHtml(t('High GNSS interference'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="classes-box"><table class="classes"><caption>${escapeHtml(t('Limits by aircraft class (caution / no-go)'))}</caption><thead><tr><th>${escapeHtml(t('Class'))}</th><th>${escapeHtml(t('Wind'))}</th><th>${escapeHtml(t('Gusts'))}</th><th>${escapeHtml(t('High GNSS interference'))}</th><th>${escapeHtml(t('Rain now'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 /**

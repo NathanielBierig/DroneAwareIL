@@ -22,7 +22,6 @@ test('the attribution lists the sources this map uses', () => {
     /aviationweather\.gov/,
     /Open-Meteo/,
     /CC BY 4\.0/,
-    /nowCOAST/,
     /GFS/,
     /EASA/,
   ]) {
@@ -79,7 +78,7 @@ test('Hebrew: the list is translated, names, licences and the CAA wording kept (
     const html = localizedDroneMapCredits()
       .map((c) => c.html)
       .join('\n');
-    for (const english of [/Official airspace areas/, /Unofficial airspace/, /Base map/, /Built on/, /Rain radar/])
+    for (const english of [/Official airspace areas/, /Unofficial airspace/, /Base map/, /Built on/])
       assert.doesNotMatch(html, english);
     for (const kept of [/AIP Israel ENR 5\.1/, /snapshot/, /gov\.il\/en\/pages\/electronic-aip/, /Consult NOTAM/, /CC BY-NC 4\.0/, /ODbL 1\.0/, /CC BY 4\.0/, /© OpenStreetMap contributors/, /may not be\s+copied/])
       assert.match(html, kept);

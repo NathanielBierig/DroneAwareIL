@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { assessBriefing } from './engine.js';
+import { conditionTiles } from './levels.js';
+import { AIRCRAFT_PROFILES } from './profiles.js';
+import { rainFromMetar, rainIn } from './rain.js';
+
+const NOW = Date.parse('2026-12-28T15:00:00Z');
+const HOUR = 3_600_000;
+const report = (weather = '', tail = '') =>
+  `METAR LLBG 281450Z 23011KT 9999 ${weather} SCT030 17/11 Q1016 ${tail}`;
+
+const brief = (raw, { aircraft = 'small-quad', periods, observedAt } = {}) =>
+  assessBriefing({
+    now: NOW,
+    altitudeM: 120,
+    aircraft,
+    gnss: { coverage: 'observed', aircraft: 20, degraded: 1, percent: 0, level: 'low', ageMs: 30_000 },
+    weather: {
+      icao: 'LLBG', distanceKm: 12, observedAt: observedAt ?? NOW - 10 * 60_000,
+      windKt: 5, gustKt: null, visibilityM: 16_000, visibilityAtLeast: true,
+      ceilingFt: null, skyKnown: true, flightCategory: 'VFR', raw,
+    },
+    outlook: periods && {
+      wind: null,
+      taf: { icao: 'LLBG', distanceKm: 12, validFrom: NOW - HOUR, validTo: NOW + 24 * HOUR, periods },
+    },
+  });
+const period = (weather, from = 0, to = 6) => ({
+  from: NOW + from * HOUR, to: NOW + to * HOUR, change: 'TEMPO', weather, ceilingFt: null, flightCategory: null,
+});
+const tile = (b) => conditionTiles(b).find((t) => t.id === 'rain');
+const ids = (b) => b.reasons.map((r) => r.id);
+
+test('weather codes are read for what falls, not for mist, dust or blown snow', () => {
+  for (const [codes, kind] of [
+    ['RA', 'rain'], ['-RA', 'rain'], ['+SHRA BR', 'rain'], ['DZ', 'rain'], ['UP', 'rain'], ['-RADZ', 'rain'],
+    ['TS', 'storm'], ['TSRA', 'storm'], ['+TSRAGR', 'storm'], ['VCTS', 'storm'], ['RA VCTS', 'storm'],
+    ['SN', 'ice'], ['RASN', 'ice'], ['FZRA', 'ice'], ['SHGR', 'ice'],
+    ['VCSH', 'nearby'],
+    ['BR', null], ['HZ', null], ['BLDU', null], ['BLSN', null], ['FZFG', null], ['VCFG', null], ['', null], [null, null],
+  ])
+    assert.equal(rainIn(codes), kind, String(codes));
+});
+
+// Real reports of 2026-12-28.
+test('real reports: now, just ended, and the trend are kept apart', () => {
+  assert.deepEqual(rainFromMetar('METAR OSDI 281400Z 21012KT 6000 RA SCT026 BKN030 10/08 Q1015'),
+    { known: true, kind: 'rain', recent: false, trend: null });
+  assert.deepEqual(rainFromMetar('METAR LLHA 281350Z AUTO 28009KT 9999 FEW022 17/11 Q1014 RERA RMK SCT065'),
+    { known: true, kind: null, recent: true, trend: null });
+  assert.deepEqual(rainFromMetar('METAR LLBG 281450Z 23011KT 9000 SCT030 BKN050 17/11 Q1016 TEMPO 7000 RA FEW025TCU BKN030'),
+    { known: true, kind: null, recent: false, trend: 'rain' });
+  assert.deepEqual(rainFromMetar('METAR LLER 281350Z AUTO 30008KT 270V330 CAVOK 21/01 Q1017 RMK FEW060'),
+    { known: true, kind: null, recent: false, trend: null });
+});
+
+test('rain now: NO-GO for small classes, CAUTION for large; nothing worse stays GO', () => {
+  const verdicts = Object.fromEntries(
+    AIRCRAFT_PROFILES.map(({ id }) => [id, brief(report('-RA'), { aircraft: id }).verdict]),
+  );
+  assert.deepEqual(verdicts, {
+    fpv: 'NO-GO', 'small-quad': 'NO-GO', 'large-multirotor': 'CAUTION',
+    'small-fixed-wing': 'NO-GO', 'large-uav': 'CAUTION',
+  });
+  assert.equal(brief(report('RA'), { aircraft: null }).verdict, 'NO-GO');
+  assert.equal(brief(report()).verdict, 'GO');
+});
+
+test('thunderstorm, snow, hail or freezing rain now is NO-GO for every class', () => {
+  for (const { id } of AIRCRAFT_PROFILES)
+    for (const code of ['TSRA', 'VCTS', 'SN', 'GR', 'FZRA'])
+      assert.equal(brief(report(code), { aircraft: id }).verdict, 'NO-GO', `${id} ${code}`);
+});
+
+test('forecast rain and storms within 6 hours are CAUTION, never NO-GO', () => {
+  for (const [weather, text] of [['TSRA BR', /thunderstorms/], ['-RA', /rain is possible/], ['SN', /snow/]]) {
+    const b = brief(report(), { periods: [period(weather)] });
+    assert.equal(b.verdict, 'CAUTION');
+    const reason = b.reasons.find((r) => r.id === 'forecast-rain-caution');
+    assert.equal(reason.component, 'forecast');
+    assert.match(reason.text, text);
+    assert.match(reason.evidence, /^TAF LLBG/);
+    assert.equal(tile(b).word, 'NONE REPORTED');
+    assert.deepEqual(tile(b).lines, [reason.text]);
+  }
+  for (const p of [period('RA', 7, 9), period('RA', -3, -1), period('HZ'), period(null)])
+    assert.ok(!ids(brief(report(), { periods: [p] })).includes('forecast-rain-caution'));
+});
+
+test('the trend at the end of a report is a forecast, and an old report has none', () => {
+  const trend = report('', 'TEMPO 7000 RA');
+  const b = brief(trend);
+  assert.equal(b.verdict, 'CAUTION');
+  assert.match(b.reasons.find((r) => r.id === 'forecast-rain-caution').evidence, /LLBG/);
+  assert.ok(!b.notices.some((n) => /No forecast is included/.test(n)));
+  assert.ok(!ids(brief(trend, { observedAt: NOW - 3 * HOUR })).includes('forecast-rain-caution'));
+});
+
+test('a report that cannot tell is no data, never dry and never GO', () => {
+  for (const raw of [null, undefined, '', report('//'), report('', 'RMK PWINO')]) {
+    const b = brief(raw);
+    assert.equal(b.verdict, 'CAUTION', String(raw));
+    assert.ok(ids(b).includes('rain-no-data'));
+    assert.equal(tile(b).word, 'NO DATA');
+    assert.equal(tile(b).severity, 'no-data');
+  }
+  // Rain that was seen counts, whatever else is missing.
+  assert.equal(brief(report('RA //')).verdict, 'NO-GO');
+  assert.equal(tile(brief(report('RA'), { observedAt: NOW - 3 * HOUR })).word, 'NO DATA');
+});
+
+test('the tile names what falls, and rain that just ended', () => {
+  for (const [code, word, severity] of [
+    ['RA', 'RAIN', 'no-go'], ['TSRA', 'THUNDERSTORM', 'no-go'], ['SN', 'SNOW OR HAIL', 'no-go'],
+    ['VCSH', 'SHOWERS NEAR', 'caution'], ['', 'NONE REPORTED', 'ok'],
+  ]) {
+    const got = tile(brief(report(code)));
+    assert.deepEqual([got.word, got.severity], [word, severity]);
+  }
+  assert.equal(tile(brief(report('', 'RERA'))).detail, 'ended within the last hour');
+});

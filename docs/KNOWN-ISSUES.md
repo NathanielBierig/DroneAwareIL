@@ -55,7 +55,8 @@ Status: Open (owner-accepted 2026-07-08, documented)
 ### Weather layers: coverage and meaning
 Status: Open (source limits, by design)
 
-- **Rain radar covers the contiguous United States only.** It shows MRMS
+- **Rain radar covers the contiguous United States only,** so it is not offered in
+  this map (owner decision 2026-12-28); the briefing checks rain instead. It shows MRMS
   reflectivity in dBZ, not rainfall rate or a forecast; a gap in coverage does not
   mean no precipitation.
 - **Lightning density is a ground-network grid, not GLM flashes.** It is NOAA's

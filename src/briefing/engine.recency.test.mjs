@@ -29,6 +29,7 @@ const metar = {
   visibilityAtLeast: true,
   ceilingFt: null,
   flightCategory: 'VFR',
+  raw: 'METAR LLBG 221140Z 24006KT CAVOK 20/10 Q1015',
 };
 const run = (g, extra = {}) =>
   assessBriefing({ now: NOW, altitudeM: 120, gnss: gnss(g), weather: metar, ...extra });
