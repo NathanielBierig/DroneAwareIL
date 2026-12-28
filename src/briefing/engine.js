@@ -190,7 +190,7 @@ const ago = (ms) => agoText(ms, t);
 
 /**
  * The time the GNSS window really covers while it is still filling (issue
- * 118), as "30 min" or "5 h"; null once it covers the whole window, and then
+ * 118), as "30 min" or "3.3 h" (the map's own hours, issue 129); null once it covers the whole window, and then
  * the texts name the 24 hours.
  */
 export function gnssPeriod(gnss, atMostMs = Infinity) {
@@ -198,7 +198,7 @@ export function gnssPeriod(gnss, atMostMs = Infinity) {
   const ms = Math.min(atMostMs, gnss.filledMs || 0);
   return ms < HOUR_MS
     ? t('{minutes} min', { minutes: Math.max(1, Math.floor(ms / 60_000)) })
-    : t('{hours} h', { hours: Math.floor(ms / HOUR_MS) });
+    : t('{hours} h', { hours: Math.floor(ms / (HOUR_MS / 10)) / 10 });
 }
 
 /**

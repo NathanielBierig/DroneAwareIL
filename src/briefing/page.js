@@ -7,6 +7,7 @@ import {
   nearestMetar,
   outlookAround,
 } from './inputs.js';
+import { pointRows, zoneAnswer } from './feedShapes.js';
 import { PLACES, describeSpot, parseCoordinates, placeName } from './places.js';
 import { onLocaleChange, t } from '../i18n/index.js';
 import {
@@ -70,7 +71,9 @@ export async function briefPlace({
     gnssResult.status === 'fulfilled'
       ? gnssAround(gnssResult.value?.window?.cells, lat, lon, {
           ageMs: gnssResult.value?.ageMs,
-          resolution: gnssResult.value?.window?.resolution,
+          resolution: Number.isInteger(gnssResult.value?.window?.resolution)
+            ? gnssResult.value.window.resolution
+            : undefined,
         })
       : null;
   // Outside the core area the no-data reason says we hold little data there.
@@ -81,19 +84,17 @@ export async function briefPlace({
     filling: gnssWindow?.filling === true,
     filledMs: gnssWindow?.filledMs,
   };
-  const weather =
-    weatherResult.status === 'fulfilled'
-      ? nearestMetar(weatherResult.value.rows, lat, lon)
-      : null;
   const rowsOf = (result) =>
-    result.status === 'fulfilled' ? result.value.rows : null;
+    result.status === 'fulfilled' ? pointRows(result.value) : null;
+  const weather = nearestMetar(rowsOf(weatherResult) ?? [], lat, lon);
   const outlook = outlookAround(
     rowsOf(windResult),
     rowsOf(tafResult),
     lat,
     lon,
   );
-  const zones = zonesResult.status === 'fulfilled' ? zonesResult.value : null;
+  const zones =
+    zonesResult.status === 'fulfilled' ? zoneAnswer(zonesResult.value) : null;
   const zoneInfo = zoneInfoAround(zones?.rows ?? null, lat, lon, {
     asOf: zones?.asOf ?? null,
   });

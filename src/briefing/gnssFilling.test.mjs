@@ -2,6 +2,9 @@
 // hold. Issue 119: a feed that never answers counts as missing.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { zoneAnswer } from './feedShapes.js';
+import { normalizeDroneAirspaceSnapshot } from '../layers/droneAirspace/records.js';
 import { latLngToCell } from 'h3-js';
 import { assessBriefing } from './engine.js';
 import { gnssIndicatorLine } from './gnssLine.js';
@@ -150,4 +153,61 @@ test('a feed that never answers counts as missing after the time limit', async (
     clearInterval(alive);
     globalThis.fetch = real;
   }
+});
+
+test('3 h 20 min of data never reads "Earlier in 3 h" (issue 129)', () => {
+  const soon = said(gnss({ filledMs: 3 * HOUR + 60_000 }));
+  assert.match(soon, /Last 3 h: not flagged/);
+  assert.doesNotMatch(soon, /Earlier in/);
+  assert.match(
+    said(gnss({ filledMs: 3 * HOUR + 20 * 60_000 })),
+    /Last 3 h: not flagged\. Earlier in 3\.3 h: not flagged/,
+  );
+  for (const look of ['earlier-unseen', 'earlier-cleared']) {
+    const text = said(
+      gnss({ look, flaggedAgoMs: 4 * HOUR, filledMs: 5 * HOUR }),
+    );
+    assert.match(text, /Earlier in 5 h: flagged/);
+    assert.doesNotMatch(text, /in 24 h/);
+  }
+});
+
+test('a broken feed answer is a missing feed, never a crash or "no zone"', async () => {
+  const real = globalThis.fetch;
+  const broken = [
+    null,
+    { rows: null },
+    { rows: [null] },
+    { rows: [{ lat: 32, lon: 34.9, hours: [null], periods: [null] }] },
+    { rows: [{ polygons: [[null]] }] },
+    { rows: [{ polygons: null }], window: { cells: [null], resolution: 'x' } },
+  ];
+  try {
+    for (const body of broken) {
+      globalThis.fetch = async () => ({ ok: true, json: async () => body });
+      const html = await briefPlace({
+        lat: 32.0853,
+        lon: 34.7818,
+        altitudeM: 120,
+      });
+      const name = JSON.stringify(body);
+      assert.match(html, /Zone data is unavailable/, name);
+      assert.doesNotMatch(html, /No zone drawn|data-verdict="GO"/, name);
+      assert.match(html, /No weather report from a station/, name);
+    }
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test('the shipped zone file passes the zone check', () => {
+  const rows = normalizeDroneAirspaceSnapshot(
+    JSON.parse(
+      readFileSync(
+        new URL('../data/zones/regional-zones.geojson', import.meta.url),
+        'utf8',
+      ),
+    ),
+  );
+  assert.ok(zoneAnswer({ rows }));
 });

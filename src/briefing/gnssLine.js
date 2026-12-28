@@ -50,8 +50,10 @@ export function gnssIndicatorLine(gnss) {
   // when the hex is high on the map's share tiers (issue 56) does the line say
   // many aircraft reported low accuracy; otherwise it names the look, as the
   // map card does.
-  // The map card's "no indicators in 24 h" is not true while the window fills.
-  const early = gnss?.filling && gnss.look === 'normal';
+  // The map card's titles name 24 h, which is not true while the window fills.
+  const early =
+    gnss?.filling &&
+    ['normal', 'earlier-unseen', 'earlier-cleared'].includes(gnss.look);
   const hex =
     gnss?.look && !early
       ? explainGnssHex({ kind: gnss.look, flaggedAgoMs: gnss.flaggedAgoMs }, t)

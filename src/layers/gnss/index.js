@@ -124,6 +124,14 @@ const RECENCY_LEGEND = Object.freeze([
     label: msg('Aircraft seen, no indicators in 24 h'),
   },
 ]);
+/** The "24 h" rows of that key while the window is still filling (issue 129). */
+const FILLING_RECENCY_LABELS = Object.freeze({
+  'earlier-unseen': msg('Indicators earlier in {hours} h, no aircraft since'),
+  'earlier-cleared': msg(
+    'Indicators earlier in {hours} h, newer reports looked normal',
+  ),
+  normal: msg('Aircraft seen, no indicators in {hours} h'),
+});
 /** The live key of the small hexes. Empty is explained in words, not drawn. */
 const SHARE_LEGEND = Object.freeze([
   ['share-high', msg('Last {hours} h: high, low-accuracy share over 20%')],
@@ -132,6 +140,11 @@ const SHARE_LEGEND = Object.freeze([
   ['share-earlier', msg('Indicators earlier in 24 h')],
   ['share-normal', msg('Aircraft seen, no indicators in 24 h')],
 ]);
+/** The two "24 h" key rows while the window is still filling (issue 129). */
+const FILLING_LEGEND_LABELS = Object.freeze({
+  'share-earlier': msg('Indicators earlier in {hours} h'),
+  'share-normal': msg('Aircraft seen, no indicators in {hours} h'),
+});
 const SHARE_RECENT_KINDS = Object.freeze(
   new Set(['share-high', 'share-mid', 'share-low']),
 );
@@ -636,13 +649,18 @@ export function createGnssIntegrityLayer({
     notifyRowControls();
   }
 
+  /** Whether the live window holds less than its full span (issues 118, 129). */
+  const stillFilling = () => !_replay && _windowState?.filling === true;
+  /** The hours of `spanMs` the data really covers, to a tenth. */
+  function heldHours(spanMs) {
+    if (!stillFilling()) return spanMs / 3_600_000;
+    const ms = Math.min(spanMs, _windowState.filledMs);
+    return Math.max(0.1, Math.floor(ms / 360_000) / 10);
+  }
+
   /** The quiet-day note's numbers (ui/gnssNote.js); null when it must hide. */
   function reportLive() {
-    // A window still filling holds less than the recent span (issue 118).
-    const heldMs = _windowState?.filling
-      ? Math.min(recentMs, _windowState.filledMs)
-      : recentMs;
-    const hours = Math.max(0.1, Math.floor(heldMs / 360_000) / 10);
+    const hours = heldHours(recentMs);
     const view = !_replay && _enabled && !_stale ? coverageView() : null;
     const byId = new Map(_cells.map((cell) => [cell.id, cell]));
     let detail = view && {
@@ -1259,9 +1277,13 @@ export function createGnssIntegrityLayer({
       { kind: recency, flaggedAgoMs: age.flaggedAgoMs + since, recentMs },
       t,
     );
-    const share = t(SHARE_CARD, {
-      percent: formatNumber(Math.round(cell.percentDegraded)),
-    });
+    const percent = formatNumber(Math.round(cell.percentDegraded));
+    const share = stillFilling()
+      ? t('Low-accuracy share {percent}% within 20 km in {hours} h', {
+          percent,
+          hours: formatNumber(heldHours(provenance.window.minutes * 60_000)),
+        })
+      : t(SHARE_CARD, { percent });
     return cardFor(
       id,
       lat,
@@ -1603,10 +1625,17 @@ export function createGnssIntegrityLayer({
           counts.set(kind, (counts.get(kind) ?? 0) + 1);
         }
         const blurb = _replay ? REPLAY_BLURB : SMALL_BLURB;
+        // "In 24 h" rows name the hours really held while the window fills.
+        const filling = stillFilling() ? FILLING_LEGEND_LABELS : {};
+        const held = formatNumber(
+          heldHours(provenance.window.minutes * 60_000),
+        );
         return SHARE_LEGEND.map(([kind, label], index) => ({
-          label: t((_replay && REPLAY_LEGEND_LABELS[kind]) || label, {
-            hours: formatNumber(recentMs / 3_600_000),
-          }),
+          label: filling[kind]
+            ? t(filling[kind], { hours: held })
+            : t((_replay && REPLAY_LEGEND_LABELS[kind]) || label, {
+                hours: formatNumber(heldHours(recentMs)),
+              }),
           // Swatch strength follows the map; the normal row is an outline.
           color: SHARE_SWATCH[kind],
           pattern:
@@ -1667,7 +1696,10 @@ export function createGnssIntegrityLayer({
               'Position clusters cannot be checked on live data: the feed has no altitude. Not the same as clear.',
             ),
             t('Regional sample · 250 nm radius · last {hours} h', {
-              hours: formatNumber(provenance.window.minutes / 60, HOURS_FORMAT),
+              hours: formatNumber(
+                heldHours(provenance.window.minutes * 60_000),
+                HOURS_FORMAT,
+              ),
             }),
             ...(_windowState?.filling
               ? [
@@ -1745,7 +1777,14 @@ export function createGnssIntegrityLayer({
           ? view.map((entry) => kindOf(entry, byId.get(entry.id)))
           : _cells.map((cell) => kindOf(undefined, cell));
         return RECENCY_LEGEND.map((row, index) => ({
-          label: t(row.label, { hours: formatNumber(recentMs / 3_600_000) }),
+          label:
+            stillFilling() && FILLING_RECENCY_LABELS[row.kind]
+              ? t(FILLING_RECENCY_LABELS[row.kind], {
+                  hours: formatNumber(
+                    heldHours(provenance.window.minutes * 60_000),
+                  ),
+                })
+              : t(row.label, { hours: formatNumber(heldHours(recentMs)) }),
           color: row.color,
           pattern: row.pattern,
           count: kinds.filter((kind) => kind === row.kind).length,
@@ -1807,7 +1846,10 @@ export function createGnssIntegrityLayer({
           indicatorInfo() +
           ' · ' +
           t('Regional sample · 250 nm radius · last {hours} h', {
-            hours: formatNumber(provenance.window.minutes / 60, HOURS_FORMAT),
+            hours: formatNumber(
+              heldHours(provenance.window.minutes * 60_000),
+              HOURS_FORMAT,
+            ),
           }) +
           // A window that is not full yet must not read as a full one.
           (_windowState?.filling

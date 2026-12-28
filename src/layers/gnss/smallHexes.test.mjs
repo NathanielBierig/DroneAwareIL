@@ -153,3 +153,21 @@ test('the map note names only the time the window holds (issue 118)', async () =
     globalThis.window = real;
   }
 });
+
+test('the row and its key name the hours held while the window fills (issue 129)', async () => {
+  const words = async (window) => {
+    const s = setup(window);
+    await s.layer.update();
+    const { info, legend } = s.layer.getRowControls();
+    s.end();
+    return [info, ...legend.map((row) => row.label)].join(' | ');
+  };
+  const filling = await words({ filling: true, filledMs: HOUR / 2 });
+  assert.match(filling, /250 nm radius · last 0\.5 h/);
+  assert.match(filling, /no indicators in 0\.5 h/);
+  assert.match(filling, /Last 0\.5 h: high/);
+  assert.doesNotMatch(filling, /\b24 h\b|Last 3 h/);
+  const full = await words({ filling: false, filledMs: 24 * HOUR });
+  assert.match(full, /Last 3 h: high/);
+  assert.match(full, /no indicators in 24 h/);
+});
