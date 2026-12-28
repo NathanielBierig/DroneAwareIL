@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createApplicationDroneAirspace } from './droneAirspace.js';
-import { BRIEF_AT_EVENT } from '../../regionSidebar/briefAt.js';
+import { BRIEF_AT_EVENT, GO_TO_EVENT } from '../../regionSidebar/briefAt.js';
 import { fromDegrees } from '../../geo/ellipsoid.js';
 import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
 
@@ -82,7 +82,18 @@ function setup(t, { phone = true } = {}) {
     win.dispatchEvent(new Event('resize'));
     t.mock.timers.tick(500);
   };
+  const search = (lat, lon) =>
+    win.dispatchEvent(new CustomEvent(GO_TO_EVENT, { detail: { lat, lon } }));
+  /** The resize event alone; the layout may follow it. */
+  const resize = (width) => {
+    win.innerWidth = width;
+    win.dispatchEvent(new Event('resize'));
+  };
   return {
+    search,
+    resize,
+    canvas,
+    tick: (ms) => t.mock.timers.tick(ms),
     layer,
     viewer,
     note,
@@ -145,4 +156,34 @@ test('the warning is existing wording, hidden at first, and the first-visit hint
     read('../../ui/styles/calm.css'),
     /body:has\(#zones-note\) #zones-note:not\(\[hidden\]\) \{\s*display: block;/,
   );
+});
+
+test('a searched place is brought back into view too', (t) => {
+  const h = setup(t);
+  h.search(...FAR_EAST);
+  const flown = h.flights.length;
+  h.turn(390, 844);
+  assert.equal(h.flights.length, flown + 1);
+});
+
+test('the layout is read after it settles, and a camera rest mid-turn is ignored', (t) => {
+  const h = setup(t);
+  h.tap(...FAR_EAST);
+  h.resize(390);
+  // The map takes its new size after the resize event.
+  Object.assign(h.canvas, { clientWidth: 390, clientHeight: 844 });
+  h.rest(); // the spot does not show now, but nobody moved the map
+  h.tick(499);
+  assert.equal(h.flights.length, 0);
+  h.tick(1);
+  assert.equal(h.flights.length, 1);
+});
+
+test('a browser bar changing only the height never moves the map', (t) => {
+  const h = setup(t);
+  h.tap(...FAR_EAST);
+  Object.assign(h.canvas, { clientWidth: 390 });
+  h.resize(844);
+  h.tick(500);
+  assert.equal(h.flights.length, 0);
 });
