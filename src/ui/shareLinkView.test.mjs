@@ -126,7 +126,7 @@ test('a spot from a link does not mark the first-visit card as read', () => {
   window.dispatchEvent(
     new CustomEvent(BRIEF_AT_EVENT, { detail: { ...SPOT, fromLink: true } }),
   );
-  assert.equal(document.getElementById('intro-layer'), null);
+  assert.ok(!document.getElementById('intro-layer'));
   assert.equal(stored.size, 0);
   unbind();
 });
@@ -154,7 +154,7 @@ test('a shared spot sent before the card opens keeps it closed, unread', async (
   );
   document.getElementById('loading-screen').classList.add('hidden');
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(document.getElementById('intro-layer'), null);
+  assert.ok(!document.getElementById('intro-layer'));
   assert.equal(stored.size, 0);
   unbind();
 });
