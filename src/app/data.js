@@ -1,5 +1,8 @@
 import { LayerLifecycle } from '../data/lifecycle.js';
-import { BLOCKED_LAYER_IDS, VISIBLE_LAYER_IDS } from '../config/visibleLayers.js';
+import {
+  BLOCKED_LAYER_IDS,
+  VISIBLE_LAYER_IDS,
+} from '../config/visibleLayers.js';
 import { LayerPresentation } from './layerPresentation.js';
 import { createCyberSonarScene } from '../cyberSonarScene.js';
 import { panelAwareVisibility } from './embed.js';
