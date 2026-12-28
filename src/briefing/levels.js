@@ -2,7 +2,7 @@
 // small underneath. Words are relative to the chosen aircraft class (a wind that
 // is LOW for a large UAV is HIGH for an FPV drone). A missing reading is
 // NO DATA, never LOW or GOOD. Pure: no DOM.
-import { BRIEFING_RULES, gnssPeriod } from './engine.js';
+import { BRIEFING_RULES, gnssPeriod, gnssUnseenText } from './engine.js';
 import { GNSS_RECENT_MS } from '../layers/gnss/look.js';
 import { agoText } from '../layers/gnss/explain.js';
 import { isolate, msg, t } from './i18nText.js';
@@ -156,6 +156,7 @@ const gnssLines = (g) => {
       ? t('Share over {period}: {percent}% (one aircraft discounted)', share)
       : t('24 h share {percent}% (one aircraft discounted)', share),
     recencyLine(g),
+    gnssUnseenText(g),
     notDiagnosis(),
   ].filter(Boolean);
 };

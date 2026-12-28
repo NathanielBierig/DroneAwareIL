@@ -202,6 +202,20 @@ export function gnssPeriod(gnss, atMostMs = Infinity) {
 }
 
 /**
+ * "No aircraft seen here in the last 6 h.", or null when one was seen in the
+ * last GNSS_RECENT_MS (issue 137). A fresh feed can still hold only old
+ * aircraft for a spot. It says "seen", never "no signal": a missing report says
+ * nothing about the GNSS signal. It does not change the verdict.
+ */
+export function gnssUnseenText(gnss) {
+  const ms = gnss?.observedAgoMs;
+  if (!(gnss?.aircraft > 0) || !(ms >= GNSS_RECENT_MS)) return null;
+  return t('No aircraft seen here in the last {hours} h.', {
+    hours: Math.floor(ms / HOUR_MS),
+  });
+}
+
+/**
  * A clean GNSS reading too old to say anything about now is missing data, not
  * an OK: "counts now" is judged on the last GNSS_RECENT_MS, so an answer older
  * than that (or of unknown age) never gives OK. Older flags still count.
@@ -995,6 +1009,8 @@ export function assessBriefing({
   // What was needed and could not be checked: while any of it stands, the page
   // never says "No problems found". It does not change the verdict.
   const unchecked = [...forecast.missing];
+  const unseen = gnssMissing ? null : gnssUnseenText(gnss);
+  if (unseen) unchecked.unshift(unseen);
   if (gnss?.filling)
     unchecked.push(
       `${t('Window still filling: {have} of {total} h', {
@@ -1058,6 +1074,7 @@ export function assessBriefing({
               thin: reasons.some((r) => r.id === 'gnss-sparse'),
               look: gnss.look ?? null,
               flaggedAgoMs: gnss.flaggedAgoMs,
+              observedAgoMs: gnss.observedAgoMs,
               filling: gnss.filling === true,
               filledMs: gnss.filledMs,
             }

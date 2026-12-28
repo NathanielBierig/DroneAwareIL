@@ -259,3 +259,33 @@ test('old GNSS data is called old, never an unavailable feed or no aircraft', ()
   assert.doesNotMatch(html, /feed is unavailable|No aircraft data/);
   assert.equal(tile(b, 'gnss').detail, 'feed 240 min old');
 });
+
+test('a spot with no aircraft for hours says so and keeps its verdict (issue 137)', () => {
+  const at = (observedAgoMs, over = {}) =>
+    run({ gnss: gnss({ observedAgoMs, ...over }) });
+  const line = /No aircraft seen here in the last 6 h\./;
+
+  const old = at(6.4 * HOUR);
+  assert.equal(old.verdict, 'GO');
+  assert.match(page(old), line);
+  assert.doesNotMatch(page(old), /No problems found/);
+  assert.doesNotMatch(page(old), /no signal/i);
+  assert.ok(conditionTiles(old)[0].lines.some((l) => line.test(l)));
+
+  // Seen recently, or an answer without the time: no extra line.
+  for (const ago of [0, 3 * HOUR - 1, null, undefined]) {
+    const brief = at(ago);
+    assert.equal(brief.verdict, 'GO');
+    assert.doesNotMatch(page(brief), /No aircraft seen/);
+    assert.match(page(brief), /No problems found/);
+  }
+  assert.match(page(at(3 * HOUR)), /No aircraft seen here in the last 3 h\./);
+
+  // Under another warning the GNSS tile still names it.
+  const windy = run({
+    gnss: gnss({ observedAgoMs: 6.4 * HOUR }),
+    weather: metar({ windKt: 16 }),
+  });
+  assert.equal(windy.verdict, 'CAUTION');
+  assert.match(page(windy), line);
+});
