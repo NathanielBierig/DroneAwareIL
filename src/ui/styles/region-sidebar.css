@@ -465,6 +465,12 @@ body.region-sidebar-collapsed #region-sidebar {
   body.mobile-shell .replay-banner {
     right: calc(var(--region-sheet-side-width) + 24px);
   }
+  /* During a replay the status chip is centred under the banner, over the
+     map: the sheet cannot take it (issue 108). */
+  body.mobile-shell:has(#replay-banner:not([hidden])) #global-loading-status {
+    left: calc((100% - var(--region-sheet-side-width) - 14px) / 2);
+    max-width: calc(100% - var(--region-sheet-side-width) - 34px);
+  }
   body.mobile-shell .gnss-note,
   body.mobile-shell[data-mobile-sheet] .gnss-note {
     right: auto;

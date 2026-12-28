@@ -125,21 +125,31 @@ body:not(.mobile-shell):not(.ui-clean-view)
   right: auto !important;
 }
 
-/* While a recorded day is on screen the status chip never starts above where
-   its banner ends (issue 108). The first value of each max() is the chip's
-   usual place (status.css, desktop-dock.css), so it only moves down. */
-body:not(.mobile-shell):has(#replay-banner:not([hidden]))
-  #global-loading-status {
-  top: max(74px, var(--replay-banner-space, 74px));
+/* Where the status chip stands while a recorded day is on screen (issue 108):
+   under the banner on a phone; on a computer in its usual place (status.css,
+   desktop-dock.css) unless the banner reaches it. The tapped spot's card
+   starts one chip height lower, so neither covers the other. */
+body:has(#replay-banner:not([hidden])) {
+  --replay-notice-top: var(
+    --replay-banner-space,
+    calc(var(--mobile-top-strip, 40px) + 64px + env(safe-area-inset-top, 0px))
+  );
+  --replay-notice-room: 34px;
+}
+body:not(.mobile-shell):has(#replay-banner:not([hidden])) {
+  --replay-notice-top: max(74px, var(--replay-banner-space, 74px));
 }
 @media (max-width: 1179px) {
-  body:not(.mobile-shell):has(#replay-banner:not([hidden]))
-    #global-loading-status {
-    top: max(
+  body:not(.mobile-shell):has(#replay-banner:not([hidden])) {
+    --replay-notice-top: max(
       calc(clamp(86px, 9.55vh, 108px) + 42px),
       var(--replay-banner-space, 0px)
     );
   }
+}
+body:not(.mobile-shell):has(#replay-banner:not([hidden]))
+  #global-loading-status {
+  top: var(--replay-notice-top);
 }
 
 /*
@@ -538,15 +548,27 @@ body.mobile-shell .side-replay-menu {
 body.mobile-shell .side-cards {
   top: calc(var(--mobile-top-strip, 40px) + env(safe-area-inset-top, 0px));
 }
-/* A recorded day's banner can wrap to a few lines: the cards start under it,
-   on desktop and phone, so a card never hides that the map shows a recorded
-   day. `--replay-banner-space` is where the banner ends, measured by
+/* A recorded day's banner can wrap to a few lines: the cards start under it
+   and under the status chip's place, on desktop and phone, so a card never
+   hides that the map shows a recorded day, or a failed feed.
+   `--replay-banner-space` is where the banner ends, measured by
    ui/replayBanner.js. */
 body:has(#replay-banner:not([hidden])) .side-cards:not([data-place='low']) {
-  top: var(
-    --replay-banner-space,
-    calc(var(--mobile-top-strip, 40px) + 64px + env(safe-area-inset-top, 0px))
+  top: calc(var(--replay-notice-top) + var(--replay-notice-room));
+}
+/* A card at the bottom of the map grows upward, so during a replay it stops
+   short of the chip's place and scrolls instead. */
+body:has(#replay-banner:not([hidden])) .side-cards[data-place='low'] .side-card {
+  max-height: min(
+    45vh,
+    calc(
+      100dvh - var(--replay-notice-top) - var(--replay-notice-room) -
+        var(--replay-low-bottom, 96px)
+    )
   );
+}
+body.mobile-shell:has(#replay-banner:not([hidden])) {
+  --replay-low-bottom: calc(var(--mobile-map-bottom, 80px) + 38px);
 }
 
 /* Phone: a card means the map was already clicked, so the hint has done its
