@@ -24,6 +24,7 @@ const row = {
 };
 
 function setup({ source, camera, canvas } = {}) {
+  const cards = [];
   const viewer = { scene: { pick: () => null } };
   if (canvas) viewer.canvas = viewer.scene.canvas = canvas;
   const { draw } = bindFakeDraw(viewer, camera ? { camera } : {});
@@ -39,7 +40,11 @@ function setup({ source, camera, canvas } = {}) {
         return [row];
       },
     },
-    overlayHost: { setEntries() {}, setVisible() {}, clearSource() {} },
+    overlayHost: {
+      setEntries: (id, entries) => cards.push(entries.length),
+      setVisible() {},
+      clearSource() {},
+    },
     inputFor: () => ({
       onClick(fn) {
         handler = fn;
@@ -62,7 +67,17 @@ function setup({ source, camera, canvas } = {}) {
     });
   const items = (suffix) =>
     [...draw.sets.values()].find((s) => s.spec.id.endsWith(suffix));
-  return { layer, viewer, feed, spots, states, tap, items };
+  return {
+    layer,
+    viewer,
+    feed,
+    spots,
+    states,
+    cards,
+    tap,
+    items,
+    click: (event) => handler(event),
+  };
 }
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
@@ -294,4 +309,62 @@ test('the layer tells its listener each time the camera comes to rest', () => {
   h.layer.onViewSettled(() => (settled += 1));
   for (const listener of h.listeners) listener();
   assert.equal(settled, 1);
+});
+
+test('retries go through the manager, so the layer row hears of the recovery', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = setup();
+  const manager = managed(h);
+  const seen = [];
+  manager.subscribe((change) => seen.push(change.type));
+  await manager.setEnabled('drone-airspace', true, { origin: 'user' });
+  h.feed.fail = false;
+  await wait(t, 2_000);
+  assert.ok(seen.includes('refresh'));
+  await manager.destroyAll();
+});
+
+test('a retry the manager refuses is tried again later', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = setup();
+  let asked = 0;
+  h.layer.attachDataManager({
+    viewer: h.viewer,
+    refreshLayer: async () => {
+      asked += 1;
+      return false;
+    },
+  });
+  h.layer.init(h.viewer);
+  h.layer.enable();
+  await h.layer.update();
+  await wait(t, 2_000);
+  await wait(t, 4_000);
+  assert.equal(asked, 2);
+  h.layer.destroy();
+});
+
+test('a click on a zone shape of a switched-off layer only briefs the spot', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = setup();
+  h.layer.init(h.viewer);
+  h.layer.enable();
+  h.feed.fail = false;
+  await h.layer.update();
+  const fills = h.items(':fills');
+  const hit = {
+    set: fills.spec.id,
+    id: 'drone-airspace:aip:1:0',
+    surface: false,
+  };
+  h.layer.disable();
+  const published = h.cards.length;
+  h.click({
+    topHit: hit,
+    drawHit: hit,
+    ground: () => fromDegrees(34.8, 31.2, 0),
+  });
+  assert.equal(h.spots.length, 1);
+  assert.equal(h.cards.length, published, 'no zone card');
+  h.layer.destroy();
 });
