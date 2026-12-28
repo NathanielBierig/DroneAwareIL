@@ -79,7 +79,10 @@ const notDiagnosis = () => t('Interference indicators, not a diagnosis.');
 /** While the window holds under 3 hours, "Last 3 h" would not be true (issue 118). */
 function earlyRecencyLine(g) {
   const period = gnssPeriod(g);
-  if (g.look === 'normal') return t('Last {period}: not flagged', { period });
+  // Flagged earlier too: there is no "earlier" span to name yet, and the
+  // tile's "flagged ... ago" already says when.
+  if (['normal', 'earlier-unseen', 'earlier-cleared'].includes(g.look))
+    return t('Last {period}: not flagged', { period });
   if (g.look !== 'recent') return null;
   if (g.level === 'high')
     return t('Last {period}: high indicators', { period });
@@ -91,7 +94,9 @@ function earlyRecencyLine(g) {
 
 /** The last 3 hours against the rest of the 24. Says only what the server sent. */
 function recencyLine(g) {
-  if (g.filling && !(g.filledMs >= GNSS_RECENT_MS)) {
+  // Until a tenth of an hour past the recent span, "earlier" would name no
+  // earlier time at all (issue 129).
+  if (g.filling && !(g.filledMs >= GNSS_RECENT_MS + 360_000)) {
     const early = earlyRecencyLine(g);
     if (early) return early;
   }
@@ -102,13 +107,23 @@ function recencyLine(g) {
       if (g.level === 'low') return t('Last 3 h: low indicators');
       return t('Last 3 h: flagged');
     case 'earlier-unseen':
-      return t(
-        'Last 3 h: not flagged. Earlier in 24 h: flagged, no aircraft since',
-      );
+      return g.filling
+        ? t(
+            'Last 3 h: not flagged. Earlier in {period}: flagged, no aircraft since',
+            { period: gnssPeriod(g) },
+          )
+        : t(
+            'Last 3 h: not flagged. Earlier in 24 h: flagged, no aircraft since',
+          );
     case 'earlier-cleared':
-      return t(
-        'Last 3 h: not flagged. Earlier in 24 h: flagged, normal reports since',
-      );
+      return g.filling
+        ? t(
+            'Last 3 h: not flagged. Earlier in {period}: flagged, normal reports since',
+            { period: gnssPeriod(g) },
+          )
+        : t(
+            'Last 3 h: not flagged. Earlier in 24 h: flagged, normal reports since',
+          );
     case 'normal':
       return g.filling
         ? t('Last 3 h: not flagged. Earlier in {period}: not flagged', {
