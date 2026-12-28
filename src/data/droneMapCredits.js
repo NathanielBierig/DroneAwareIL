@@ -25,6 +25,11 @@ const OPEN_DATA = [
     new URL('../briefing/searchPlaces.js', import.meta.url),
   ],
   [
+    msg('place search list'),
+    null,
+    new URL('./places/osmPlaces.json', import.meta.url),
+  ],
+  [
     msg('OpenStreetMap places and roads'),
     null,
     new URL('./basemap/osmDetail.json', import.meta.url),

@@ -62,9 +62,9 @@
       <form id="controls" class="controls" novalidate>
               <label class="place-search">
                 <span data-i18n>Search a place</span>
-                <input id="place-search" type="search" list="place-search-list" placeholder="Type a town or city" data-i18n-placeholder autocomplete="off" spellcheck="false" />
+                <input id="place-search" type="search" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="place-search-list" enterkeyhint="search" placeholder="Type a town or city" data-i18n-placeholder autocomplete="off" spellcheck="false" />
               </label>
-              <datalist id="place-search-list"></datalist>
+              <ul id="place-search-list" class="place-search-list" role="listbox" aria-label="Search a place" data-i18n-aria-label hidden></ul>
               <p id="place-search-note" class="place-search-note" role="status" hidden></p>
               <label>
                 <span data-i18n>Place</span>

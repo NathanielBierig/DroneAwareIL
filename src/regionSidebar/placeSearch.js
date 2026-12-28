@@ -1,20 +1,13 @@
 // The sidebar's place search: type a town or pick one from the list, and the
 // map goes there like a click would (reticle, fly-over, briefing).
-import { SEARCH_PLACES, findSearchPlace } from '../briefing/searchPlaces.js';
+import {
+  findSearchPlace,
+  nearestTown,
+  suggestPlaces,
+} from '../briefing/searchPlaces.js';
 import { BRIEF_AT_EVENT, GO_TO_EVENT } from './briefAt.js';
 import { placeName } from '../briefing/places.js';
 import { onLocaleChange, t } from '../i18n/index.js';
-
-/** Fill a <datalist> with the searchable places. */
-export function fillPlaceList(datalist, doc) {
-  datalist.replaceChildren(
-    ...SEARCH_PLACES.map((place) => {
-      const option = doc.createElement('option');
-      option.value = placeName(place);
-      return option;
-    }),
-  );
-}
 
 /** Characters of the typed text shown back in the note. */
 const NOTE_NAME_MAX = 60;
@@ -23,6 +16,8 @@ const NOTE_NAME_MAX = 60;
 function missNote(text) {
   const typed = String(text ?? '').trim();
   if (!typed) return t('Type a town or city, or click the map.');
+  if (suggestPlaces(typed, 2).length > 1)
+    return t('Several places match. Pick one from the list.');
   // By character, not code unit, so a cut never splits an emoji.
   const chars = Array.from(typed);
   const name =
@@ -45,6 +40,11 @@ function missNote(text) {
 export function goToPlace(win, text) {
   const place = findSearchPlace(text);
   if (!place) return { error: missNote(text) };
+  showPlace(win, place);
+  return { place };
+}
+
+function showPlace(win, place) {
   const detail = { lat: place.lat, lon: place.lon, name: place.name };
   win.dispatchEvent(new CustomEvent(GO_TO_EVENT, { detail }));
   win.dispatchEvent(
@@ -52,18 +52,43 @@ export function goToPlace(win, text) {
       detail: { lat: place.lat, lon: place.lon },
     }),
   );
-  return { place };
 }
 
 /**
- * Wire the search box. Picking from the list, pressing Enter, or leaving the
- * box after typing a name all go there; a text that is not a place says so
- * under the box and goes nowhere.
+ * The rows under the box: the place's name, and the nearest town when another
+ * row has the same name.
+ */
+function fillSuggestions(list, doc, places, pick) {
+  const names = places.map(placeName);
+  list.replaceChildren(
+    ...places.map((place, i) => {
+      const row = doc.createElement('li');
+      row.id = `place-option-${i}`;
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', 'false');
+      const twin = names.some((name, n) => n !== i && name === names[i]);
+      row.textContent = twin
+        ? t('{name}, near {town}', {
+            name: names[i],
+            town: placeName(nearestTown(place)),
+          })
+        : names[i];
+      // Keep the focus in the box, so leaving it does not search half a word.
+      row.addEventListener('mousedown', (event) => event.preventDefault());
+      row.addEventListener('click', () => pick(place));
+      return row;
+    }),
+  );
+}
+
+/**
+ * Wire the search box. Suggestions open under it while typing; picking one,
+ * pressing Enter, or leaving the box after typing a name all go there. A text
+ * that is not one place says so under the box and goes nowhere.
  * @param {{win: EventTarget, doc: Document, input: HTMLInputElement,
- *   list: HTMLDataListElement, note: HTMLElement}} els
+ *   list: HTMLElement, note: HTMLElement}} els
  */
 export function bindPlaceSearch({ win, doc, input, list, note }) {
-  fillPlaceList(list, doc);
   // The place just gone to, until the person edits or re-enters the box. Enter
   // is followed by a `change` when the box loses focus; without this the same
   // search would brief twice (two calls to the rate-limited weather sources).
@@ -71,44 +96,92 @@ export function bindPlaceSearch({ win, doc, input, list, note }) {
   // What the note and the box show now, so a language switch can word it again.
   let missed = null;
   let shown = null;
+  let offered = [];
+  let active = -1;
+
+  const mark = (next) => {
+    list.children[active]?.setAttribute('aria-selected', 'false');
+    active = next;
+    list.children[active]?.setAttribute('aria-selected', 'true');
+    list.children[active]?.scrollIntoView?.({ block: 'nearest' });
+    if (active < 0) input.removeAttribute('aria-activedescendant');
+    else input.setAttribute('aria-activedescendant', `place-option-${active}`);
+  };
+  const offer = (places) => {
+    offered = places;
+    fillSuggestions(list, doc, places, pick);
+    list.hidden = places.length === 0;
+    input.setAttribute('aria-expanded', String(!list.hidden));
+    mark(-1);
+  };
+  const arrive = (place) => {
+    last = place.id;
+    note.hidden = true;
+    note.textContent = '';
+    input.value = placeName(place);
+    shown = { place, text: input.value };
+    offer([]);
+  };
+  function pick(place) {
+    showPlace(win, place);
+    arrive(place);
+  }
   onLocaleChange(() => {
-    fillPlaceList(list, doc);
     if (shown && input.value === shown.text) {
       shown.text = placeName(shown.place);
       input.value = shown.text;
     }
+    if (offered.length) offer(offered);
     if (!note.hidden) note.textContent = missNote(missed);
   });
   const run = () => {
-    const known = findSearchPlace(input.value);
-    if (known && known.id === last) return;
-    const result = goToPlace(win, input.value);
-    last = result.place?.id ?? null;
-    note.hidden = !result.error;
-    note.textContent = result.error ?? '';
-    if (result.error) missed = input.value;
-    if (result.place) {
-      input.value = placeName(result.place);
-      shown = { place: result.place, text: input.value };
+    // The box still shows the place gone to: a shared name must not ask again.
+    if (last && shown && input.value === shown.text) return;
+    const known =
+      shown && input.value === shown.text
+        ? shown.place
+        : findSearchPlace(input.value);
+    if (known) {
+      if (known.id === last) offer([]);
+      else pick(known);
+      return;
     }
+    last = null;
+    missed = input.value;
+    note.textContent = missNote(missed);
+    note.hidden = false;
   };
   input.addEventListener('focus', () => {
     last = null;
   });
+  input.addEventListener('blur', () => offer([]));
   input.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
-    event.preventDefault(); // Enter must not submit the briefing form with stale coordinates
-    run();
+    if (event.isComposing) return;
+    if (event.key === 'Enter') {
+      event.preventDefault(); // Enter must not submit the briefing form with stale coordinates
+      if (offered[active]) pick(offered[active]);
+      else run();
+    } else if (event.key === 'Escape' && offered.length) {
+      event.preventDefault();
+      event.stopPropagation(); // the list closes first, not a card on the map
+      offer([]);
+    } else if (
+      (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+      offered.length
+    ) {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const n = offered.length;
+      mark(active < 0 ? (step > 0 ? 0 : n - 1) : (active + step + n) % n);
+    }
   });
   input.addEventListener('change', () => {
     if (input.value.trim()) run();
   });
-  // Choosing an entry from the list fires `input` with no typing behind it.
-  input.addEventListener('input', (event) => {
-    const typing =
-      event.inputType && event.inputType !== 'insertReplacementText';
-    if (typing) last = null;
-    if (!typing && findSearchPlace(input.value)) run();
-    else if (note.hidden === false) note.hidden = true;
+  input.addEventListener('input', () => {
+    last = null;
+    shown = null;
+    note.hidden = true;
+    offer(suggestPlaces(input.value));
   });
 }

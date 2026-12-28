@@ -1353,6 +1353,8 @@
   "No zone drawn here in our data. Our zone data is incomplete, so this is not the same as clear.": "בנתונים שלנו לא מצויר כאן אזור. נתוני האזורים שלנו חלקיים, ולכן זה לא אותו דבר כמו פנוי.",
   "Community and indicative data, not for flight planning. Check the official sources before any flight.": "נתוני קהילה ונתונים משוערים, לא לתכנון טיסה. יש לבדוק את המקורות הרשמיים לפני כל טיסה.",
   "No place called \"{name}\" in the list. Pick one from the list, or click the map.": "אין ברשימה מקום בשם \"{name}\". יש לבחור מהרשימה, או ללחוץ על המפה.",
+  "Several places match. Pick one from the list.": "כמה מקומות מתאימים. בחרו אחד מהרשימה.",
+  "{name}, near {town}": "{name}, ליד {town}",
   "Type a town or city, or click the map.": "יש להקליד יישוב או עיר, או ללחוץ על המפה.",
   "Conditions and briefing": "תנאים ותדריך",
   "Drone airspace awareness": "מידע על המרחב האווירי לרחפנים",

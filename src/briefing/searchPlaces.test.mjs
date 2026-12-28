@@ -3,20 +3,30 @@ import test from 'node:test';
 import { inRegion } from '../config/region.js';
 import { MILITARY } from '../maps/outlineBasemap/select.js';
 import { PLACES } from './places.js';
-import { SEARCH_PLACES, findSearchPlace, normalizeSearch } from './searchPlaces.js';
+import {
+  ALL_PLACES,
+  SEARCH_PLACES,
+  findSearchPlace,
+  nearestTown,
+  normalizeSearch,
+  suggestPlaces,
+} from './searchPlaces.js';
+import { inZoneDataCoverage } from './zoneInfo.js';
 
-test('the search list is more than the 7 quick choices but not many: 30 to 50 places', () => {
-  assert.ok(SEARCH_PLACES.length > PLACES.length);
-  assert.ok(SEARCH_PLACES.length >= 30 && SEARCH_PLACES.length <= 50, `${SEARCH_PLACES.length} places`);
+test('the search knows every town and village, not only the big cities', () => {
+  assert.ok(ALL_PLACES.length > 1900, `${ALL_PLACES.length} places`);
+  assert.deepEqual(ALL_PLACES.slice(0, SEARCH_PLACES.length), SEARCH_PLACES);
 });
 
-test('every place is inside the coverage region, with a unique id and name, and no military-sounding name', () => {
+test('every place is inside the coverage region, with a unique id, and no military-sounding name', () => {
   const ids = new Set();
   const names = new Set();
-  for (const place of SEARCH_PLACES) {
+  for (const place of ALL_PLACES) {
     assert.ok(inRegion(place.lat, place.lon), `${place.name} is outside the region`);
     assert.ok(!ids.has(place.id), `duplicate id ${place.id}`);
-    assert.ok(!names.has(place.name), `duplicate name ${place.name}`);
+    if (SEARCH_PLACES.includes(place))
+      assert.ok(!names.has(place.name), `duplicate name ${place.name}`);
+    else assert.ok(inZoneDataCoverage(place.lat, place.lon), place.name);
     ids.add(place.id);
     names.add(place.name);
     assert.ok(!MILITARY.test(place.name), `${place.name} sounds military`);
@@ -48,4 +58,35 @@ test('a prefix that fits exactly one place finds it; an ambiguous or unknown tex
   assert.equal(findSearchPlace(''), null);
   assert.equal(findSearchPlace('x'), null, 'one letter is not a search');
   assert.equal(findSearchPlace(undefined), null);
+});
+
+test('smaller towns and villages are found in both languages and common spellings', () => {
+  for (const [name, ...texts] of [
+    ['Ramat Gan', 'ramat gan', 'רמת גן'],
+    ['Bnei Brak', 'Bnei Brak', 'בני ברק'],
+    ['Kiryat Gat', 'Qiryat Gat', 'קרית גת', 'קריית גת'],
+    ['Umm al-Fahm', 'umm el fahm', 'אום אל פחם'],
+    ['Zikhron Yaakov', 'zichron yaakov', 'zichron', 'זכרון יעקב'],
+    ['Sde Boker', 'sede boker', 'שדה בוקר'],
+    ['Netiv HaGdud', 'נתיב הגדוד'],
+  ])
+    for (const text of texts)
+      assert.equal(findSearchPlace(text)?.name, name, text);
+});
+
+test('two places of one name are both offered and never chosen between', () => {
+  assert.equal(findSearchPlace('Arraba'), null);
+  const twins = suggestPlaces('Arraba').filter((p) => p.name === 'Arraba');
+  assert.equal(twins.length, 2);
+  assert.notEqual(nearestTown(twins[0]).name, nearestTown(twins[1]).name);
+});
+
+test('suggestions put the big towns first, and a typo is offered but not gone to', () => {
+  assert.equal(suggestPlaces('tel')[0].id, 'tel-aviv');
+  assert.equal(suggestPlaces('kir')[0].id, 'kiryat-shmona');
+  assert.ok(suggestPlaces('a'.repeat(5000)).length === 0);
+  assert.ok(suggestPlaces('ra').length <= 8);
+  assert.equal(findSearchPlace('bnai brak'), null);
+  assert.equal(suggestPlaces('bnai brak')[0].name, 'Bnei Brak');
+  assert.deepEqual(suggestPlaces('London'), []);
 });

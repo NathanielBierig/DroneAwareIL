@@ -1,7 +1,9 @@
+import osmPlaces from '../data/places/osmPlaces.json' with { type: 'json' };
+
 /**
- * Places the sidebar search knows: 40 civil cities and towns across Israel, the
- * West Bank and Gaza (owner decision 2026-11-29: more than the 7 quick choices,
- * not too many). Coordinates are the OpenStreetMap place nodes (ODbL, credit
+ * The hand-checked part of the sidebar search: 40 civil cities and towns across
+ * Israel, the West Bank and Gaza, with their common spellings. `ALL_PLACES`
+ * below adds every other town, village and hamlet (owner request 2026-12-28). Coordinates are the OpenStreetMap place nodes (ODbL, credit
  * "OpenStreetMap contributors", Geofabrik extract of 2026-11-28; docs/sources.md),
  * read by script, not typed from memory. Plain place names only.
  *
@@ -312,6 +314,22 @@ export const SEARCH_PLACES = Object.freeze(
   ].map((place) => Object.freeze(place)),
 );
 
+/** Every other city, town, village and hamlet, from OpenStreetMap place nodes. */
+const MORE_PLACES = osmPlaces.places.map(([name, he, lat, lon, kind, also]) =>
+  Object.freeze({
+    id: `osm-${lat}-${lon}`,
+    name,
+    ...(he && { he }),
+    lat,
+    lon,
+    kind,
+    also,
+  }),
+);
+
+/** All the search knows, the hand-checked towns first. */
+export const ALL_PLACES = Object.freeze([...SEARCH_PLACES, ...MORE_PLACES]);
+
 /**
  * Lower case, letters and digits only: "Be'er Sheva", "beer-sheva" and
  * "BEERSHEVA" all match. The modifier letters some keyboards type for an
@@ -322,40 +340,150 @@ export const normalizeSearch = (text) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]|[\u02b9\u02bb\u02bc]/gu, '');
 
+/**
+ * One spelling for the many ways a Hebrew or Arabic name is written: Kiryat and
+ * Qiryat, Kfar and Kefar, Tzur and Zur, Beit and Bet, קריית and קרית.
+ */
+export const soundKey = (text) =>
+  normalizeSearch(String(text ?? '').replace(/\bel(?=[\s-])/gi, 'al'))
+    .replace(/tz|ts/g, 'z')
+    .replace(/kh|ch/g, 'h')
+    .replace(/ck|q|c/g, 'k')
+    .replace(/th/g, 't')
+    .replace(/[vw]/g, 'b')
+    .replace(/ei|ey/g, 'e')
+    .replace(/y/g, 'i')
+    .replace(/oo|ou/g, 'u')
+    .replace(/(?<=.)e/g, '')
+    .replace(/(\p{L})\1+/gu, '$1')
+    .replace(/(?<=..)h$/, '');
+
+/** Each place with its spellings made ready once, on the first search. */
+let index = null;
+const searchIndex = () =>
+  (index ??= ALL_PLACES.map((place, rank) => {
+    const shown = [place.name, place.he, ...(place.aka ?? [])].filter(Boolean);
+    const all = [...shown, ...(place.also ?? [])];
+    return {
+      place,
+      rank,
+      starts: shown.map(normalizeSearch),
+      exact: new Set([place.id.replace(/-/g, ''), ...all.map(normalizeSearch)]),
+      sounds: [...new Set(all.map(soundKey))],
+      words: all.flatMap((name) =>
+        name
+          .split(/[\s\u05be-]+/)
+          .slice(1)
+          .map(soundKey),
+      ),
+    };
+  }));
+
+const only = (found) => (found.length === 1 ? found[0].place : null);
+const isHandChecked = (row) => row.rank < SEARCH_PLACES.length;
+
+/** The one place with this exact name, or null; a hand-checked town goes first. */
+function findByName(key) {
+  const found = searchIndex().filter((row) => row.exact.has(key));
+  return only(found.filter(isHandChecked)) ?? only(found);
+}
+
 /** "Haifa, Israel" or "חיפה ישראל": the country after a town's whole name. */
 const COUNTRY_AFTER = /[\s,]+(?:israel|ישראל)[\s.]*$/iu;
 
-const findByName = (key) =>
-  SEARCH_PLACES.find(
-    (place) =>
-      normalizeSearch(place.name) === key ||
-      normalizeSearch(place.he) === key ||
-      place.id.replace(/-/g, '') === key ||
-      [...(place.aka ?? []), ...(place.also ?? [])].some(
-        (other) => normalizeSearch(other) === key,
-      ),
-  );
-
 /**
  * The place a typed or picked text means, or null. An exact name or other
- * spelling wins, with or without "Israel" after it; otherwise a prefix that fits exactly one place. Never guesses
- * between several.
+ * spelling wins, with or without "Israel" after it; then a name that sounds the
+ * same; then the start of exactly one name, as written or as it sounds. Never guesses between several.
  * @param {string} text
  * @returns {{id: string, name: string, lat: number, lon: number}|null}
  */
 export function findSearchPlace(text) {
   const key = normalizeSearch(text);
-  if (key.length < 2) return null;
+  if (key.length < 2 || key.length > LONGEST) return null;
   const exact = findByName(key);
   if (exact) return exact;
   const raw = String(text);
   // A whole name only, never a part of one, and no other country's.
   if (COUNTRY_AFTER.test(raw))
     return findByName(normalizeSearch(raw.replace(COUNTRY_AFTER, ''))) ?? null;
-  const starts = SEARCH_PLACES.filter((place) =>
-    [place.name, place.he, ...(place.aka ?? [])].some(
-      (name) => name && normalizeSearch(name).startsWith(key),
-    ),
+  if (key.length < 3) return null;
+  const rows = searchIndex();
+  if (rows.some((row) => row.exact.has(key))) return null; // several share it
+  const sound = soundKey(text);
+  const alike =
+    sound.length > 2 ? rows.filter((row) => row.sounds.includes(sound)) : [];
+  if (alike.length) return only(alike);
+  if (key.length < 4) return null;
+  const starting = rows.filter((row) =>
+    row.starts.some((name) => name.startsWith(key)),
   );
-  return starts.length === 1 ? starts[0] : null;
+  if (starting.length) return only(starting);
+  if (sound.length < 4) return null;
+  return only(
+    rows.filter((row) => row.sounds.some((name) => name.startsWith(sound))),
+  );
+}
+
+/** Longer than any name: not a place, and not worth comparing. */
+const LONGEST = 60;
+
+/** Whether two words differ by at most one letter added, dropped or changed. */
+function oneLetterApart(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const rest = (word, from) => word.slice(from);
+  return (
+    rest(a, i + 1) === rest(b, i + 1) ||
+    rest(a, i + 1) === rest(b, i) ||
+    rest(a, i) === rest(b, i + 1)
+  );
+}
+
+/**
+ * Places to offer while someone types, best first: the exact name, then names
+ * that start with the text, then names with a word that does. When nothing
+ * fits, names one letter away ("Bnai Brak"): offered, never gone to.
+ * @param {string} text
+ * @param {number} [limit]
+ */
+export function suggestPlaces(text, limit = 8) {
+  const key = normalizeSearch(text);
+  if (key.length < 2 || key.length > LONGEST) return [];
+  const sound = soundKey(text);
+  const starts = (names, start) =>
+    start.length > 0 && names.some((name) => name.startsWith(start));
+  const score = (row) => {
+    if (row.exact.has(key)) return 0;
+    if (starts(row.starts, key)) return 1;
+    if (starts(row.sounds, sound)) return 2;
+    return starts(row.words, sound) ? 3 : null;
+  };
+  const hits = searchIndex()
+    .map((row) => ({ row, score: score(row) }))
+    .filter((hit) => hit.score !== null)
+    .sort((a, b) => a.score - b.score || a.row.rank - b.row.rank)
+    .map((hit) => hit.row);
+  const close =
+    hits.length || key.length < 6
+      ? hits
+      : searchIndex().filter((row) =>
+          [...row.starts, ...row.sounds].some(
+            (name) =>
+              oneLetterApart(name, key) ||
+              (sound.length > 4 && oneLetterApart(name, sound)),
+          ),
+        );
+  return close.slice(0, limit).map((row) => row.place);
+}
+
+/** The nearest bigger town, to tell two places of one name apart. */
+export function nearestTown(place) {
+  const squash = Math.cos((place.lat * Math.PI) / 180);
+  const far = (p) =>
+    Math.hypot(p.lat - place.lat, (p.lon - place.lon) * squash);
+  return ALL_PLACES.filter(
+    (p) => p !== place && !(p.kind > 1) && p.name !== place.name,
+  ).reduce((best, p) => (far(p) < far(best) ? p : best));
 }
