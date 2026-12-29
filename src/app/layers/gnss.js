@@ -1,4 +1,5 @@
 import { createGnssIntegrityLayer } from '../../layers/gnss/index.js';
+import { createReceiverMarkers } from '../../layers/gnss/receivers.js';
 import * as picking from '../../data/pickRegistry.js';
 import { sideCards } from '../../ui/sideCards.js';
 import { worldTimeFor } from '../../time/worldClock.js';
@@ -93,6 +94,27 @@ const loadAggregates = async () =>
     )
   ).default;
 
+/** Fixed ground receivers: yesterday's file live, a small pack for replays. */
+const RECEIVER_FEEDS = Object.freeze({
+  async loadLive() {
+    const response = await fetch('/api/ground-receivers', {
+      cache: 'no-store',
+    });
+    if (!response.ok) throw new Error(`receivers: HTTP ${response.status}`);
+    return response.json();
+  },
+  loadRecorded: async () =>
+    (
+      await importJson(
+        () =>
+          import('../../data/gnss-receivers/recorded.json', {
+            with: { type: 'json' },
+          }),
+        () => import('../../data/gnss-receivers/recorded.json'),
+      )
+    ).default,
+});
+
 /** Wire the adsb.lol GNSS navigation-integrity layer into the application catalog. */
 export function createApplicationGnssIntegrity(options) {
   const layer = createGnssIntegrityLayer({
@@ -106,6 +128,10 @@ export function createApplicationGnssIntegrity(options) {
     // A click on a purple hex shows a card explaining it (ticket 11), in
     // the side dock beside the layers panel (ticket 19).
     overlayHost: sideCards(),
+    receivers: createReceiverMarkers({
+      ...RECEIVER_FEEDS,
+      overlayHost: sideCards(),
+    }),
     picking,
     ...options,
     // The live view is the server's 24 hour window (ticket 9, 2026-12-10).

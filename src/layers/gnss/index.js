@@ -329,6 +329,8 @@ export function createGnssIntegrityLayer({
   overlayHost = null,
   inputFor = defaultInputFor,
   picking = null,
+  // Fixed ground receivers beside the hexes (receivers.js), or null.
+  receivers = null,
 } = {}) {
   if (typeof source?.getSnapshot !== 'function')
     throw new TypeError('GNSS integrity layer requires a snapshot source');
@@ -811,6 +813,7 @@ export function createGnssIntegrityLayer({
 
   function notifyReplay() {
     const state = replayState();
+    void receivers?.setReplay(state);
     for (const listener of _replayListeners) {
       try {
         listener(state);
@@ -1360,6 +1363,11 @@ export function createGnssIntegrityLayer({
     if (picking.clickCard?.(event)) return;
     const ground = event.ground?.();
     const at = ground ? toLonLatH(ground) : null;
+    if (receivers?.click(at, viewHeight(_viewer))) {
+      _hexCardAt = null;
+      showHexCard(null);
+      return;
+    }
     _hexCardAt = at;
     showHexCard(at ? hexCardAt(at.lat, at.lon) : null);
   }
@@ -1413,9 +1421,11 @@ export function createGnssIntegrityLayer({
         pickable: false,
         show: false,
       });
+      receivers?.init(viewer, `${prefix}:receivers`);
       _viewer = viewer;
       // The card holds translated words: word it again in a new language.
       _offLocale = onLocaleChange(() => {
+        receivers?.reword();
         if (_hexCardShown && _hexCardAt)
           showHexCard(hexCardAt(_hexCardAt.lat, _hexCardAt.lon));
       });
@@ -1435,6 +1445,7 @@ export function createGnssIntegrityLayer({
 
     enable() {
       _enabled = true;
+      receivers?.setOn(true);
       listenForClicks();
       // Cells left from before a long disable must not reappear past the window.
       if (_fills) {
@@ -1457,6 +1468,7 @@ export function createGnssIntegrityLayer({
       _request?.abort();
       _request = null;
       _enabled = false;
+      receivers?.setOn(false);
       stopListening();
       if (_fills) _fills.show = false;
       if (_markers) _markers.show = false;
@@ -1469,6 +1481,7 @@ export function createGnssIntegrityLayer({
       // Replay pauses the live feed: it is not asked, and nothing from it is
       // mixed into recorded cells.
       if (_replay) return true;
+      void receivers?.refresh();
       if (now() < _retryAt) {
         expire();
         scheduleRetry();
@@ -1615,6 +1628,7 @@ export function createGnssIntegrityLayer({
       _fills = null;
       _markers?.dispose();
       _markers = null;
+      receivers?.destroy();
       _unusual?.dispose();
       _unusual = null;
       _view = null;

@@ -1621,5 +1621,17 @@
   "in the repository, re-measured 2026-12-21.": "במאגר הקוד, נמדד מחדש ב-2026-12-21.",
   "{radius}nm region": "אזור ברדיוס {radius} מייל ימי",
   "{radius}nm regional fallback": "מקור חלופי, אזור ברדיוס {radius} מייל ימי",
-  "GRID {coordinates}": "{coordinates}"
+  "GRID {coordinates}": "{coordinates}",
+  "Metzoke Dragot, Dead Sea": "מצוקי דרגות, ים המלח",
+  "Mitzpe Ramon": "מצפה רמון",
+  "Haifa": "חיפה",
+  "Ground receiver, {place}: weak GPS signal": "מקלט קרקעי, {place}: אות GPS חלש",
+  "Ground receiver, {place}: usual GPS signal": "מקלט קרקעי, {place}: אות GPS רגיל",
+  "Ground receiver, {place}: no data": "מקלט קרקעי, {place}: אין נתונים",
+  "No file from this receiver for this day. Not the same as clear.": "אין קובץ מהמקלט הזה ליום הזה. אין פירוש הדבר שהאזור נקי.",
+  "No file from this receiver in the last 3 days. Not the same as clear.": "אין קובץ מהמקלט הזה ב-3 הימים האחרונים. אין פירוש הדבר שהאזור נקי.",
+  "{date}: weaker than usual in {weak} of {hours} hours ({when} UTC).": "{date}: חלש מהרגיל ב-{weak} מתוך {hours} שעות ({when} UTC).",
+  "{date}: no weak hour in {hours} hours of data. Not a clearance.": "{date}: אין שעה חלשה ב-{hours} שעות של נתונים. זה לא אישור שהאזור נקי.",
+  "Published once a day, so this is not live.": "מתפרסם פעם ביום, ולכן זה לא בזמן אמת.",
+  "One fixed antenna, not the area around it. An interference indicator, not a cause. Awareness only, not for flight decisions. Data: IGS.": "אנטנה קבועה אחת, לא האזור שסביבה. מדד הפרעה, לא סיבה. למודעות בלבד, לא להחלטות טיסה. נתונים: IGS."
 }
