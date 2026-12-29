@@ -8,9 +8,6 @@ export const SNAPS = Object.freeze(['peek', 'half', 'full']);
 export const PEEK_PX = 52;
 /** Map left visible above the sheet at full height (top buttons stay usable). */
 export const FULL_TOP_GAP_PX = 96;
-/** The same on a phone held sideways, where the sheet stands beside the map
-    and only the language button's row stays above it. */
-export const SIDE_TOP_GAP_PX = 46;
 /** A flick faster than this (px per ms) goes one step that way, whatever the distance. */
 export const FLICK_PX_PER_MS = 0.5;
 /** Moves shorter than this are a tap, not a drag. */
@@ -22,23 +19,28 @@ export const TAP_SLOP_PX = 6;
  *   bottom of the raised sheet (the tab bar and its gap)
  * @param {number} handlePx height of the grab bar above the sheet
  */
-export function snapHeights(
-  viewportH,
-  raisedBottomPx,
-  handlePx,
-  topGapPx = FULL_TOP_GAP_PX,
-) {
+export function snapHeights(viewportH, raisedBottomPx, handlePx) {
   const half = Math.round(viewportH * 0.52);
   const full = Math.max(
     half,
-    Math.round(viewportH - raisedBottomPx - handlePx - topGapPx),
+    Math.round(viewportH - raisedBottomPx - handlePx - FULL_TOP_GAP_PX),
   );
   return { peek: PEEK_PX, half, full };
 }
 
+/**
+ * On a phone held sideways the sheet is a panel beside the map (issue 140): down,
+ * or the whole height under its grab bar. Half and full are the same.
+ */
+export function sideHeights(viewportH, handlePx) {
+  const full = Math.max(PEEK_PX, viewportH - handlePx);
+  return { peek: PEEK_PX, half: full, full };
+}
+
 /** A tap on the grab bar steps up, and from full goes back down. */
-export function snapAfterTap(snap) {
+export function snapAfterTap(snap, side = false) {
   if (snap === 'peek') return 'half';
+  if (side) return 'peek';
   if (snap === 'half') return 'full';
   return 'peek';
 }

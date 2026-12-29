@@ -278,7 +278,8 @@ test('a spot under the sheet or off any edge is brought back into the open map',
     ['under the bottom sheet', { lat: 30.9, lon: 34.9 }, 310, null],
     ['past the side edge', { lat: 31.8, lon: 37.2 }, null, null],
     ['past the top', { lat: 34.6, lon: 34.9 }, 310, null],
-    ['under the side sheet', { lat: 31.8, lon: 35.6 }, 90, 220],
+    ['under the side sheet', { lat: 31.8, lon: 35.6 }, 90, { from: 0, to: 220 }],
+    ['under a side sheet at the left', { lat: 31.8, lon: 34.0 }, 90, { from: 170, to: 330 }],
   ]) {
     const h = turned(390, 844);
     assert.equal(h.layer.spotInView(spot, top, left), false, name);
@@ -287,7 +288,7 @@ test('a spot under the sheet or off any edge is brought back into the open map',
     assert.equal(to.height, 330_000, 'same zoom');
     assert.equal(options.maxHeight, 330_000);
     const at = h.onScreen(spot, to);
-    assert.ok(at.x > 28 && at.x < (left ?? 390) - 28, `${name}: x ${at.x}`);
+    assert.ok(at.x > (left?.from ?? 0) + 28 && at.x < (left?.to ?? 390) - 28, `${name}: x ${at.x}`);
     const bottom = left == null ? (top ?? 844) : 844;
     assert.ok(at.y > 28 && at.y < bottom - 28, `${name}: y ${at.y}`);
   }

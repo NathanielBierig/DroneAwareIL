@@ -19,9 +19,9 @@
 import { COLLAPSED_CLASS, PHONE_MAX_PX } from './collapse.js';
 import { isPhoneWindow, LANDSCAPE_PHONE_QUERY } from '../config/phone.js';
 import {
-  SIDE_TOP_GAP_PX,
   TAP_SLOP_PX,
   clampHeight,
+  sideHeights,
   snapAfterDrag,
   snapAfterTap,
   snapHeights,
@@ -53,18 +53,25 @@ export function raisedSheetTop(win, doc) {
   return sidebar.getBoundingClientRect().bottom - height - grab.offsetHeight;
 }
 
+/** Whether the phone is held sideways, with the sheet beside the map. */
+const isSideways = (win) =>
+  win.matchMedia?.(LANDSCAPE_PHONE_QUERY)?.matches === true;
+
 /**
- * On a phone held sideways the raised sheet stands beside the map: its left
- * edge, in viewport px. Null for a bottom sheet, or when no map is covered.
+ * On a phone held sideways the raised sheet and the bar stand at the two sides
+ * of the map: what is left open between them, `{from, to}` in viewport px. Null
+ * for a bottom sheet, or while the sheet is down.
  * @param {Window} win @param {Document} doc
  */
-export function raisedSheetLeft(win, doc) {
-  if (win.matchMedia?.(LANDSCAPE_PHONE_QUERY)?.matches !== true) return null;
-  if (snapOf(doc.body) === 'peek') return null;
-  const left = doc
-    .getElementById('region-sidebar')
-    ?.getBoundingClientRect().left;
-  return left > 0 ? left : null;
+export function openMapStrip(win, doc) {
+  if (!isSideways(win) || snapOf(doc.body) === 'peek') return null;
+  const box = (id) => doc.getElementById(id)?.getBoundingClientRect();
+  const sheet = box('region-sidebar');
+  const bar = box('mobile-tab-bar');
+  if (!sheet?.width) return null;
+  return sheet.left > win.innerWidth - sheet.right
+    ? { from: bar?.width ? bar.right : 0, to: sheet.left }
+    : { from: sheet.right, to: bar?.width ? bar.left : win.innerWidth };
 }
 
 /** @param {HTMLElement} body */
@@ -88,6 +95,7 @@ export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
   const body = doc.body;
   const isPhone = () => isPhoneWindow(win.innerWidth, PHONE_MAX_PX, win);
   const heights = () => {
+    if (isSideways(win)) return sideHeights(win.innerHeight, HANDLE_PX);
     // The raised sheet stands on the credit line, which stands on the phone
     // tab bar (issues 63 and 72); ui/creditLineHeight.js measures the line.
     const bar = doc.getElementById('mobile-tab-bar');
@@ -97,13 +105,7 @@ export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
       parseFloat(
         doc.documentElement?.style?.getPropertyValue('--credit-line-height'),
       ) || 0;
-    const side = win.matchMedia?.(LANDSCAPE_PHONE_QUERY)?.matches;
-    return snapHeights(
-      win.innerHeight,
-      bottom + credits,
-      HANDLE_PX,
-      side ? SIDE_TOP_GAP_PX : undefined,
-    );
+    return snapHeights(win.innerHeight, bottom + credits, HANDLE_PX);
   };
 
   let drag = null;
@@ -225,7 +227,7 @@ export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
       suppressClick = false;
       return;
     }
-    goTo(snapAfterTap(snapOf(body)));
+    goTo(snapAfterTap(snapOf(body), isSideways(win)));
   });
   on(
     sidebar,
@@ -284,7 +286,8 @@ export function bindPhoneSheet({ win, doc, sidebar, toggle }) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 4) return;
         const vertical = Math.abs(dy) > Math.abs(dx) * 1.25;
         const pullDown = dy > 0 && sidebar.scrollTop <= 0;
-        const pushUp = dy < 0 && touch.snap === 'half';
+        // Sideways, half is already the whole height: a push up scrolls.
+        const pushUp = dy < 0 && touch.snap === 'half' && !isSideways(win);
         if (!vertical || !(pullDown || pushUp) || !event.cancelable) {
           touch = null;
           return;

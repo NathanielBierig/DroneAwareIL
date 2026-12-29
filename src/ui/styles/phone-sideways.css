@@ -1,0 +1,263 @@
+/* A phone held sideways (issues 89 and 140): the bar stands on the edge of the
+ * phone that was the bottom, top to bottom, and takes no height. The conditions
+ * sheet, the Layers sheet and Help share one full-height panel on the other
+ * side. The map between them keeps the link, the language and the credits.
+ *
+ * src/ui/homeEdge.js says which edge that is: `data-home-edge` on <html>, right
+ * unless it says left, and then everything mirrors. The sides are the phone's
+ * own, so they are the same in Hebrew. Loaded after every phone rule it changes;
+ * the query is src/config/phone.js. */
+@media (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
+  :root {
+    /* Nothing stands along the bottom edge any more but the credit line. */
+    --mobile-tab-height: 0px;
+    --side-bar-width: 64px;
+    /* The camera cut-out is at the panel's edge: the panel runs under it and
+       its content starts beside it. iOS reports the same inset at the bar's
+       edge, where there is nothing to avoid, so the bar ignores it. */
+    --side-panel-inset: env(safe-area-inset-left, 0px);
+    --side-panel-width: calc(min(340px, 44vw) + var(--side-panel-inset));
+    /* The map left between the two. */
+    --map-left: var(--side-panel-width);
+    --map-right: var(--side-bar-width);
+  }
+  :root[data-home-edge='left'] {
+    --side-panel-inset: env(safe-area-inset-right, 0px);
+    --map-left: var(--side-bar-width);
+    --map-right: var(--side-panel-width);
+  }
+
+  /* ── The bar ── */
+  body.mobile-shell #mobile-tab-bar {
+    top: 0;
+    right: 0;
+    left: auto;
+    width: var(--side-bar-width);
+    height: auto;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    border-top: 0;
+    border-left: 1px solid var(--glass-border);
+  }
+  body.mobile-shell .side-help-button,
+  body.mobile-shell .side-replay-button {
+    right: 0;
+    bottom: auto;
+    left: auto;
+    width: var(--side-bar-width);
+    height: calc(100% / 3);
+    translate: none;
+  }
+  body.mobile-shell .side-help-button {
+    top: calc(100% / 3);
+  }
+  body.mobile-shell .side-replay-button {
+    top: calc(200% / 3);
+  }
+
+  /* ── The panel: conditions, Layers and Help, one at a time ── */
+  body {
+    --region-sheet-bottom: 0px;
+  }
+  #region-sidebar,
+  #region-sidebar-toggle {
+    right: auto;
+    left: 0;
+    box-sizing: border-box;
+    width: var(--side-panel-width);
+    border-width: 0 1px 0 0;
+  }
+  #region-sidebar {
+    max-height: none;
+    padding-left: var(--side-panel-inset);
+    box-shadow: 8px 0 28px rgb(0 0 0 / 0.45);
+  }
+  #region-sidebar-toggle {
+    padding-left: var(--side-panel-inset);
+    border-radius: 0;
+  }
+  body:not(.region-sidebar-collapsed) #region-sidebar main {
+    padding-bottom: calc(16px + var(--mobile-bottom-inset)) !important;
+  }
+  /* Down: a small card with the verdict, clear of the cut-out and the edges. */
+  body.region-sidebar-collapsed {
+    --region-sheet-bottom: max(10px, var(--mobile-bottom-inset));
+  }
+  body.region-sidebar-collapsed #region-sidebar,
+  body.region-sidebar-collapsed #region-sidebar-toggle {
+    left: calc(var(--side-panel-inset) + 10px);
+    width: calc(var(--side-panel-width) - var(--side-panel-inset) - 20px);
+    padding-left: 0;
+    border-width: 0 1px;
+  }
+  body.region-sidebar-collapsed #region-sidebar {
+    border-bottom-width: 1px;
+    border-radius: 0 0 14px 14px;
+  }
+  body.region-sidebar-collapsed #region-sidebar-toggle {
+    border-top-width: 1px;
+    border-radius: 14px 14px 0 0;
+  }
+  body.mobile-shell[data-mobile-sheet='layers'] #left-panel-stack {
+    top: 0;
+    right: auto;
+    bottom: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: var(--side-panel-width);
+    max-height: none;
+    padding: 10px 10px calc(10px + var(--mobile-bottom-inset))
+      calc(10px + var(--side-panel-inset));
+    border-width: 0 1px 0 0;
+    border-radius: 0;
+  }
+  body.mobile-shell[data-mobile-sheet='layers']
+    #left-panel-stack
+    > #data-panel {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  body.mobile-shell[data-mobile-sheet] #mobile-sheet-backdrop:not([hidden]) {
+    inset: 0 var(--side-bar-width) 0 0;
+  }
+  body.mobile-shell .side-help-panel {
+    right: auto;
+    left: 0;
+    box-sizing: border-box;
+    width: var(--side-panel-width);
+    padding-left: var(--side-panel-inset);
+    border-right: 1px solid var(--glass-border);
+  }
+
+  /* ── On the map: beside the bar ── */
+  body.mobile-shell #corner-actions {
+    right: calc(var(--map-right) + 10px);
+    left: auto;
+  }
+  body.mobile-shell nav#top-center-actions {
+    right: calc(var(--map-right) + 84px);
+    left: auto;
+  }
+  body.mobile-shell .side-replay-menu {
+    right: calc(var(--map-right) + 10px);
+    bottom: calc(var(--mobile-map-bottom) + 8px);
+    left: auto;
+    max-height: calc(100dvh - var(--mobile-map-bottom) - 56px);
+  }
+
+  /* ── On the map: between the panel and the bar ── */
+  body.mobile-shell .click-hint,
+  html[dir] body.mobile-shell .click-hint,
+  body.mobile-shell .replay-banner,
+  html[dir] body.mobile-shell .side-cards {
+    right: calc(var(--map-right) + 10px);
+    left: calc(var(--map-left) + 10px);
+  }
+  body.mobile-shell #world-timeline {
+    right: calc(var(--map-right) + 10px);
+    left: calc(var(--map-left) + 10px);
+    width: auto;
+    transform: none;
+  }
+  /* During a replay the status chip is centred under the banner, over the
+     map: the panel cannot take it (issue 108). */
+  body.mobile-shell #global-loading-status {
+    left: calc((100% + var(--map-left) - var(--map-right)) / 2);
+    max-width: calc(100% - var(--map-left) - var(--map-right) - 20px);
+  }
+  body.mobile-shell .gnss-note,
+  body.mobile-shell[data-mobile-sheet] .gnss-note {
+    right: auto;
+    bottom: calc(var(--mobile-map-bottom) + 6px);
+    left: calc(var(--map-left) + 10px);
+    max-width: calc(100% - var(--map-left) - var(--map-right) - 20px);
+  }
+  body.mobile-shell .intro-layer {
+    right: var(--map-right);
+    left: var(--side-panel-inset);
+  }
+  /* The credit line keeps its place whether the panel is open or not. */
+  body.mobile-shell:not(.ui-clean-view) :is(#cesium-credits, #gev-credits),
+  body.mobile-shell[data-mobile-sheet]:not(.ui-clean-view)
+    :is(#cesium-credits, #gev-credits),
+  html[dir]
+    body.mobile-shell:not(.ui-clean-view)
+    :is(#cesium-credits, #gev-credits) {
+    right: auto;
+    left: calc(var(--map-left) + 8px);
+    width: calc(
+      (100% - var(--map-left) - var(--map-right) - 16px) / 0.72
+    ) !important;
+    transform-origin: left bottom;
+  }
+
+  /* ── The other way round: the bar at the left, the panel at the right ── */
+  [data-home-edge='left'] body.mobile-shell #mobile-tab-bar {
+    right: auto;
+    left: 0;
+    border-right: 1px solid var(--glass-border);
+    border-left: 0;
+  }
+  [data-home-edge='left'] body.mobile-shell .side-help-button,
+  [data-home-edge='left'] body.mobile-shell .side-replay-button {
+    right: auto;
+    left: 0;
+  }
+  [data-home-edge='left'] #region-sidebar,
+  [data-home-edge='left'] #region-sidebar-toggle {
+    right: 0;
+    left: auto;
+    padding-right: var(--side-panel-inset);
+    padding-left: 0;
+    border-width: 0 0 0 1px;
+  }
+  [data-home-edge='left'] #region-sidebar {
+    box-shadow: -8px 0 28px rgb(0 0 0 / 0.45);
+  }
+  [data-home-edge='left'] body.region-sidebar-collapsed #region-sidebar,
+  [data-home-edge='left'] body.region-sidebar-collapsed #region-sidebar-toggle {
+    right: calc(var(--side-panel-inset) + 10px);
+    left: auto;
+    padding-right: 0;
+    border-right-width: 1px;
+  }
+  [data-home-edge='left']
+    body.mobile-shell[data-mobile-sheet='layers']
+    #left-panel-stack {
+    right: 0;
+    left: auto;
+    padding-right: calc(10px + var(--side-panel-inset));
+    padding-left: 10px;
+    border-width: 0 0 0 1px;
+  }
+  [data-home-edge='left']
+    body.mobile-shell[data-mobile-sheet]
+    #mobile-sheet-backdrop:not([hidden]) {
+    inset: 0 0 0 var(--side-bar-width);
+  }
+  [data-home-edge='left'] body.mobile-shell .side-help-panel {
+    right: 0;
+    left: auto;
+    padding-right: var(--side-panel-inset);
+    padding-left: 0;
+    border-right: 0;
+    border-left: 1px solid var(--glass-border);
+  }
+  [data-home-edge='left'] body.mobile-shell #corner-actions {
+    right: auto;
+    left: calc(var(--map-left) + 10px);
+  }
+  [data-home-edge='left'] body.mobile-shell nav#top-center-actions {
+    right: auto;
+    left: calc(var(--map-left) + 84px);
+  }
+  [data-home-edge='left'] body.mobile-shell .side-replay-menu {
+    right: auto;
+    left: calc(var(--map-left) + 10px);
+  }
+  [data-home-edge='left'] body.mobile-shell .intro-layer {
+    right: var(--side-panel-inset);
+    left: var(--map-left);
+  }
+}
