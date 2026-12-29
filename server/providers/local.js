@@ -23,6 +23,7 @@ import {
   usableGnssHistoryFile,
 } from './gnssHistoryFile.js';
 import { aviationWeatherProxy } from './aviationWeather.js';
+import { openMeteoRainProxy } from './openMeteoRain.js';
 import { openMeteoWindProxy } from './openMeteoWind.js';
 import { regionZonesProxy } from './regionZones.js';
 import { windProxy } from './wind.js';
@@ -66,6 +67,7 @@ function localProviderPlugins({
     }),
     aviationWeatherProxy(),
     openMeteoWindProxy(),
+    openMeteoRainProxy(),
     regionZonesProxy(),
     keySetupEndpoint(),
   ];

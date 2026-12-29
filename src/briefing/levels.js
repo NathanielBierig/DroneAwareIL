@@ -6,6 +6,7 @@ import { BRIEFING_RULES, gnssPeriod, gnssUnseenText } from './engine.js';
 import { GNSS_RECENT_MS } from '../layers/gnss/look.js';
 import { agoText } from '../layers/gnss/explain.js';
 import { isolate, msg, t } from './i18nText.js';
+import { chanceText } from './rain.js';
 
 // Tile labels, translated when a tile is made. A forecast tile's label ends in
 // " · forecast" (render.js shows a FORECAST mark instead).
@@ -52,6 +53,7 @@ const W = {
   SHOWERS_NEAR: msg('SHOWERS NEAR'),
   // Not "DRY": a station can miss a local shower.
   NONE_REPORTED: msg('NONE REPORTED'),
+  NONE_EXPECTED: msg('NONE EXPECTED'),
   FLAGGED: msg('FLAGGED'),
   NO_DATA_SINCE: msg('NO DATA SINCE'),
   EARLIER: msg('EARLIER'),
@@ -267,6 +269,29 @@ function rainTile(brief) {
       !rain.kind && rain.recent
         ? t('ended within the last hour')
         : reason.evidence,
+  };
+}
+
+/** The model's rain at the spot in the next hours: marked as a forecast. */
+function rainAheadTile(brief) {
+  const ahead = brief.conditions.forecastRain;
+  const tile = {
+    id: 'rainAhead',
+    label: forecastLabel(
+      t('Rain here, next {hours} h', {
+        hours: BRIEFING_RULES.forecast.horizonHours,
+      }),
+    ),
+  };
+  // With hours missing, "none" would be a guess.
+  if (!ahead || (!ahead.kind && !ahead.complete))
+    return { ...tile, ...noData(), detail: t('no forecast') };
+  return {
+    ...tile,
+    word: t(RAIN_WORD[ahead.kind] ?? W.NONE_EXPECTED),
+    severity: ahead.kind ? 'caution' : 'ok',
+    detail: chanceText(ahead.chance),
+    forecast: true,
   };
 }
 
@@ -500,6 +525,7 @@ export function conditionTiles(brief) {
     windAloft,
     gust,
     rainTile(brief),
+    rainAheadTile(brief),
     visibility,
     ceiling,
   ];

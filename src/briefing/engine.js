@@ -11,7 +11,13 @@ import {
 } from '../layers/gnss/records.js';
 import { GNSS_RECENT_MS } from '../layers/gnss/look.js';
 import { isolate, msg, t } from './i18nText.js';
-import { rainForecastReason, rainFromMetar, rainReason } from './rain.js';
+import {
+  rainForecastReason,
+  rainFromMetar,
+  rainReason,
+  spotRain,
+  spotRainReason,
+} from './rain.js';
 import { zoneReasons } from './zoneInfo.js';
 
 /** Required wording wherever a briefing or forecast appears. */
@@ -847,7 +853,19 @@ function outlookReasons(outlook, now, altitudeM, limits, report) {
     hours: F.horizonHours,
   });
   if (rain) reasons.push(rain);
-  return { reasons, missing, windMaxKt, gustMaxKt, windBandM: band };
+  // Rain at the spot itself, from the model: it sees between the airports.
+  const spot = spotRain(outlook?.rain, now, F.horizonHours);
+  const spotReason = spotRainReason(spot, now, F.horizonHours);
+  if (spotReason) reasons.push(spotReason);
+  if (!spot?.complete) missing.push(forecastGap(t('Rain at this spot')));
+  return {
+    reasons,
+    missing,
+    windMaxKt,
+    gustMaxKt,
+    windBandM: band,
+    spotRain: spot,
+  };
 }
 
 /**
@@ -1084,6 +1102,7 @@ export function assessBriefing({
           : null,
       rain: usable ? rainFromMetar(weather.raw) : null,
       visibilityAtLeast: Boolean(usable && weather.visibilityAtLeast),
+      forecastRain: forecast.spotRain,
       forecastWind: {
         maxKt: forecast.windMaxKt,
         bandM: forecast.windBandM,

@@ -16,7 +16,7 @@ The verdict is the worst of the checks. Code: `src/briefing/engine.js` (pure, te
 | GNSS indicators | medium (2 to 10%) or fewer than 5 aircraft | high (over 10%) |
 | Wind | sustained 12 kt or gusts 15 kt | sustained 20 kt or gusts 22 kt |
 | Visibility | under 5 statute miles | under 3 statute miles |
-| Rain | rain now for the two large classes; showers near the station; rain or storms forecast within 6 hours; a report that cannot tell | rain now for the other classes; thunderstorm, snow, hail or freezing rain now for every class |
+| Rain | rain now for the two large classes; showers near the station; rain or storms forecast within 6 hours (by the airport, or by the model for the spot: 0.1 mm in an hour or a 30% chance); a report that cannot tell | rain now for the other classes; thunderstorm, snow, hail or freezing rain now for every class |
 | Cloud ceiling | within 1,000 ft of the planned altitude | within 500 ft |
 | Flight category | MVFR | IFR or LIFR |
 | Station and age | no station within 60 km, or report over 2 hours old | not applicable |
@@ -35,7 +35,7 @@ The list is `src/data/advisories/advisories.json` and is refreshed by hand (no s
 - GNSS findings are **interference indicators**. They do not show a cause (jamming, spoofing, a faulty transponder).
 - Aircraft fly higher than a drone; the indicators describe the sky above, not the ground.
 - The weather checks use **observations (METAR)**. METAR stations are few: in one sample hour only Ben Gurion reported inside Israel. A METAR with no wind value is shown as no data, never as calm air.
-- **Rain** is read from the weather codes in the nearest airport report, so a local shower can be missed. The page says "none reported", never "dry". Only two makers in the research notes publish any rain resistance, so CAUTION for the large classes is a project choice, not a rating.
+- **Rain** is read from the weather codes in the nearest airport report, so a local shower can be missed. The **Rain here** forecast covers the spot itself: Open-Meteo's model for its 0.1 degree cell (at most about 7 km away). It is text in the report only, never drawn on the map. The page says "none reported", never "dry". Only two makers in the research notes publish any rain resistance, so CAUTION for the large classes is a project choice, not a rating.
 - The **Forecast** reasons (next 6 hours) are predictions, tagged FORECAST, and can be wrong. They come from the Open-Meteo model wind (height nearest the planned altitude among 10, 80, 120 and 180 m, plus 10 m gusts; CC BY 4.0) and from the TAF (instrument category, ceiling and rain) and the short trend at the end of a METAR. A forecast can raise a verdict to CAUTION but never to NO-GO. If a forecast is missing, too far away (over 60 km) or expired, the briefing says so and does not guess.
 - **Coverage of the preset places** (model wind points, measured 2026-11-22): Tel Aviv 13 km, Haifa 5 km, Jerusalem 41 km, Tiberias 21 km, Nahariya 22 km and Eilat 1 km are inside the 60 km limit. **Be'er Sheva is 85 km from the nearest point, so it gets no wind forecast and no nearby weather station: the briefing says no data there and does not guess.**
 - Checked on live data and with simulated NO-GO and NO DATA feeds (screenshots reviewed on desktop and phone widths). Validation of the indicators themselves is in `docs/VALIDATION.md`.

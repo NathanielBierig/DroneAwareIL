@@ -65,6 +65,7 @@ async function main() {
     ['aviation', `${base}/api/aviation-weather/metar`],
     ['taf', `${base}/api/aviation-weather/taf`],
     ['wind', `${base}/api/open-meteo/wind`],
+    ['rain', `${base}/api/open-meteo-rain?lat=32.1&lon=34.8`],
   ];
   let failed = 0;
   for (const [name, url] of probes) {

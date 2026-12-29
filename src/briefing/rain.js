@@ -69,6 +69,99 @@ const FORECAST_TEXT = {
   rain: msg('Forecast: rain is possible within {hours} hours.'),
 };
 
+/** Chance of rain that counts as rain ahead: a TAF gives PROB30 the same weight. */
+const RAIN_CHANCE = 30;
+/** Less than this in an hour is a trace. */
+const RAIN_MM = 0.1;
+
+/** What a forecast hour means for a drone (WMO weather codes), or null. */
+function kindOfHour({ mm, chance, code }) {
+  if (code >= 95) return 'storm';
+  if ([56, 57, 66, 67, 71, 73, 75, 77, 85, 86].includes(code)) return 'ice';
+  if ((code >= 51 && code <= 65) || (code >= 80 && code <= 82)) return 'rain';
+  return mm >= RAIN_MM || chance >= RAIN_CHANCE ? 'rain' : null;
+}
+
+/**
+ * The model's rain at the spot in the next hours.
+ * @param {{from: number, to: number, mm: number|null, chance: number|null,
+ *   code: number|null}[]|null|undefined} rows
+ * @returns {null | {kind: string|null, chance: number|null, from: number|null,
+ *   complete: boolean}} null without any usable hour. `from` is when the first
+ *   wet hour starts, never before now. Without `complete` a dry answer means
+ *   nothing: some hours are missing.
+ */
+export function spotRain(rows, now, hours) {
+  const end = now + hours * HOUR_MS;
+  const inWindow = (rows ?? []).filter(
+    (h) =>
+      h.to > now &&
+      h.from < end &&
+      (Number.isFinite(h.mm) || Number.isFinite(h.code)),
+  );
+  if (!inWindow.length) return null;
+  const wet = inWindow.filter(kindOfHour);
+  const chances = inWindow.map((h) => h.chance).filter(Number.isFinite);
+  const covered = (at) => inWindow.some((h) => h.from <= at && at < h.to);
+  const instants = [end - 1];
+  for (let at = now; at < end; at += HOUR_MS) instants.push(at);
+  return {
+    kind: worstOf(wet.map(kindOfHour)),
+    chance: chances.length ? Math.max(...chances) : null,
+    from: wet.length
+      ? Math.max(now, Math.min(...wet.map((h) => h.from)))
+      : null,
+    complete: instants.every(covered),
+  };
+}
+
+const SPOT_TEXT = {
+  storm: msg(
+    'Forecast: thunderstorms are possible at this spot within {hours} hours.',
+  ),
+  ice: msg(
+    'Forecast: snow, hail or freezing rain is possible at this spot within {hours} hours.',
+  ),
+  rain: msg('Forecast: rain is possible at this spot within {hours} hours.'),
+};
+
+/** "up to 90% chance", or what stands in for it. */
+export const chanceText = (chance) =>
+  chance === null
+    ? t('chance not given')
+    : t('up to {percent}% chance', { percent: Math.round(chance) });
+
+/** "from now" or "in about 3 h": when the first wet hour starts. */
+function startText(from, now) {
+  const ahead = Math.round((from - now) / HOUR_MS);
+  return ahead < 1
+    ? t('from this hour')
+    : t('starting in about {hours} h', { hours: ahead });
+}
+
+/** The reason for the spot's own forecast, or null when it cannot say. */
+export function spotRainReason(spot, now, hours) {
+  if (!spot || (!spot.kind && !spot.complete)) return null;
+  const model = t('weather model for this spot');
+  const chance = chanceText(spot.chance);
+  return {
+    id: spot.kind ? 'forecast-spot-rain-caution' : 'forecast-spot-rain-ok',
+    component: 'forecast',
+    severity: spot.kind ? 'caution' : 'ok',
+    text: spot.kind
+      ? t(SPOT_TEXT[spot.kind], { hours })
+      : t(
+          'Forecast: no rain is expected at this spot for the next {hours} hours.',
+          { hours },
+        ),
+    evidence: [
+      ...(spot.kind ? [startText(spot.from, now)] : []),
+      chance,
+      model,
+    ].join(', '),
+  };
+}
+
 /** The reason for a fresh, near report. `where` is its "LLBG, 12 km away". */
 export function rainReason(raw, where, profile) {
   const { known, kind, recent } = rainFromMetar(raw);

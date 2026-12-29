@@ -61,7 +61,7 @@ test('several quick changes dim the old verdict and make one new brief, without 
   assert.ok(dimmed(), 'the old verdict is marked at once');
   assert.equal(fetches, 0);
   await settle(REBRIEF_DELAY_MS + 200);
-  assert.equal(fetches, 5, 'one brief');
+  assert.equal(fetches, 6, 'one brief');
   assert.match($('result').innerHTML, /Planned altitude 1000 m/);
   assert.match($('result').innerHTML, /Aircraft: Large UAV/);
   assert.ok(!dimmed());
