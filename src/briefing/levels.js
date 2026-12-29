@@ -286,8 +286,12 @@ function rainAheadTile(brief) {
   // With hours missing, "none" would be a guess.
   if (!ahead || (!ahead.kind && !ahead.complete))
     return { ...tile, ...noData(), detail: t('no forecast') };
+  const reason = brief.reasons.find(
+    (r) => r.id === 'forecast-spot-rain-caution',
+  );
   return {
     ...tile,
+    ...(reason && { lines: [reason.text] }),
     word: t(RAIN_WORD[ahead.kind] ?? W.NONE_EXPECTED),
     severity: ahead.kind ? 'caution' : 'ok',
     detail: chanceText(ahead.chance),

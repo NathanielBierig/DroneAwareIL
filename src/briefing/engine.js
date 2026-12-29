@@ -855,7 +855,7 @@ function outlookReasons(outlook, now, altitudeM, limits, report) {
   if (rain) reasons.push(rain);
   // Rain at the spot itself, from the model: it sees between the airports.
   const spot = spotRain(outlook?.rain, now, F.horizonHours);
-  const spotReason = spotRainReason(spot, now, F.horizonHours);
+  const spotReason = spotRainReason(spot, F.horizonHours);
   if (spotReason) reasons.push(spotReason);
   if (!spot?.complete) missing.push(forecastGap(t('Rain at this spot')));
   return {

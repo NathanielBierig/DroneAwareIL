@@ -138,7 +138,7 @@ test('rain ahead at the spot is a CAUTION for every class, never a NO-GO', () =>
       assert.equal(b.verdict, 'CAUTION', `${id} ${row}`);
       const reason = b.reasons.find((r) => r.id === 'forecast-spot-rain-caution');
       assert.equal(reason.component, 'forecast');
-      assert.match(reason.evidence, /in about .?2.? h/);
+      assert.match(reason.text, /in about .?2.? h, for about .?1.? h/);
       assert.equal(aheadTile(b).severity, 'caution');
       assert.equal(aheadTile(b).forecast, true);
     }
@@ -158,7 +158,7 @@ test('rain after the window, or already over, does not count', () => {
   const past = [{ from: NOW - HOUR, to: NOW, mm: 3, chance: 95, code: 63 }, ...model(...dry(7))];
   assert.equal(spotRain(past, NOW, 6).kind, null);
   // An hour that has started is still in it.
-  assert.equal(spotRain(model(wet, ...dry(6)), NOW + HOUR / 2, 6).from, NOW + HOUR / 2);
+  assert.equal(spotRain(model(wet, ...dry(6)), NOW + HOUR / 2, 6).when.startsIn, 0);
 });
 
 test('missing hours are never read as dry, but rain seen in the rest still warns', () => {
@@ -171,4 +171,28 @@ test('missing hours are never read as dry, but rain seen in the rest still warns
   const none = brief(report());
   assert.equal(aheadTile(none).word, 'NO DATA');
   assert.ok(none.unchecked.some((line) => /Rain at this spot/.test(line)));
+});
+
+test('it says when the rain starts and how long it lasts', () => {
+  const WET = [2, 90, 63];
+  const STORM = [5, 90, 95];
+  const GAP = [null, null, null];
+  const plain = (text) => text.replace(/[\u2066-\u2069]/g, '');
+  for (const [rows, words] of [
+    [[WET, WET, ...dry(6)], 'rain is possible at this spot, now, for about 2 h.'],
+    [[...dry(3), WET, WET, ...dry(3)], 'rain is possible at this spot, in about 3 h, for about 2 h.'],
+    [[...dry(3), ...Array(5).fill(WET)], 'rain is possible at this spot, starting in about 3 h.'],
+    [Array(8).fill(WET), 'rain is possible at this spot, for all of the next 6 hours.'],
+    [[WET, DRY, WET, ...dry(5)], 'rain is possible at this spot, on and off, starting now.'],
+    [[DRY, WET, DRY, WET, ...dry(4)], 'rain is possible at this spot, on and off, starting in about 1 h.'],
+    // The end is not known, so none is given.
+    [[WET, GAP, ...dry(6)], 'rain is possible at this spot, starting now.'],
+    [[WET, WET, WET, STORM, ...dry(4)], 'thunderstorms are possible at this spot, in about 3 h, for about 1 h.'],
+  ]) {
+    const b = brief(report(), { rain: model(...rows) });
+    const reason = b.reasons.find((r) => r.id === 'forecast-spot-rain-caution');
+    assert.equal(plain(reason.text), `Forecast: ${words}`);
+    assert.deepEqual(aheadTile(b).lines, [reason.text]);
+    assert.equal(/rain before that/.test(reason.evidence), rows.includes(STORM));
+  }
 });

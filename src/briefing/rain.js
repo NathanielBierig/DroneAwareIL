@@ -86,79 +86,112 @@ function kindOfHour({ mm, chance, code }) {
  * The model's rain at the spot in the next hours.
  * @param {{from: number, to: number, mm: number|null, chance: number|null,
  *   code: number|null}[]|null|undefined} rows
- * @returns {null | {kind: string|null, chance: number|null, from: number|null,
- *   complete: boolean}} null without any usable hour. `from` is when the first
- *   wet hour starts, never before now. Without `complete` a dry answer means
- *   nothing: some hours are missing.
+ * @returns {null | {kind: string|null, chance: number|null, complete: boolean,
+ *   when: null|object, sooner: null|object}} null without any usable hour.
+ *   `when` is the time of the worst kind (see spanOf); `sooner` is set when
+ *   milder rain comes before it. Without `complete` a dry answer means nothing:
+ *   some hours are missing.
  */
 export function spotRain(rows, now, hours) {
   const end = now + hours * HOUR_MS;
-  const inWindow = (rows ?? []).filter(
-    (h) =>
-      h.to > now &&
-      h.from < end &&
-      (Number.isFinite(h.mm) || Number.isFinite(h.code)),
-  );
+  const inWindow = (rows ?? [])
+    .filter(
+      (h) =>
+        h.to > now &&
+        h.from < end &&
+        (Number.isFinite(h.mm) || Number.isFinite(h.code)),
+    )
+    .sort((a, b) => a.from - b.from);
   if (!inWindow.length) return null;
   const wet = inWindow.filter(kindOfHour);
+  const kind = worstOf(wet.map(kindOfHour));
+  const worst = wet.filter((h) => kindOfHour(h) === kind);
   const chances = inWindow.map((h) => h.chance).filter(Number.isFinite);
   const covered = (at) => inWindow.some((h) => h.from <= at && at < h.to);
   const instants = [end - 1];
   for (let at = now; at < end; at += HOUR_MS) instants.push(at);
   return {
-    kind: worstOf(wet.map(kindOfHour)),
+    kind,
     chance: chances.length ? Math.max(...chances) : null,
-    from: wet.length
-      ? Math.max(now, Math.min(...wet.map((h) => h.from)))
-      : null,
     complete: instants.every(covered),
+    when: kind ? spanOf(worst, inWindow, now, end) : null,
+    sooner:
+      kind && wet[0].from < worst[0].from
+        ? spanOf(wet, inWindow, now, end)
+        : null,
   };
 }
 
+/**
+ * When these hours come: `startsIn` whole hours from now (0 is this hour), and
+ * `lasts` hours, or null when they run to the end of the window or the next
+ * hour is not known. `onAndOff` when they stop and come back.
+ */
+function spanOf(hits, all, now, end) {
+  const [first] = hits;
+  let to = first.to;
+  for (const h of hits) if (h.from === to) to = h.to;
+  const inHours = (ms) => Math.max(1, Math.round(ms / HOUR_MS));
+  const stops = to < end && all.some((h) => h.from === to);
+  return {
+    startsIn: first.from <= now ? 0 : inHours(first.from - now),
+    lasts: stops ? inHours(to - Math.max(now, first.from)) : null,
+    toEnd: to >= end,
+    onAndOff: hits.some((h) => h.from > to),
+  };
+}
+
+/** The time in words: "in about 3 h, for about 2 h". */
+function whenText({ startsIn, lasts, toEnd, onAndOff }, hours) {
+  if (onAndOff)
+    return startsIn
+      ? t('on and off, starting in about {hours} h', { hours: startsIn })
+      : t('on and off, starting now');
+  if (startsIn)
+    return lasts
+      ? t('in about {hours} h, for about {lasts} h', { hours: startsIn, lasts })
+      : t('starting in about {hours} h', { hours: startsIn });
+  if (lasts) return t('now, for about {lasts} h', { lasts });
+  return toEnd
+    ? t('for all of the next {hours} hours', { hours })
+    : t('starting now');
+}
+
 const SPOT_TEXT = {
-  storm: msg(
-    'Forecast: thunderstorms are possible at this spot within {hours} hours.',
-  ),
+  storm: msg('Forecast: thunderstorms are possible at this spot, {when}.'),
   ice: msg(
-    'Forecast: snow, hail or freezing rain is possible at this spot within {hours} hours.',
+    'Forecast: snow, hail or freezing rain is possible at this spot, {when}.',
   ),
-  rain: msg('Forecast: rain is possible at this spot within {hours} hours.'),
+  rain: msg('Forecast: rain is possible at this spot, {when}.'),
 };
 
-/** "up to 90% chance", or what stands in for it. */
+/** "90% chance" in the likeliest hour, or what stands in for it. */
 export const chanceText = (chance) =>
   chance === null
     ? t('chance not given')
-    : t('up to {percent}% chance', { percent: Math.round(chance) });
-
-/** "from now" or "in about 3 h": when the first wet hour starts. */
-function startText(from, now) {
-  const ahead = Math.round((from - now) / HOUR_MS);
-  return ahead < 1
-    ? t('from this hour')
-    : t('starting in about {hours} h', { hours: ahead });
-}
+    : t('{percent}% chance', { percent: Math.round(chance) });
 
 /** The reason for the spot's own forecast, or null when it cannot say. */
-export function spotRainReason(spot, now, hours) {
+export function spotRainReason(spot, hours) {
   if (!spot || (!spot.kind && !spot.complete)) return null;
-  const model = t('weather model for this spot');
-  const chance = chanceText(spot.chance);
+  const evidence = [
+    ...(spot.sooner
+      ? [t('rain before that, {when}', { when: whenText(spot.sooner, hours) })]
+      : []),
+    chanceText(spot.chance),
+    t('weather model for this spot'),
+  ].join(', ');
   return {
     id: spot.kind ? 'forecast-spot-rain-caution' : 'forecast-spot-rain-ok',
     component: 'forecast',
     severity: spot.kind ? 'caution' : 'ok',
     text: spot.kind
-      ? t(SPOT_TEXT[spot.kind], { hours })
+      ? t(SPOT_TEXT[spot.kind], { when: whenText(spot.when, hours) })
       : t(
           'Forecast: no rain is expected at this spot for the next {hours} hours.',
           { hours },
         ),
-    evidence: [
-      ...(spot.kind ? [startText(spot.from, now)] : []),
-      chance,
-      model,
-    ].join(', '),
+    evidence,
   };
 }
 
