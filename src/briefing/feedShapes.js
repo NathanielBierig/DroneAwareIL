@@ -20,6 +20,15 @@ export function pointRows(body) {
   return soundList(rows) && rows.every(placed) ? rows : null;
 }
 
+/** The spot's rain hours, or null when the answer is broken. */
+export function rainHours(body) {
+  const sound =
+    soundList(body?.hours) &&
+    body.hours.length > 0 &&
+    body.hours.every((h) => Number.isFinite(h.from) && Number.isFinite(h.to));
+  return sound ? body.hours : null;
+}
+
 const isPoint = (p) =>
   Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]);
 const isRing = (ring) =>

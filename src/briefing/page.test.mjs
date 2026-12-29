@@ -77,7 +77,7 @@ const farZoneFeed = {
 };
 const target = { lat: 32.0853, lon: 34.7818, altitudeM: 100, place: 'Tel Aviv' };
 
-test('the page asks for all five feeds, and shows a labelled forecast', async () => {
+test('the page asks for all six feeds, and shows a labelled forecast', async () => {
   const asked = stubFetch({
     '/api/gnss-integrity': gnssFeed,
     '/api/aviation-weather/metar': { rows: metarRows },
@@ -86,7 +86,9 @@ test('the page asks for all five feeds, and shows a labelled forecast', async ()
     '/api/drone-airspace': zoneFeed,
   });
   const html = await briefPlace(target);
-  assert.equal(asked.length, 5);
+  assert.equal(asked.length, 6);
+  // The rain is asked for by its rough cell, never by the exact spot.
+  assert.ok(asked.includes('/api/open-meteo-rain?lat=32.1&lon=34.8'));
   for (const part of ['gnss-integrity', 'metar', '/taf', 'open-meteo/wind', 'drone-airspace'])
     assert.ok(asked.some((u) => u.includes(part)), part);
   assert.match(html, /class="tag">FORECAST</);

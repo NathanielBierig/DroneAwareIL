@@ -3,14 +3,14 @@ import test from 'node:test';
 import { assessBriefing } from './engine.js';
 import { conditionTiles } from './levels.js';
 import { AIRCRAFT_PROFILES } from './profiles.js';
-import { rainFromMetar, rainIn } from './rain.js';
+import { rainFromMetar, rainIn, spotRain } from './rain.js';
 
 const NOW = Date.parse('2026-12-28T15:00:00Z');
 const HOUR = 3_600_000;
 const report = (weather = '', tail = '') =>
   `METAR LLBG 281450Z 23011KT 9999 ${weather} SCT030 17/11 Q1016 ${tail}`;
 
-const brief = (raw, { aircraft = 'small-quad', periods, observedAt } = {}) =>
+const brief = (raw, { aircraft = 'small-quad', periods, observedAt, rain } = {}) =>
   assessBriefing({
     now: NOW,
     altitudeM: 120,
@@ -21,9 +21,10 @@ const brief = (raw, { aircraft = 'small-quad', periods, observedAt } = {}) =>
       windKt: 5, gustKt: null, visibilityM: 16_000, visibilityAtLeast: true,
       ceilingFt: null, skyKnown: true, flightCategory: 'VFR', raw,
     },
-    outlook: periods && {
+    outlook: (periods || rain) && {
       wind: null,
-      taf: { icao: 'LLBG', distanceKm: 12, validFrom: NOW - HOUR, validTo: NOW + 24 * HOUR, periods },
+      rain,
+      taf: periods && { icao: 'LLBG', distanceKm: 12, validFrom: NOW - HOUR, validTo: NOW + 24 * HOUR, periods },
     },
   });
 const period = (weather, from = 0, to = 6) => ({
@@ -119,4 +120,79 @@ test('the tile names what falls, and rain that just ended', () => {
     assert.deepEqual([got.word, got.severity], [word, severity]);
   }
   assert.equal(tile(brief(report('', 'RERA'))).detail, 'ended within the last hour');
+});
+
+// Hours of the model, one per item from the hour now is in.
+const model = (...rows) =>
+  rows.map(([mm, chance, code], i) => ({
+    from: NOW + i * HOUR, to: NOW + (i + 1) * HOUR, mm, chance, code,
+  }));
+const DRY = [0, 5, 2];
+const dry = (n) => Array(n).fill(DRY);
+const aheadTile = (b) => conditionTiles(b).find((t) => t.id === 'rainAhead');
+
+test('rain ahead at the spot is a CAUTION for every class, never a NO-GO', () => {
+  for (const { id } of AIRCRAFT_PROFILES)
+    for (const row of [[2, 90, 63], [5, 90, 95], [1, 90, 73], [0, 30, 3], [0.1, 10, 3]]) {
+      const b = brief(report(), { aircraft: id, rain: model(DRY, DRY, row, ...dry(5)) });
+      assert.equal(b.verdict, 'CAUTION', `${id} ${row}`);
+      const reason = b.reasons.find((r) => r.id === 'forecast-spot-rain-caution');
+      assert.equal(reason.component, 'forecast');
+      assert.match(reason.text, /in about .?2.? h, for about .?1.? h/);
+      assert.equal(aheadTile(b).severity, 'caution');
+      assert.equal(aheadTile(b).forecast, true);
+    }
+});
+
+test('a dry forecast for the spot says so, with its chance, and keeps GO', () => {
+  const b = brief(report(), { rain: model(...dry(4), [0, 29, 3], ...dry(3)) });
+  assert.equal(b.verdict, 'GO');
+  assert.ok(ids(b).includes('forecast-spot-rain-ok'));
+  assert.equal(aheadTile(b).word, 'NONE EXPECTED');
+  assert.match(aheadTile(b).detail, /29/);
+});
+
+test('rain after the window, or already over, does not count', () => {
+  const wet = [3, 95, 63];
+  assert.equal(spotRain(model(...dry(6), wet), NOW, 6).kind, null);
+  const past = [{ from: NOW - HOUR, to: NOW, mm: 3, chance: 95, code: 63 }, ...model(...dry(7))];
+  assert.equal(spotRain(past, NOW, 6).kind, null);
+  // An hour that has started is still in it.
+  assert.equal(spotRain(model(wet, ...dry(6)), NOW + HOUR / 2, 6).when.startsIn, 0);
+});
+
+test('missing hours are never read as dry, but rain seen in the rest still warns', () => {
+  const gap = brief(report(), { rain: model(DRY, DRY, [null, null, null], ...dry(5)) });
+  assert.equal(aheadTile(gap).word, 'NO DATA');
+  assert.ok(!ids(gap).includes('forecast-spot-rain-ok'));
+  assert.ok(gap.unchecked.some((line) => /Rain at this spot/.test(line)));
+  const wet = brief(report(), { rain: model([2, 90, 63], [null, null, null], ...dry(5)) });
+  assert.ok(ids(wet).includes('forecast-spot-rain-caution'));
+  const none = brief(report());
+  assert.equal(aheadTile(none).word, 'NO DATA');
+  assert.ok(none.unchecked.some((line) => /Rain at this spot/.test(line)));
+});
+
+test('it says when the rain starts and how long it lasts', () => {
+  const WET = [2, 90, 63];
+  const STORM = [5, 90, 95];
+  const GAP = [null, null, null];
+  const plain = (text) => text.replace(/[\u2066-\u2069]/g, '');
+  for (const [rows, words] of [
+    [[WET, WET, ...dry(6)], 'rain is possible at this spot, now, for about 2 h.'],
+    [[...dry(3), WET, WET, ...dry(3)], 'rain is possible at this spot, in about 3 h, for about 2 h.'],
+    [[...dry(3), ...Array(5).fill(WET)], 'rain is possible at this spot, starting in about 3 h.'],
+    [Array(8).fill(WET), 'rain is possible at this spot, for all of the next 6 hours.'],
+    [[WET, DRY, WET, ...dry(5)], 'rain is possible at this spot, on and off, starting now.'],
+    [[DRY, WET, DRY, WET, ...dry(4)], 'rain is possible at this spot, on and off, starting in about 1 h.'],
+    // The end is not known, so none is given.
+    [[WET, GAP, ...dry(6)], 'rain is possible at this spot, starting now.'],
+    [[WET, WET, WET, STORM, ...dry(4)], 'thunderstorms are possible at this spot, in about 3 h, for about 1 h.'],
+  ]) {
+    const b = brief(report(), { rain: model(...rows) });
+    const reason = b.reasons.find((r) => r.id === 'forecast-spot-rain-caution');
+    assert.equal(plain(reason.text), `Forecast: ${words}`);
+    assert.deepEqual(aheadTile(b).lines, [reason.text]);
+    assert.equal(/rain before that/.test(reason.evidence), rows.includes(STORM));
+  }
 });

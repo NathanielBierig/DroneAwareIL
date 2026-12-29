@@ -63,6 +63,10 @@ const wind = (icao, speedKt) => ({
     ],
   })),
 });
+const rain = (chance) =>
+  Array.from({ length: 12 }, (_, i) => ({
+    from: NOW + (i - 1) * HOUR, to: NOW + i * HOUR, mm: 0, chance, code: 3,
+  }));
 const weather = (values) => ({
   icao: 'LLBG',
   distanceKm: 13,
@@ -78,10 +82,10 @@ const weather = (values) => ({
 });
 
 const STATES = {
-  calm: { weather: weather(), outlook: { wind: wind('GRID 32.5N 34.4E', 5) } },
+  calm: { weather: weather(), outlook: { wind: wind('GRID 32.5N 34.4E', 5), rain: rain(0) } },
   strong: {
     weather: weather({ windKt: 28, gustKt: 40, visibilitySm: 1, ceilingFt: 500, flightCategory: 'IFR' }),
-    outlook: { wind: wind('GRID 32.5N 34.4E', 25) },
+    outlook: { wind: wind('GRID 32.5N 34.4E', 25), rain: rain(95) },
   },
   'old report': {
     weather: weather({ observedAt: NOW - 3 * HOUR }),

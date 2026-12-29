@@ -71,13 +71,22 @@ const run = (over = {}) =>
     altitudeM: 120,
     gnss: gnss(),
     weather: metar(),
-    outlook: { wind: windFc(), taf: tafFc() },
+    outlook: { rain: rainFc(), wind: windFc(), taf: tafFc() },
     zones: [],
     zoneStatus: 'none',
     ...over,
   });
 const page = (brief) => renderBriefing(brief, { lat: 32, lon: 35 });
 const tile = (brief, id) => conditionTiles(brief).find((x) => x.id === id);
+// A dry forecast for the spot, so nothing here is missing but what a test leaves out.
+const rainFc = () =>
+  Array.from({ length: 12 }, (_, i) => ({
+    from: NOW + (i - 1) * HOUR,
+    to: NOW + i * HOUR,
+    mm: 0,
+    chance: 5,
+    code: 1,
+  }));
 const ids = (b) => b.reasons.map((r) => r.id);
 const ALL_FINE = /No problems found\./;
 
@@ -197,7 +206,7 @@ for (const [name, outlook, said] of [
 
 test('a forecast with holes never claims to stay within limits', () => {
   const b = run({
-    outlook: {
+    outlook: { rain: rainFc(),
       wind: windFc([hour(0)]),
       taf: tafFc({ validTo: NOW + HOUR }),
     },
@@ -210,7 +219,7 @@ test('a change group without visibility does not make a TAF partial', () => {
   const taf = tafFc({
     periods: [period(), period({ change: 'TEMPO', flightCategory: null })],
   });
-  assert.deepEqual(run({ outlook: { wind: windFc(), taf } }).unchecked, []);
+  assert.deepEqual(run({ outlook: { rain: rainFc(), wind: windFc(), taf } }).unchecked, []);
 });
 
 for (const [name, ageMs] of [

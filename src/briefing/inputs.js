@@ -146,10 +146,12 @@ export function nearestMetar(rows, lat, lon) {
  *
  * @param {object[]|null|undefined} windRows `rows` of /api/open-meteo/wind.
  * @param {object[]|null|undefined} tafRows `rows` of /api/aviation-weather/taf.
+ * @param {object[]|null} [rain] `hours` of /api/open-meteo-rain for the spot.
  */
-export function outlookAround(windRows, tafRows, lat, lon) {
-  if (!Array.isArray(windRows) && !Array.isArray(tafRows)) return null;
+export function outlookAround(windRows, tafRows, lat, lon, rain = null) {
+  if (!Array.isArray(windRows) && !Array.isArray(tafRows) && !rain) return null;
   return {
+    ...(rain && { rain }),
     wind: nearestMetar(windRows, lat, lon),
     taf: nearestMetar(tafRows, lat, lon),
   };

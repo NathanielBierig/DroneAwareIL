@@ -7,7 +7,8 @@ import {
   nearestMetar,
   outlookAround,
 } from './inputs.js';
-import { pointRows, zoneAnswer } from './feedShapes.js';
+import { pointRows, rainHours, zoneAnswer } from './feedShapes.js';
+import { rainCell } from '../sources/openMeteoRain.js';
 import {
   PLACES,
   decimalSpot,
@@ -63,16 +64,25 @@ export async function briefPlace({
   timeoutMs = FEED_TIMEOUT_MS,
 }) {
   const feed = (url) => getJson(url, timeoutMs);
-  const [gnssResult, weatherResult, tafResult, windResult, zonesResult] =
-    await Promise.allSettled([
-      feed(
-        `/api/gnss-integrity?lat=${GNSS_BRIEF_ANCHOR.lat}&lon=${GNSS_BRIEF_ANCHOR.lon}&res=5`,
-      ),
-      feed('/api/aviation-weather/metar'),
-      feed('/api/aviation-weather/taf'),
-      feed('/api/open-meteo/wind'),
-      feed('/api/drone-airspace'),
-    ]);
+  // Only the spot's rough cell is asked for, never the exact spot.
+  const cell = rainCell(lat, lon);
+  const [
+    gnssResult,
+    weatherResult,
+    tafResult,
+    windResult,
+    zonesResult,
+    rainResult,
+  ] = await Promise.allSettled([
+    feed(
+      `/api/gnss-integrity?lat=${GNSS_BRIEF_ANCHOR.lat}&lon=${GNSS_BRIEF_ANCHOR.lon}&res=5`,
+    ),
+    feed('/api/aviation-weather/metar'),
+    feed('/api/aviation-weather/taf'),
+    feed('/api/open-meteo/wind'),
+    feed('/api/drone-airspace'),
+    cell && feed(`/api/open-meteo-rain?lat=${cell.lat}&lon=${cell.lon}`),
+  ]);
   const gnssCell =
     gnssResult.status === 'fulfilled'
       ? gnssAround(gnssResult.value?.window?.cells, lat, lon, {
@@ -98,6 +108,7 @@ export async function briefPlace({
     rowsOf(tafResult),
     lat,
     lon,
+    rainHours(rainResult.value),
   );
   const zones =
     zonesResult.status === 'fulfilled' ? zoneAnswer(zonesResult.value) : null;
