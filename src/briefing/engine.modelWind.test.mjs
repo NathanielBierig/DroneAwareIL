@@ -29,6 +29,7 @@ const farMetar = {
   visibilityAtLeast: true,
   ceilingFt: null,
   flightCategory: 'VFR',
+  raw: 'METAR LLBG 221140Z 24006KT CAVOK 20/10 Q1015',
 };
 const nearMetar = { ...farMetar, distanceKm: 12 };
 

@@ -166,16 +166,6 @@ function buildDroneMapCredits(tr) {
       ),
     },
     {
-      key: 'weather-noaa',
-      html: tr(msg('Rain radar: {site} · NWS/OAR MRMS. {disclaimer}'), {
-        site: link('https://nowcoast.noaa.gov/', 'NOAA nowCOAST'),
-        disclaimer: link(
-          'https://oceanservice.noaa.gov/disclaimer.html',
-          tr(msg('Source disclaimer')),
-        ),
-      }),
-    },
-    {
       key: 'easa',
       html: tr(
         msg(

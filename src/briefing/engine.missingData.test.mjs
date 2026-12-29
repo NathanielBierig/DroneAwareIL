@@ -33,6 +33,7 @@ const metar = (over = {}) => ({
   ceilingFt: null,
   skyKnown: true,
   flightCategory: 'VFR',
+  raw: 'METAR LLBG 221140Z 24006KT CAVOK 20/10 Q1015',
   ...over,
 });
 const hour = (i, over = {}) => ({
@@ -52,6 +53,7 @@ const period = (over = {}) => ({
   change: null,
   ceilingFt: null,
   flightCategory: 'VFR',
+  raw: 'METAR LLBG 221140Z 24006KT CAVOK 20/10 Q1015',
   ...over,
 });
 const tafFc = (over = {}) => ({

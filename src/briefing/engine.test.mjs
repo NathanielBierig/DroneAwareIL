@@ -26,6 +26,7 @@ const metar = (over = {}) => ({
   visibilityAtLeast: true,
   ceilingFt: null,
   flightCategory: 'VFR',
+  raw: 'METAR LLBG 221140Z 24006KT CAVOK 20/10 Q1015',
   ...over,
 });
 
@@ -332,6 +333,7 @@ const period = (fromH, toH, over = {}) => ({
   visibilityM: 10 * SM,
   ceilingFt: null,
   flightCategory: 'VFR',
+  raw: 'METAR LLBG 221140Z 24006KT CAVOK 20/10 Q1015',
   ...over,
 });
 const withOutlook = (outlook, over = {}) => run({ outlook, ...over });

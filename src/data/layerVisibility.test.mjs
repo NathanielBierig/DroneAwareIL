@@ -66,7 +66,7 @@ test('without a block list nothing is blocked, and unlisted layers enable', asyn
 
 test('the application always passes the military block list', () => {
   const source = readFileSync(new URL('../app/data.js', import.meta.url), 'utf8');
-  assert.match(source, /blockedLayerIds:\s*HARD_BLOCKED_LAYER_IDS/);
+  assert.match(source, /blockedLayerIds:\s*BLOCKED_LAYER_IDS/);
   assert.match(source, /visibleLayerIds:\s*VISIBLE_LAYER_IDS/);
 });
 

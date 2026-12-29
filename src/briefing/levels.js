@@ -18,6 +18,9 @@ const L = {
   get gust() {
     return t('Gusts');
   },
+  get rain() {
+    return t('Rain');
+  },
   get visibility() {
     return t('Visibility');
   },
@@ -43,6 +46,12 @@ const W = {
   WELL_ABOVE: msg('WELL ABOVE'),
   CLOSE: msg('CLOSE'),
   TOO_LOW: msg('TOO LOW'),
+  STORM: msg('THUNDERSTORM'),
+  ICE: msg('SNOW OR HAIL'),
+  RAIN: msg('RAIN'),
+  SHOWERS_NEAR: msg('SHOWERS NEAR'),
+  // Not "DRY": a station can miss a local shower.
+  NONE_REPORTED: msg('NONE REPORTED'),
   FLAGGED: msg('FLAGGED'),
   NO_DATA_SINCE: msg('NO DATA SINCE'),
   EARLIER: msg('EARLIER'),
@@ -230,6 +239,35 @@ function gnssTile(brief) {
     return { ...base, ...levelled('medium'), severity: 'caution' };
   if (g.thin) return { ...base, word: t(W.THIN_DATA), severity: 'caution' };
   return { ...base, ...levelled('low'), severity: 'ok' };
+}
+
+const RAIN_WORD = {
+  storm: W.STORM,
+  ice: W.ICE,
+  rain: W.RAIN,
+  nearby: W.SHOWERS_NEAR,
+};
+
+/** Rain now, with the forecast as a line under it. */
+function rainTile(brief) {
+  const rain = brief.conditions.rain;
+  const ahead = brief.reasons.find((r) => r.id === 'forecast-rain-caution');
+  const tile = {
+    id: 'rain',
+    label: L.rain,
+    ...(ahead && { lines: [ahead.text] }),
+  };
+  if (!rain?.known) return { ...tile, ...noData(), detail: t('no data') };
+  const reason = brief.reasons.find((r) => /^(?:storm|ice|rain)-/.test(r.id));
+  return {
+    ...tile,
+    word: t(RAIN_WORD[rain.kind] ?? W.NONE_REPORTED),
+    severity: reason.severity,
+    detail:
+      !rain.kind && rain.recent
+        ? t('ended within the last hour')
+        : reason.evidence,
+  };
 }
 
 const speedLimit = (caution, noGo) =>
@@ -456,5 +494,13 @@ export function conditionTiles(brief) {
     };
   }
 
-  return [gnssTile(brief), wind, windAloft, gust, visibility, ceiling];
+  return [
+    gnssTile(brief),
+    wind,
+    windAloft,
+    gust,
+    rainTile(brief),
+    visibility,
+    ceiling,
+  ];
 }

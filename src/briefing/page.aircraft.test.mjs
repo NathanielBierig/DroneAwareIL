@@ -10,6 +10,7 @@ const metarRows = [
     icao: 'LLBG', lat: 32.011, lon: 34.887, observedAt: NOW - 10 * 60_000,
     windKt: 19, gustKt: null, visibilityM: 10 * SM, visibilityAtLeast: true,
     ceilingFt: null, flightCategory: 'VFR',
+    raw: 'METAR LLBG 221140Z 24006KT CAVOK 20/10 Q1015',
   },
 ];
 // The /api/gnss-integrity answer as the server sends it: cell tallies, no aircraft ids.

@@ -37,6 +37,7 @@ const calm = {
     visibilityM: 10_000,
     ceilingFt: null,
     flightCategory: 'VFR',
+    raw: 'METAR LLBG 221140Z 24006KT CAVOK 20/10 Q1015',
   },
 };
 

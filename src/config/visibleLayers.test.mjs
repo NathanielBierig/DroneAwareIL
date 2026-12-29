@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  BLOCKED_LAYER_IDS,
   HARD_BLOCKED_LAYER_IDS,
   VISIBLE_LAYER_IDS,
   isLayerHardBlocked,
@@ -23,7 +24,13 @@ test('no hard-blocked layer is ever visible', () => {
 test('the visible set is the GNSS and weather focus, and is frozen', () => {
   assert.deepEqual(
     [...VISIBLE_LAYER_IDS].sort(),
-    ['drone-airspace', 'flights', 'gnss-integrity', 'weather-radar', 'wind'],
+    ['drone-airspace', 'flights', 'gnss-integrity', 'wind'],
   );
   assert.ok(Object.isFrozen(VISIBLE_LAYER_IDS) || VISIBLE_LAYER_IDS instanceof Set);
+});
+
+test('the rain radar cannot come back from an old link or saved view', () => {
+  assert.ok(BLOCKED_LAYER_IDS.has('weather-radar'));
+  for (const id of HARD_BLOCKED_LAYER_IDS) assert.ok(BLOCKED_LAYER_IDS.has(id));
+  for (const id of VISIBLE_LAYER_IDS) assert.ok(!BLOCKED_LAYER_IDS.has(id));
 });

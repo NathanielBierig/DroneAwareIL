@@ -1,6 +1,6 @@
 import { LayerLifecycle } from '../data/lifecycle.js';
 import {
-  HARD_BLOCKED_LAYER_IDS,
+  BLOCKED_LAYER_IDS,
   VISIBLE_LAYER_IDS,
 } from '../config/visibleLayers.js';
 import { LayerPresentation } from './layerPresentation.js';
@@ -23,7 +23,7 @@ export function createApplicationData({
     visibilityTarget: panelAwareVisibility(document),
     getSourceAvailability: catalog?.getSourceAvailability,
     visibleLayerIds: VISIBLE_LAYER_IDS,
-    blockedLayerIds: HARD_BLOCKED_LAYER_IDS,
+    blockedLayerIds: BLOCKED_LAYER_IDS,
   });
   defer(async () => {
     await dataManager.destroyAll();
