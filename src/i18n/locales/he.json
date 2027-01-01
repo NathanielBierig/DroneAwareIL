@@ -1621,5 +1621,16 @@
   "in the repository, re-measured 2026-12-21.": "במאגר הקוד, נמדד מחדש ב-2026-12-21.",
   "{radius}nm region": "אזור ברדיוס {radius} מייל ימי",
   "{radius}nm regional fallback": "מקור חלופי, אזור ברדיוס {radius} מייל ימי",
-  "GRID {coordinates}": "{coordinates}"
+  "GRID {coordinates}": "{coordinates}",
+  "All Israel, last {hours} h: {percent}, low": "כל ישראל, {hours} השעות האחרונות: {percent}, נמוך",
+  "All Israel, last {hours} h: {percent}, medium": "כל ישראל, {hours} השעות האחרונות: {percent}, בינוני",
+  "All Israel, last {hours} h: {percent}, high": "כל ישראל, {hours} השעות האחרונות: {percent}, גבוה",
+  "All Israel, last {hours} h: not enough aircraft, no score": "כל ישראל, {hours} השעות האחרונות: אין מספיק כלי טיס, אין ציון",
+  "Interference indicator score": "ציון מדדי הפרעה",
+  "The share of aircraft readings over Israel, Gaza and the West Bank with low GPS accuracy. Each aircraft counts once an hour. Same scale as the hexes: low up to 10%, medium 10 to 20%, high over 20%. It describes the whole area, not any one spot, and does not change the verdict.": "שיעור הדיווחים של כלי טיס מעל ישראל, עזה והגדה המערבית עם דיוק GPS נמוך. כל כלי טיס נספר פעם אחת בשעה. אותו סולם כמו במשושים: נמוך עד 10%, בינוני 10 עד 20%, גבוה מעל 20%. הציון מתאר את כל האזור, לא נקודה אחת, ואינו משנה את ההחלטה.",
+  "{count} readings": {
+    "one": "דיווח אחד",
+    "two": "{count} דיווחים",
+    "other": "{count} דיווחים"
+  }
 }

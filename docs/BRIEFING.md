@@ -52,3 +52,13 @@ Pick the aircraft on the page: **FPV**, **Small quad** (Mavic size), **Large mul
 | Large UAV | 14 / 21 | 17 / 24 | NO-GO |
 
 These are **this project's illustrative numbers**, derived from published manufacturer wind ratings (see `docs/AIRCRAFT-LIMITS-RESEARCH.md`), not manufacturer or regulatory limits. A class is a rule set, not a model: it does not know your aircraft, payload or pilot. A 5-inch freestyle FPV quad has no manufacturer rating at all, so "FPV" means a consumer FPV model. VTOL fixed-wing aircraft have lower launch and landing limits than these cruise limits. Visibility, ceiling and weather-station rules are the same for every class. Temperature is not checked yet (published ranges are in the research notes).
+
+## Interference indicator score (all Israel)
+
+Two scores under the conditions row and in the map's GNSS panel: the last 3 hours
+and the last 24. Each is the share of aircraft readings over Israel, Gaza and the
+West Bank with low GPS accuracy, an aircraft counting once an hour, one degraded
+reading discounted, graded on the hex scale (low up to 10%, medium 10 to 20%, high
+over 20%). Under 20 readings there is no score. It is context for the whole area:
+it fills no empty hex, describes no single spot and never changes the verdict.
+Code: `src/layers/gnss/israelScore.js`, counted in `server/providers/gnssIntegrity.js`.

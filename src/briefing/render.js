@@ -267,7 +267,7 @@ function classMatrix(selectedId) {
  * @param {ReturnType<import('./engine.js').assessBriefing>} brief
  * @param {{place?: string, lat: number, lon: number, zoneHtml?: string,
  *   zoneHeadlineHtml?: string, advisoryHtml?: string, latestAdvisoryHtml?: string, gnssLineHtml?: string,
- *   freshness?: string}} where
+ *   israelScoreHtml?: string, *   freshness?: string}} where
  */
 export function renderBriefing(
   brief,
@@ -280,6 +280,7 @@ export function renderBriefing(
     advisoryHtml = '',
     latestAdvisoryHtml = '',
     gnssLineHtml = '',
+    israelScoreHtml = '',
     freshness = '',
   },
 ) {
@@ -302,6 +303,7 @@ ${freshness ? `<p class="meta freshness">${escapeHtml(freshness)}</p>` : ''}
 </section>
 ${zoneHtml}
 ${conditionsFold(brief, gnssLineHtml)}
+${israelScoreHtml}
 ${whySection(brief.reasons, brief.unchecked)}
 ${latestAdvisoryHtml}
 <details class="limits fold"><summary><span class="fold-title">${escapeHtml(T.limits)}</span></summary><ul class="notices">${notices}</ul></details>

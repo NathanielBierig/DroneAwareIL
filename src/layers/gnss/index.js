@@ -7,6 +7,8 @@ import { formatNumber, msg, onLocaleChange, t, tn } from '../../i18n/index.js';
 /** Legend counts are hexes: say so (UX review 2026-12-13). */
 const hexUnit = (n) =>
   tn(n, '{count} hex', '{count} hexes', { count: formatNumber(n) });
+const readingUnit = (n) =>
+  tn(n, '{count} reading', '{count} readings', { count: formatNumber(n) });
 import { translateFeedError } from '../../ui/statusText.js';
 import {
   GNSS_SMALL_H3_RESOLUTION,
@@ -41,6 +43,7 @@ import {
 } from './look.js';
 import { hexColor } from '../../render/color.js';
 import { inputFor as defaultInputFor } from '../../input/dispatcher.js';
+import { israelScoreNote, israelScores } from './israelScore.js';
 import { explainGnssHex } from './explain.js';
 import {
   TONE_COLORS,
@@ -360,6 +363,8 @@ export function createGnssIntegrityLayer({
   // The server's small hexes (issue 41), or null when it sends big ones.
   let _smallCells = null;
   let _smallTotal = null;
+  // All of Israel in one tally (israelScore.js), from the last answer.
+  let _israel = null;
   let _signature = null;
   let _lastUpdate = null;
   let _lastError = null;
@@ -1512,6 +1517,7 @@ export function createGnssIntegrityLayer({
         // The proxy reports that age, so client and server clocks never mix.
         const at = now();
         _smallCells = null;
+        _israel = snapshot.israel;
         if (snapshot.window) {
           // The server already holds the rolling window for every view: use
           // its tallies as they are rather than rebuilding a shorter one here.
@@ -1661,6 +1667,19 @@ export function createGnssIntegrityLayer({
           ...(index === 0 ? { blurb: t(blurb) } : {}),
         }));
       }
+      /** The whole-area score, 3 h and 24 h, above the hex rows. Live only. */
+      function israelLegend() {
+        return israelScores(_israel).map(
+          ({ text, level, aircraft }, index) => ({
+            label: text,
+            color: level ? LEVEL_SWATCH[level] : LEVEL_SWATCH.low,
+            pattern: level ? 'solid' : 'none',
+            count: aircraft,
+            unit: readingUnit,
+            ...(index === 0 ? { blurb: israelScoreNote() } : {}),
+          }),
+        );
+      }
       function coverageLine() {
         _smallTotal ??= coverageBbox
           ? regionCells(coverageBbox, GNSS_SMALL_H3_RESOLUTION).length
@@ -1731,7 +1750,7 @@ export function createGnssIntegrityLayer({
             ...loading(),
           ].join(' · '),
           infoTitle: t(SMALL_BLURB),
-          legend: shareLegend(),
+          legend: [...israelLegend(), ...shareLegend()],
           list: eventList(),
         };
       }

@@ -8,6 +8,11 @@ import { V1_FLAG_PERCENT } from '../layers/gnss/classifyV2.js';
 import { classifyArea } from '../layers/gnss/labels.js';
 import { escapeHtml } from './render.js';
 import { explainGnssHex } from '../layers/gnss/explain.js';
+import {
+  ISRAEL_SCORE_TITLE,
+  israelScoreNote,
+  israelScores,
+} from '../layers/gnss/israelScore.js';
 import { msg, t, translateKnown } from './i18nText.js';
 
 const LIVE_NOTE = msg(
@@ -86,4 +91,17 @@ export function gnssIndicatorHtml(gnss, staleText = null) {
   const line = gnssIndicatorLine(staleText ? null : gnss);
   if (staleText) line.text = staleText;
   return `<section class="gnss-indicators tone-${line.tone}" aria-label="${escapeHtml(t('GNSS interference indicators'))}"><p><strong>${escapeHtml(t('GNSS interference indicators:'))}</strong> ${escapeHtml(line.text)}</p><p class="evidence">${escapeHtml(line.note)} ${escapeHtml(t('Interference indicators, not a diagnosis.'))}</p></section>`;
+}
+
+/**
+ * The whole-area score under the conditions: context for any spot, and the only
+ * GNSS number to show where no aircraft was seen. Never part of the verdict.
+ * @param {object|null|undefined} israel the server's `israel` tallies
+ */
+export function israelScoreHtml(israel) {
+  const rows = israelScores(israel);
+  if (!rows.length) return '';
+  const title = escapeHtml(t(ISRAEL_SCORE_TITLE));
+  const items = rows.map(({ text }) => `<li>${escapeHtml(text)}</li>`).join('');
+  return `<section class="gnss-indicators israel-score" aria-label="${title}"><p><strong>${title}</strong></p><ul>${items}</ul><p class="evidence">${escapeHtml(israelScoreNote())}</p></section>`;
 }

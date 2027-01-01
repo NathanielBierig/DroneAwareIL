@@ -691,6 +691,7 @@ details.how {
   background: rgba(139, 92, 246, 0.08);
 }
 .gnss-indicators p { margin: 0.2rem 0; }
+.israel-score ul { margin: 0.2rem 0; padding: 0; list-style: none; }
 .gnss-indicators.tone-jamming { border-left-color: #7c3aed; }
 .gnss-indicators.tone-spoofing { border-left-color: #d946ef; }
 .gnss-indicators.tone-mixed { border-left-color: #4338ca; }
