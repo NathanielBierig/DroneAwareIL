@@ -2,8 +2,11 @@ import {
   GNSS_CLASSIFIER,
   GNSS_SMALL_H3_RESOLUTION,
   GNSS_WINDOW_MS,
+  gnssCellKey,
   normalizeGnssAircraft,
 } from '../../src/layers/gnss/records.js';
+import { GNSS_RECENT_MS } from '../../src/layers/gnss/look.js';
+import { inZoneDataCoverage } from '../../src/data/zones/inCoverage.js';
 import { adsbLolFallbackAnchor } from './aircraft/flights.js';
 import { createGnssWindowStore } from './gnssWindowStore.js';
 import { smallCellsNear } from './gnssSmallHexes.js';
@@ -103,6 +106,9 @@ export function gnssRetryCooldownMs(raw, nowMs) {
   return COOLDOWN_MS;
 }
 
+/** The one key all of Israel is stored under: any valid cell does. */
+const ISRAEL_CELL = gnssCellKey(31.5, 35);
+
 /** Fixed-origin, bounded adsb.lol integrity route for dev and preview. */
 export function gnssIntegrityProxy({
   fetchImpl = (...args) => globalThis.fetch(...args),
@@ -145,6 +151,16 @@ export function gnssIntegrityProxy({
     historyFile: historyFile && historyFile.replace(/(\.json)?$/, '.res5.json'),
     cellsFor: smallCellsNear,
     saveEveryMs: 10 * 60_000,
+  });
+  // All of Israel as one cell, for the whole-area score: an aircraft then counts
+  // once an hour however many hexes it crosses.
+  const israelStore = createGnssWindowStore({
+    now,
+    warn,
+    historyFile:
+      historyFile && historyFile.replace(/(\.json)?$/, '.israel.json'),
+    cellsFor: ({ lat, lon }) =>
+      inZoneDataCoverage(lat, lon) ? [ISRAEL_CELL] : [],
   });
   const allow = makeRateLimiter({ windowMs: 60_000, max: 30, globalMax: 600 });
   let cooldownUntil = 0;
@@ -249,6 +265,7 @@ export function gnssIntegrityProxy({
         const value = await load(anchor);
         windowStore.add(value.rows, value.fetchedAt);
         smallStore.add(value.rows, value.fetchedAt);
+        israelStore.add(value.rows, value.fetchedAt);
         const entry = {
           value,
           savedAt: monotonicNow(),
@@ -343,6 +360,12 @@ export function gnssIntegrityProxy({
         window: small
           ? { ...smallStore.view(), resolution: GNSS_SMALL_H3_RESOLUTION }
           : windowStore.view(),
+        // Counts only, for the whole-area score (layers/gnss/israelScore.js).
+        israel: {
+          recent: israelStore.total(GNSS_RECENT_MS),
+          day: israelStore.total(israelStore.windowMs),
+          filledMs: israelStore.view().filledMs,
+        },
         ...(stale ? { stale: true } : {}),
       };
       // Well over a thousand small hexes a minute: compress them.
@@ -438,6 +461,7 @@ export function gnssIntegrityProxy({
     httpServer?.once('close', () => {
       windowStore.save();
       smallStore.save();
+      israelStore.save();
     });
     startPoller(httpServer);
   }

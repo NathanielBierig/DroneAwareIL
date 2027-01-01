@@ -453,6 +453,21 @@ export function createGnssWindowStore({
       };
     },
 
+    /** Every held tally of the hours that started within `spanMs`, added up. */
+    total(spanMs) {
+      const at = now();
+      prune(at);
+      const sum = { aircraft: 0, degraded: 0 };
+      for (const hours of cells.values())
+        for (const [hour, tally] of hours) {
+          if (at - hour > spanMs) continue;
+          const counts = countsOf(tally);
+          sum.aircraft += counts.aircraft;
+          sum.degraded += counts.degraded;
+        }
+      return sum;
+    },
+
     /** Number of hourly tallies held (the store's size). */
     size: () => {
       let n = 0;

@@ -100,6 +100,8 @@ export function createAdsbGnssSource({
         // Server-held rolling window (cell tallies, no aircraft ids); null
         // from an older proxy, and the layer then builds its own window.
         window: tallies,
+        // Whole-area counts for the score; null from an older proxy.
+        israel: payload.israel ?? null,
         classifier:
           typeof payload.classifier === 'string' ? payload.classifier : null,
       };

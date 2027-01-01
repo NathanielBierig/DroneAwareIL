@@ -33,7 +33,7 @@ import { bindPinnedVerdict } from './pinnedVerdict.js';
 import advisoryData from '../data/advisories/advisories.json' with { type: 'json' };
 import { altitudeOptionsHtml, normalizeAircraftId } from './chips.js';
 import { escapeHtml, renderBriefing } from './render.js';
-import { gnssIndicatorHtml } from './gnssLine.js';
+import { gnssIndicatorHtml, israelScoreHtml } from './gnssLine.js';
 import { briefSpotAnnouncer, goToAskedSpot } from '../regionSidebar/briefAt.js';
 
 const $ = (id) => document.getElementById(id);
@@ -151,6 +151,7 @@ export async function briefPlace({
       gnss,
       brief.reasons.find((r) => r.component === 'gnss' && r.stale)?.text,
     ),
+    israelScoreHtml: israelScoreHtml(gnssResult.value?.israel),
     freshness,
   });
 }

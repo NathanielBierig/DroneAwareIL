@@ -112,6 +112,12 @@ for (const hook of ['configureServer', 'configurePreviewServer']) {
           },
         ],
       },
+      // That aircraft is over Poland: not in the whole-Israel tally.
+      israel: {
+        recent: { aircraft: 0, degraded: 0 },
+        day: { aircraft: 0, degraded: 0 },
+        filledMs: 0,
+      },
     });
     assert.ok(!JSON.stringify(res.body).includes('4ca7b5'), 'no aircraft id');
     assert.equal('rows' in res.body, false);

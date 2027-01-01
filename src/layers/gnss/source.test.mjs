@@ -46,6 +46,7 @@ test('the source asks the same-origin proxy for the view anchor', async () => {
     fetchedAt: 5,
     stale: false,
     window: null,
+    israel: null,
     classifier: 'gev-nic-nacp-v2',
   });
 });

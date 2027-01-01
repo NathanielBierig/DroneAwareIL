@@ -9,7 +9,7 @@
 // unconfirmed community data unless its source says otherwise (the per-zone
 // source line carries the data-quality caveat, there is no separate tier).
 
-import { ZONE_COVERAGE } from '../data/zones/zoneCoverage.js';
+import { inZoneDataCoverage, pointInRing } from '../data/zones/inCoverage.js';
 import { zoneSummary } from './sidebarText.js';
 import { isolate, t } from './i18nText.js';
 import { newerEditionNoteFor } from '../data/zones/aipEdition.js';
@@ -18,34 +18,12 @@ import {
   zoneSourceText,
 } from '../layers/droneAirspace/zoneText.js';
 
+export { inZoneDataCoverage, pointInRing };
+
 /** Distance in metres within which a zone counts as "near" the spot. */
 export const NEAR_ZONE_M = 2000;
 
 const METRES_PER_DEGREE = 111_320;
-
-/** Ray casting. `ring` is [[lon, lat], ...]; works with a closed or open ring. */
-export function pointInRing(lat, lon, ring) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    if (
-      yi > lat !== yj > lat &&
-      lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi
-    )
-      inside = !inside;
-  }
-  return inside;
-}
-
-/** Whether zone data covers this spot: the core area (Israel, Gaza and the West Bank), as Natural Earth draws it. */
-export function inZoneDataCoverage(lat, lon) {
-  return ZONE_COVERAGE.polygons.some(
-    ([outer, ...holes]) =>
-      pointInRing(lat, lon, outer) &&
-      !holes.some((hole) => pointInRing(lat, lon, hole)),
-  );
-}
 
 /** Metres from a point to a segment, on a local flat approximation. */
 function distanceToSegmentM(lat, lon, [x1, y1], [x2, y2]) {
